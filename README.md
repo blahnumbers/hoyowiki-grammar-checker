@@ -298,6 +298,37 @@ git pull
 
 Краткая инструкция для редакторов: [`docs/EDITORS.md`](docs/EDITORS.md).
 
+#### Автоматический push
+
+В этом клоне включён автоматический push после каждого коммита в `main`.
+Используется hook [`.githooks/post-commit`](.githooks/post-commit):
+
+```powershell
+git config --local core.hooksPath .githooks
+git config --local hwgc.autopush true
+```
+
+После `git commit` изменения сразу отправляются в `origin/main`.
+
+Отключить авто-push:
+
+```powershell
+git config --local hwgc.autopush false
+```
+
+Включить в другом клоне:
+
+```powershell
+git config --local core.hooksPath .githooks
+git config --local hwgc.autopush true
+```
+
+Если push не удался (нет сети, истекла авторизация), коммит остаётся локальным:
+выполните `git push` вручную, когда доступ восстановится.
+
+Релизы при этом не создаются автоматически: ZIP и GitHub Release публикуются
+отдельно при смене версии.
+
 ### Chrome
 
 1. Скачайте/распакуйте папку проекта.

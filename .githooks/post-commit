@@ -1,0 +1,15 @@
+#!/bin/sh
+# Push main automatically after a commit when hwgc.autopush is enabled.
+# The hook is opt-in: other clones are not affected until they enable it.
+
+if [ "$(git config --bool hwgc.autopush)" != "true" ]; then
+  exit 0
+fi
+
+branch=$(git symbolic-ref --short HEAD 2>/dev/null) || exit 0
+if [ "$branch" != "main" ]; then
+  exit 0
+fi
+
+echo "hwgc: pushing $branch to origin..."
+git push origin "$branch" || echo "hwgc: push failed; run 'git push' manually"
