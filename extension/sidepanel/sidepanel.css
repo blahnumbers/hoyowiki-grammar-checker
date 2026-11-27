@@ -1,0 +1,29 @@
+:root {
+  color-scheme: dark;
+  --bg: #0c1220;
+  --text: #e9eef8;
+  --muted: #8c9ab1;
+  --gold: #d6b56c;
+  --gold-2: #f3dfa4;
+}
+
+* { box-sizing: border-box; }
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  background: radial-gradient(1200px 500px at 100% -10%, rgba(214, 181, 108, 0.12), transparent 60%), var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+  font-size: 13px;
+  overflow: hidden;
+}
+
+#side-root {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  overflow: hidden;
+}

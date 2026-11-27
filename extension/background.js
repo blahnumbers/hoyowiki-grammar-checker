@@ -1,0 +1,491 @@
+/*
+ * HoYoWiki Grammar & Terms — background service worker.
+ *
+ * Responsibilities:
+ *  - proxy LanguageTool requests (avoids page CORS and keeps the API key out
+ *    of the page context);
+ *  - chunk long articles, throttle the public API and retry HTTP 429;
+ *  - keep small in-memory caches for repeated checks;
+ *  - forward the keyboard shortcut to the active HoYoWiki tab;
+ *  - update the toolbar badge with the issue count;
+ *  - periodically refresh the Wiki Translation Check List from Google Sheets.
+ */
+
+importScripts("vendor/xlsx.full.min.js");
+
+const CHECKLIST_SHEET_ID = "10DdUtsoH2DVTnPPDLJne_2cSK7tYpBRhUCkfPMa4EBc";
+const CHECKLIST_URL = `https://docs.google.com/spreadsheets/d/${CHECKLIST_SHEET_ID}/export?format=xlsx`;
+const CHECKLIST_ALARM = "hwgc-refresh-translation-checklist";
+const CHECKLIST_MAX_AGE_MS = 6 * 60 * 60 * 1000;
+
+const CHECKLIST_SHEETS = {
+  "Lore": {
+    kind: "lore",
+    scope: "module",
+    module_names: ["Лор", "Lore", "Области", "Areas", "Событие", "Event"],
+    localization_share: 0.7
+  },
+  "Game Mechanics": { kind: "game_mechanics", scope: "article" },
+  "Archon Quests": { kind: "quest", scope: "dialogue" },
+  "World Quests": { kind: "quest", scope: "dialogue" },
+  "Anecdotes": { kind: "anecdote", scope: "dialogue" },
+  "Event Quests": { kind: "quest", scope: "dialogue" },
+  "Story Quests": { kind: "quest", scope: "dialogue" },
+  "SelenicTribalTsarist Chronicles": { kind: "quest", scope: "dialogue" }
+};
+
+let checklistRefresh = null;
+
+const DEFAULT_SETTINGS = {
+  autoCheck: false,
+  grammar: true,
+  spelling: true,
+  terms: true,
+  onlyAuthorText: false,
+  includeTables: true,
+  language: "auto",
+  ltServer: "https://api.languagetool.org/v2/check",
+  ltApiKey: "",
+  ltLevel: "picky",
+  termEnglish: true,
+  termCasing: true,
+  termSlang: true,
+  showPanelOnAuto: true,
+  ignoredWords: "",
+  maxChars: 120000
+};
+
+const CHUNK_LIMIT = 18000;
+const REQUEST_GAP_MS = 1200;
+const CACHE_LIMIT = 40;
+const cache = new Map();
+let lastRequestAt = 0;
+let queue = Promise.resolve();
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function fnv1a(text) {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < text.length; i += 1) {
+    hash ^= text.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return (hash >>> 0).toString(16);
+}
+
+function settings() {
+  return chrome.storage.sync.get(DEFAULT_SETTINGS);
+}
+
+function serialise(task) {
+  const run = queue.then(task, task);
+  queue = run.catch(() => {});
+  return run;
+}
+
+/** Split text at paragraph / sentence boundaries, never mid-word. */
+function splitChunks(text, limit = CHUNK_LIMIT) {
+  const chunks = [];
+  let rest = text;
+  while (rest.length > limit) {
+    let cut = rest.lastIndexOf("\n", limit);
+    if (cut < limit * 0.5) cut = rest.lastIndexOf(". ", limit);
+    if (cut < limit * 0.5) cut = rest.lastIndexOf(" ", limit);
+    if (cut <= 0) cut = limit;
+    chunks.push(rest.slice(0, cut + 1));
+    rest = rest.slice(cut + 1);
+  }
+  if (rest) chunks.push(rest);
+  return chunks;
+}
+
+async function languageToolCheck(text, language, options) {
+  const key = [language, options.ltLevel, options.ltServer, fnv1a(text)].join("|");
+  const cached = cache.get(key);
+  if (cached) return cached;
+
+  if (text.length > options.maxChars) {
+    return {
+      ok: false,
+      error: `Текст слишком длинный: ${text.length.toLocaleString("ru-RU")} символов (лимит ${options.maxChars.toLocaleString("ru-RU")}).`,
+      code: "too_long"
+    };
+  }
+
+  const chunks = splitChunks(text);
+  const matches = [];
+  let chunkStart = 0;
+
+  for (const chunk of chunks) {
+    const result = await serialise(async () => {
+      const gap = REQUEST_GAP_MS - (Date.now() - lastRequestAt);
+      if (gap > 0) await sleep(gap);
+      lastRequestAt = Date.now();
+
+      const body = new URLSearchParams();
+      body.set("text", chunk);
+      body.set("language", language);
+      body.set("level", options.ltLevel || "picky");
+      body.set("enabledOnly", "false");
+      body.set("maxCheckTimeMillis", "20000");
+
+      const headers = {
+        "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8"
+      };
+      if (options.ltApiKey) headers.Authorization = `Bearer ${options.ltApiKey}`;
+
+      let response;
+      for (let attempt = 0; attempt < 3; attempt += 1) {
+        response = await fetch(options.ltServer, {
+          method: "POST",
+          headers,
+          body: body.toString()
+        });
+        if (response.status !== 429) break;
+        await sleep(5000 * (attempt + 1));
+      }
+
+      if (!response || !response.ok) {
+        let detail = "";
+        try {
+          detail = (await response.text()).slice(0, 300);
+        } catch (_) {
+          /* ignore */
+        }
+        throw new Error(
+          `LanguageTool HTTP ${response ? response.status : "?"}${detail ? `: ${detail}` : ""}`
+        );
+      }
+      return response.json();
+    }).catch((error) => ({ __error: error }));
+
+    if (result && result.__error) {
+      return {
+        ok: false,
+        error:
+          result.__error.message ||
+          "Не удалось связаться с LanguageTool. Проверьте интернет или адрес сервера в настройках.",
+        code: "network"
+      };
+    }
+
+    for (const match of result.matches || []) {
+      matches.push({ ...match, offset: match.offset + chunkStart });
+    }
+    chunkStart += chunk.length;
+  }
+
+  const payload = { ok: true, matches, language, chunks: chunks.length };
+  cache.set(key, payload);
+  if (cache.size > CACHE_LIMIT) {
+    const oldest = cache.keys().next().value;
+    cache.delete(oldest);
+  }
+  return payload;
+}
+
+function checklistNumber(value) {
+  if (value === null || value === undefined || value === "") return null;
+  if (typeof value === "number") return Number.isFinite(value) ? value : null;
+  const text = String(value).trim().replace(/,/g, ".");
+  if (!text) return null;
+  const number = Number.parseFloat(text);
+  return Number.isFinite(number) ? number : null;
+}
+
+function checklistEntryId(value) {
+  const number = checklistNumber(value);
+  if (number === null || number <= 0) return null;
+  return Math.trunc(number);
+}
+
+function parseChecklistWorkbook(buffer) {
+  const workbook = XLSX.read(new Uint8Array(buffer), { type: "array" });
+  const result = {
+    source: CHECKLIST_URL,
+    generated_at: new Date().toISOString(),
+    sheets: {},
+    by_entry: {}
+  };
+
+  for (const [sheetName, meta] of Object.entries(CHECKLIST_SHEETS)) {
+    const worksheet = workbook.Sheets[sheetName];
+    if (!worksheet) continue;
+    const rows = XLSX.utils.sheet_to_json(worksheet, {
+      header: 1,
+      raw: true,
+      defval: null,
+      blankrows: false
+    });
+    if (!rows.length) continue;
+
+    const header = rows[0] || [];
+    const columnIndex = (needle) =>
+      header.findIndex(
+        (cell) => typeof cell === "string" && cell.toLowerCase().includes(needle.toLowerCase())
+      );
+    const notesColumn = columnIndex("Sources or Notes");
+    const localizationColumn = columnIndex("reward for localization");
+    const dialogueColumn = columnIndex("reward for dialogue");
+    const additionalColumn = columnIndex("additional reward");
+    let rewardColumn = columnIndex("reward");
+    if (
+      rewardColumn >= 0 &&
+      String(header[rewardColumn] || "").trim().toLowerCase() !== "reward"
+    ) {
+      rewardColumn = -1;
+    }
+
+    let group = "";
+    const sheetRows = [];
+    for (let index = 1; index < rows.length; index += 1) {
+      const row = rows[index] || [];
+      const rawName = row[0];
+      if (rawName === null || rawName === undefined || String(rawName).trim() === "") continue;
+      const name = String(rawName).trim();
+      const entryId = checklistEntryId(row[1]);
+      if (entryId === null) {
+        group = name;
+        continue;
+      }
+      const record = {
+        sheet: sheetName,
+        kind: meta.kind,
+        scope: meta.scope,
+        group,
+        name,
+        entry_id: entryId
+      };
+      const cell = (column) => (column >= 0 && column < row.length ? row[column] : null);
+      if (rewardColumn >= 0) record.reward = checklistNumber(cell(rewardColumn));
+      if (localizationColumn >= 0) {
+        record.localization = checklistNumber(cell(localizationColumn));
+      }
+      if (dialogueColumn >= 0) record.dialogue = checklistNumber(cell(dialogueColumn));
+      if (additionalColumn >= 0) {
+        record.additional = checklistNumber(cell(additionalColumn));
+      }
+      const notes = cell(notesColumn);
+      if (typeof notes === "string" && notes.trim()) record.notes = notes.trim();
+      sheetRows.push(record);
+    }
+
+    result.sheets[sheetName] = { meta, rows: sheetRows };
+    for (const record of sheetRows) {
+      const key = String(record.entry_id);
+      if (!result.by_entry[key]) result.by_entry[key] = [];
+      result.by_entry[key].push(record);
+    }
+  }
+
+  return result;
+}
+
+async function refreshTranslationChecklist() {
+  if (checklistRefresh) return checklistRefresh;
+  checklistRefresh = (async () => {
+    try {
+      const response = await fetch(CHECKLIST_URL, {
+        credentials: "include",
+        cache: "no-store"
+      });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const buffer = await response.arrayBuffer();
+      const data = parseChecklistWorkbook(buffer);
+      const entries = Object.keys(data.by_entry).length;
+      if (entries < 100) throw new Error(`слишком мало записей: ${entries}`);
+      await chrome.storage.local.set({
+        translationChecklist: data,
+        translationChecklistMeta: {
+          generated_at: data.generated_at,
+          entries,
+          source: data.source,
+          error: ""
+        }
+      });
+      return { ok: true, entries, generated_at: data.generated_at };
+    } catch (error) {
+      const previous = await chrome.storage.local.get("translationChecklistMeta");
+      const meta = {
+        ...(previous.translationChecklistMeta || {}),
+        error: String(error && error.message ? error.message : error),
+        checked_at: new Date().toISOString()
+      };
+      await chrome.storage.local.set({ translationChecklistMeta: meta });
+      return { ok: false, error: meta.error };
+    } finally {
+      checklistRefresh = null;
+    }
+  })();
+  return checklistRefresh;
+}
+
+async function refreshChecklistIfStale(maxAgeMs = CHECKLIST_MAX_AGE_MS) {
+  const stored = await chrome.storage.local.get([
+    "translationChecklist",
+    "translationChecklistMeta"
+  ]);
+  const meta = stored.translationChecklistMeta || null;
+  const generated = meta && meta.generated_at ? Date.parse(meta.generated_at) : 0;
+  const fresh =
+    stored.translationChecklist &&
+    generated &&
+    Date.now() - generated < maxAgeMs &&
+    maxAgeMs > 0;
+  if (fresh) return { ok: true, cached: true, meta };
+  const result = await refreshTranslationChecklist();
+  return { ...result, cached: false };
+}
+
+function ensureChecklistAlarm() {
+  chrome.alarms.create(CHECKLIST_ALARM, {
+    periodInMinutes: 360,
+    delayInMinutes: 1
+  });
+}
+
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  if (!message || typeof message !== "object") return false;
+
+  if (message.type === "LT_CHECK") {
+    settings()
+      .then((store) =>
+        languageToolCheck(String(message.text || ""), message.language || "ru-RU", {
+          ...DEFAULT_SETTINGS,
+          ...store
+        })
+      )
+      .then(sendResponse)
+      .catch((error) => sendResponse({ ok: false, error: String(error), code: "internal" }));
+    return true;
+  }
+
+  if (message.type === "LT_TEST") {
+    settings()
+      .then((store) =>
+        languageToolCheck(
+          message.language === "en-US"
+            ? "This are a test sentence with a error."
+            : "Это тестовый текст с ашибкой и ошибкой в течении дня.",
+          message.language || "ru-RU",
+          { ...DEFAULT_SETTINGS, ...store }
+        )
+      )
+      .then(sendResponse)
+      .catch((error) => sendResponse({ ok: false, error: String(error) }));
+    return true;
+  }
+
+  if (message.type === "GET_SETTINGS") {
+    settings().then(sendResponse);
+    return true;
+  }
+
+  if (message.type === "REFRESH_CHECKLIST") {
+    refreshChecklistIfStale(Number(message.maxAgeMs) || 0)
+      .then(sendResponse)
+      .catch((error) => sendResponse({ ok: false, error: String(error) }));
+    return true;
+  }
+
+  if (message.type === "GET_CHECKLIST_META") {
+    chrome.storage.local
+      .get(["translationChecklistMeta", "translationChecklist"])
+      .then((store) =>
+        sendResponse({
+          meta: store.translationChecklistMeta || null,
+          entries: store.translationChecklist
+            ? Object.keys(store.translationChecklist.by_entry || {}).length
+            : 0
+        })
+      )
+      .catch(() => sendResponse({ meta: null, entries: 0 }));
+    return true;
+  }
+
+  if (message.type === "OPEN_OPTIONS") {
+    chrome.runtime.openOptionsPage();
+    sendResponse({ ok: true });
+    return false;
+  }
+
+  if (message.type === "UPDATE_BADGE") {
+    const count = Number(message.count) || 0;
+    const tabId = sender.tab && sender.tab.id;
+    if (tabId) {
+      chrome.action.setBadgeBackgroundColor({ tabId, color: count ? "#c0392b" : "#2e7d32" });
+      chrome.action.setBadgeText({ tabId, text: count ? String(Math.min(count, 999)) : "" });
+      chrome.action.setTitle({
+        tabId,
+        title: count
+          ? `HoYoWiki Grammar & Terms — найдено проблем: ${count}`
+          : "HoYoWiki Grammar & Terms — проблем не найдено"
+      });
+    }
+    sendResponse({ ok: true });
+    return false;
+  }
+
+  return false;
+});
+
+chrome.commands.onCommand.addListener(async (command) => {
+  if (command !== "check-article") return;
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  if (!tab || !tab.id) return;
+  try {
+    await chrome.tabs.sendMessage(tab.id, { type: "RUN_CHECK", openPanel: true });
+  } catch (_) {
+    // Content script is not present (not a HoYoWiki page or still loading).
+  }
+});
+
+// Defaults are merged by chrome.storage.sync.get(DEFAULT_SETTINGS) at every
+// call site, so there is no need to write them on install. Writing them can
+// race with a value set immediately after startup.
+
+// Clicking the toolbar icon opens the docked side panel instead of a popup.
+function setupSidePanel() {
+  if (chrome.sidePanel && chrome.sidePanel.setPanelBehavior) {
+    chrome.sidePanel
+      .setPanelBehavior({ openPanelOnActionClick: true })
+      .catch(() => {
+        /* older Chrome or managed policy */
+      });
+  }
+}
+setupSidePanel();
+
+// Fallback when openPanelOnActionClick is unavailable (or a policy resets it).
+if (chrome.action && chrome.action.onClicked) {
+  chrome.action.onClicked.addListener((tab) => {
+    if (chrome.sidePanel && chrome.sidePanel.open) {
+      chrome.sidePanel.open({ windowId: tab.windowId }).catch(() => {});
+    }
+  });
+}
+
+// The Wiki Translation Check List is updated continuously, so refresh it in
+// the background.  The content script falls back to the bundled JSON if the
+// stored copy is missing.
+ensureChecklistAlarm();
+refreshChecklistIfStale(CHECKLIST_MAX_AGE_MS).catch(() => {});
+
+chrome.alarms.onAlarm.addListener((alarm) => {
+  if (alarm.name !== CHECKLIST_ALARM) return;
+  refreshTranslationChecklist().catch(() => {});
+});
+
+chrome.runtime.onInstalled.addListener(() => {
+  setupSidePanel();
+  ensureChecklistAlarm();
+  refreshTranslationChecklist().catch(() => {});
+});
+
+chrome.runtime.onStartup.addListener(() => {
+  setupSidePanel();
+  ensureChecklistAlarm();
+  refreshChecklistIfStale(CHECKLIST_MAX_AGE_MS).catch(() => {});
+});

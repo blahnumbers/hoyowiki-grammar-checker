@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>HoYoWiki Grammar & Terms</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <main class="popup">
+      <header class="head">
+        <div class="logo">✓</div>
+        <div class="head-text">
+          <h1>HoYoWiki Проверка</h1>
+          <p>Грамматика · орфография · термины</p>
+        </div>
+      </header>
+
+      <section class="status" id="status">
+        <div class="status-title" id="statusTitle">Проверяю страницу…</div>
+        <div class="status-sub" id="statusSub"></div>
+      </section>
+
+      <section class="stats" id="stats" hidden>
+        <div class="stat"><span class="dot error"></span><b id="statErrors">0</b><small>ошибки</small></div>
+        <div class="stat"><span class="dot warning"></span><b id="statWarnings">0</b><small>предупр.</small></div>
+        <div class="stat"><span class="dot info"></span><b id="statInfo">0</b><small>советы</small></div>
+      </section>
+
+      <section class="controls">
+        <label class="row">
+          <span>Язык</span>
+          <select id="language">
+            <option value="auto">Авто</option>
+            <option value="ru">Русский</option>
+            <option value="en">English</option>
+          </select>
+        </label>
+        <label class="row switch-row">
+          <span>Грамматика</span>
+          <input type="checkbox" id="grammar" />
+        </label>
+        <label class="row switch-row">
+          <span>Орфография</span>
+          <input type="checkbox" id="spelling" />
+        </label>
+        <label class="row switch-row">
+          <span>Термины</span>
+          <input type="checkbox" id="terms" />
+        </label>
+        <label class="row switch-row">
+          <span>Проверять при открытии</span>
+          <input type="checkbox" id="autoCheck" />
+        </label>
+      </section>
+
+      <section class="actions">
+        <button class="primary" id="checkBtn">Проверить статью</button>
+        <button class="secondary" id="optionsBtn" title="Настройки">⚙</button>
+      </section>
+      <button class="reward-button" id="rewardBtn" title="Разбивка награды по правилам 2.2">
+        Оценить награду
+      </button>
+
+      <footer class="foot">
+        <span>Alt+Shift+G — быстрый запуск</span>
+        <button class="link" id="optionsLink">Настройки</button>
+      </footer>
+    </main>
+    <script src="popup.js"></script>
+  </body>
+</html>

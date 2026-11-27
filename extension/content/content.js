@@ -1,0 +1,3037 @@
+/*
+ * HoYoWiki Grammar & Terms — content script.
+ *
+ * Extracts the visible article text on wiki.hoyolab.com, runs:
+ *   - LanguageTool (grammar / style / punctuation),
+ *   - Hunspell dictionaries loaded through nspell (spelling),
+ *   - a bilingual Genshin glossary built from the 1.0–7.0 EN-RU text dump.
+ *
+ * Results are shown in a shadow-DOM panel and underlined in the page with the
+ * CSS Custom Highlight API, so the article DOM is never modified.
+ */
+
+(() => {
+  if (window.__hwgcLoaded) return;
+  window.__hwgcLoaded = true;
+
+  const DEFAULT_SETTINGS = {
+    autoCheck: false,
+    grammar: true,
+    spelling: true,
+    terms: true,
+    onlyAuthorText: false,
+    includeTables: true,
+    language: "auto",
+    ltServer: "https://api.languagetool.org/v2/check",
+    ltApiKey: "",
+    ltLevel: "picky",
+    termEnglish: true,
+    termCasing: true,
+    termSlang: true,
+    showPanelOnAuto: true,
+    ignoredWords: "",
+    maxChars: 120000
+  };
+
+  const SOURCE_LABEL = {
+    grammar: "Грамматика",
+    spelling: "Орфография",
+    term: "Термин"
+  };
+
+  const SEVERITY_LABEL = {
+    error: "Ошибка",
+    warning: "Предупреждение",
+    info: "Совет"
+  };
+
+  const SEVERITY_ORDER = { error: 0, warning: 1, info: 2 };
+  const SOURCE_PRIORITY = { term: 3, grammar: 2, spelling: 1 };
+
+  const LATIN_ALLOW = new Set([
+    "genshin", "impact", "hoyowiki", "hoyoverse", "hoyolab", "mihoyo",
+    "cognosphere", "youtube", "discord", "reddit", "twitter", "facebook",
+    "instagram", "telegram", "playstation", "xbox", "nintendo", "switch",
+    "android", "ios", "windows", "google", "apple", "steam", "epic",
+    "npc", "hp", "atk", "def", "dmg", "cd", "cv", "ui", "ux", "api",
+    "url", "id", "uid", "exp", "aoe", "dps", "tcg", "dlc", "mvp",
+    "afk", "vpn", "pdf", "faq", "cpu", "gpu", "ram", "ssd", "hdd",
+    "os", "pc", "kb", "mb", "gb", "tb", "fps", "rpg", "mmorpg",
+    "moba", "gacha", "wiki", "pvp", "pve", "mmo", "rng", "buffs",
+    "nerf", "solo", "coop", "co-op", "game", "games", "update", "event",
+    "build", "guide", "lore", "art", "fanart", "cosplay", "stream",
+    "online", "offline"
+  ]);
+
+  // Genshin-specific transliterations that are valid Russian wiki vocabulary
+  // but are absent from the general-purpose Hunspell dictionary.
+  const EXTRA_SKIP_WORDS = new Set([
+    "кицунэ", "сэссё", "сэссо", "сэссе", "якан", "кэнсин", "тэнко", "дайсэссё",
+    "дайсэссе", "ёкай", "ёкаи", "они", "самурай", "сёгун", "сёгунат", "кабуки",
+    "тануки", "бакэмоно", "ками", "аматэрасу", "мико", "гудзи", "тэнгу",
+    "нэко", "сэнсэй", "сэмпай", "кохай", "додзё", "катана", "вакидзаси",
+    "танто", "кунай", "сюрикэн", "ниндзя", "синоби", "рёкан", "тати",
+    "фурин", "омандзу", "офуда", "камидана", "тории", "сакэ", "моти",
+    "данго", "удон", "соба", "рамен", "такояки", "якитори", "суши",
+    "сашими", "умами", "васоби", "юдзу", "шисо", "мисо", "тофу",
+    "ната", "нагината", "кама", "каннаги", "кагура", "микото", "камисама",
+    "гримуар", "загробье", "восст", "кицунэ", "kitsune", "sakura", "bento",
+    "hehe", "chirutya", "themoon", "genshinimpact", "hoyolab", "paimon",
+    "yaemiko", "yaemikos", "sesshou", "sessho", "yakan", "kensin", "weibo",
+    "wechat", "bilibili", "douyin", "qq", "vk", "telegram",
+    "сумерцев", "сумерец", "драконица", "драконицы", "предзаказ",
+    "предзаказе", "предзаказа", "впечатлился", "впечатлилась",
+    "впечатлиться", "разведсеть", "разведсети", "разведсетью",
+    "аль-ахмар", "аль-ахмару", "аль-ахмаром"
+  ]);
+
+  const EXTRA_SKIP_NORMALISED = new Set(
+    [...EXTRA_SKIP_WORDS].map((word) => word.toLowerCase().replace(/ё/g, "е"))
+  );
+
+  // One-word UI/mechanics labels that are not proper names.  The corpus
+  // contains thousands of short UI pairs; keeping those as "names" would make
+  // the term checker noisy.
+  const NAME_STOP_WORDS = new Set([
+    "burst", "aura", "halo", "charge", "charged", "shield", "heal",
+    "healing", "buff", "debuff", "stack", "stacks", "effect", "effects",
+    "duration", "cooldown", "cost", "damage", "dmg", "atk", "def", "hp",
+    "energy", "elemental", "physical", "normal", "plunging", "target",
+    "entity", "new", "entry", "info", "information", "additional",
+    "recommendation", "recommendations", "reason", "reasons", "note",
+    "notes", "tip", "tips", "warning", "danger", "attack", "defense",
+    "health", "speed", "power", "skill", "skills", "ability", "abilities",
+    "talent", "talents", "weapon", "weapons", "artifact", "artifacts",
+    "character", "characters", "quest", "quests", "event", "events",
+    "boss", "bosses", "enemy", "enemies", "npc", "npcs", "item", "items",
+    "material", "materials", "reward", "rewards", "domain", "domains",
+    "system", "settings", "option", "options", "button", "menu", "title"
+  ]);
+
+
+
+  const SKIP_CLASS_RE = /(?:^|[\s_-])(menu|nav|breadcrumb|bread-crumb|icon|btn|button|tab|tabs|gallery|voice|media|video|image|namecard|avatar|sprite|loading|skeleton|pagination|slider|carousel|scrollbar|toast|dropdown|empty-page|page-tools|tools|et-ruby|ruby-text|custom-ruby-wrapper)(?:$|[\s_-])/i;
+
+  const SKIP_TAGS = new Set([
+    "SCRIPT", "STYLE", "NOSCRIPT", "SVG", "CANVAS", "IMG", "VIDEO", "AUDIO",
+    "IFRAME", "OBJECT", "EMBED", "BUTTON", "INPUT", "SELECT", "TEXTAREA",
+    "OPTION", "CODE", "PRE", "KBD", "SAMP",
+    // Headings and all superscript/ruby annotations are skipped completely.
+    "H1", "H2", "H3", "H4", "H5", "H6", "SUP", "SUB", "RUBY", "RT"
+  ]);
+
+  const ANNOTATION_SELECTOR = [
+    "a",
+    "[role='link']",
+    "sup",
+    "sub",
+    "rt",
+    ".et-mce",
+    ".custom-entry-wrapper",
+    ".material-text-name",
+    ".material-text"
+  ].join(",");
+
+  const BLOCK_TAGS = new Set([
+    "ADDRESS", "ARTICLE", "ASIDE", "BLOCKQUOTE", "DETAILS", "DIALOG", "DIV",
+    "DL", "DT", "DD", "FIELDSET", "FIGCAPTION", "FIGURE", "FOOTER", "FORM",
+    "H1", "H2", "H3", "H4", "H5", "H6", "HEADER", "HR", "LI", "MAIN", "NAV",
+    "OL", "P", "PRE", "SECTION", "TABLE", "UL", "TR", "TD", "TH"
+  ]);
+
+  const AUTHOR_SELECTORS = [
+    ".et-custom .ProseMirror",
+    ".entry-custom-content .ProseMirror",
+    ".et-custom-editor .ProseMirror",
+    ".et-custom",
+    ".entry-custom-content"
+  ];
+
+  const I18N = window.__HWGC_I18N__ || {
+    lang: "en-us",
+    t: (key) => "",
+    grammar: true
+  };
+
+  function t(key, fallback) {
+    const value = typeof I18N.t === "function" ? I18N.t(key) : "";
+    return value || fallback || key;
+  }
+
+  const state = {
+    settings: { ...DEFAULT_SETTINGS },
+    glossary: null,
+    spell: Object.create(null),
+    panel: null,
+    shadow: null,
+    ui: {},
+    running: false,
+    seq: 0,
+    extraction: null,
+    issues: [],
+    filter: "all",
+    view: I18N.grammar ? "check" : "reward",
+    activeId: null,
+    lastCheckAt: 0,
+    lastLanguage: "",
+    lastError: "",
+    lastElapsed: 0,
+    autoTimer: null,
+    href: location.href,
+    suppressPanel: false,
+    sidePanelMode: false,
+    sidePanelTimer: null,
+    panelAction: null,
+    loadingDict: false,
+    userDictionary: [],
+    userWords: new Set(),
+    userPhrases: new Set(),
+    pageKind: "wiki"
+  };
+
+  // ------------------------------------------------------------------ //
+  // Utilities
+  // ------------------------------------------------------------------ //
+
+  function escapeHtml(value) {
+    return String(value == null ? "" : value)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function escapeAttr(value) {
+    return escapeHtml(value).replace(/`/g, "&#96;");
+  }
+
+  function hashText(text) {
+    let hash = 0x811c9dc5;
+    for (let i = 0; i < text.length; i += 1) {
+      hash ^= text.charCodeAt(i);
+      hash = Math.imul(hash, 0x01000193);
+    }
+    return (hash >>> 0).toString(16);
+  }
+
+  function debounce(fn, delay) {
+    let timer = null;
+    return (...args) => {
+      clearTimeout(timer);
+      timer = setTimeout(() => fn(...args), delay);
+    };
+  }
+
+  function sendMessage(message) {
+    return new Promise((resolve, reject) => {
+      chrome.runtime.sendMessage(message, (response) => {
+        const error = chrome.runtime.lastError;
+        if (error) reject(new Error(error.message));
+        else resolve(response);
+      });
+    });
+  }
+
+  function tokenize(text, kind) {
+    const re =
+      kind === "ru"
+        ? /[А-Яа-яЁё]+(?:[-'’][А-Яа-яЁё]+)*/g
+        : /[A-Za-z]+(?:[-'’][A-Za-z]+)*/g;
+    const tokens = [];
+    let match;
+    while ((match = re.exec(text))) {
+      const word = match[0];
+      tokens.push({
+        word,
+        lower: word.toLowerCase().replace(/ё/g, "е"),
+        start: match.index,
+        end: match.index + word.length
+      });
+    }
+    return tokens;
+  }
+
+  function normaliseWord(word) {
+    return String(word || "")
+      .toLowerCase()
+      .replace(/ё/g, "е")
+      .replace(/[^a-zа-я0-9-]/gi, "");
+  }
+
+  function normalisePhrase(value) {
+    return String(value || "")
+      .toLowerCase()
+      .replace(/ё/g, "е")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  function isSentenceStart(text, offset) {
+    let i = offset - 1;
+    while (i >= 0 && /\s/.test(text[i])) i -= 1;
+    if (i < 0) return true;
+    return /[.!?…\n]/.test(text[i]);
+  }
+
+  function isInsideBrackets(text, start, end) {
+    const left = text.slice(Math.max(0, start - 250), start);
+    const right = text.slice(end, Math.min(text.length, end + 250));
+    const pairs = [
+      ["(", ")"],
+      ["[", "]"],
+      ["«", "»"],
+      ["“", "”"],
+      ['"', '"']
+    ];
+    for (const [open, close] of pairs) {
+      const openIndex = left.lastIndexOf(open);
+      if (openIndex === -1) continue;
+      if (right.indexOf(close) !== -1) return true;
+      if (left.length - openIndex < 160) return true;
+    }
+    return false;
+  }
+
+  // ------------------------------------------------------------------ //
+  // Settings
+  // ------------------------------------------------------------------ //
+
+  async function loadSettings() {
+    const stored = await chrome.storage.sync.get(DEFAULT_SETTINGS);
+    state.settings = { ...DEFAULT_SETTINGS, ...stored };
+    if (state.panel) syncSettingsToPanel();
+  }
+
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === "local" && changes.userDictionary) {
+      loadUserDictionary().then(() => {
+        if (state.panel) renderPanel();
+      });
+      return;
+    }
+    if (area !== "sync") return;
+    loadSettings().then(() => {
+      if (state.autoTimer && state.settings.autoCheck) scheduleAutoCheck();
+      if (state.panel) renderPanel();
+    });
+  });
+
+  // ------------------------------------------------------------------ //
+  // Personal dictionary (words/names the user marked as correct)
+  // ------------------------------------------------------------------ //
+
+  async function loadUserDictionary() {
+    const stored = await chrome.storage.local.get({ userDictionary: [] });
+    state.userDictionary = Array.isArray(stored.userDictionary) ? stored.userDictionary : [];
+    refreshGlossaryForUser();
+  }
+
+  function refreshGlossaryForUser() {
+    if (state.glossary && state.glossary.data) {
+      state.glossary = buildGlossaryIndex(state.glossary.data);
+    }
+    rebuildUserSets();
+  }
+
+  function rebuildUserSets() {
+    state.userWords = new Set();
+    state.userPhrases = new Set();
+    for (const entry of state.userDictionary) {
+      const text = String(entry && entry.text ? entry.text : "").trim();
+      if (!text) continue;
+      state.userPhrases.add(normalisePhrase(text));
+      const tokens = text.match(/[\p{L}\p{N}][\p{L}\p{N}'’\-]*/gu) || [];
+      for (const token of tokens) {
+        state.userWords.add(normaliseWord(token));
+      }
+    }
+    if (state.glossary) {
+      for (const word of state.userWords) {
+        state.glossary.skipWords.add(word);
+        state.glossary.nameWords.add(word);
+      }
+    }
+  }
+
+  async function addUserWord(text, lang) {
+    const clean = String(text || "").replace(/\s+/g, " ").trim();
+    if (!clean || clean.length > 200) return false;
+    const key = normalisePhrase(clean);
+    if (state.userDictionary.some((entry) => normalisePhrase(entry.text) === key)) {
+      return false;
+    }
+    state.userDictionary.push({
+      id: `ud_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+      text: clean,
+      lang: lang || "any",
+      addedAt: Date.now()
+    });
+    await chrome.storage.local.set({ userDictionary: state.userDictionary });
+    refreshGlossaryForUser();
+    return true;
+  }
+
+  // ------------------------------------------------------------------ //
+  // Glossary / terminology index
+  // ------------------------------------------------------------------ //
+
+  function wordsOfForm(form) {
+    return String(form)
+      .split(/\s+/)
+      .map(normaliseWord)
+      .filter(Boolean);
+  }
+
+  function buildGlossaryIndex(data) {
+    const ruIndex = new Map();
+    const enIndex = new Map();
+    const skipWords = new Set();
+    const nameWords = new Set();
+    const terms = [];
+    const names = [];
+
+    const addRuEntry = (kind, item, form, canonicalVariants) => {
+      const words = wordsOfForm(form);
+      if (!words.length) return;
+      const key = words.join(" ");
+      const bucket = ruIndex.get(words[0]) || [];
+      if (bucket.some((entry) => entry.key === key && entry.item.id === item.id)) return;
+      const casePatterns = canonicalVariants
+        .map((variant) => {
+          const ws = String(variant).split(/\s+/).filter(Boolean);
+          if (ws.length !== words.length) return null;
+          return ws.map((w) => w[0] === w[0].toUpperCase() && w[0] !== w[0].toLowerCase());
+        })
+        .filter(Boolean);
+      bucket.push({
+        key,
+        words,
+        item,
+        kind,
+        canonical: canonicalVariants[0],
+        casePatterns
+      });
+      ruIndex.set(words[0], bucket);
+      for (const word of words) skipWords.add(word);
+    };
+
+    for (const term of data.terms || []) {
+      const item = {
+        ...term,
+        kind: "term",
+        enLower: (term.en || []).map((x) => String(x).toLowerCase()),
+        ruLower: (term.ru || []).map((x) => String(x).toLowerCase().replace(/ё/g, "е"))
+      };
+      terms.push(item);
+      const seen = new Set();
+      for (const form of term.ruForms || []) {
+        const key = wordsOfForm(form).join(" ");
+        if (!key || seen.has(key)) continue;
+        seen.add(key);
+        addRuEntry("term", item, form, term.ru || []);
+      }
+      for (const en of term.en || []) {
+        const words = String(en).toLowerCase().split(/\s+/).map(normaliseWord).filter(Boolean);
+        if (!words.length) continue;
+        const bucket = enIndex.get(words[0]) || [];
+        bucket.push({ words, item, kind: "term", canonical: term.en[0] });
+        enIndex.set(words[0], bucket);
+        for (const word of words) skipWords.add(word);
+      }
+      for (const example of term.examples || []) {
+        for (const text of example) {
+          for (const token of tokenize(String(text), "ru")) skipWords.add(token.lower);
+        }
+      }
+    }
+
+    for (const name of data.names || []) {
+      const nameWordsForFilter = (name.en || [])
+        .flatMap((value) => String(value).toLowerCase().split(/\s+/))
+        .map((word) => word.replace(/[^a-z-]/g, ""))
+        .filter(Boolean);
+      if (nameWordsForFilter.some((word) => NAME_STOP_WORDS.has(word))) continue;
+      const item = {
+        ...name,
+        kind: "name",
+        enLower: (name.en || []).map((x) => String(x).toLowerCase()),
+        ruLower: (name.ru || []).map((x) => String(x).toLowerCase().replace(/ё/g, "е"))
+      };
+      names.push(item);
+      for (const form of name.ruForms || name.ru || []) {
+        addRuEntry("name", item, form, name.ru || []);
+      }
+      for (const en of name.en || []) {
+        const words = String(en).toLowerCase().split(/\s+/).map(normaliseWord).filter(Boolean);
+        if (!words.length) continue;
+        const bucket = enIndex.get(words[0]) || [];
+        bucket.push({ words, item, kind: "name", canonical: name.en[0] });
+        enIndex.set(words[0], bucket);
+        for (const word of words) {
+          skipWords.add(word);
+          nameWords.add(word);
+        }
+      }
+    }
+
+    for (const [key, bucket] of ruIndex) {
+      bucket.sort((a, b) => b.words.length - a.words.length);
+      ruIndex.set(key, bucket);
+    }
+    for (const [key, bucket] of enIndex) {
+      bucket.sort((a, b) => b.words.length - a.words.length);
+      enIndex.set(key, bucket);
+    }
+
+    const slang = (data.slang || [])
+      .map((item) => {
+        try {
+          return {
+            ...item,
+            re: new RegExp(`(?<![А-Яа-яЁё])${item.pattern}(?![А-Яа-яЁё])`, "giu")
+          };
+        } catch (_) {
+          return null;
+        }
+      })
+      .filter(Boolean);
+
+    return { data, ruIndex, enIndex, skipWords, nameWords, terms, names, slang };
+  }
+
+  async function ensureGlossary() {
+    if (state.glossary) return state.glossary;
+    const response = await fetch(chrome.runtime.getURL("data/glossary.json"));
+    if (!response.ok) throw new Error(`Не удалось загрузить глоссарий (${response.status})`);
+    state.glossary = buildGlossaryIndex(await response.json());
+    return state.glossary;
+  }
+
+  // ------------------------------------------------------------------ //
+  // Page adapters
+  // ------------------------------------------------------------------ //
+
+  function isGoogleDocsPage() {
+    return /^https:\/\/docs\.google\.com\/document\//.test(location.href);
+  }
+
+  function isAuditPage() {
+    return /\/audit\//i.test(location.pathname);
+  }
+
+  // On a moderation audit page the article itself is rendered inside the
+  // same-origin audit iframe.  Grammar checking must read that document.
+  function auditFrame() {
+    return (
+      document.querySelector("#auditContentIframe") ||
+      document.querySelector("iframe[src*='/entry/']") ||
+      null
+    );
+  }
+
+  function contentDocument() {
+    if (!isAuditPage()) return document;
+    try {
+      const frame = auditFrame();
+      return (frame && frame.contentDocument) || document;
+    } catch (_) {
+      return document;
+    }
+  }
+
+  function contentWindow() {
+    return contentDocument().defaultView || window;
+  }
+
+  const HIGHLIGHT_STYLE = `
+    ::highlight(hwgc-error) {
+      background-color: rgba(255, 76, 76, 0.26);
+      text-decoration: underline wavy #ff4c4c;
+      text-decoration-thickness: 1.5px;
+      text-underline-offset: 2px;
+    }
+    ::highlight(hwgc-warning) {
+      background-color: rgba(240, 182, 74, 0.24);
+      text-decoration: underline wavy #e8a62f;
+      text-decoration-thickness: 1.5px;
+      text-underline-offset: 2px;
+    }
+    ::highlight(hwgc-info) {
+      background-color: rgba(90, 167, 255, 0.2);
+      text-decoration: underline dotted #4a9eff;
+      text-decoration-thickness: 1.5px;
+      text-underline-offset: 2px;
+    }
+    ::highlight(hwgc-active) {
+      background-color: rgba(255, 214, 64, 0.52);
+      color: #111827;
+      text-decoration: underline solid #d6b56c;
+      text-decoration-thickness: 2px;
+      text-underline-offset: 2px;
+    }
+  `;
+
+  function ensureAuditHighlightStyles() {
+    const doc = contentDocument();
+    if (!doc || doc === document) return;
+    if (doc.getElementById("hwgc-highlight-style")) return;
+    const style = doc.createElement("style");
+    style.id = "hwgc-highlight-style";
+    style.textContent = HIGHLIGHT_STYLE;
+    (doc.head || doc.documentElement).appendChild(style);
+  }
+
+  function googleDocId() {
+    const match = location.pathname.match(
+      /\/document\/(?:u\/\d+\/)?d\/(?:e\/)?([A-Za-z0-9_-]+)/
+    );
+    if (match) return match[1];
+    for (const frame of document.querySelectorAll("iframe")) {
+      const frameMatch = String(frame.src || "").match(
+        /\/document\/(?:u\/\d+\/)?d\/(?:e\/)?([A-Za-z0-9_-]+)/
+      );
+      if (frameMatch) return frameMatch[1];
+    }
+    return null;
+  }
+
+  function makeExtractionFromText(raw, source, ignoredRanges = []) {
+    const text = String(raw || "").replace(/^\uFEFF/, "");
+    const normalised = normaliseText(text);
+    return {
+      text: normalised.text,
+      map: normalised.map,
+      rawText: text,
+      segments: [],
+      ignoredRanges,
+      root: null,
+      truncated: false,
+      source
+    };
+  }
+
+  function extractHtmlText(html) {
+    const parsed = new DOMParser().parseFromString(html, "text/html");
+    const body = parsed.body;
+    if (!body) return { raw: "", ignoredRanges: [] };
+    const ignoredRanges = [];
+    const skipTags = new Set([
+      "SCRIPT", "STYLE", "NOSCRIPT", "HEAD", "TITLE", "META", "LINK",
+      "H1", "H2", "H3", "H4", "H5", "H6", "SUP", "SUB", "RUBY", "RT"
+    ]);
+    let raw = "";
+    const walk = (node, ignored) => {
+      if (node.nodeType === Node.TEXT_NODE) {
+        const value = node.nodeValue;
+        if (value && value.trim()) {
+          const start = raw.length;
+          raw += value;
+          if (ignored) ignoredRanges.push({ start, end: raw.length });
+        }
+        return;
+      }
+      if (node.nodeType !== Node.ELEMENT_NODE) return;
+      const element = node;
+      if (skipTags.has(element.tagName)) return;
+      if (element.getAttribute("aria-hidden") === "true") return;
+      let annotation = ignored;
+      try {
+        const style = parsed.defaultView ? parsed.defaultView.getComputedStyle(element) : null;
+        if (
+          element.matches(ANNOTATION_SELECTOR) ||
+          (style && (style.verticalAlign === "super" || style.verticalAlign === "sub"))
+        ) {
+          annotation = true;
+        }
+      } catch (_) {
+        if (element.matches(ANNOTATION_SELECTOR)) annotation = true;
+      }
+      const block = BLOCK_TAGS.has(element.tagName);
+      if (block) raw += "\n";
+      for (const child of element.childNodes) walk(child, annotation);
+      if (block) raw += "\n";
+    };
+    walk(body, false);
+    return { raw, ignoredRanges };
+  }
+
+  async function extractGoogleDocs() {
+    const documentId = googleDocId();
+    if (!documentId) {
+      throw new Error(
+        "Не удалось определить ID документа. Откройте именно документ Google Docs (адрес вида docs.google.com/document/d/…/edit)."
+      );
+    }
+    // Google Docs renders pages into canvas, so the DOM does not contain the
+    // text. The same-origin export endpoint returns the document using the
+    // user's existing Google session.
+    const accountMatch = location.pathname.match(/\/u\/(\d+)\//);
+    const authuser =
+      (accountMatch && accountMatch[1]) ||
+      new URL(location.href).searchParams.get("authuser") ||
+      "0";
+    const exportBase = `https://docs.google.com/document/d/${documentId}/export?authuser=${encodeURIComponent(authuser)}`;
+
+    // HTML export preserves headings/links/ruby, so the checker can skip them.
+    try {
+      const htmlResponse = await fetch(`${exportBase}&format=html`, {
+        credentials: "include",
+        cache: "no-store",
+        redirect: "follow"
+      });
+      if (htmlResponse.ok) {
+        const html = await htmlResponse.text();
+        const loginPage = /accounts\.google\.com|identifierId|Sign in to continue/i.test(html);
+        if (!loginPage && /<body[\s>]/i.test(html)) {
+          const extracted = extractHtmlText(html);
+          if (extracted.raw.trim()) {
+            return makeExtractionFromText(
+              extracted.raw,
+              "gdocs-html",
+              extracted.ignoredRanges
+            );
+          }
+        }
+      }
+    } catch (_) {
+      /* fall back to plain text */
+    }
+
+    const response = await fetch(`${exportBase}&format=txt`, {
+      credentials: "include",
+      cache: "no-store",
+      redirect: "follow"
+    });
+    if (!response.ok) {
+      throw new Error(
+        `Google Docs вернул HTTP ${response.status}. Проверьте доступ к документу или нажмите «✎» и вставьте текст вручную.`
+      );
+    }
+    const raw = await response.text();
+    if (/^\s*<!doctype html/i.test(raw) || /<html[\s>]/i.test(raw.slice(0, 300))) {
+      throw new Error(
+        "Google Docs не отдал текст документа. Войдите в аккаунт Google или нажмите «✎» и вставьте текст вручную."
+      );
+    }
+    if (!raw.trim()) {
+      throw new Error("Документ Google Docs пуст или недоступен.");
+    }
+    return makeExtractionFromText(raw, "gdocs");
+  }
+
+  // ------------------------------------------------------------------ //
+  // Article text extraction with DOM mapping
+  // ------------------------------------------------------------------ //
+
+  function findArticleRoot() {
+    const doc = contentDocument();
+    const selectors = [".genshin-entry-page", ".genshin-entry-child-page", "main", "article"];
+    for (const selector of selectors) {
+      const element = doc.querySelector(selector);
+      if (element && (element.innerText || "").trim().length > 200) return element;
+    }
+    return doc.body || document.body;
+  }
+
+  function findAuthorRoots(articleRoot) {
+    const roots = [];
+    for (const selector of AUTHOR_SELECTORS) {
+      for (const element of articleRoot.querySelectorAll(selector)) {
+        if ((element.innerText || "").trim().length < 20) continue;
+        if (roots.some((root) => root.contains(element))) continue;
+        for (let i = roots.length - 1; i >= 0; i -= 1) {
+          if (element.contains(roots[i])) roots.splice(i, 1);
+        }
+        roots.push(element);
+      }
+    }
+    return roots.length ? roots : [articleRoot];
+  }
+
+  function isVisible(element) {
+    if (!element || !element.isConnected) return false;
+    const view = element.ownerDocument.defaultView || window;
+    const style = view.getComputedStyle(element);
+    if (style.display === "none" || style.visibility === "hidden" || style.visibility === "collapse") {
+      return false;
+    }
+    if (Number(style.opacity) === 0) return false;
+    return element.getClientRects().length > 0 || element.offsetParent !== null;
+  }
+
+  function shouldSkipElement(element, includeTables) {
+    if (!element || element.nodeType !== 1) return true;
+    if (element.closest("#hwgc-root")) return true;
+    if (SKIP_TAGS.has(element.tagName)) return true;
+    if (element.hasAttribute("hidden") || element.getAttribute("aria-hidden") === "true") return true;
+    if (element.hasAttribute("inert")) return true;
+    const role = element.getAttribute("role");
+    if (role && /^(button|tab|menu|menuitem|navigation|tooltip|dialog|heading)$/i.test(role)) return true;
+    const className = typeof element.className === "string" ? element.className : "";
+    if (className && SKIP_CLASS_RE.test(className)) return true;
+    if (!includeTables && element.closest("table, thead, tbody, tfoot, tr, td, th, [class*='table'], [class*='attr-']")) {
+      return true;
+    }
+    const style = (element.ownerDocument.defaultView || window).getComputedStyle(element);
+    if (style.verticalAlign === "super" || style.verticalAlign === "sub") return true;
+    if (!isVisible(element)) return true;
+    return false;
+  }
+
+  function isAnnotationElement(element) {
+    if (!element || element.nodeType !== 1) return false;
+    if (element.matches(ANNOTATION_SELECTOR)) return true;
+    try {
+      const style = (element.ownerDocument.defaultView || window).getComputedStyle(element);
+      return style.verticalAlign === "super" || style.verticalAlign === "sub";
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function extractArticle() {
+    const articleRoot = findArticleRoot();
+    const roots = state.settings.onlyAuthorText ? findAuthorRoots(articleRoot) : [articleRoot];
+    const rawParts = [];
+    const segments = [];
+    const ignoredRanges = [];
+    let length = 0;
+    const appendRaw = (text) => {
+      if (!text) return;
+      rawParts.push(text);
+      length += text.length;
+    };
+
+    const appendTextNode = (node, ignored) => {
+      const value = node.nodeValue;
+      if (!value || !value.trim()) return;
+      const previousPart = rawParts.length ? rawParts[rawParts.length - 1] : "";
+      const previousChar = previousPart ? previousPart[previousPart.length - 1] : "";
+      const firstChar = value[0];
+      if (
+        previousChar &&
+        firstChar &&
+        /[A-Za-zА-Яа-яЁё0-9]/.test(previousChar) &&
+        /[A-Za-zА-Яа-яЁё0-9]/.test(firstChar)
+      ) {
+        appendRaw(" ");
+      }
+      const start = length;
+      appendRaw(value);
+      segments.push({ node, start, end: length });
+      if (ignored) ignoredRanges.push({ start, end: length });
+    };
+
+    const walk = (node, ignored = false) => {
+      if (!node) return;
+      if (node.nodeType === Node.TEXT_NODE) {
+        if (node.parentElement && shouldSkipElement(node.parentElement, state.settings.includeTables)) return;
+        appendTextNode(node, ignored);
+        return;
+      }
+      if (node.nodeType !== Node.ELEMENT_NODE) return;
+      const element = node;
+      if (shouldSkipElement(element, state.settings.includeTables)) return;
+      if (element.tagName === "BR") {
+        appendRaw("\n");
+        return;
+      }
+      const annotation = ignored || isAnnotationElement(element);
+      const block = BLOCK_TAGS.has(element.tagName);
+      if (block) appendRaw("\n");
+      for (const child of element.childNodes) walk(child, annotation);
+      if (block) appendRaw("\n");
+    };
+
+    for (const root of roots) walk(root);
+
+    let text = rawParts.join("");
+    const leading = text.length - text.trimStart().length;
+    const trailing = text.length - text.trimEnd().length;
+    text = text.slice(leading, text.length - trailing);
+
+    for (const segment of segments) {
+      segment.start -= leading;
+      segment.end -= leading;
+    }
+
+    const visibleSegments = segments.filter(
+      (segment) => segment.end > 0 && segment.start < text.length
+    );
+    const normalised = normaliseText(text);
+    return {
+      text: normalised.text,
+      map: normalised.map,
+      rawText: text,
+      segments: visibleSegments,
+      ignoredRanges,
+      root: articleRoot,
+      doc: articleRoot.ownerDocument || document,
+      truncated: false
+    };
+  }
+
+  /**
+   * Collapse indentation / repeated whitespace for the checkers, while keeping
+   * a map from every normalised character back to the original DOM string.
+   */
+  function normaliseText(raw) {
+    let out = "";
+    const map = [];
+    let index = 0;
+    while (index < raw.length) {
+      const char = raw[index];
+      if (/\s/.test(char)) {
+        let next = index + 1;
+        while (next < raw.length && /\s/.test(raw[next])) next += 1;
+        const hasNewline = /[\n\r]/.test(raw.slice(index, next));
+        if (hasNewline) {
+          if (!out.endsWith("\n")) {
+            out += "\n";
+            map.push(index);
+          }
+        } else if (out.length && !out.endsWith(" ")) {
+          out += " ";
+          map.push(index);
+        }
+        index = next;
+      } else {
+        out += char;
+        map.push(index);
+        index += 1;
+      }
+    }
+    const leading = out.length - out.trimStart().length;
+    const trailing = out.length - out.trimEnd().length;
+    if (leading || trailing) {
+      out = out.slice(leading, out.length - trailing);
+      map.splice(0, leading);
+      if (trailing) map.splice(map.length - trailing, trailing);
+    }
+    return { text: out, map };
+  }
+
+  function findSegment(extraction, offset, preferPrevious) {
+    const segments = extraction.segments;
+    if (!segments.length) return null;
+    let low = 0;
+    let high = segments.length - 1;
+    while (low <= high) {
+      const mid = (low + high) >> 1;
+      const segment = segments[mid];
+      if (offset < segment.start) high = mid - 1;
+      else if (offset >= segment.end) low = mid + 1;
+      else return { segment, offset };
+    }
+    const index = Math.min(Math.max(preferPrevious ? low - 1 : low, 0), segments.length - 1);
+    const segment = segments[index];
+    return {
+      segment,
+      offset: Math.min(Math.max(offset - segment.start, 0), segment.end - segment.start)
+    };
+  }
+
+  function rangeFor(extraction, start, end) {
+    if (!extraction || end <= start) return null;
+    const map = extraction.map || [];
+    const clampIndex = (value) => Math.min(Math.max(value, 0), Math.max(0, map.length - 1));
+    const rawStart = map.length ? map[clampIndex(start)] : start;
+    const rawEnd = map.length ? map[clampIndex(end - 1)] + 1 : end;
+    const startPoint = findSegment(extraction, rawStart, false);
+    const endPoint = findSegment(extraction, Math.max(rawStart + 1, rawEnd - 1), true);
+    if (!startPoint || !endPoint) return null;
+    try {
+      const range = (extraction.doc || document).createRange();
+      range.setStart(
+        startPoint.segment.node,
+        Math.min(startPoint.offset, startPoint.segment.node.nodeValue.length)
+      );
+      range.setEnd(
+        endPoint.segment.node,
+        Math.max(0, Math.min(endPoint.offset + 1, endPoint.segment.node.nodeValue.length))
+      );
+      return range;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  // ------------------------------------------------------------------ //
+  // Language detection
+  // ------------------------------------------------------------------ //
+
+  function resolveLanguage(text) {
+    const selected = state.settings.language;
+    if (selected === "ru" || selected === "en") return selected;
+    try {
+      const params = new URL(location.href).searchParams;
+      const urlLang =
+        params.get("lang") || params.get("audit_lang") || "";
+      if (/^ru/i.test(urlLang)) return "ru";
+      if (/^en/i.test(urlLang)) return "en";
+    } catch (_) {
+      /* ignore */
+    }
+    const htmlLang = (document.documentElement.lang || "").toLowerCase();
+    if (htmlLang.startsWith("ru")) return "ru";
+    if (htmlLang.startsWith("en")) return "en";
+    const cyrillic = (text.match(/[А-Яа-яЁё]/g) || []).length;
+    const latin = (text.match(/[A-Za-z]/g) || []).length;
+    if (!cyrillic && !latin) return "ru";
+    return cyrillic >= Math.max(15, latin * 0.22) ? "ru" : "en";
+  }
+
+  // ------------------------------------------------------------------ //
+  // Terminology checking
+  // ------------------------------------------------------------------ //
+
+  function matchesWordSequence(tokens, index, words) {
+    if (index + words.length > tokens.length) return false;
+    for (let i = 0; i < words.length; i += 1) {
+      if (tokens[index + i].lower !== words[i]) return false;
+    }
+    return true;
+  }
+
+  function nearbyTranslation(text, start, end, item) {
+    const slice = text.slice(Math.max(0, start - 180), Math.min(text.length, end + 180));
+    const lower = slice.toLowerCase().replace(/ё/g, "е");
+    for (const variant of item.ru || []) {
+      const needle = String(variant).toLowerCase().replace(/ё/g, "е");
+      if (needle && lower.includes(needle)) return true;
+    }
+    const ruTokens = tokenize(slice, "ru");
+    const firstWords = new Set();
+    for (const variant of item.ru || []) {
+      const words = wordsOfForm(variant);
+      if (words[0] && words[0].length >= 4) firstWords.add(words[0]);
+    }
+    return ruTokens.some((token) => firstWords.has(token.lower));
+  }
+
+  function caseMatchesPattern(matchedWords, patterns, checkFirst) {
+    if (!patterns || !patterns.length) return true;
+    const actual = matchedWords.map(
+      (word) => word[0] === word[0].toUpperCase() && word[0] !== word[0].toLowerCase()
+    );
+    return patterns.some((pattern) => {
+      if (pattern.length !== actual.length) return false;
+      for (let i = 0; i < pattern.length; i += 1) {
+        if (i === 0 && !checkFirst) continue;
+        if (pattern[i] !== actual[i]) return false;
+      }
+      return true;
+    });
+  }
+
+  function makeIssue(source, severity, message, offset, length, extra = {}) {
+    return {
+      id: `${source}-${offset}-${length}-${extra.ruleId || ""}-${hashText(message).slice(0, 6)}`,
+      source,
+      severity,
+      message,
+      offset,
+      length,
+      replacements: extra.replacements || [],
+      shortMessage: extra.shortMessage || "",
+      ruleId: extra.ruleId || "",
+      term: extra.term || null
+    };
+  }
+
+  function isUserAllowed(text) {
+    const phrase = normalisePhrase(text);
+    if (!phrase) return false;
+    if (state.userPhrases.has(phrase)) return true;
+    return state.userWords.has(normaliseWord(text));
+  }
+
+  function checkTerms(text, language) {
+    if (!state.settings.terms || !state.glossary) return [];
+    const glossary = state.glossary;
+    const issues = [];
+    const seen = new Set();
+
+    if (language === "ru" && state.settings.termCasing) {
+      const ruTokens = tokenize(text, "ru");
+      for (let i = 0; i < ruTokens.length; i += 1) {
+        const bucket = glossary.ruIndex.get(ruTokens[i].lower);
+        if (!bucket) continue;
+        for (const entry of bucket) {
+          if (!matchesWordSequence(ruTokens, i, entry.words)) continue;
+          if (entry.kind !== "term") continue;
+          const last = ruTokens[i + entry.words.length - 1];
+          const start = ruTokens[i].start;
+          const end = last.end;
+          const key = `ru-case-${entry.item.id}-${start}-${end}`;
+          if (seen.has(key)) continue;
+          seen.add(key);
+          const matchedWords = ruTokens.slice(i, i + entry.words.length).map((token) => token.word);
+          const proper = ["location", "faction", "element", "lore", "name"].includes(entry.item.type);
+          if (caseMatchesPattern(matchedWords, entry.casePatterns, proper)) continue;
+          const canonical = entry.canonical || (entry.item.ru && entry.item.ru[0]) || "";
+          const current = text.slice(start, end);
+          if (current === canonical) continue;
+          if (isUserAllowed(current)) continue;
+          issues.push(
+            makeIssue("term", "info", `Оформление термина: «${current}» → «${canonical}».`, start, end - start, {
+              ruleId: "TERM_CASING",
+              replacements: canonical ? [canonical] : [],
+              term: entry.item
+            })
+          );
+        }
+      }
+    }
+
+    if (language === "ru" && state.settings.termEnglish) {
+      const enTokens = tokenize(text, "en");
+      for (let i = 0; i < enTokens.length; i += 1) {
+        const bucket = glossary.enIndex.get(enTokens[i].lower);
+        if (!bucket) continue;
+        for (const entry of bucket) {
+          if (!matchesWordSequence(enTokens, i, entry.words)) continue;
+          const last = enTokens[i + entry.words.length - 1];
+          const start = enTokens[i].start;
+          const end = last.end;
+          const key = `ru-en-${entry.item.id}-${start}-${end}`;
+          if (seen.has(key)) continue;
+          seen.add(key);
+          const words = enTokens.slice(i, i + entry.words.length).map((token) => token.lower);
+          if (words.every((word) => LATIN_ALLOW.has(word))) continue;
+          if (isInsideBrackets(text, start, end)) continue;
+          if (nearbyTranslation(text, start, end, entry.item)) continue;
+          const canonical = (entry.item.ru && entry.item.ru[0]) || "";
+          const english = text.slice(start, end);
+          if (isUserAllowed(english)) continue;
+          issues.push(
+            makeIssue(
+              "term",
+              entry.kind === "name" ? "info" : "warning",
+              `Английский термин «${english}» не переведён. Официально: «${canonical}».`,
+              start,
+              end - start,
+              { ruleId: "TERM_UNTRANSLATED", replacements: canonical ? [canonical] : [], term: entry.item }
+            )
+          );
+        }
+      }
+    }
+
+    if (language === "en" && state.settings.termCasing) {
+      const enTokens = tokenize(text, "en");
+      for (let i = 0; i < enTokens.length; i += 1) {
+        const bucket = glossary.enIndex.get(enTokens[i].lower);
+        if (!bucket) continue;
+        for (const entry of bucket) {
+          if (!matchesWordSequence(enTokens, i, entry.words)) continue;
+          if (entry.kind !== "term") continue;
+          if (
+            entry.words.length === 1 &&
+            ["character", "equipment", "system", "combat", "reaction", "stat", "progression", "quest", "world"].includes(
+              entry.item.type
+            )
+          ) {
+            continue;
+          }
+          const last = enTokens[i + entry.words.length - 1];
+          const start = enTokens[i].start;
+          const end = last.end;
+          const key = `en-case-${entry.item.id}-${start}-${end}`;
+          if (seen.has(key)) continue;
+          seen.add(key);
+          const current = text.slice(start, end);
+          if (current === current.toUpperCase() && current.length > 2) continue;
+          if (isUserAllowed(current)) continue;
+          const canonicalVariants = entry.item.en || [];
+          if (canonicalVariants.some((variant) => variant === current)) continue;
+          if (isSentenceStart(text, start)) continue;
+          const canonical = canonicalVariants[0] || "";
+          if (!canonical || current === canonical) continue;
+          if (current.toLowerCase() === canonical.toLowerCase()) {
+            issues.push(
+              makeIssue("term", "info", `Написание термина: «${current}» → «${canonical}».`, start, end - start, {
+                ruleId: "TERM_CASING_EN",
+                replacements: [canonical],
+                term: entry.item
+              })
+            );
+          }
+        }
+      }
+    }
+
+    if (language === "ru" && state.settings.termSlang) {
+      for (const slang of glossary.slang) {
+        slang.re.lastIndex = 0;
+        let match;
+        while ((match = slang.re.exec(text))) {
+          const start = match.index;
+          const end = start + match[0].length;
+          const key = `slang-${start}-${end}`;
+          if (seen.has(key)) continue;
+          seen.add(key);
+          if (isUserAllowed(match[0])) continue;
+          issues.push(
+            makeIssue(
+              "term",
+              "info",
+              `Разговорное выражение «${match[0]}». ${slang.message}`,
+              start,
+              end - start,
+              { ruleId: "TERM_SLANG", replacements: [slang.suggestion], term: { slang: true } }
+            )
+          );
+        }
+      }
+    }
+
+    return issues;
+  }
+
+  // ------------------------------------------------------------------ //
+  // Spelling (Hunspell via nspell)
+  // ------------------------------------------------------------------ //
+
+  async function ensureSpell(language) {
+    const dict = language === "ru" ? "ru_RU" : "en_US";
+    if (state.spell[language]) return state.spell[language];
+    if (typeof globalThis.nspell !== "function") throw new Error("Модуль Hunspell не загрузился.");
+    state.loadingDict = true;
+    try {
+      const base = chrome.runtime.getURL(`data/dictionaries/${dict}`);
+      const [aff, dic] = await Promise.all([
+        fetch(`${base}.aff`).then((response) => {
+          if (!response.ok) throw new Error(`словарь ${dict}.aff: HTTP ${response.status}`);
+          return response.text();
+        }),
+        fetch(`${base}.dic`).then((response) => {
+          if (!response.ok) throw new Error(`словарь ${dict}.dic: HTTP ${response.status}`);
+          return response.text();
+        })
+      ]);
+      state.spell[language] = globalThis.nspell(aff, dic);
+      return state.spell[language];
+    } finally {
+      state.loadingDict = false;
+    }
+  }
+
+  function ignoredWords() {
+    return new Set(
+      String(state.settings.ignoredWords || "")
+        .split(/[\s,;]+/)
+        .map((word) => normaliseWord(word))
+        .filter(Boolean)
+    );
+  }
+
+  async function checkSpelling(text, language) {
+    if (!state.settings.spelling) return [];
+    const spell = await ensureSpell(language);
+    const ignored = ignoredWords();
+    const skipWords = state.glossary ? state.glossary.skipWords : new Set();
+    const nameWords = state.glossary ? state.glossary.nameWords : new Set();
+    const issues = [];
+    const tokens = tokenize(text, language);
+    const urlRanges = [];
+    const urlRe = /\b(?:https?:\/\/|www\.)\S+|\b[\w.+-]+@[\w.-]+\.\w+/gi;
+    let urlMatch;
+    while ((urlMatch = urlRe.exec(text))) {
+      urlRanges.push([urlMatch.index, urlMatch.index + urlMatch[0].length]);
+    }
+    const isInsideUrl = (offset) =>
+      urlRanges.some(([start, end]) => offset >= start && offset < end);
+    const limit = Math.min(tokens.length, 22000);
+
+    for (let i = 0; i < limit; i += 1) {
+      const token = tokens[i];
+      const raw = token.word;
+      if (raw.length < 3) continue;
+      if (/[0-9]/.test(raw)) continue;
+      if (isInsideUrl(token.start)) continue;
+      if (/https?|www/i.test(raw)) continue;
+      if (/['’]/.test(raw)) continue;
+      if (/[a-z][A-Z]/.test(raw)) continue;
+      if (text[token.start - 1] === "—" || text[token.end] === "—") continue;
+      if (text[token.end] === "." && raw.length <= 8) continue;
+      if (ignored.has(token.lower)) continue;
+      if (
+        skipWords.has(token.lower) ||
+        nameWords.has(token.lower) ||
+        EXTRA_SKIP_NORMALISED.has(token.lower) ||
+        state.userWords.has(token.lower)
+      ) {
+        continue;
+      }
+
+      const isAllCaps = raw === raw.toUpperCase() && raw.length <= 6;
+      if (isAllCaps) continue;
+      const first = raw[0];
+      const isCapitalised = first === first.toUpperCase() && first !== first.toLowerCase();
+      if (language === "ru") {
+        // Proper names and headings are extremely common in Genshin articles;
+        // do not turn them into spelling errors.  CamelCase/compound names
+        // such as «аль-Ахмар» are caught by the second check.
+        if (isCapitalised) continue;
+        if (/[А-ЯЁ]/.test(raw.slice(1))) continue;
+      } else if (isCapitalised && !isSentenceStart(text, token.start)) {
+        continue;
+      }
+      if (spell.correct(raw)) continue;
+
+      const parts = raw.split(/[-'’]/).filter((part) => part.length >= 2);
+      const partsToCheck = parts.length ? parts : [raw];
+      if (!partsToCheck.some((part) => !spell.correct(part))) continue;
+
+      const suggestions = spell.suggest(raw).slice(0, 3);
+      if (!suggestions.length && isCapitalised) continue;
+      issues.push(
+        makeIssue(
+          "spelling",
+          "warning",
+          `Возможно, опечатка: «${raw}»${suggestions.length ? ` → ${suggestions.join(", ")}` : ""}.`,
+          token.start,
+          token.end - token.start,
+          { ruleId: "HUNSPELL", replacements: suggestions }
+        )
+      );
+      if (issues.length >= 250) break;
+    }
+    return issues;
+  }
+
+  // ------------------------------------------------------------------ //
+  // LanguageTool result mapping
+  // ------------------------------------------------------------------ //
+
+  function mapLanguageTool(matches, text) {
+    const issues = [];
+
+    const isRussianDashRule = (ruleId, message, shortMessage) => {
+      if (state.lastLanguage !== "ru") return false;
+      if (/(tire|dash|hyphen|mdash|ndash)/i.test(ruleId)) return true;
+      const description = `${message || ""} ${shortMessage || ""}`.toLowerCase();
+      return (
+        description.includes("тире") ||
+        description.includes("дефис") ||
+        description.includes("чёрточк") ||
+        description.includes("черточк")
+      );
+    };
+
+    const isEllipsisRule = (ruleId, message, shortMessage, matchedText, replacements) => {
+      if (/ellipsis/i.test(ruleId)) return true;
+      const description = `${message || ""} ${shortMessage || ""}`.toLowerCase();
+      if (
+        description.includes("многоточ") ||
+        description.includes("троеточи") ||
+        description.includes("ellipsis") ||
+        description.includes("three dots") ||
+        description.includes("three periods")
+      ) {
+        return true;
+      }
+      // "..." -> "…" suggestions are style-only; the user asked to ignore them.
+      if (
+        /^\.{2,}$/.test(matchedText || "") &&
+        (replacements || []).some((replacement) => String(replacement.value || "").includes("…"))
+      ) {
+        return true;
+      }
+      return false;
+    };
+
+    for (let index = 0; index < matches.length; index += 1) {
+      const match = matches[index];
+      if (!match || !Number.isFinite(match.offset) || !Number.isFinite(match.length)) continue;
+      if (match.length <= 0) continue;
+      const issueType = (match.rule && match.rule.issueType) || "grammar";
+      const ruleId = (match.rule && match.rule.id) || "";
+
+      // The user asked to ignore every Russian rule about dashes/hyphens.
+      if (isRussianDashRule(ruleId, match.message, match.shortMessage)) continue;
+
+      // "..." instead of "…" is a style preference; ignore it in all languages.
+      if (
+        isEllipsisRule(
+          ruleId,
+          match.message,
+          match.shortMessage,
+          text.slice(match.offset, match.offset + match.length),
+          match.replacements
+        )
+      ) {
+        continue;
+      }
+
+      // Preposition rules often try to decline proper names («от Набу»,
+      // «к Электро»). Skip them when the matched phrase contains a proper name.
+      if (/^PREP_/i.test(ruleId)) {
+        const matchedText = text.slice(match.offset, match.offset + match.length);
+        const words = matchedText.split(/\s+/).filter(Boolean);
+        const hasProperName =
+          words.some((word, index) => index > 0 && /^[А-ЯЁA-Z]/.test(word)) ||
+          /[а-яё][А-ЯЁ]/.test(matchedText);
+        if (hasProperName) continue;
+      }
+
+      // Hunspell handles spelling with the article glossary and proper-name
+      // exclusions; LanguageTool's dictionary flags too many Genshin names.
+      if (state.settings.spelling && issueType === "misspelling") continue;
+      if (state.settings.spelling && /^MORFOLOGIK_RULE/i.test(ruleId)) continue;
+      if (/^WHITESPACE_RULE$/i.test(ruleId)) continue;
+
+      // Headings and table cells look like sentence starts to LanguageTool.
+      if (
+        /^(UPPERCASE_SENTENCE_START|DotOrCase|O_P_padeg|ROST|TIRE|EN_QUOTES|EN_UNPAIRED_QUOTES|EN_ELLIPSIS|MISSING_COMMA_AFTER_YEAR|DASH_RULE|STARS_AND_STEPS|WANNA|EN_DATE_WEEKDAY_CURRENTYEAR|AGREEMENT_SENT_START|EN_REPEATEDWORDS_INTERESTING)$/i.test(
+          ruleId
+        )
+      ) {
+        continue;
+      }
+
+      if (/^ENGLISH_WORD_REPEAT_RULE$/i.test(ruleId)) {
+        const matched = text.slice(match.offset, match.offset + match.length);
+        if (/\d/.test(matched)) continue;
+      }
+
+      if (/^O_P_padeg$/i.test(ruleId)) {
+        const before = text.slice(Math.max(0, match.offset - 32), match.offset);
+        if (/\b[А-Яа-яЁё]{2,8}\.\s*$/i.test(before)) continue;
+      }
+
+      if (/^COMMA_PARENTHESIS_WHITESPACE$/i.test(ruleId)) {
+        const matched = text.slice(match.offset, match.offset + match.length);
+        if (/[\n\r]/.test(matched)) continue;
+      }
+
+      if (/^WORD_REPEAT_RULE$/i.test(ruleId)) {
+        const matched = text.slice(match.offset, match.offset + match.length).trim();
+        const words = matched.split(/\s+/).filter(Boolean);
+        if (words.length === 2 && words[0][0] === words[0][0].toUpperCase()) continue;
+      }
+
+      let severity = "warning";
+      if (issueType === "misspelling" || issueType === "grammar") severity = "error";
+      else if (issueType === "style" || issueType === "register") severity = "info";
+      const replacements = (match.replacements || [])
+        .slice(0, 4)
+        .map((replacement) => replacement.value)
+        .filter((value) => value != null);
+      issues.push(
+        makeIssue(
+          issueType === "misspelling" ? "spelling" : "grammar",
+          severity,
+          match.message || "Замечание LanguageTool",
+          match.offset,
+          match.length,
+          { ruleId, shortMessage: match.shortMessage || "", replacements }
+        )
+      );
+    }
+    return issues;
+  }
+
+  // ------------------------------------------------------------------ //
+  // Deduplication / sorting
+  // ------------------------------------------------------------------ //
+
+  function overlaps(a, b) {
+    return a.offset < b.offset + b.length && b.offset < a.offset + a.length;
+  }
+
+  function dedupeIssues(issues) {
+    const sorted = issues
+      .filter((issue) => issue.length > 0)
+      .sort((a, b) => {
+        const byOffset = a.offset - b.offset;
+        if (byOffset) return byOffset;
+        const byLength = b.length - a.length;
+        if (byLength) return byLength;
+        return SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity];
+      });
+
+    const result = [];
+    const termIssues = sorted.filter((issue) => issue.source === "term");
+    const contained = new Set();
+    for (const small of termIssues) {
+      for (const big of termIssues) {
+        if (small === big) continue;
+        if (
+          big.length > small.length &&
+          big.offset <= small.offset &&
+          big.offset + big.length >= small.offset + small.length
+        ) {
+          contained.add(small.id);
+        }
+      }
+    }
+
+    for (const issue of sorted) {
+      if (contained.has(issue.id)) continue;
+      const duplicateIndex = result.findIndex(
+        (existing) =>
+          existing.offset === issue.offset &&
+          existing.length === issue.length &&
+          existing.source !== issue.source
+      );
+      if (duplicateIndex !== -1) {
+        const existing = result[duplicateIndex];
+        if ((SOURCE_PRIORITY[issue.source] || 0) > (SOURCE_PRIORITY[existing.source] || 0)) {
+          result[duplicateIndex] = issue;
+        }
+        continue;
+      }
+
+      const overlapping = result.find((existing) => overlaps(existing, issue));
+      if (overlapping) {
+        if (issue.source === "spelling" && (overlapping.source === "grammar" || overlapping.source === "term")) {
+          continue;
+        }
+        if (overlapping.source === "spelling" && (issue.source === "grammar" || issue.source === "term")) {
+          result.splice(result.indexOf(overlapping), 1);
+        }
+      }
+      result.push(issue);
+      if (result.length >= 400) break;
+    }
+    return result;
+  }
+
+  function isIgnoredIssue(issue) {
+    const extraction = state.extraction;
+    if (!extraction || !extraction.ignoredRanges || !extraction.ignoredRanges.length) {
+      return false;
+    }
+    const map = extraction.map || [];
+    if (!map.length) return false;
+    const startIndex = Math.min(Math.max(issue.offset, 0), map.length - 1);
+    const endIndex = Math.min(
+      Math.max(issue.offset + issue.length - 1, 0),
+      map.length - 1
+    );
+    const rawStart = map[startIndex];
+    const rawEnd = map[endIndex] + 1;
+    return extraction.ignoredRanges.some(
+      (range) => rawStart < range.end && rawEnd > range.start
+    );
+  }
+
+  // ------------------------------------------------------------------ //
+  // Panel
+  // ------------------------------------------------------------------ //
+
+  function panelStyles() {
+    return `
+      :host { all: initial; }
+      * { box-sizing: border-box; }
+      .hwgc-panel {
+        position: fixed;
+        top: 16px;
+        right: 16px;
+        width: 398px;
+        max-width: calc(100vw - 24px);
+        max-height: calc(100vh - 32px);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        z-index: 2147483647;
+        color: #e9eef8;
+        background: linear-gradient(160deg, #121a2b 0%, #0c1220 55%, #111827 100%);
+        border: 1px solid rgba(214, 181, 108, 0.32);
+        border-radius: 16px;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.04) inset;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+        font-size: 13px;
+        line-height: 1.45;
+      }
+      .hwgc-panel[hidden] { display: none; }
+      .hwgc-head {
+        display: flex; align-items: center; justify-content: space-between; gap: 10px;
+        padding: 13px 14px 11px;
+        background: linear-gradient(90deg, rgba(214, 181, 108, 0.16), rgba(214, 181, 108, 0.03));
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      }
+      .hwgc-brand { display: flex; align-items: center; gap: 9px; min-width: 0; }
+      .hwgc-logo {
+        width: 28px; height: 28px; flex: 0 0 28px;
+        display: grid; place-items: center; border-radius: 8px;
+        color: #121a2b; background: linear-gradient(135deg, #f6df9f, #d6b56c);
+        font-weight: 800; font-size: 15px;
+        box-shadow: 0 2px 10px rgba(214, 181, 108, 0.25);
+      }
+      .hwgc-title { font-size: 14px; font-weight: 700; letter-spacing: 0.2px; white-space: nowrap; }
+      .hwgc-sub { font-size: 11px; color: #91a0ba; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 250px; }
+      .hwgc-icon-btn {
+        appearance: none; border: 0; cursor: pointer;
+        width: 30px; height: 30px; border-radius: 8px;
+        color: #c8d2e4; background: rgba(255, 255, 255, 0.06);
+        font-size: 18px; line-height: 1;
+      }
+      .hwgc-icon-btn:hover { background: rgba(255, 255, 255, 0.12); color: #fff; }
+      .hwgc-views { display: flex; gap: 4px; padding: 9px 14px 0; }
+      .hwgc-view {
+        appearance: none; border: 0; cursor: pointer; flex: 1; padding: 6px 9px; border-radius: 7px;
+        color: #93a1b8; background: rgba(255, 255, 255, 0.045); font-size: 11.5px; font-weight: 600;
+      }
+      .hwgc-view:hover { color: #dce5f3; background: rgba(255, 255, 255, 0.08); }
+      .hwgc-view.active { color: #1a2130; background: #d6b56c; }
+      .hwgc-check-view { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+      .hwgc-check-view[hidden], .hwgc-reward[hidden] { display: none; }
+      .hwgc-reward { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+      .hwgc-toolbar { display: flex; gap: 8px; align-items: center; padding: 10px 14px; border-bottom: 1px solid rgba(255, 255, 255, 0.07); }
+      .hwgc-select {
+        appearance: none; flex: 0 0 92px; padding: 7px 24px 7px 9px; border-radius: 8px;
+        color: #e9eef8; background: #1b2539; border: 1px solid rgba(255, 255, 255, 0.12); font-size: 12px;
+      }
+      .hwgc-primary {
+        appearance: none; border: 0; cursor: pointer; flex: 1; padding: 8px 12px; border-radius: 8px;
+        color: #1a2130; font-weight: 700; font-size: 12.5px;
+        background: linear-gradient(135deg, #f3dfa4, #d6b56c);
+        box-shadow: 0 3px 12px rgba(214, 181, 108, 0.18);
+      }
+      .hwgc-primary:hover { filter: brightness(1.05); }
+      .hwgc-primary:disabled { opacity: 0.55; cursor: progress; }
+      .hwgc-secondary {
+        appearance: none; cursor: pointer; padding: 8px 10px; border-radius: 8px;
+        color: #cfd8e8; background: rgba(255, 255, 255, 0.06);
+        border: 1px solid rgba(255, 255, 255, 0.1); font-size: 12px;
+      }
+      .hwgc-secondary:hover { background: rgba(255, 255, 255, 0.11); }
+      .hwgc-summary { display: flex; gap: 6px; flex-wrap: wrap; padding: 10px 14px 4px; }
+      .hwgc-chip {
+        display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px; border-radius: 999px;
+        font-size: 11px; color: #c9d3e4; background: rgba(255, 255, 255, 0.055);
+        border: 1px solid rgba(255, 255, 255, 0.07); white-space: nowrap;
+      }
+      .hwgc-dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+      .hwgc-dot.error { background: #ff5c5c; }
+      .hwgc-dot.warning { background: #f0b64a; }
+      .hwgc-dot.info { background: #5aa7ff; }
+      .hwgc-tabs { display: flex; gap: 4px; padding: 8px 14px; border-bottom: 1px solid rgba(255, 255, 255, 0.07); overflow-x: auto; scrollbar-width: none; }
+      .hwgc-tabs::-webkit-scrollbar { display: none; }
+      .hwgc-tab {
+        appearance: none; border: 0; cursor: pointer; padding: 5px 9px; border-radius: 7px;
+        color: #93a1b8; background: transparent; font-size: 11.5px; white-space: nowrap;
+      }
+      .hwgc-tab:hover { color: #dce5f3; background: rgba(255, 255, 255, 0.05); }
+      .hwgc-tab.active { color: #1a2130; background: #d6b56c; font-weight: 700; }
+      .hwgc-count { opacity: 0.75; margin-left: 2px; }
+      .hwgc-banner {
+        margin: 8px 14px 0; padding: 8px 10px; border-radius: 8px; color: #ffd9a8;
+        background: rgba(255, 164, 62, 0.13); border: 1px solid rgba(255, 164, 62, 0.28); font-size: 11.5px;
+      }
+      .hwgc-banner[hidden] { display: none; }
+      .hwgc-issues { flex: 1; min-height: 80px; overflow-y: auto; padding: 10px 12px 12px; overscroll-behavior: contain; }
+      .hwgc-issues::-webkit-scrollbar { width: 8px; }
+      .hwgc-issues::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.16); border-radius: 8px; }
+      .hwgc-paste {
+        position: absolute; inset: 0; z-index: 20;
+        display: flex; flex-direction: column; gap: 10px;
+        padding: 16px;
+        background: linear-gradient(160deg, #121a2b 0%, #0c1220 55%, #111827 100%);
+      }
+      .hwgc-paste[hidden] { display: none; }
+      .hwgc-paste-title { font-size: 14px; font-weight: 700; }
+      .hwgc-paste-text {
+        flex: 1; min-height: 220px; resize: none;
+        padding: 10px; border-radius: 9px;
+        color: #e9eef8; background: #0e1626;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        font: 12.5px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+        outline: none;
+      }
+      .hwgc-paste-text:focus { border-color: rgba(214, 181, 108, 0.6); }
+      .hwgc-paste-actions { display: flex; gap: 8px; justify-content: flex-end; }
+      .hwgc-empty { padding: 28px 16px; text-align: center; color: #8e9bb2; }
+      .hwgc-empty strong { display: block; color: #dbe4f2; font-size: 14px; margin-bottom: 4px; }
+      .hwgc-empty .hwgc-big { font-size: 28px; color: #6fcf97; margin-bottom: 6px; }
+      .hwgc-issue {
+        padding: 10px 11px; margin-bottom: 8px; border-radius: 10px;
+        background: rgba(255, 255, 255, 0.035); border: 1px solid rgba(255, 255, 255, 0.07);
+        cursor: pointer; transition: background 120ms ease, border-color 120ms ease;
+      }
+      .hwgc-issue:hover { background: rgba(255, 255, 255, 0.07); border-color: rgba(214, 181, 108, 0.35); }
+      .hwgc-issue.active { background: rgba(214, 181, 108, 0.12); border-color: rgba(214, 181, 108, 0.75); }
+      .hwgc-issue.active .hwgc-badge { background: rgba(214, 181, 108, 0.25); color: #fff; }
+      .hwgc-issue.sev-error { border-left: 3px solid #ff5c5c; }
+      .hwgc-issue.sev-warning { border-left: 3px solid #f0b64a; }
+      .hwgc-issue.sev-info { border-left: 3px solid #5aa7ff; }
+      .hwgc-issue-top { display: flex; align-items: center; gap: 7px; margin-bottom: 4px; }
+      .hwgc-badge {
+        font-size: 9.5px; letter-spacing: 0.4px; text-transform: uppercase; padding: 2px 6px;
+        border-radius: 5px; font-weight: 700; color: #cfd8e8; background: rgba(255, 255, 255, 0.08);
+      }
+      .hwgc-rule { font-size: 9.5px; color: #7886a0; margin-left: auto; max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .hwgc-msg { margin: 0 0 6px; color: #e3e9f4; font-size: 12.5px; }
+      .hwgc-ctx {
+        margin: 0 0 7px; padding: 5px 7px; border-radius: 6px; color: #9eacc3;
+        background: rgba(0, 0, 0, 0.18); font-size: 11.5px; white-space: pre-wrap; word-break: break-word;
+      }
+      .hwgc-ctx mark { color: #fff; background: rgba(255, 92, 92, 0.35); border-radius: 3px; padding: 0 2px; }
+      .hwgc-sugg-row { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+      .hwgc-sugg-label { font-size: 10.5px; color: #7f8ca3; }
+      .hwgc-sugg {
+        appearance: none; cursor: pointer; padding: 3px 8px; border-radius: 6px;
+        color: #9fe0b4; background: rgba(111, 207, 151, 0.12);
+        border: 1px solid rgba(111, 207, 151, 0.25); font-size: 11.5px;
+      }
+      .hwgc-sugg:hover { background: rgba(111, 207, 151, 0.22); }
+      .hwgc-add-row { display: flex; justify-content: flex-end; margin-top: 7px; }
+      .hwgc-add {
+        appearance: none; cursor: pointer; padding: 3px 8px; border-radius: 6px;
+        color: #e7d6a6; background: rgba(214, 181, 108, 0.12);
+        border: 1px solid rgba(214, 181, 108, 0.3); font-size: 11px;
+      }
+      .hwgc-add:hover { background: rgba(214, 181, 108, 0.22); }
+      .hwgc-add:disabled { opacity: 0.65; cursor: default; }
+      .hwgc-foot {
+        display: flex; gap: 8px; align-items: center; justify-content: space-between;
+        padding: 8px 14px; border-top: 1px solid rgba(255, 255, 255, 0.07);
+        color: #7f8ca3; font-size: 10.5px;
+      }
+      .hwgc-foot-left { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .hwgc-link { appearance: none; border: 0; background: transparent; color: #d6b56c; cursor: pointer; font-size: 11px; }
+      .hwgc-link:hover { text-decoration: underline; }
+      .hwgc-fab {
+        position: fixed; right: 0; top: 42vh; width: 34px; height: 46px;
+        border: 1px solid rgba(214, 181, 108, 0.4); border-right: 0; border-radius: 9px 0 0 9px;
+        color: #1a2130; background: linear-gradient(135deg, #f3dfa4, #d6b56c);
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35); cursor: pointer; z-index: 2147483646;
+        font-size: 17px; font-weight: 800;
+      }
+      .hwgc-fab:hover { filter: brightness(1.06); }
+      .hwgc-fab[hidden] { display: none; }
+      .hwgc-spinner {
+        width: 16px; height: 16px; border-radius: 50%;
+        border: 2px solid rgba(255, 255, 255, 0.25); border-top-color: #d6b56c;
+        animation: hwgc-spin 0.8s linear infinite; display: inline-block; vertical-align: -3px; margin-right: 6px;
+      }
+      @keyframes hwgc-spin { to { transform: rotate(360deg); } }
+      @media (max-width: 520px) {
+        .hwgc-panel { top: 8px; right: 8px; width: calc(100vw - 16px); max-height: calc(100vh - 16px); }
+      }
+    `;
+  }
+
+  function panelMarkup() {
+    return `
+      <style>${panelStyles()}</style>
+      <section class="hwgc-panel" role="dialog" aria-label="HoYoWiki Grammar & Terms" hidden>
+        <header class="hwgc-head">
+          <div class="hwgc-brand">
+            <div class="hwgc-logo">✓</div>
+            <div>
+              <div class="hwgc-title" data-role="title">${escapeHtml(t("title.check", "HoYoWiki Check"))}</div>
+              <div class="hwgc-sub" data-role="sub">${escapeHtml(t("sub.check", "Grammar · spelling · terms"))}</div>
+            </div>
+          </div>
+          <button class="hwgc-icon-btn" data-action="close" title="${escapeHtml(t("action.close", "Collapse"))}">×</button>
+        </header>
+        <div class="hwgc-views" data-role="views">
+          <button class="hwgc-view${I18N.grammar ? " active" : ""}" data-action="view-check">${escapeHtml(t("tab.check", "Check"))}</button>
+          <button class="hwgc-view${I18N.grammar ? "" : " active"}" data-action="view-reward">${escapeHtml(t("tab.reward", "Reward"))}</button>
+        </div>
+        <div class="hwgc-check-view" data-role="check-view">
+          <div class="hwgc-toolbar">
+            <select class="hwgc-select" data-role="language" title="${escapeHtml(t("sub.check", "Grammar · spelling · terms"))}">
+              <option value="auto">${escapeHtml(t("lang.auto", "Auto"))}</option>
+              <option value="ru">Русский</option>
+              <option value="en">English</option>
+            </select>
+            <button class="hwgc-primary" data-action="check">${escapeHtml(t("action.check", "Check article"))}</button>
+            <button class="hwgc-secondary" data-action="report" title="${escapeHtml(t("action.report", "Report"))}">${escapeHtml(t("action.report", "Report"))}</button>
+            <button class="hwgc-secondary" data-role="clipboard" data-action="clipboard" title="${escapeHtml(t("action.check", "Check article"))}" hidden>📋</button>
+            <button class="hwgc-secondary" data-role="paste" data-action="paste" title="${escapeHtml(t("action.check", "Check article"))}" hidden>✎</button>
+          </div>
+          <div class="hwgc-banner" data-role="banner" hidden></div>
+          <div class="hwgc-summary" data-role="summary"></div>
+          <div class="hwgc-tabs" data-role="tabs"></div>
+          <div class="hwgc-issues" data-role="issues">
+            <div class="hwgc-empty">
+              <div class="hwgc-big">✦</div>
+              <strong>${escapeHtml(t("empty.ready", "Ready to check"))}</strong>
+              ${escapeHtml(t("empty.hint", "Click “Check article” or press Alt+Shift+G."))}
+            </div>
+          </div>
+          <div class="hwgc-paste" data-role="paste-panel" hidden>
+            <div class="hwgc-paste-title">${escapeHtml(t("empty.ready", "Ready to check"))}</div>
+            <textarea class="hwgc-paste-text" data-role="paste-text" placeholder="${escapeHtml(t("empty.hint", "Paste the text here"))}"></textarea>
+            <div class="hwgc-paste-actions">
+              <button class="hwgc-primary" data-action="paste-check">${escapeHtml(t("action.check", "Check article"))}</button>
+              <button class="hwgc-secondary" data-action="paste-cancel">${escapeHtml(t("action.close", "Collapse"))}</button>
+            </div>
+          </div>
+        </div>
+        <div class="hwgc-reward" data-role="reward-view" hidden></div>
+        <footer class="hwgc-foot">
+          <span class="hwgc-foot-left" data-role="status">${escapeHtml(t("status.check", "LanguageTool · Hunspell · glossary"))}</span>
+          <button class="hwgc-link" data-action="options">${escapeHtml(t("action.settings", "Settings"))}</button>
+        </footer>
+      </section>
+      <button class="hwgc-fab" data-action="open" title="${escapeHtml(t("action.open", "Open HoYoWiki check"))}" hidden>✓</button>
+    `;
+  }
+
+  function checkLabel() {
+    return state.pageKind === "gdocs" ? "Проверить документ" : "Проверить статью";
+  }
+
+  function syncPageKindToPanel() {
+    if (!state.panel) return;
+    const isDocs = state.pageKind === "gdocs";
+    if (state.ui.title) {
+      state.ui.title.textContent = isDocs
+        ? t("title.docs", "Google Docs Check")
+        : t("title.check", "HoYoWiki Check");
+    }
+    if (state.ui.sub) {
+      state.ui.sub.textContent = isDocs
+        ? t("sub.docs", "Google Docs · grammar · terms")
+        : t("sub.check", "Grammar · spelling · terms");
+    }
+    if (state.ui.clipboard) state.ui.clipboard.hidden = !isDocs;
+    if (state.ui.paste) state.ui.paste.hidden = !isDocs;
+    if (state.ui.pastePanel && !isDocs) state.ui.pastePanel.hidden = true;
+    if (state.ui.views) state.ui.views.hidden = isDocs;
+    const checkButton = state.ui.views
+      ? state.ui.views.querySelector("[data-action='view-check']")
+      : null;
+    const rewardButton = state.ui.views
+      ? state.ui.views.querySelector("[data-action='view-reward']")
+      : null;
+    if (checkButton) checkButton.hidden = !I18N.grammar && !isDocs;
+    if (rewardButton) rewardButton.hidden = isDocs;
+    if (!I18N.grammar && !isDocs && state.view === "check") setView("reward");
+    const check = state.ui.panel.querySelector("[data-action='check']");
+    if (check) check.textContent = checkLabel();
+    if (!state.ui.panel.hidden) updatePanelBounds();
+  }
+
+  function ensurePanel() {
+    if (state.panel) return state.panel;
+    const host = document.createElement("div");
+    host.id = "hwgc-root";
+    host.style.position = "fixed";
+    host.style.zIndex = "2147483647";
+    host.style.top = "0";
+    host.style.left = "0";
+    host.style.width = "0";
+    host.style.height = "0";
+    const shadow = host.attachShadow({ mode: "open" });
+    shadow.innerHTML = panelMarkup();
+    document.documentElement.appendChild(host);
+
+    state.panel = host;
+    state.shadow = shadow;
+    state.ui = {
+      panel: shadow.querySelector(".hwgc-panel"),
+      fab: shadow.querySelector(".hwgc-fab"),
+      title: shadow.querySelector("[data-role='title']"),
+      sub: shadow.querySelector("[data-role='sub']"),
+      language: shadow.querySelector("[data-role='language']"),
+      clipboard: shadow.querySelector("[data-role='clipboard']"),
+      paste: shadow.querySelector("[data-role='paste']"),
+      pastePanel: shadow.querySelector("[data-role='paste-panel']"),
+      pasteText: shadow.querySelector("[data-role='paste-text']"),
+      views: shadow.querySelector("[data-role='views']"),
+      checkView: shadow.querySelector("[data-role='check-view']"),
+      rewardView: shadow.querySelector("[data-role='reward-view']"),
+      banner: shadow.querySelector("[data-role='banner']"),
+      summary: shadow.querySelector("[data-role='summary']"),
+      tabs: shadow.querySelector("[data-role='tabs']"),
+      issues: shadow.querySelector("[data-role='issues']"),
+      status: shadow.querySelector("[data-role='status']")
+    };
+
+    shadow.addEventListener("click", onPanelClick);
+    state.ui.language.addEventListener("change", async () => {
+      state.settings.language = state.ui.language.value;
+      await chrome.storage.sync.set({ language: state.settings.language });
+      if (state.settings.autoCheck) scheduleAutoCheck();
+    });
+
+    syncSettingsToPanel();
+    syncPageKindToPanel();
+    return state.panel;
+  }
+
+  function syncSettingsToPanel() {
+    if (!state.panel || !state.ui.language) return;
+    state.ui.language.value = state.settings.language || "auto";
+  }
+
+  function setView(view) {
+    state.view = view === "reward" ? "reward" : "check";
+    if (state.ui.views) {
+      for (const button of state.ui.views.querySelectorAll("[data-action^='view-']")) {
+        button.classList.toggle(
+          "active",
+          button.getAttribute("data-action") === `view-${state.view}`
+        );
+      }
+    }
+    if (state.ui.checkView) state.ui.checkView.hidden = state.view !== "check";
+    if (state.ui.rewardView) state.ui.rewardView.hidden = state.view !== "reward";
+    if (state.view === "reward") {
+      if (state.ui.title) state.ui.title.textContent = t("title.reward", "HoYoWiki Reward");
+      if (state.ui.sub) state.ui.sub.textContent = t("sub.reward", "Rules 2.2 · points");
+      if (state.ui.status) state.ui.status.textContent = t("status.reward", "Rewards 2.2 · check list");
+      const mounted = window.__HWGC_REWARD__?.mount();
+      return mounted === false ? undefined : window.__HWGC_REWARD__?.onShow();
+    } else {
+      syncPageKindToPanel();
+      renderPanel();
+      window.__HWGC_REWARD__?.onHide();
+      return undefined;
+    }
+  }
+
+  // The editor/audit page has a fixed bottom toolbar.  Raise the panel so
+  // its footer and buttons never sit on top of that toolbar.
+  function bottomOverlayHeight() {
+    const viewportHeight = window.innerHeight;
+    if (!viewportHeight) return 0;
+    const panelLeft = state.ui && state.ui.panel ? state.ui.panel.getBoundingClientRect().left : window.innerWidth;
+    const points = [
+      8,
+      Math.max(8, Math.min(window.innerWidth * 0.3, panelLeft - 24))
+    ];
+    let height = 0;
+    for (const x of points) {
+      let node = document.elementFromPoint(x, viewportHeight - 6);
+      while (node && node !== document.body && node !== document.documentElement) {
+        const style = getComputedStyle(node);
+        if (style.position === "fixed" || style.position === "sticky") {
+          const rect = node.getBoundingClientRect();
+          if (
+            rect.height >= 24 &&
+            rect.height <= 140 &&
+            rect.width >= window.innerWidth * 0.35 &&
+            rect.bottom >= viewportHeight - 10
+          ) {
+            height = Math.max(height, Math.round(rect.height));
+          }
+          break;
+        }
+        node = node.parentElement;
+      }
+    }
+    return height;
+  }
+
+  function updatePanelBounds() {
+    const panel = state.ui && state.ui.panel;
+    if (!panel) return;
+    const safe = bottomOverlayHeight();
+    panel.style.maxHeight = `calc(100vh - ${32 + safe}px)`;
+  }
+
+  function touchSidePanel() {
+    const wasActive = state.sidePanelMode;
+    state.sidePanelMode = true;
+    clearTimeout(state.sidePanelTimer);
+    state.sidePanelTimer = setTimeout(() => {
+      state.sidePanelMode = false;
+    }, 8000);
+    if (!wasActive) {
+      if (state.ui && state.ui.panel) state.ui.panel.hidden = true;
+      if (state.ui && state.ui.fab) state.ui.fab.hidden = false;
+    }
+  }
+
+  function showPanel(force = false) {
+    ensurePanel();
+    syncPageKindToPanel();
+    if (!force && (state.sidePanelMode || state.suppressPanel)) return;
+    state.ui.panel.hidden = false;
+    state.ui.fab.hidden = true;
+    updatePanelBounds();
+    setView(state.view);
+  }
+
+  function hidePanel() {
+    if (!state.panel) return;
+    state.ui.panel.hidden = true;
+    state.ui.fab.hidden = false;
+    window.__HWGC_REWARD__?.onHide();
+  }
+
+  async function onPanelClick(event) {
+    const action = event.target.closest("[data-action]");
+    if (action) {
+      const name = action.getAttribute("data-action");
+      if (name === "view-check") {
+        state.panelAction = Promise.resolve(setView("check"));
+        return;
+      }
+      if (name === "view-reward") {
+        state.panelAction = Promise.resolve(setView("reward"));
+        return;
+      }
+      if (name === "close") hidePanel();
+      else if (name === "open") {
+        showPanel(true);
+        if (state.view === "check" && !state.issues.length) runCheck();
+      } else if (name === "check") {
+        state.panelAction = runCheck();
+        return;
+      }
+      else if (name === "report") copyReport();
+      else if (name === "options") sendMessage({ type: "OPEN_OPTIONS" }).catch(() => {});
+      else if (name === "add-word") {
+        const word = action.getAttribute("data-word") || "";
+        const lang = action.getAttribute("data-lang") || state.lastLanguage || "any";
+        action.disabled = true;
+        const added = await addUserWord(word, lang);
+        action.textContent = added ? "Добавлено" : "Уже в словаре";
+        if (added) {
+          setTimeout(() => runCheck(), 450);
+        } else {
+          setTimeout(() => {
+            action.disabled = false;
+          }, 900);
+        }
+      } else if (name === "clipboard") {
+        try {
+          const text = await navigator.clipboard.readText();
+          if (text && text.trim()) {
+            runCheck(text);
+          } else {
+            state.ui.banner.hidden = false;
+            state.ui.banner.textContent =
+              "Буфер обмена пуст. Скопируйте текст документа (Ctrl+A, Ctrl+C) и попробуйте снова.";
+          }
+        } catch (_) {
+          state.ui.banner.hidden = false;
+          state.ui.banner.textContent =
+            "Не удалось прочитать буфер обмена. Разрешите доступ или вставьте текст вручную.";
+        }
+      } else if (name === "paste") {
+        if (state.ui.pastePanel) {
+          state.ui.pastePanel.hidden = false;
+          state.ui.pasteText.value = "";
+          setTimeout(() => state.ui.pasteText.focus(), 30);
+        }
+      } else if (name === "paste-cancel") {
+        if (state.ui.pastePanel) state.ui.pastePanel.hidden = true;
+      } else if (name === "paste-check") {
+        const text = state.ui.pasteText ? state.ui.pasteText.value : "";
+        if (!text.trim()) {
+          state.ui.banner.hidden = false;
+          state.ui.banner.textContent = "Вставьте текст документа.";
+        } else {
+          if (state.ui.pastePanel) state.ui.pastePanel.hidden = true;
+          runCheck(text);
+        }
+      }
+      return;
+    }
+
+    const suggestion = event.target.closest(".hwgc-sugg");
+    if (suggestion) {
+      const value = suggestion.getAttribute("data-value") || "";
+      try {
+        await navigator.clipboard.writeText(value);
+        const original = suggestion.textContent;
+        suggestion.textContent = "Скопировано";
+        setTimeout(() => {
+          suggestion.textContent = original;
+        }, 1100);
+      } catch (_) {
+        /* clipboard can be blocked by the page */
+      }
+      return;
+    }
+
+    const tab = event.target.closest(".hwgc-tab");
+    if (tab) {
+      state.filter = tab.getAttribute("data-filter") || "all";
+      renderIssues();
+      return;
+    }
+
+    const card = event.target.closest(".hwgc-issue");
+    if (card) {
+      event.preventDefault();
+      event.stopPropagation();
+      focusIssue(card.getAttribute("data-id"));
+    }
+  }
+
+  function countsBySource() {
+    const counts = { all: state.issues.length, grammar: 0, spelling: 0, term: 0 };
+    for (const issue of state.issues) counts[issue.source] = (counts[issue.source] || 0) + 1;
+    return counts;
+  }
+
+  function countsBySeverity() {
+    const counts = { error: 0, warning: 0, info: 0 };
+    for (const issue of state.issues) counts[issue.severity] = (counts[issue.severity] || 0) + 1;
+    return counts;
+  }
+
+  function renderPanel() {
+    if (!state.panel) return;
+    syncPageKindToPanel();
+    const counts = countsBySource();
+    const severity = countsBySeverity();
+    state.ui.summary.innerHTML = `
+      <span class="hwgc-chip"><span class="hwgc-dot error"></span>Ошибки: ${severity.error}</span>
+      <span class="hwgc-chip"><span class="hwgc-dot warning"></span>Предупреждения: ${severity.warning}</span>
+      <span class="hwgc-chip"><span class="hwgc-dot info"></span>Советы: ${severity.info}</span>
+    `;
+    state.ui.tabs.innerHTML = [
+      ["all", "Все", counts.all],
+      ["grammar", "Грамматика", counts.grammar],
+      ["term", "Термины", counts.term],
+      ["spelling", "Орфография", counts.spelling]
+    ]
+      .map(
+        ([value, label, count]) =>
+          `<button class="hwgc-tab${state.filter === value ? " active" : ""}" data-filter="${value}">${label}<span class="hwgc-count">${count}</span></button>`
+      )
+      .join("");
+
+    if (state.lastError) {
+      state.ui.banner.hidden = false;
+      state.ui.banner.textContent = state.lastError;
+    } else {
+      state.ui.banner.hidden = true;
+    }
+
+    const elapsed = state.lastElapsed ? ` · ${(state.lastElapsed / 1000).toFixed(1)} с` : "";
+    const langLabel = state.lastLanguage === "en" ? "EN" : "RU";
+    state.ui.status.textContent = state.lastCheckAt
+      ? `${state.lastLanguage ? langLabel : ""} · ${state.issues.length} проблем · ${(state.extraction ? state.extraction.text.length : 0).toLocaleString("ru-RU")} симв.${elapsed}`
+      : "LanguageTool · Hunspell · глоссарий";
+
+    renderIssues();
+  }
+
+  function contextSnippet(issue) {
+    if (!state.extraction) return "";
+    const text = state.extraction.text;
+    const start = Math.max(0, issue.offset - 45);
+    const end = Math.min(text.length, issue.offset + issue.length + 45);
+    const clean = (value) => value.replace(/\s+/g, " ");
+    const before = escapeHtml(clean(text.slice(start, issue.offset)));
+    const middle = escapeHtml(clean(text.slice(issue.offset, issue.offset + issue.length)));
+    const after = escapeHtml(clean(text.slice(issue.offset + issue.length, end)));
+    return `${start > 0 ? "…" : ""}${before}<mark>${middle}</mark>${after}${end < text.length ? "…" : ""}`;
+  }
+
+  function renderIssues() {
+    if (!state.panel) return;
+    const issues = state.issues.filter(
+      (issue) => state.filter === "all" || issue.source === state.filter
+    );
+    if (!issues.length) {
+      state.ui.issues.innerHTML = `
+        <div class="hwgc-empty">
+          <div class="hwgc-big">✓</div>
+          <strong>${state.lastCheckAt ? "Проблем не найдено" : "Готово к проверке"}</strong>
+          ${
+            state.lastCheckAt
+              ? "Грамматика, орфография и термины в порядке."
+              : `Нажмите «${checkLabel()}» или Alt+Shift+G.`
+          }
+        </div>`;
+      return;
+    }
+
+    state.ui.issues.innerHTML = issues
+      .map((issue) => {
+        const suggestions = (issue.replacements || [])
+          .filter((value) => value != null && String(value).trim())
+          .slice(0, 4)
+          .map(
+            (value) =>
+              `<button class="hwgc-sugg" data-value="${escapeAttr(value)}">${escapeHtml(value)}</button>`
+          )
+          .join("");
+
+        let addButton = "";
+        if ((issue.source === "spelling" || issue.source === "term") && state.extraction) {
+          const word = state.extraction.text
+            .slice(issue.offset, issue.offset + issue.length)
+            .trim();
+          if (word && word.length <= 200) {
+            const lang = /[A-Za-z]/.test(word) ? "en" : "ru";
+            addButton = `<button class="hwgc-add" data-action="add-word" data-word="${escapeAttr(word)}" data-lang="${lang}">＋ В словарь</button>`;
+          }
+        }
+
+        return `
+          <article class="hwgc-issue sev-${issue.severity}${state.activeId === issue.id ? " active" : ""}" data-id="${escapeAttr(issue.id)}" title="Перейти к фрагменту">
+            <div class="hwgc-issue-top">
+              <span class="hwgc-badge">${SOURCE_LABEL[issue.source] || issue.source}</span>
+              <span class="hwgc-rule">${escapeHtml(issue.ruleId || SEVERITY_LABEL[issue.severity])}</span>
+            </div>
+            <p class="hwgc-msg">${escapeHtml(issue.message)}</p>
+            <p class="hwgc-ctx">${contextSnippet(issue)}</p>
+            ${
+              suggestions
+                ? `<div class="hwgc-sugg-row"><span class="hwgc-sugg-label">Замена:</span>${suggestions}</div>`
+                : ""
+            }
+            ${addButton ? `<div class="hwgc-add-row">${addButton}</div>` : ""}
+          </article>`;
+      })
+      .join("");
+  }
+
+  // ------------------------------------------------------------------ //
+  // Highlighting
+  // ------------------------------------------------------------------ //
+
+  function clearHighlights() {
+    for (const view of [window, contentWindow()]) {
+      const css = view && view.CSS;
+      if (!css || !("highlights" in css)) continue;
+      for (const name of ["hwgc-error", "hwgc-warning", "hwgc-info", "hwgc-active"]) {
+        css.highlights.delete(name);
+      }
+    }
+  }
+
+  function applyHighlights() {
+    if (!state.extraction) return;
+    clearHighlights();
+    ensureAuditHighlightStyles();
+    const view = (state.extraction.doc && state.extraction.doc.defaultView) || window;
+    const css = view.CSS;
+    if (!css || !("highlights" in css) || typeof view.Highlight !== "function") return;
+    const groups = { error: [], warning: [], info: [] };
+    for (const issue of state.issues) {
+      const range = rangeFor(state.extraction, issue.offset, issue.offset + issue.length);
+      if (range && groups[issue.severity]) groups[issue.severity].push(range);
+    }
+    for (const [severity, ranges] of Object.entries(groups)) {
+      if (ranges.length) {
+        try {
+          css.highlights.set(`hwgc-${severity}`, new view.Highlight(...ranges));
+        } catch (_) {
+          /* ignore */
+        }
+      }
+    }
+  }
+
+  // ------------------------------------------------------------------ //
+  // Google Docs find integration
+  // ------------------------------------------------------------------ //
+
+  const GDOCS_FIND_INPUT_SELECTORS = [
+    ".docs-findbar-input",
+    "#docs-findbar-input",
+    ".docs-findbar-content input",
+    ".docs-findbar input[type='text']",
+    "[class*='findbar'] input[type='text']",
+    ".find-and-replace input[type='text']",
+    "input[aria-label*='Find']",
+    "input[aria-label*='Search']",
+    "input[aria-label*='Поиск']",
+    "input[aria-label*='Найти']",
+    "input[placeholder*='Find']",
+    "input[placeholder*='Search']",
+    "input[placeholder*='Поиск']",
+    "input[placeholder*='Найти']"
+  ];
+
+  function sleep(ms) {
+    return new Promise((resolve) => setTimeout(resolve, ms));
+  }
+
+  function collectDocsRoots() {
+    const roots = [];
+    const visit = (root) => {
+      if (!root || roots.includes(root)) return;
+      roots.push(root);
+      let frames = [];
+      try {
+        frames = [...root.querySelectorAll("iframe")];
+      } catch (_) {
+        return;
+      }
+      for (const frame of frames) {
+        let inner = null;
+        try {
+          inner = frame.contentDocument;
+        } catch (_) {
+          inner = null;
+        }
+        if (inner) visit(inner);
+      }
+    };
+    visit(document);
+    return roots;
+  }
+
+  function isElementVisible(element) {
+    if (!element || element.disabled) return false;
+    try {
+      const rect = element.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return false;
+      const style = element.ownerDocument.defaultView.getComputedStyle(element);
+      return style.display !== "none" && style.visibility !== "hidden";
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function isFindLikeInput(element) {
+    if (!element) return false;
+    const tag = element.tagName;
+    if (tag !== "INPUT" && tag !== "TEXTAREA") return false;
+    if (tag === "INPUT" && element.type === "hidden") return false;
+    const label = [
+      element.id,
+      typeof element.className === "string" ? element.className : "",
+      element.getAttribute("aria-label"),
+      element.getAttribute("placeholder"),
+      element.getAttribute("name")
+    ]
+      .filter(Boolean)
+      .join(" ")
+      .toLowerCase();
+    return /find|search|поиск|найти|найд/.test(label);
+  }
+
+  function findDocsFindInput() {
+    for (const root of collectDocsRoots()) {
+      for (const selector of GDOCS_FIND_INPUT_SELECTORS) {
+        let nodes = [];
+        try {
+          nodes = [...root.querySelectorAll(selector)];
+        } catch (_) {
+          continue;
+        }
+        for (const node of nodes) {
+          if (isElementVisible(node) && isFindLikeInput(node)) return node;
+        }
+      }
+    }
+    for (const root of collectDocsRoots()) {
+      let nodes = [];
+      try {
+        nodes = [...root.querySelectorAll("input, textarea")];
+      } catch (_) {
+        continue;
+      }
+      for (const node of nodes) {
+        if (isElementVisible(node) && isFindLikeInput(node)) return node;
+      }
+    }
+    return null;
+  }
+
+  function dispatchKeyboardSequence(target, init) {
+    if (!target || typeof target.dispatchEvent !== "function") return;
+    try {
+      target.dispatchEvent(new KeyboardEvent("keydown", init));
+      target.dispatchEvent(new KeyboardEvent("keyup", init));
+    } catch (_) {
+      /* ignore */
+    }
+  }
+
+  function openDocsFindByShortcut() {
+    const targets = [];
+    const active = document.activeElement;
+    if (active) targets.push(active);
+    const editor = document.querySelector(
+      ".kix-appview-editor, #docs-editor, [contenteditable='true']"
+    );
+    if (editor) targets.push(editor);
+    if (document.body) targets.push(document.body);
+    targets.push(document);
+
+    const init = {
+      key: "f",
+      code: "KeyF",
+      keyCode: 70,
+      which: 70,
+      ctrlKey: true,
+      metaKey: true,
+      bubbles: true,
+      cancelable: true,
+      composed: true
+    };
+    for (const target of targets) dispatchKeyboardSequence(target, init);
+  }
+
+  function openDocsEditMenu() {
+    const menu =
+      document.querySelector("#docs-menu-edit") ||
+      document.querySelector("[id$='menu-edit']") ||
+      [...document.querySelectorAll("[role='menuitem'], .menu-button")].find((element) =>
+        /^(edit|правка)$/i.test((element.textContent || "").trim())
+      );
+    if (!menu) return false;
+    try {
+      menu.click();
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function clickDocsFindMenuItem() {
+    const items = [
+      ...document.querySelectorAll(".goog-menuitem, [role='menuitem'], .docs-menu-item")
+    ];
+    const patterns = [
+      /find\s*(and|&)\s*replace/i,
+      /найти и заменить/i,
+      /найти/i,
+      /find/i
+    ];
+    for (const pattern of patterns) {
+      const item = items.find((element) => pattern.test((element.textContent || "").trim()));
+      if (item) {
+        try {
+          item.click();
+          return true;
+        } catch (_) {
+          /* try the next item */
+        }
+      }
+    }
+    return false;
+  }
+
+  async function waitForFindInput(timeout) {
+    const started = performance.now();
+    while (performance.now() - started < timeout) {
+      const input = findDocsFindInput();
+      if (input) return input;
+      await sleep(80);
+    }
+    return null;
+  }
+
+  function setNativeInputValue(element, value) {
+    const view = element.ownerDocument.defaultView || window;
+    const prototype =
+      element.tagName === "TEXTAREA"
+        ? view.HTMLTextAreaElement.prototype
+        : view.HTMLInputElement.prototype;
+    const setter = Object.getOwnPropertyDescriptor(prototype, "value")?.set;
+    if (setter) setter.call(element, value);
+    else element.value = value;
+    element.dispatchEvent(new Event("input", { bubbles: true }));
+    element.dispatchEvent(new Event("change", { bubbles: true }));
+  }
+
+  function issueFindSnippet(issue) {
+    const raw = state.extraction.text
+      .slice(issue.offset, issue.offset + issue.length)
+      .trim();
+    let snippet = raw.replace(/\s+/g, " ");
+    if (snippet.length > 120) {
+      snippet = snippet.slice(0, 120);
+      const cut = snippet.lastIndexOf(" ");
+      if (cut > 40) snippet = snippet.slice(0, cut);
+    }
+    return snippet.trim();
+  }
+
+  async function autoFindInGoogleDocs(snippet) {
+    let input = findDocsFindInput();
+    if (!input) {
+      openDocsFindByShortcut();
+      input = await waitForFindInput(1200);
+    }
+    if (!input && openDocsEditMenu()) {
+      await sleep(220);
+      if (clickDocsFindMenuItem()) input = await waitForFindInput(1500);
+    }
+    if (!input) return false;
+
+    try {
+      input.focus();
+      setNativeInputValue(input, snippet);
+      await sleep(120);
+      dispatchKeyboardSequence(input, {
+        key: "Enter",
+        code: "Enter",
+        keyCode: 13,
+        which: 13,
+        bubbles: true,
+        cancelable: true,
+        composed: true
+      });
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  async function focusIssue(id) {
+    const issue = state.issues.find((item) => item.id === id);
+    if (!issue || !state.extraction) return;
+
+    state.activeId = id;
+    if (state.ui.issues) {
+      for (const card of state.ui.issues.querySelectorAll(".hwgc-issue")) {
+        card.classList.toggle("active", card.getAttribute("data-id") === id);
+      }
+    }
+
+    if (!state.extraction.segments || !state.extraction.segments.length) {
+      // Google Docs renders text into canvas, so there is no DOM Range to
+      // scroll to. Open the Docs find bar and search the exact fragment.
+      const snippet = issueFindSnippet(issue);
+      if (snippet) {
+        const found = await autoFindInGoogleDocs(snippet);
+        if (state.ui.banner) {
+          state.ui.banner.hidden = false;
+          state.ui.banner.textContent = found
+            ? `Ищу в документе: «${snippet}».`
+            : `Найдите в документе фрагмент: «${snippet}» (Ctrl+F).`;
+          setTimeout(() => {
+            if (state.ui.banner) state.ui.banner.hidden = true;
+          }, 4500);
+        }
+        if (!found) {
+          try {
+            await navigator.clipboard.writeText(snippet);
+            if (state.ui.banner) {
+              state.ui.banner.textContent = `Фрагмент «${snippet}» скопирован. Нажмите Ctrl+F в Google Docs и вставьте его.`;
+            }
+          } catch (_) {
+            /* banner already explains what to do */
+          }
+        }
+      }
+      return;
+    }
+
+    const range = rangeFor(state.extraction, issue.offset, issue.offset + issue.length);
+    if (!range) return;
+
+    const view =
+      (state.extraction && state.extraction.doc && state.extraction.doc.defaultView) ||
+      window;
+    const selection = view.getSelection();
+    if (selection) {
+      selection.removeAllRanges();
+      try {
+        selection.addRange(range);
+      } catch (_) {
+        /* selection can fail for detached nodes */
+      }
+    }
+
+    try {
+      const element =
+        range.startContainer.nodeType === Node.ELEMENT_NODE
+          ? range.startContainer
+          : range.startContainer.parentElement;
+      if (element && element.scrollIntoView) {
+        element.scrollIntoView({ behavior: "instant", block: "center", inline: "nearest" });
+      }
+      // Centre the exact word, not just the start of a long table/paragraph.
+      view.requestAnimationFrame(() => {
+        try {
+          const rect = range.getBoundingClientRect();
+          if (rect.top < 90 || rect.bottom > view.innerHeight - 90) {
+            view.scrollBy({
+              top: rect.top - view.innerHeight / 2,
+              behavior: "instant"
+            });
+          }
+        } catch (_) {
+          /* ignore */
+        }
+      });
+    } catch (_) {
+      /* ignore */
+    }
+
+    if (view.CSS && "highlights" in view.CSS && typeof view.Highlight === "function") {
+      view.CSS.highlights.set("hwgc-active", new view.Highlight(range));
+    }
+
+    // Clicking inside the shadow-DOM panel can move the document selection to
+    // the panel. Re-apply the page selection after the click has settled.
+    setTimeout(() => {
+      if (state.activeId !== id) return;
+      const current = view.getSelection();
+      if (!current) return;
+      current.removeAllRanges();
+      try {
+        current.addRange(range);
+      } catch (_) {
+        /* ignore */
+      }
+    }, 90);
+  }
+
+  // ------------------------------------------------------------------ //
+  // Check pipeline
+  // ------------------------------------------------------------------ //
+
+  async function runCheck(overrideText = null) {
+    if (state.running) return;
+    state.pageKind = isGoogleDocsPage() ? "gdocs" : "wiki";
+    if (!I18N.grammar && state.pageKind !== "gdocs") {
+      showPanel();
+      if (state.ui.banner) {
+        state.ui.banner.hidden = false;
+        state.ui.banner.textContent = t(
+          "grammar.disabled",
+          "Grammar checking is available only for Russian and English."
+        );
+      }
+      setView("reward");
+      return;
+    }
+    state.running = true;
+    state.seq += 1;
+    const seq = state.seq;
+    const started = performance.now();
+    state.activeId = null;
+    const selection = window.getSelection();
+    if (selection) selection.removeAllRanges();
+    state.pageKind = isGoogleDocsPage() ? "gdocs" : "wiki";
+    setView("check");
+    showPanel();
+    state.lastError = "";
+    setChecking(true);
+
+    try {
+      await loadSettings();
+      await loadUserDictionary();
+      await ensureGlossary().catch((error) => {
+        state.lastError = `Глоссарий: ${error.message}`;
+      });
+      rebuildUserSets();
+      const extraction =
+        overrideText != null
+          ? makeExtractionFromText(overrideText, "clipboard")
+          : state.pageKind === "gdocs"
+            ? await extractGoogleDocs()
+            : extractArticle();
+      state.extraction = extraction;
+      state.issues = [];
+      state.filter = "all";
+
+      if (!extraction.text.trim()) {
+        state.lastError = "На странице не найден текст статьи. Откройте статью HoYoWiki и повторите проверку.";
+        state.lastCheckAt = Date.now();
+        renderPanel();
+        return;
+      }
+
+      const maxChars = Number(state.settings.maxChars) || DEFAULT_SETTINGS.maxChars;
+      if (extraction.text.length > maxChars) {
+        extraction.text = extraction.text.slice(0, maxChars);
+        const lastBreak = Math.max(
+          extraction.text.lastIndexOf("\n"),
+          extraction.text.lastIndexOf(". ")
+        );
+        if (lastBreak > maxChars * 0.7) extraction.text = extraction.text.slice(0, lastBreak + 1);
+        extraction.truncated = true;
+      }
+
+      const language = resolveLanguage(extraction.text);
+      state.lastLanguage = language;
+
+      const termPromise = Promise.resolve().then(() => checkTerms(extraction.text, language));
+      const spellingPromise = Promise.resolve()
+        .then(() => checkSpelling(extraction.text, language))
+        .catch((error) => {
+          state.lastError = `Орфография: ${error.message}`;
+          return [];
+        });
+      const grammarPromise = state.settings.grammar
+        ? sendMessage({
+            type: "LT_CHECK",
+            text: extraction.text,
+            language: language === "en" ? "en-US" : "ru-RU"
+          }).catch((error) => ({ ok: false, error: error.message }))
+        : Promise.resolve({ ok: true, matches: [] });
+
+      const [termIssues, spellingIssues, grammarResponse] = await Promise.all([
+        termPromise,
+        spellingPromise,
+        grammarPromise
+      ]);
+      if (seq !== state.seq) return;
+
+      let grammarIssues = [];
+      if (grammarResponse && grammarResponse.ok) {
+        grammarIssues = mapLanguageTool(grammarResponse.matches || [], extraction.text);
+      } else if (grammarResponse && grammarResponse.error) {
+        state.lastError = `LanguageTool: ${grammarResponse.error}`;
+      }
+
+      state.issues = dedupeIssues([...termIssues, ...spellingIssues, ...grammarIssues]).filter(
+        (issue) => !isIgnoredIssue(issue)
+      );
+      if (extraction.truncated) {
+        state.lastError = `${state.lastError ? `${state.lastError} ` : ""}Текст обрезан до ${maxChars.toLocaleString("ru-RU")} символов — проверьте статью по частям.`;
+      }
+      state.lastCheckAt = Date.now();
+      state.lastElapsed = performance.now() - started;
+      state.activeId = null;
+
+      renderPanel();
+      applyHighlights();
+      updateBadge();
+      if (state.settings.showPanelOnAuto || !state.settings.autoCheck) showPanel();
+    } catch (error) {
+      if (seq === state.seq) {
+        state.lastError =
+          state.pageKind === "gdocs"
+            ? `Не удалось получить текст Google Docs: ${error.message} Нажмите «✎» и вставьте текст вручную.`
+            : `Не удалось выполнить проверку: ${error.message}`;
+        state.lastCheckAt = Date.now();
+        renderPanel();
+      }
+    } finally {
+      if (seq === state.seq) {
+        state.running = false;
+        setChecking(false);
+      }
+    }
+  }
+
+  function setChecking(running) {
+    if (!state.panel) return;
+    const button = state.ui.panel.querySelector("[data-action='check']");
+    if (!button) return;
+    button.disabled = running;
+    button.innerHTML = running
+      ? `<span class="hwgc-spinner"></span>Проверяю…`
+      : checkLabel();
+  }
+
+  function updateBadge() {
+    sendMessage({ type: "UPDATE_BADGE", count: state.issues.length }).catch(() => {});
+  }
+
+  async function copyReport() {
+    const lines = [];
+    lines.push("HoYoWiki Grammar & Terms");
+    lines.push(`URL: ${location.href}`);
+    lines.push(`Язык: ${state.lastLanguage === "en" ? "en" : "ru"}`);
+    lines.push(`Проблем: ${state.issues.length}`);
+    lines.push("");
+    state.issues.forEach((issue, index) => {
+      const context = state.extraction
+        ? state.extraction.text
+            .slice(Math.max(0, issue.offset - 40), issue.offset + issue.length + 40)
+            .replace(/\s+/g, " ")
+        : "";
+      lines.push(`${index + 1}. [${SOURCE_LABEL[issue.source] || issue.source}] ${issue.message}`);
+      if (context) lines.push(`   …${context}…`);
+      if (issue.replacements && issue.replacements.length) {
+        lines.push(`   Вариант: ${issue.replacements.slice(0, 3).join(", ")}`);
+      }
+    });
+    try {
+      await navigator.clipboard.writeText(lines.join("\n"));
+      if (state.ui.banner) {
+        state.ui.banner.hidden = false;
+        state.ui.banner.textContent = "Отчёт скопирован в буфер обмена.";
+        setTimeout(() => {
+          if (state.ui.banner) state.ui.banner.hidden = true;
+        }, 2500);
+      }
+    } catch (_) {
+      /* ignore */
+    }
+  }
+
+  // ------------------------------------------------------------------ //
+  // Auto-check / SPA navigation
+  // ------------------------------------------------------------------ //
+
+  function isEntryPage() {
+    return (
+      /\/(?:entry|editor)\/\d+/.test(location.pathname) ||
+      /entry_page/.test(location.href)
+    );
+  }
+
+  function scheduleAutoCheck() {
+    if (!state.settings.autoCheck || !isEntryPage()) return;
+    clearTimeout(state.autoTimer);
+    state.autoTimer = setTimeout(() => {
+      if (!state.running) runCheck();
+    }, 2600);
+  }
+
+  const debouncedAutoCheck = debounce(scheduleAutoCheck, 900);
+
+  function watchPage() {
+    const observer = new MutationObserver((mutations) => {
+      if (!state.settings.autoCheck) return;
+      const relevant = mutations.some((mutation) => {
+        const target = mutation.target;
+        return !(target && target.nodeType === 1 && target.closest && target.closest("#hwgc-root"));
+      });
+      if (relevant) debouncedAutoCheck();
+    });
+    observer.observe(document.documentElement, { childList: true, subtree: true });
+
+    window.addEventListener("resize", updatePanelBounds);
+    setInterval(() => {
+      if (state.panel && state.ui.panel && !state.ui.panel.hidden) {
+        updatePanelBounds();
+      }
+    }, 1500);
+
+    setInterval(() => {
+      if (location.href === state.href) return;
+      state.href = location.href;
+      clearHighlights();
+      state.issues = [];
+      state.extraction = null;
+      state.lastCheckAt = 0;
+      state.lastError = "";
+      if (state.panel) {
+        hidePanel();
+        renderPanel();
+      }
+      scheduleAutoCheck();
+    }, 700);
+  }
+
+  // ------------------------------------------------------------------ //
+  // Messages / init
+  // ------------------------------------------------------------------ //
+
+  // The side panel mirrors the in-page panel.  It receives a serialised copy
+  // and sends path-based events back, so both UIs share the same rendering
+  // and calculation code.
+  function serializePanelPayload() {
+    if (!state.ui || !state.ui.panel) return null;
+    const clone = state.ui.panel.cloneNode(true);
+    clone.hidden = false;
+    clone.removeAttribute("hidden");
+
+    // cloneNode copies attributes, not the live value/checked properties.
+    // Sync them so the side panel always mirrors what the writer typed.
+    const sourceInputs = state.ui.panel.querySelectorAll("input");
+    clone.querySelectorAll("input").forEach((input, index) => {
+      const source = sourceInputs[index];
+      if (!source) return;
+      if (input.type === "checkbox" || input.type === "radio") {
+        if (source.checked) input.setAttribute("checked", "");
+        else input.removeAttribute("checked");
+      } else {
+        input.setAttribute("value", source.value);
+      }
+    });
+    const sourceTextareas = state.ui.panel.querySelectorAll("textarea");
+    clone.querySelectorAll("textarea").forEach((textarea, index) => {
+      const source = sourceTextareas[index];
+      if (source) textarea.textContent = source.value;
+    });
+    const sourceSelects = state.ui.panel.querySelectorAll("select");
+    clone.querySelectorAll("select").forEach((select, index) => {
+      const source = sourceSelects[index];
+      if (!source) return;
+      const sourceOptions = source.querySelectorAll("option");
+      select.querySelectorAll("option").forEach((option, optionIndex) => {
+        if (sourceOptions[optionIndex] && sourceOptions[optionIndex].selected) {
+          option.setAttribute("selected", "");
+        } else {
+          option.removeAttribute("selected");
+        }
+      });
+    });
+
+    const style = state.shadow && state.shadow.querySelector("style");
+    return {
+      html: clone.outerHTML,
+      css: style ? style.textContent : "",
+      view: state.view,
+      lang: I18N.lang,
+      pageKind: state.pageKind,
+      url: location.href
+    };
+  }
+
+  function resolvePanelPath(path) {
+    const root = state.ui && state.ui.panel;
+    if (!root) return null;
+    if (!path) return root;
+    let node = root;
+    for (const part of String(path).split(".")) {
+      const index = Number(part);
+      if (!Number.isInteger(index) || index < 0) return null;
+      node = node.children[index];
+      if (!node) return null;
+    }
+    return node;
+  }
+
+  function sidePanelAction(element) {
+    const action = element.closest("[data-action]");
+    return action ? action.getAttribute("data-action") : "";
+  }
+
+  chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+    if (!message || typeof message !== "object") return false;
+    if (message.type === "SIDE_RENDER") {
+      (async () => {
+        touchSidePanel();
+        ensurePanel();
+        syncPageKindToPanel();
+        let view = message.view === "reward" ? "reward" : "check";
+        if (isGoogleDocsPage()) view = "check";
+        else if (view === "check" && !I18N.grammar) view = "reward";
+        await setView(view);
+        sendResponse({ ok: true, ...serializePanelPayload() });
+      })().catch((error) => sendResponse({ ok: false, error: String(error) }));
+      return true;
+    }
+    if (message.type === "SIDE_EVENT") {
+      (async () => {
+        touchSidePanel();
+        ensurePanel();
+        const element = resolvePanelPath(message.path);
+        if (!element) {
+          sendResponse({ ok: false, error: "element-not-found" });
+          return;
+        }
+        const action = sidePanelAction(element);
+        const suppress = action === "check" || action === "paste-check";
+        state.panelAction = null;
+        state.suppressPanel = suppress;
+        try {
+          if (message.event === "click") {
+            element.click();
+          } else {
+            if (element.type === "checkbox") element.checked = Boolean(message.checked);
+            else if (message.value != null) element.value = message.value;
+            element.dispatchEvent(new Event("input", { bubbles: true, composed: true }));
+            if (message.event === "change") {
+              element.dispatchEvent(new Event("change", { bubbles: true, composed: true }));
+            }
+          }
+        } finally {
+          state.suppressPanel = false;
+        }
+        const pending = state.panelAction;
+        state.panelAction = null;
+        if (pending) {
+          await Promise.resolve(pending).catch(() => {});
+        } else {
+          await sleep(120);
+          if (
+            action === "view-reward" ||
+            (element.closest("[data-rw-action]") &&
+              element.closest("[data-rw-action]").getAttribute("data-rw-action") === "refresh")
+          ) {
+            await sleep(700);
+          }
+        }
+        sendResponse({ ok: true, ...serializePanelPayload() });
+      })().catch((error) => sendResponse({ ok: false, error: String(error) }));
+      return true;
+    }
+    if (message.type === "RUN_CHECK") {
+      if (message.openPanel) showPanel();
+      runCheck();
+      sendResponse({ ok: true });
+      return false;
+    }
+    if (message.type === "SHOW_PANEL") {
+      showPanel();
+      sendResponse({ ok: true });
+      return false;
+    }
+    if (message.type === "SHOW_REWARD") {
+      if (isGoogleDocsPage()) {
+        sendResponse({ ok: false, error: "reward-only-on-wiki" });
+        return false;
+      }
+      showPanel();
+      setView("reward");
+      sendResponse({ ok: true });
+      return false;
+    }
+    if (message.type === "HIDE_PANEL") {
+      hidePanel();
+      sendResponse({ ok: true });
+      return false;
+    }
+    if (message.type === "GET_STATUS") {
+      if (message.sidePanel) touchSidePanel();
+      const source = countsBySource();
+      sendResponse({
+        ok: true,
+        url: location.href,
+        hasResult: Boolean(state.lastCheckAt),
+        running: state.running,
+        issues: state.issues.length,
+        grammar: source.grammar,
+        terms: source.term,
+        spelling: source.spelling,
+        severity: countsBySeverity(),
+        language: state.lastLanguage,
+        error: state.lastError,
+        autoCheck: state.settings.autoCheck,
+        pageKind: state.pageKind,
+        view: state.view,
+        lastCheckAt: state.lastCheckAt,
+        rewardRevision:
+          (window.__HWGC_REWARD__ && window.__HWGC_REWARD__.revision
+            ? window.__HWGC_REWARD__.revision()
+            : 0)
+      });
+      return false;
+    }
+    if (message.type === "GET_EXTRACTION") {
+      sendResponse({
+        ok: true,
+        text: state.extraction ? state.extraction.text : "",
+        length: state.extraction ? state.extraction.text.length : 0,
+        segments: state.extraction ? state.extraction.segments.length : 0,
+        ignoredRanges: state.extraction ? state.extraction.ignoredRanges || [] : [],
+        pageKind: state.pageKind
+      });
+      return false;
+    }
+    if (message.type === "SETTINGS_CHANGED") {
+      loadSettings().then(() => {
+        if (state.settings.autoCheck) scheduleAutoCheck();
+        if (message.recheck) runCheck();
+      });
+      sendResponse({ ok: true });
+      return false;
+    }
+    if (message.type === "USER_DICTIONARY_CHANGED") {
+      loadUserDictionary().then(() => {
+        if (message.recheck) runCheck();
+        else if (state.panel) renderPanel();
+      });
+      sendResponse({ ok: true });
+      return false;
+    }
+    return false;
+  });
+
+  async function init() {
+    await loadSettings();
+    await loadUserDictionary();
+    state.pageKind = isGoogleDocsPage() ? "gdocs" : "wiki";
+    ensurePanel();
+    window.__HWGC_REWARD__?.mount();
+    watchPage();
+    if (state.settings.autoCheck && isEntryPage()) scheduleAutoCheck();
+  }
+
+  init().catch((error) => {
+    console.warn("[HoYoWiki Grammar & Terms] init failed:", error);
+  });
+})();

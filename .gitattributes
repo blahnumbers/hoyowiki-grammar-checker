@@ -1,0 +1,19 @@
+* text=auto
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.ico binary
+*.gif binary
+*.zip binary
+*.crx binary
+
+*.aff text
+*.dic text
+*.json text
+*.js text
+*.mjs text
+*.css text
+*.html text
+*.md text
+*.py text

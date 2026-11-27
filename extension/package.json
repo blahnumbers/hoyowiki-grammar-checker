@@ -1,0 +1,14 @@
+{
+  "name": "hoyowiki-grammar-checker-vendor",
+  "private": true,
+  "version": "1.10.1",
+  "scripts": {
+    "build:vendor": "esbuild src/vendor/nspell-entry.js --bundle --format=iife --outfile=vendor/nspell.bundle.js"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0"
+  },
+  "dependencies": {
+    "nspell": "^2.1.5"
+  }
+}

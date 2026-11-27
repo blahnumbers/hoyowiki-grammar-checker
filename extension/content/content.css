@@ -1,0 +1,32 @@
+/*
+ * Page-level highlights.  CSS Custom Highlight API does not modify the DOM,
+ * so it is safe with the Vue/ProseMirror rendering used by HoYoWiki.
+ */
+::highlight(hwgc-error) {
+  background-color: rgba(255, 76, 76, 0.26);
+  text-decoration: underline wavy #ff4c4c;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 2px;
+}
+
+::highlight(hwgc-warning) {
+  background-color: rgba(240, 182, 74, 0.24);
+  text-decoration: underline wavy #e8a62f;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 2px;
+}
+
+::highlight(hwgc-info) {
+  background-color: rgba(90, 167, 255, 0.2);
+  text-decoration: underline dotted #4a9eff;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 2px;
+}
+
+::highlight(hwgc-active) {
+  background-color: rgba(255, 214, 64, 0.52);
+  color: #111827;
+  text-decoration: underline solid #d6b56c;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 2px;
+}

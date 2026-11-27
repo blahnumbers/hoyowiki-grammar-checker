@@ -1,0 +1,35 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Node / vendor builds
+node_modules/
+extension/node_modules/
+
+# Generated builds and releases
+dist/
+*.zip
+*.crx
+*.pem
+*.key
+
+# Test artifacts (documentation screenshots live in docs/images)
+tests/*.png
+tests/*-result.json
+tests/e2e-ru.json
+tests/e2e-en.json
+tests/probe-result.json
+*.log
+
+# OS / editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+
+# Local secrets
+.env
+.env.*

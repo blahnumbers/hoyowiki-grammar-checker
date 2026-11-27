@@ -1,0 +1,5519 @@
+/*
+ * HoYoWiki reward calculator — content script.
+ *
+ * Adds a "Награда" view to the existing grammar-checker shadow panel.
+ * It reads the normalised Rewards 2.2 rules and the observed per-module caps
+ * collected from HoYoWiki, scans the current article, suggests quantities and
+ * lets a writer or moderator adjust them before copying a report.
+ *
+ * The page DOM is only read; the calculator never changes the article.
+ */
+
+(() => {
+  if (window.__hwgcRewardLoaded) return;
+  window.__hwgcRewardLoaded = true;
+
+  // The lore author who writes lore before it is added to the check list.
+  // For this author the lore is paid by words, not by the check-list row.
+  const SPECIAL_LORE_AUTHOR = "237301566";
+
+  const MODES = {
+    first: { label: t("mode.first", "Первичное заполнение"), short: t("mode.first", "Первичное"), useRules: true },
+    add: { label: t("mode.add", "Добавление контента"), short: t("mode.add", "Добавление"), useRules: true },
+    error: { label: t("mode.error", "Исправление ошибок"), short: t("mode.error", "Исправление"), useRules: false },
+    unpublished: { label: t("mode.unpublished", "Неопубликованный контент"), short: t("mode.unpublished", "Неопубликованное"), useRules: false }
+  };
+
+  const AUDIT_TYPES = {
+    FirstTimeEditing: t("audit.status.first", "Первичное"),
+    AddNewContent: t("audit.status.added", "Добавление"),
+    ErrorCorrection: t("audit.status.fixed", "Исправление"),
+    UnpublishedContent: t("audit.status.unpublished", "Неопубликованное"),
+    Non: t("audit.noChanges", "Без изменений")
+  };
+
+  // The audit page can be opened with audit_lang=ru-ru; module/menu names in
+  // the API then come in Russian.  These aliases let the English rules match.
+  const MENU_RU = {
+    "Подношение": "Offering System",
+    "Персонажи": "Character Archive",
+    "Архив NPC": "NPC Archive",
+    "NPC": "NPC Archive",
+    "Оружие": "Weapons",
+    "Артефакты": "Artifacts",
+    "Ресурсы Тейвата": "Teyvat's Resources",
+    "Книги": "Books",
+    "Нации": "Nations",
+    "Организации": "Affiliations",
+    "Определения": "Definitions",
+    "Квесты": "Quests",
+    "Архонтские квесты": "Archon Quests",
+    "Задания Архонтов": "Archon Quests",
+    "Мировые квесты": "World Quests",
+    "Мировые задания": "World Quests",
+    "Событийные квесты": "Event Quests",
+    "Истории путешественников": "Travelers' Tales",
+    "Истории путешествий": "Travelers' Tales",
+    "Страна": "Nations",
+    "Группа": "Affiliations",
+    "Объяснение терминов": "Definitions",
+    "Воздушный планер": "Wind Gliders",
+    "Костюм": "Costumes",
+    "Враги и монстры": "Enemies and Monsters",
+    "Дикая природа": "Wildlife",
+    "Карточки действий": "Action Cards",
+    "Карты действия": "Action Cards",
+    "Карточки персонажей": "Character Cards",
+    "Карты персонажей": "Character Cards",
+    "Набор карт": "Card Box",
+    "Обучение": "Tutorial",
+    "Обучающие материалы": "Tutorial",
+    "Эхо": "Echo",
+    "Экипировка": "Equipment",
+    "Домен": "Domain",
+    "Домены": "Domain",
+    "Огнестрельное оружие": "Firearm",
+    "Костюмы персонажей": "Character Outfits"
+  };
+
+  const MODULE_RU = {
+    "Характеристики": "Attributes",
+    "Атрибуты": "Attributes",
+    "Галерея": "Gallery",
+    "Возвышение": "Ascend",
+    "Возвысить": "Ascend",
+    "Таланты": "Talents",
+    "Навык": "Skills",
+    "Навыки": "Skills",
+    "Созвездие": "Constellation",
+    "Комплект": "Set",
+    "Трофеи": "Loot",
+    "Озвучка": "Voice-Over",
+    "Озвучивание": "Voice-Over",
+    "Коллекция видео": "Video Collection",
+    "Видео": "Video Collection",
+    "Медиа": "Media",
+    "Описание": "Description",
+    "Дополнительная информация": "Additional Information",
+    "Дополнительно": "Additional Information",
+    "Подробности": "Properties",
+    "Детали": "Properties",
+    "Свойства": "Properties",
+    "Временная шкала": "Timeline",
+    "Магазин": "Shop",
+    "Упоминания": "Mentions",
+    "Связи": "Relationships",
+    "Отношения": "Relationships",
+    "Награды": "Rewards",
+    "Подарки": "Rewards",
+    "Скины": "Skin",
+    "Источник": "Source",
+    "Связанные карты": "Related Cards",
+    "Карта таланта": "Related Cards",
+    "Получение": "Source",
+    "Дружеская дуэль": "Character Invitation Challenge",
+    "Серьёзная схватка": "Properties-Guest Challenge",
+    "Области": "Areas",
+    "Событие": "Event",
+    "События": "Event",
+    "Лор": "Lore",
+    "Бонусы": "Bonus",
+    "Связанные задания": "Related Quests",
+    "Связанные квесты": "Related Quests",
+    "Связанные предметы": "Related Items",
+    "Связанные NPC": "Related NPCs",
+    "Связанные регионы": "Related Regions",
+    "Связанные организации": "Related Affiliations",
+    "Достижения": "Achievements",
+    "Рекомендации по оружию": "Weapon Recommendations",
+    "Рекомендации по артефактам": "Artifact Recommendations",
+    "Рекомендации по отрядам": "Team Recommendations",
+    "Рекомендации по персонажам": "Team Recommendations",
+    "Обзор талантов": "Talent Overview",
+    "Рекомендации по оружию, артефактам и отрядам": "Weapon and Artifact Recommendations",
+    "Цели задания": "Quest objectives",
+    "Прохождение": "Walkthrough",
+    "Награды за задания": "Rewards (for quest chapters)",
+    "Диалог": "Dialogue",
+    "Диалоги": "Dialogue",
+    "Текст": "Text",
+    "Приготовление": "Cooking/Alchemy/Forging",
+    "Обзор": "Overview",
+    "Сборка оружия": "Firearm Customization",
+    "Хроники места встречи": "Chronicles",
+    "Задания мира": "World Quests",
+    "Подношение": "Offering",
+    "Запись в путевом дневнике": "Diary",
+    "История": "Lore"
+  };
+
+  const UNIT_LABELS = {
+    section: "раздел",
+    module: "модуль",
+    image: "изображение",
+    video: "видео",
+    table: "таблица",
+    row: "строка",
+    gif: "gif",
+    weapon: "оружие",
+    set: "сет",
+    team: "команда",
+    character: "персонаж",
+    relationship: "связь",
+    mention: "упоминание",
+    quest: "квест",
+    achievement: "достижение",
+    step: "шаг",
+    adoption: "внедрение",
+    introduction: "ознакомление",
+    mediaInfo: "медиа-блок",
+    link: "ссылка",
+    skill: "навык",
+    item: "предмет",
+    objectives: "цели",
+    each: "шт.",
+    flat: "разово"
+  };
+
+  // A rule section is often worded differently from the module title on the
+  // page.  Only genuine synonyms are listed here; other matches use tokens.
+  const SECTION_ALIASES = [
+    ["dynamic skin", ["properties-dynamic skin", "dynamic skin"]],
+    ["guest challenge", ["properties-guest challenge", "guest challenge"]],
+    ["attributes", [
+      "icon & description",
+      "icons & description",
+      "icon and description",
+      "icons and description",
+      "top & attributes",
+      "top and attributes"
+    ]],
+    ["properties", ["properties", "propereties"]],
+    ["ascend", ["ascension"]],
+    ["description", ["story", "character stories", "story (pushed)", "character stories (pushed)"]],
+    ["text", ["body"]],
+    ["dialogue", ["dialogues", "dialogues (including additional)"]],
+    ["relationship", ["relationships"]],
+    ["related items", ["related quests", "related items/related quests"]],
+    ["video collection", ["videos"]],
+    ["voice-over", ["voice over"]],
+    ["tutorials", ["tutorial"]],
+    ["additional information", ["additional info"]]
+  ];
+
+  const state = {
+    mounted: false,
+    shadow: null,
+    host: null,
+    active: false,
+    data: null,
+    analysis: null,
+    entryData: null,
+    entryDataKey: "",
+    checklist: null,
+    checklistEntry: null,
+    audit: null,
+    auditData: null,
+    auditRows: [],
+    auditTypes: Object.create(null),
+    auditScores: Object.create(null),
+    auditOpen: Object.create(null),
+    rewardRevision: 0,
+    editorBaseline: null,
+    editorView: "delta",
+    mode: "first",
+    loc: false,
+    menuOverride: "",
+    qty: Object.create(null),
+    variant: Object.create(null),
+    tier: Object.create(null),
+    include: Object.create(null),
+    manual: Object.create(null),
+    bonusOn: Object.create(null),
+    bonusQty: Object.create(null),
+    bonusOpen: false,
+    ascendReuse: Object.create(null),
+    staffZero: Object.create(null),
+    specialLore: null,
+    specialLoreAuto: null,
+    currentUid: "",
+    articleAuthor: "",
+    observer: null,
+    refreshTimer: null,
+    lastHref: location.href
+  };
+
+  // ------------------------------------------------------------------ //
+  // Helpers
+  // ------------------------------------------------------------------ //
+
+  function t(key, fallback) {
+    const i18n = window.__HWGC_I18N__;
+    const value = i18n && typeof i18n.t === "function" ? i18n.t(key) : "";
+    return value || fallback || key;
+  }
+
+  function unitLabel(unit) {
+    return t(`unit.${unit}`, UNIT_LABELS[unit] || unit);
+  }
+  function escapeHtml(value) {
+    return String(value == null ? "" : value)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function escapeAttr(value) {
+    return escapeHtml(value).replace(/`/g, "&#96;");
+  }
+
+  function fmt(value) {
+    const number = Number(value);
+    if (!Number.isFinite(number)) return "0";
+    if (Math.abs(number - Math.round(number)) < 0.001) {
+      return Math.round(number).toLocaleString("ru-RU");
+    }
+    return number.toLocaleString("ru-RU", { maximumFractionDigits: 2 });
+  }
+
+  function fmtRange(min, max) {
+    const low = Number(min) || 0;
+    const high = Number(max) || 0;
+    if (Math.abs(low - high) < 0.001) return fmt(low);
+    return `${fmt(low)}–${fmt(high)}`;
+  }
+
+  function normalise(value) {
+    return String(value == null ? "" : value)
+      .toLowerCase()
+      .replace(/ё/g, "е")
+      .replace(/&/g, " and ")
+      .replace(/[^a-zа-я0-9+/ ]+/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  function tokens(value) {
+    const stop = new Set([
+      "the", "a", "an", "of", "and", "or", "for", "to", "in", "on",
+      "with", "per", "each", "all", "other", "additional", "section",
+      "sections", "module", "modules", "info", "information"
+    ]);
+    return new Set(normalise(value).split(" ").filter((word) => word && !stop.has(word)));
+  }
+
+  function canonicalSection(value) {
+    const text = normalise(value);
+    for (const [key, aliases] of SECTION_ALIASES) {
+      for (const alias of aliases) {
+        if (text === alias) return key;
+      }
+    }
+    for (const [key, aliases] of SECTION_ALIASES) {
+      for (const alias of aliases) {
+        if (text.startsWith(alias)) return key;
+      }
+    }
+    return text;
+  }
+
+  function textMatchesSection(text, sections) {
+    const value = normalise(text);
+    if (!value) return false;
+    const valueTokens = tokens(text);
+    const valueCanon = canonicalSection(text);
+    for (const section of sections || []) {
+      const target = normalise(section);
+      if (!target) continue;
+      if (value === target) return true;
+      const targetTokens = tokens(section);
+      const targetWords = [...targetTokens];
+      // A rule such as "Weapon Recommendations" applies to the page module
+      // "Weapon and Artifact Recommendations": all rule words are present.
+      if (targetWords.length && targetWords.every((token) => valueTokens.has(token))) {
+        // A single generic word ("Media", "Gallery") must not match a longer
+        // unrelated heading such as "Social Media Art".
+        if (targetWords.length > 1 || valueTokens.size <= 1) return true;
+      }
+      // Only compare longer phrases by containment; otherwise "Description"
+      // would match "Icon & Description" and "Quest Description".
+      if (
+        targetTokens.size >= 2 &&
+        valueTokens.size >= 2 &&
+        (value.includes(target) || target.includes(value))
+      ) {
+        return true;
+      }
+      if (
+        valueTokens.size === 1 &&
+        target.startsWith(value) &&
+        value.length >= 6
+      ) {
+        return true;
+      }
+      if (valueCanon && canonicalSection(section) === valueCanon) return true;
+    }
+    return false;
+  }
+
+  function debounce(fn, delay) {
+    let timer = null;
+    return (...args) => {
+      clearTimeout(timer);
+      timer = setTimeout(() => fn(...args), delay);
+    };
+  }
+
+  function translateMenu(value) {
+    return MENU_RU[String(value || "").trim()] || value;
+  }
+
+  function translateModule(value) {
+    const text = String(value || "").trim();
+    if (MODULE_RU[text]) return MODULE_RU[text];
+    // Sub-headings are often "Связи: Варка" / "Получение: ..."; match by prefix.
+    for (const [ru, en] of Object.entries(MODULE_RU)) {
+      if (ru.length >= 4 && text.startsWith(ru)) return en;
+    }
+    return text;
+  }
+
+  function clampQuantity(value) {
+    const number = Math.floor(Number(value));
+    if (!Number.isFinite(number) || number < 0) return 0;
+    return Math.min(number, 100000);
+  }
+
+  // ------------------------------------------------------------------ //
+  // Data
+  // ------------------------------------------------------------------ //
+
+  async function ensureData() {
+    if (state.data) return state.data;
+    const [rulesResponse, capsResponse] = await Promise.all([
+      fetch(chrome.runtime.getURL("data/rewards_rules_normalized.json")),
+      fetch(chrome.runtime.getURL("data/reward_caps.json"))
+    ]);
+    if (!rulesResponse.ok) throw new Error(`правила: HTTP ${rulesResponse.status}`);
+    if (!capsResponse.ok) throw new Error(`потолки: HTTP ${capsResponse.status}`);
+    const rules = await rulesResponse.json();
+    const caps = await capsResponse.json();
+
+    // The check list is refreshed in the background from Google Sheets.  Use
+    // the stored copy when present and fall back to the bundled snapshot.
+    let checklist = null;
+    let checklistMeta = null;
+    try {
+      const stored = await chrome.storage.local.get([
+        "translationChecklist",
+        "translationChecklistMeta"
+      ]);
+      if (
+        stored.translationChecklist &&
+        stored.translationChecklist.by_entry &&
+        Object.keys(stored.translationChecklist.by_entry).length
+      ) {
+        checklist = stored.translationChecklist;
+        checklistMeta = stored.translationChecklistMeta || null;
+      }
+    } catch (_) {
+      /* storage can be unavailable on some pages */
+    }
+    if (!checklist) {
+      const checklistResponse = await fetch(
+        chrome.runtime.getURL("data/translation_checklist.json")
+      ).catch(() => null);
+      checklist =
+        checklistResponse && checklistResponse.ok
+          ? await checklistResponse.json()
+          : { by_entry: {} };
+    }
+
+    state.data = {
+      version: rules.version,
+      menus: rules.menus || {},
+      rules: rules.rules || [],
+      bonus: (rules.rules || []).filter((rule) => rule.table === "bonus" || rule.table === "localized"),
+      content: (rules.rules || []).filter((rule) => rule.table === "basic" || rule.table === "featured"),
+      caps,
+      checklist: checklist.by_entry || {},
+      checklistMeta
+    };
+    return state.data;
+  }
+
+  function checklistFor(entryId) {
+    if (!entryId || !state.data || !state.data.checklist) return null;
+    return state.data.checklist[String(entryId)] || null;
+  }
+
+  function checklistTotal(rows, field) {
+    if (!rows || !rows.length) return 0;
+    return rows.reduce((sum, row) => {
+      const value = field ? row[field] : row.reward;
+      return sum + (Number(value) || 0);
+    }, 0);
+  }
+
+  function checklistScope(rows) {
+    if (!rows || !rows.length) return null;
+    const first = rows[0];
+    return {
+      kind: first.kind,
+      sheet: first.sheet,
+      scope: first.scope,
+      rows
+    };
+  }
+
+  // The reward always ends in 0; the team rounds to the nearest ten.
+  function roundReward(value) {
+    const number = Number(value) || 0;
+    return Math.round(number / 10) * 10;
+  }
+
+  // ------------------------------------------------------------------ //
+  // Page analysis
+  // ------------------------------------------------------------------ //
+
+  function entryIdFromUrl() {
+    const match = location.pathname.match(/\/(?:entry|editor)\/(\d+)/);
+    return match ? match[1] : "";
+  }
+
+  function auditIdFromUrl() {
+    const match = location.pathname.match(/\/audit\/([0-9a-z]+)/i);
+    return match ? match[1] : "";
+  }
+
+  function detectAudit() {
+    const auditId = auditIdFromUrl();
+    if (!auditId) return null;
+    const iframe = document.querySelector("#auditContentIframe") || document.querySelector("iframe[src*='/entry/']");
+    const src = iframe ? iframe.getAttribute("src") || iframe.src || "" : "";
+    const entryMatch = src.match(/\/entry\/(\d+)/);
+    const params = new URLSearchParams(location.search);
+    return {
+      auditId,
+      entryId: entryMatch ? entryMatch[1] : "",
+      lang: params.get("audit_lang") || params.get("lang") || "en-us",
+      iframe
+    };
+  }
+
+  // ------------------------------------------------------------------ //
+  // Wiki API: module data that is not visible in the DOM
+  // "Дополнительно" opens in a popup, gallery/video items are lazy-loaded,
+  // and the editor hides several modules.  The public entry API is the
+  // reliable source for those counts.
+  // ------------------------------------------------------------------ //
+
+  function pageLang() {
+    const params = new URLSearchParams(location.search);
+    return params.get("lang") || params.get("audit_lang") || "ru-ru";
+  }
+
+  function rowIsCharacterLink(row) {
+    const entries = [...row.querySelectorAll("custom-entry, .custom-entry-wrapper")];
+    if (!entries.length) return false;
+    const names = entries
+      .map((entry) => (entry.getAttribute("name") || entry.textContent || "").replace(/\s+/g, " ").trim())
+      .filter(Boolean);
+    if (!names.length) return false;
+    let rest = (row.textContent || "").replace(/\s+/g, " ").trim();
+    for (const name of names) rest = rest.split(name).join(" ");
+    rest = rest.replace(/[«»"'.,:;!?()[\]{}\-–—\s]/g, "");
+    return rest.length === 0;
+  }
+
+  function countMentionRowsInElement(root) {
+    if (!root) return 0;
+    let total = 0;
+    for (const table of root.querySelectorAll("table")) {
+      const rows = [...table.querySelectorAll("tr")];
+      if (!rows.length) continue;
+      if (rows.length === 1) {
+        // A single row usually contains the character link and the quote
+        // together; it is one mention.
+        total += 1;
+        continue;
+      }
+      const linkRows = rows.filter(rowIsCharacterLink).length;
+      total += Math.max(0, rows.length - linkRows);
+    }
+    return total;
+  }
+
+  function countMentionRowsInDoc(doc) {
+    return countMentionRowsInElement(doc);
+  }
+
+  function mediaEntriesInDoc(doc) {
+    let rich = 0;
+    let link = 0;
+    for (const table of doc.querySelectorAll("table")) {
+      const text = (table.textContent || "").replace(/\s+/g, " ").trim();
+      const hasImage = Boolean(table.querySelector("custom-image, img"));
+      const hasLink = Boolean(table.querySelector("custom-post, a[href]")) || /https?:\/\//.test(text);
+      const title = (table.querySelector("h1, h3")?.textContent || "").trim();
+      const rest = title ? text.split(title).join(" ").trim() : text;
+      const hasDescription = rest.length > 25;
+      if (!hasImage && !hasLink) continue;
+      if (hasImage && (hasLink || hasDescription)) rich += 1;
+      else link += 1;
+    }
+    return { rich, link };
+  }
+
+  function countCharacterLoreBlocks(html) {
+    const doc = new DOMParser().parseFromString(html || "", "text/html");
+    const text = (doc.body.textContent || "").replace(/\s+/g, " ").trim();
+    const startMatch = text.match(/Взаимоотношения с персонажами|Relationships/i);
+    if (!startMatch) return 0;
+    const after = text.slice(startMatch.index + startMatch[0].length);
+    // Case-sensitive: headings are capitalised, while the same words inside
+    // quotes are lowercase ("событиях, произошедших...").
+    const sectionPatterns = [
+      /Задания Архонтов/,
+      /Задания легенд/,
+      /События/,
+      /Истории путешествий/,
+      /Archon Quests/,
+      /Story Quests/,
+      /Events/,
+      /Travelers'? Tales/
+    ];
+    const ends = sectionPatterns
+      .map((pattern) => {
+        const match = after.match(pattern);
+        return match ? match.index : -1;
+      })
+      .filter((index) => index >= 0);
+    const end = ends.length ? Math.min(...ends) : after.length;
+    const relationship = after.slice(0, end);
+    const quotes = [
+      ...relationship.matchAll(
+        /[А-ЯЁA-Z][а-яёa-z]+(?:\s+[А-ЯЁA-Z][а-яёa-z]+)?\s+о(?:б)?\s+[А-ЯЁа-яёA-Za-z\s]+?(?:\([^)]*\))?:/g
+      )
+    ].length;
+    const stories = [...relationship.matchAll(/История\s+[А-ЯЁ][а-яё]+(?:\s+\d+)?/g)].length;
+    const descriptions = [...relationship.matchAll(/Описание персонажа\s+[А-ЯЁ][а-яё]+/g)].length;
+    return quotes + stories + descriptions;
+  }
+
+  function recommendationCounts(html) {
+    const doc = new DOMParser().parseFromString(html || "", "text/html");
+    const counts = { weapons: 0, sets: 0, combos: 0, teams: 0, talentOverview: 0 };
+    for (const heading of doc.querySelectorAll("h1,h2,h3")) {
+      const title = (heading.textContent || "").trim().toLowerCase();
+      const nodes = [];
+      let node = heading.nextSibling;
+      while (node) {
+        if (node.nodeType === 1 && /^H[1-3]$/.test(node.tagName)) break;
+        nodes.push(node);
+        node = node.nextSibling;
+      }
+      const holder = doc.createElement("div");
+      for (const part of nodes) holder.appendChild(part.cloneNode(true));
+      const entries = [...holder.querySelectorAll("custom-entry")]
+        .map((entry) => entry.getAttribute("name"))
+        .filter(Boolean);
+      const unique = new Set(entries).size;
+      if (/обзор талантов|talent overview/.test(title)) counts.talentOverview = 1;
+      if (/(3★|4★|5★|оружие|weapon)/.test(title) && unique) counts.weapons += unique;
+      if (/(полные комплекты|full sets)/.test(title) && unique) counts.sets += unique;
+      if (/(комбинация 2\/2|2\/2)/.test(title) && unique) counts.combos += unique;
+      if (/примеры отрядов|team examples/.test(title)) {
+        counts.teams += holder.querySelectorAll("table tr").length;
+      }
+    }
+    return counts;
+  }
+
+  function countQuestDescriptions(html) {
+    const doc = new DOMParser().parseFromString(html || "", "text/html");
+    const headings = [...doc.querySelectorAll("h1,h2,h3,h4")]
+      .map((heading) => (heading.textContent || "").trim())
+      .filter(Boolean);
+    const sectionRe =
+      /^(Задания Архонтов|Задания легенд|События|Истории путешествий|Archon Quests|Story Quests|Events|Travelers'? Tales)$/i;
+    let inSection = false;
+    let count = 0;
+    for (const title of headings) {
+      if (sectionRe.test(title)) {
+        inSection = true;
+        continue;
+      }
+      if (/^(Взаимоотношения с персонажами|Relationships)$/i.test(title)) {
+        inSection = false;
+        continue;
+      }
+      if (inSection) count += 1;
+    }
+    return count;
+  }
+
+  async function loadEntryData(entryId) {
+    if (!entryId) return null;
+    const lang = pageLang();
+    const key = `${entryId}|${lang}`;
+    if (state.entryData && state.entryDataKey === key) return state.entryData;
+    try {
+      const data = await fetchApi(
+        `entry_page_v2?entry_page_id=${entryId}&lang=${encodeURIComponent(lang)}`,
+        lang
+      );
+      const page = (data && data.page) || null;
+      if (!page) throw new Error("empty page");
+      const modules = {};
+      let additional = null;
+      for (const module of page.modules || []) {
+        const id = String(module.id || "");
+        const entry = { id, name: module.name || "", components: [] };
+        for (const component of module.components || []) {
+          entry.components.push(component.component_id);
+          if (component.component_id === "gallery_character") {
+            const payload = parseComponentData(component);
+            entry.galleryCount =
+              (payload && Array.isArray(payload.list) ? payload.list.length : 0) +
+              (payload && payload.pic ? 1 : 0);
+          } else if (component.component_id === "video_collection") {
+            const payload = parseComponentData(component);
+            entry.videoCount = ((payload && payload.list) || []).reduce(
+              (sum, group) => sum + ((group.videos || []).length),
+              0
+            );
+          } else if (component.component_id === "talent") {
+            const payload = parseComponentData(component);
+            entry.skillsCount = payload && Array.isArray(payload.list) ? payload.list.length : 0;
+          } else if (component.component_id === "story") {
+            const payload = parseComponentData(component);
+            entry.storyCount = payload && Array.isArray(payload.list) ? payload.list.length : 0;
+          } else if (component.component_id === "voice") {
+            const payload = parseComponentData(component);
+            entry.voiceCount = payload && Array.isArray(payload.list) ? payload.list.length : 0;
+          } else if (component.component_id === "textual_research") {
+            const payload = parseComponentData(component);
+            entry.additionalEntries = payload && Array.isArray(payload.list) ? payload.list.length : 0;
+          } else if (component.component_id === "customize") {
+            const payload = parseComponentData(component);
+            if (payload && typeof payload.data === "string") {
+              const doc = new DOMParser().parseFromString(payload.data, "text/html");
+              const name = normalise(module.name || "");
+              if (/mention|упоминан/.test(name)) {
+                entry.mentionRows = countMentionRowsInDoc(doc);
+              }
+              if (/media|медиа/.test(name)) {
+                const media = mediaEntriesInDoc(doc);
+                entry.mediaRich = media.rich;
+                entry.mediaLink = media.link;
+              }
+              if (/^(lore|лор)$/.test((module.name || "").trim().toLowerCase())) {
+                entry.characterLore = {
+                  relationships: countCharacterLoreBlocks(payload.data),
+                  questDescriptions: countQuestDescriptions(payload.data)
+                };
+              }
+              if (/рекомендац|recommend/.test(name)) {
+                entry.recommendations = recommendationCounts(payload.data);
+              }
+            }
+          }
+        }
+        modules[id] = entry;
+        if (entry.additionalEntries != null) additional = entry;
+      }
+      state.entryData = { page, modules, additional };
+      state.entryDataKey = key;
+      return state.entryData;
+    } catch (_) {
+      state.entryData = null;
+      state.entryDataKey = key;
+      return null;
+    }
+  }
+
+  function menuFromBreadcrumb() {
+    // The editor exposes the category in the side menu, e.g.
+    // "Книги/Краткая история…".  Prefer it over page breadcrumbs.
+    const editorCategory = document.querySelector(
+      ".et-menu-type-value, [class*='menu-type-value']"
+    );
+    if (editorCategory) {
+      const value = (editorCategory.innerText || "").split("/")[0].trim();
+      if (value) {
+        const translated = translateMenu(value);
+        if (translated) return translated;
+      }
+    }
+    const crumb = document.querySelector("[class*='bread'], [class*='crumb']");
+    if (!crumb) return "";
+    const parts = (crumb.innerText || "")
+      .split("/")
+      .map((part) => part.trim())
+      .filter(Boolean)
+      .filter((part) => !/^home$/i.test(part));
+    return parts.length >= 2 ? translateMenu(parts[parts.length - 2]) : "";
+  }
+
+  function isEditorPage() {
+    return /\/editor\/\d+/.test(location.pathname);
+  }
+
+  function isEditMode() {
+    return (
+      /\/editor\//.test(location.pathname) ||
+      Boolean(
+        document.querySelector(
+          "[contenteditable='true'], [contenteditable='true'].ProseMirror, .ProseMirror[contenteditable='true']"
+        )
+      )
+    );
+  }
+
+  function uniqueElements(elements) {
+    const result = [];
+    const seen = new Set();
+    for (const element of elements) {
+      if (!element || seen.has(element)) continue;
+      if (result.some((parent) => parent.contains(element))) continue;
+      for (let index = result.length - 1; index >= 0; index -= 1) {
+        if (element.contains(result[index])) result.splice(index, 1);
+      }
+      seen.add(element);
+      result.push(element);
+    }
+    return result;
+  }
+
+  function isDecorativeImage(image) {
+    const className = `${image.className || ""} ${image.parentElement ? image.parentElement.className : ""}`;
+    if (/gallery/i.test(className)) return false;
+    if (/icon|avatar|emoji|sprite|logo|star|level|material|bg|deco|arrow|close|loading|badge|element|weapon-icon|item-icon/i.test(className)) {
+      return true;
+    }
+    const rect = image.getBoundingClientRect();
+    if (rect.width && rect.height && rect.width < 36 && rect.height < 36) return true;
+    return false;
+  }
+
+  // The first row of a wiki table is usually its header.  It must not be
+  // counted as content (quest rewards, achievements, offering levels…).
+  function rowLooksLikeHeader(row) {
+    if (!row) return false;
+    if (row.querySelector("th")) return true;
+    const text = (row.textContent || "").replace(/\s+/g, " ").trim().toLowerCase();
+    if (!text || text.length > 90) return false;
+    if (
+      /^(задание|награда|цель|достижение|уровень|предмет|стоимость|название|имя|тип|описание|кол-во|количество|этап|статус)\b/.test(
+        text
+      ) ||
+      /^(quest|reward|objective|achievement|level|item|price|name|type|description|amount|stage|status)\b/.test(
+        text
+      )
+    ) {
+      return true;
+    }
+    // Tables without <th> often have a short two-cell header row.
+    return row.children.length >= 2 && text.length < 32;
+  }
+
+  function tableDataRows(root) {
+    if (!root) return 0;
+    let total = 0;
+    for (const table of root.querySelectorAll("table")) {
+      const rows = [...table.querySelectorAll("tr")];
+      if (!rows.length) continue;
+      total += Math.max(0, rows.length - (rowLooksLikeHeader(rows[0]) ? 1 : 0));
+    }
+    return total;
+  }
+
+  function tableMaxColumns(root) {
+    if (!root) return 0;
+    let max = 0;
+    for (const table of root.querySelectorAll("table")) {
+      for (const row of table.querySelectorAll("tr")) {
+        max = Math.max(max, row.children.length);
+      }
+    }
+    return max;
+  }
+
+  function countTables(root) {
+    if (!root) return 0;
+    return uniqueElements([...root.querySelectorAll("table, .tableWrapper")]).length;
+  }
+
+  function measureElement(root) {
+    const wrappers = uniqueElements([
+      ...root.querySelectorAll(".custom-image-wrapper, .custom-image, .et-image")
+    ]);
+    const rawImages = [...root.querySelectorAll("img")];
+    const contentImages = rawImages.filter((image) => !isDecorativeImage(image));
+    const galleryItems = uniqueElements([
+      ...root.querySelectorAll(".d-img, .gallery-item, [class*='gallery'] img")
+    ]);
+    const images = wrappers.length ? wrappers.length : Math.max(contentImages.length, galleryItems.length);
+
+    const videos = uniqueElements([
+      ...root.querySelectorAll(
+        "iframe[src*='youtube'], iframe[src*='youtu.be'], iframe[src*='bilibili'], video, [class*='video-section']"
+      )
+    ]).length;
+
+    const tables = uniqueElements([...root.querySelectorAll("table, .tableWrapper")]).length;
+    const rows = [...root.querySelectorAll("table tbody tr")].length;
+    const listItems = [...root.querySelectorAll("li")].length;
+    const gifs = rawImages.filter((image) => /\.gif(\?|$)/i.test(image.src || "")).length;
+    const links = uniqueElements([...root.querySelectorAll("a[href]")]).filter((link) => {
+      const href = link.getAttribute("href") || "";
+      return href && !href.startsWith("#") && !/^javascript:/i.test(href);
+    }).length;
+
+    const sectionHeads = [...root.querySelectorAll("h1, h2, h3, h4")].filter(
+      (heading) => !heading.closest(".entry-common-module-title")
+    );
+    // "Section" as a reward unit means large sections (H1/H2); H3/H4 are
+    // usually sub-items inside one section (Relationships, Related Items…).
+    const mainSections = sectionHeads.filter((heading) => /^H[12]$/.test(heading.tagName));
+    const textLength = (root.innerText || root.textContent || "").trim().length;
+    const skills = uniqueElements([
+      ...root.querySelectorAll("[class*='skill'], [class*='talent-skill']")
+    ]).length;
+
+    return {
+      textLength,
+      sections: mainSections.length || (textLength > 60 ? 1 : 0),
+      headingCount: sectionHeads.length,
+      headings: sectionHeads.map((heading) => (heading.innerText || heading.textContent || "").trim()).filter(Boolean),
+      images,
+      galleryItems: galleryItems.length,
+      videos,
+      tables,
+      rows,
+      dataRows: tableDataRows(root),
+      maxColumns: tableMaxColumns(root),
+      listItems,
+      gifs,
+      links,
+      skills
+    };
+  }
+
+  function extractDomContent(root) {
+    const content = emptyContent();
+    if (!root) return content;
+    const text = (root.textContent || root.innerText || "").replace(/\s+/g, " ").trim();
+    const blocks = [...root.querySelectorAll("p, h1, h2, h3, h4, li, td, th, div")]
+      .filter((element) => !element.querySelector("p, h1, h2, h3, h4, li, td, th, div"))
+      .map((element) => (element.textContent || "").replace(/\s+/g, " ").trim())
+      .filter(Boolean);
+    const images = [...root.querySelectorAll("img")]
+      .filter((image) => !isDecorativeImage(image))
+      .map((image) => image.getAttribute("src"))
+      .filter(Boolean);
+    const entries = [...root.querySelectorAll("custom-entry, .custom-entry-wrapper")].map(
+      (element) => ({
+        name: (element.getAttribute("name") || element.innerText || element.textContent || "")
+          .replace(/\s+/g, " ")
+          .trim(),
+        amount: element.getAttribute("amount") || "",
+        epid: element.getAttribute("epid") || element.getAttribute("data-epid") || ""
+      })
+    );
+    const headings = [...root.querySelectorAll("h1, h2, h3, h4")]
+      .map((heading) => (heading.innerText || heading.textContent || "").trim())
+      .filter(Boolean);
+    const links = [...root.querySelectorAll("a[href]")]
+      .map((link) => link.getAttribute("href"))
+      .filter((href) => href && !href.startsWith("#"));
+    const videos = [...root.querySelectorAll("iframe[src], video[src]")]
+      .map((node) => node.getAttribute("src"))
+      .filter(Boolean);
+    const listItems = [...root.querySelectorAll("li")].map((item) => ({
+      key: (item.innerText || item.textContent || "").trim(),
+      value: ""
+    }));
+    Object.assign(content, {
+      text,
+      textLen: text.length,
+      blocks,
+      images,
+      entries,
+      headings,
+      links,
+      videos,
+      items: listItems,
+      mentionRows: countMentionRowsInElement(root),
+      tables: root.querySelectorAll("table, .tableWrapper").length,
+      rows: root.querySelectorAll("table tbody tr").length,
+      rawLength: (root.innerHTML || "").length
+    });
+    return content;
+  }
+
+  function slug(value) {
+    return normalise(value).replace(/[^a-zа-я0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 80);
+  }
+
+  function buildSubsections(contentRoot, moduleKey) {
+    const headings = [...contentRoot.querySelectorAll("h1, h2, h3, h4")].filter(
+      (heading) => !heading.closest(".entry-common-module-title")
+    );
+    const result = [];
+    for (const heading of headings) {
+      const title = (heading.innerText || heading.textContent || "").trim();
+      if (!title) continue;
+      const nodes = [];
+      let node = heading;
+      while (node) {
+        nodes.push(node);
+        node = node.nextSibling;
+        if (node && node.nodeType === 1 && /^H[1-4]$/.test(node.tagName)) break;
+      }
+      const holder = document.createElement("div");
+      for (const part of nodes) holder.appendChild(part.cloneNode(true));
+      const counts = measureElement(holder);
+      if (!counts.textLength && !counts.images && !counts.tables) continue;
+      result.push({
+        key: `${moduleKey}::${slug(title)}`,
+        title,
+        titleEn: translateModule(title),
+        headings: [title],
+        element: null,
+        content: extractDomContent(holder),
+        ...counts,
+        sections: counts.textLength ? 1 : 0
+      });
+    }
+    return result;
+  }
+
+  function analyseModule(element, index) {
+    const idMatch = (element.id || "").match(/^(\d+)_/);
+    const moduleId = idMatch ? idMatch[1] : "";
+    const titleElement =
+      element.querySelector(".entry-common-module-title") ||
+      element.querySelector(".ed-module-title") ||
+      element.querySelector("[class*='module-title']");
+    const headings = [...element.querySelectorAll("h1, h2, h3, h4")].filter(
+      (heading) => !heading.closest(".entry-common-module-title")
+    );
+    const firstHeading = headings[0];
+    const title = (
+      (titleElement && titleElement.innerText) ||
+      (firstHeading && firstHeading.innerText) ||
+      ""
+    ).trim().replace(/\s+/g, " ");
+
+    const contentRoot =
+      element.querySelector(".ed-module-content") ||
+      element.querySelector(".et-custom-editor") ||
+      element;
+    const counts = measureElement(contentRoot);
+    const moduleKey = moduleId || `module-${index}`;
+
+    return {
+      key: moduleKey,
+      id: moduleId,
+      index,
+      element,
+      title: title || `Модуль ${moduleId || index + 1}`,
+      titleEn: translateModule(title),
+      content: extractDomContent(contentRoot),
+      ...counts,
+      subsections: buildSubsections(contentRoot, moduleKey)
+    };
+  }
+
+  function analysePage() {
+    const entryId = entryIdFromUrl();
+    const capsEntry = entryId && state.data.caps.entries ? state.data.caps.entries[entryId] : null;
+    const detectedMenu = (capsEntry && capsEntry.menu) || translateMenu(menuFromBreadcrumb()) || "";
+    const menu = state.menuOverride || detectedMenu;
+    const menuCaps = (state.data.caps.menu_sections || []).filter((row) => row[0] === menu);
+    const edit = isEditMode();
+
+    let moduleElements = uniqueElements([
+      ...document.querySelectorAll(".genshin-entry-child-page-module"),
+      ...document.querySelectorAll(".ed-module"),
+      ...document.querySelectorAll("[class*='anchor_entry_module_']")
+    ]);
+
+    let fallback = false;
+    if (!moduleElements.length && entryId) {
+      const editorRoots = uniqueElements([
+        ...document.querySelectorAll(".et-custom-editor"),
+        ...document.querySelectorAll(".ProseMirror")
+      ]).filter((element) => (element.innerText || "").trim().length > 20);
+      if (editorRoots.length) {
+        moduleElements = editorRoots;
+        fallback = true;
+      } else {
+        const root = document.querySelector(".genshin-entry-page, main, article") || document.body;
+        moduleElements = [root];
+        fallback = true;
+      }
+    }
+
+    const modules = moduleElements.map((element, index) => {
+      const module = analyseModule(element, index);
+      if (fallback) {
+        module.title = module.title || "Статья";
+        module.fallback = true;
+      }
+      const entryCapRow =
+        capsEntry && capsEntry.modules
+          ? capsEntry.modules.find((row) => String(row[0]) === String(module.id))
+          : null;
+      const menuCapRow =
+        !entryCapRow && menuCaps.length
+          ? menuCaps.find((row) => normalise(row[1]) === normalise(module.title))
+          : null;
+      const capRow = entryCapRow || menuCapRow || null;
+      module.cap = entryCapRow
+        ? { first: entryCapRow[2], add: entryCapRow[3], error: entryCapRow[4], unpublished: entryCapRow[5] }
+        : menuCapRow
+          ? { first: menuCapRow[3], add: menuCapRow[4], error: menuCapRow[5], unpublished: menuCapRow[6] }
+          : null;
+      if ((!module.title || /^Модуль \d+$/.test(module.title)) && capRow && capRow[1]) {
+        module.title = String(capRow[1]);
+      }
+      return module;
+    });
+
+    // The editor keeps Description / Additional Information / Voice-Over as
+    // child blocks inside the Abstract module.  They have their own caps and
+    // rules, so promote each child block to a module-like row.
+    if (moduleElements.some((element) => element.classList.contains("ed-module"))) {
+      const children = [...document.querySelectorAll(".ed-module-header-child")];
+      for (const child of children) {
+        const title = (child.querySelector(".ed-module-header-child-title")?.innerText || "").trim();
+        if (!title) continue;
+        const translated = translateModule(title);
+        const capRow =
+          capsEntry && capsEntry.modules
+            ? capsEntry.modules.find(
+                (row) =>
+                  normalise(row[1]) === normalise(translated) ||
+                  normalise(row[1]) === normalise(title)
+              )
+            : null;
+        const id = capRow ? String(capRow[0]) : "";
+        if (id && modules.some((module) => String(module.id) === id)) continue;
+        const empty = Boolean(child.querySelector(".ed-module-header-child-empty"));
+        const counts = empty
+          ? {
+              textLength: 0,
+              sections: 0,
+              headingCount: 0,
+              headings: [],
+              images: 0,
+              galleryItems: 0,
+              videos: 0,
+              tables: 0,
+              rows: 0,
+              listItems: 0,
+              gifs: 0,
+              links: 0,
+              skills: 0
+            }
+          : measureElement(child);
+        modules.push({
+          key: id ? `child-${id}` : `child-${slug(title)}`,
+          id,
+          index: modules.length,
+          element: child,
+          title,
+          titleEn: translated,
+          content: empty ? emptyContent() : extractDomContent(child),
+          ...counts,
+          subsections: [],
+          emptyEditor: empty,
+          cap: capRow
+            ? { first: capRow[2], add: capRow[3], error: capRow[4], unpublished: capRow[5] }
+            : null
+        });
+      }
+    }
+
+    // Modules known from the wiki database but not rendered in the current
+    // view (tabs, child pages, lazy sections).  They still count for error
+    // correction and remind the moderator that the article has more sections.
+    if (capsEntry && capsEntry.modules) {
+      const realIds = new Set(modules.map((module) => String(module.id || "")).filter(Boolean));
+      for (const row of capsEntry.modules) {
+        const id = String(row[0] || "");
+        const name = String(row[1] || "").trim();
+        if (!id || !name || realIds.has(id)) continue;
+        modules.push({
+          key: `virtual-${id}`,
+          id,
+          virtual: true,
+          index: modules.length,
+          element: null,
+          title: name,
+          titleEn: id === "0" ? "Icons & Description" : translateModule(name),
+          content: emptyContent(),
+          textLength: 0,
+          sections: 0,
+          headingCount: 0,
+          headings: [],
+          images: 0,
+          galleryItems: 0,
+          videos: 0,
+          tables: 0,
+          rows: 0,
+          gifs: 0,
+          links: 0,
+          skills: 0,
+          cap: { first: row[2], add: row[3], error: row[4], unpublished: row[5] }
+        });
+      }
+    }
+
+    // Merge module data from the entry API: gallery/video counts, skills,
+    // mentions (rows minus the character-link row), media entries and the
+    // "Дополнительно" popup, which is not rendered as a normal module.
+    if (state.entryData) {
+      for (const module of modules) {
+        const remote = state.entryData.modules[String(module.id)];
+        if (!remote) continue;
+        // The editor draft is the source of truth for counts; the public API
+        // only enriches the viewer.
+        if (!edit) {
+          if (remote.galleryCount != null) {
+            module.galleryItems = remote.galleryCount;
+            module.images = remote.galleryCount;
+          }
+          if (remote.videoCount != null) module.videos = remote.videoCount;
+          if (remote.skillsCount != null) module.skills = Math.max(module.skills || 0, remote.skillsCount);
+          if (remote.storyCount > 0) {
+            module.textLength = Math.max(module.textLength || 0, 1);
+            module.sections = Math.max(module.sections || 0, 1);
+            module.storyCount = remote.storyCount;
+          }
+          if (remote.voiceCount > 0) {
+            module.textLength = Math.max(module.textLength || 0, 1);
+            module.sections = Math.max(module.sections || 0, 1);
+            module.voiceCount = remote.voiceCount;
+          }
+        }
+        if (remote.mentionRows != null) module.mentionRows = remote.mentionRows;
+        if (remote.characterLore) module.characterLore = remote.characterLore;
+        if (remote.recommendations) module.recommendations = remote.recommendations;
+        if (remote.mediaRich != null) {
+          module.mediaRich = remote.mediaRich;
+          module.mediaLink = remote.mediaLink || 0;
+        }
+        if (remote.additionalEntries != null) {
+          module.additionalEntries = Math.max(
+            remote.additionalEntries,
+            moduleHasContent(module) ? 1 : 0
+          );
+        }
+      }
+
+      for (const remote of Object.values(state.entryData.modules || {})) {
+        if (!remote.id || modules.some((module) => String(module.id) === String(remote.id))) continue;
+        const isStory = (remote.storyCount || 0) > 0;
+        const isVoice = (remote.voiceCount || 0) > 0;
+        if (!isStory && !isVoice) continue;
+        modules.push({
+          key: `api-${remote.id}`,
+          id: String(remote.id),
+          virtual: true,
+          index: modules.length,
+          element: null,
+          title: remote.name || (isStory ? "Описание" : "Озвучивание"),
+          titleEn: isStory ? "Description" : "Voice-Over",
+          content: emptyContent(),
+          textLength: 1,
+          sections: 1,
+          headingCount: 0,
+          headings: [],
+          images: 0,
+          galleryItems: 0,
+          videos: 0,
+          tables: 0,
+          rows: 0,
+          listItems: 0,
+          gifs: 0,
+          links: 0,
+          skills: 0,
+          storyCount: remote.storyCount || 0,
+          voiceCount: remote.voiceCount || 0,
+          subsections: []
+        });
+      }
+
+      const additional = state.entryData.additional;
+      if (
+        additional &&
+        additional.additionalEntries > 0 &&
+        !modules.some((module) => String(module.id) === String(additional.id))
+      ) {
+        modules.push({
+          key: `additional-${additional.id || "25"}`,
+          id: additional.id || "25",
+          virtual: true,
+          index: modules.length,
+          element: null,
+          title: additional.name || "Дополнительно",
+          titleEn: "Additional Information",
+          content: emptyContent(),
+          textLength: 0,
+          sections: 0,
+          headingCount: 0,
+          headings: [],
+          images: 0,
+          galleryItems: 0,
+          videos: 0,
+          tables: 0,
+          rows: 0,
+          listItems: 0,
+          gifs: 0,
+          links: 0,
+          skills: 0,
+          additionalEntries: additional.additionalEntries,
+          subsections: []
+        });
+      }
+    }
+
+    // Abstract is the article header (icon + short description), not a DOM
+    // module in the public view.
+    const abstractModule = modules.find(
+      (module) =>
+        String(module.id) === "0" ||
+        /icons?\s*(&|and)\s*description|^abstract$/i.test(module.titleEn || module.title)
+    );
+    const headerDesc =
+      document.querySelector(".detail-header-common-describe")?.innerText?.trim() ||
+      document.querySelector(".detail-header-cover-describe")?.innerText?.trim() ||
+      "";
+    if (!edit && abstractModule) {
+      if (!moduleHasContent(abstractModule)) {
+        abstractModule.textLength = Math.max(headerDesc.length, 1);
+        abstractModule.sections = 1;
+        abstractModule.titleEn = "Icons & Description";
+        abstractModule.abstract = true;
+      }
+    } else if (!edit && !abstractModule) {
+      modules.unshift({
+          key: "abstract",
+          id: "0",
+          virtual: true,
+          abstract: true,
+          index: 0,
+          element: null,
+          title: "Abstract",
+          titleEn: "Icons & Description",
+          content: emptyContent(),
+          textLength: Math.max(headerDesc.length, 1),
+          sections: 1,
+          headingCount: 0,
+          headings: [],
+          images: 0,
+          galleryItems: 0,
+          videos: 0,
+          tables: 0,
+          rows: 0,
+          listItems: 0,
+          gifs: 0,
+          links: 0,
+          skills: 0,
+          subsections: []
+        });
+    }
+
+    return {
+      entryId,
+      title: (capsEntry && capsEntry.name) || document.title.replace(/\s*[-|].*$/, "") || "",
+      menu,
+      detectedMenu,
+      edit,
+      fallback,
+      modules,
+      capsEntry,
+      url: location.href
+    };
+  }
+
+  // ------------------------------------------------------------------ //
+  // Editor: reward only for content added after the baseline snapshot
+  // ------------------------------------------------------------------ //
+
+  function editorBaselineKey(entryId) {
+    return `rewardEditorBaseline:${entryId}`;
+  }
+
+  async function saveEditorBaseline(baseline) {
+    if (!baseline || !baseline.entryId) return;
+    try {
+      await chrome.storage.local.set({ [editorBaselineKey(baseline.entryId)]: baseline });
+    } catch (_) {
+      /* storage can be unavailable in some profiles */
+    }
+  }
+
+  async function loadEditorBaseline(entryId) {
+    if (!entryId) return null;
+    try {
+      const key = editorBaselineKey(entryId);
+      const stored = await chrome.storage.local.get(key);
+      const baseline = stored && stored[key];
+      return baseline && baseline.entryId === entryId && baseline.modules ? baseline : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function snapshotEditorBaseline(analysis) {
+    if (!analysis) return;
+    state.editorBaseline = {
+      entryId: analysis.entryId,
+      at: Date.now(),
+      modules: Object.fromEntries(
+        (analysis.modules || []).map((module) => [
+          module.key,
+          {
+            content: module.content || emptyContent(),
+            subsections: Object.fromEntries(
+              (module.subsections || []).map((subsection) => [
+                subsection.key,
+                { content: subsection.content || emptyContent() }
+              ])
+            )
+          }
+        ])
+      )
+    };
+    saveEditorBaseline(state.editorBaseline);
+  }
+
+  // The editor delta must be measured against the published article, not
+  // against whatever was already typed when the extension was opened.  For a
+  // new article the published modules are empty, so all editor content counts
+  // as added; for an existing article only the difference is rewarded.
+  function publishedEditorBaseline(analysis) {
+    const data = state.entryData;
+    if (!data || !data.page || !analysis) return null;
+    const page = data.page;
+    const publishedById = new Map(
+      (page.modules || []).map((module) => [String(module.id), module])
+    );
+    const modules = {};
+    for (const module of analysis.modules || []) {
+      const id = String(module.id || "");
+      let content;
+      if (id === "0") {
+        const desc = String(page.desc || "");
+        content = {
+          ...emptyContent(),
+          text: desc.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim(),
+          rawLength: desc.length
+        };
+      } else {
+        let published = publishedById.get(id);
+        if (!published && (module.titleEn || module.title)) {
+          const target = normalise(module.titleEn || module.title);
+          published = (page.modules || []).find(
+            (item) =>
+              normalise(item.name || "") === target ||
+              normalise(translateModule(item.name || "")) === target
+          );
+        }
+        content = published ? extractContent(published) : emptyContent();
+      }
+      const sectionMap = new Map();
+      for (const section of content.sections || []) {
+        if (section.title) sectionMap.set(normalise(section.title), section.content);
+        if (section.titleEn) sectionMap.set(normalise(section.titleEn), section.content);
+      }
+      const subsections = {};
+      for (const subsection of module.subsections || []) {
+        const found =
+          sectionMap.get(normalise(subsection.title || "")) ||
+          sectionMap.get(normalise(subsection.titleEn || ""));
+        subsections[subsection.key] = { content: found || emptyContent() };
+      }
+      modules[module.key] = { content, subsections };
+    }
+    return {
+      entryId: analysis.entryId,
+      at: Date.now(),
+      version: String(page.version || ""),
+      published: true,
+      modules
+    };
+  }
+
+  function contentHasData(content) {
+    if (!content) return false;
+    return Boolean(
+      (content.text && content.text.trim()) ||
+        (content.images || []).length ||
+        (content.entries || []).length ||
+        (content.items || []).length ||
+        (content.tables || 0) ||
+        (content.rows || 0) ||
+        (content.blocks || []).length ||
+        (content.sections || []).length
+    );
+  }
+
+  function publishedPageHasContent(page) {
+    if (!page) return false;
+    if (String(page.desc || "").replace(/<[^>]*>/g, "").trim()) return true;
+    for (const module of page.modules || []) {
+      if (contentHasData(extractContent(module))) return true;
+    }
+    return false;
+  }
+
+  async function ensureEditorBaseline(analysis) {
+    if (!isEditorPage() || !analysis) return;
+    const page = state.entryData && state.entryData.page;
+    // For a new / still empty article every editor module is new content, so
+    // the published (empty) version is the correct baseline.  For an existing
+    // article the DOM snapshot is measurement-consistent and avoids counting
+    // unchanged text because of editor wrappers.
+    const published =
+      page && !publishedPageHasContent(page) ? publishedEditorBaseline(analysis) : null;
+    if (published) {
+      if (
+        !state.editorBaseline ||
+        state.editorBaseline.entryId !== published.entryId ||
+        state.editorBaseline.version !== published.version
+      ) {
+        state.editorBaseline = published;
+        saveEditorBaseline(published);
+      }
+      return;
+    }
+    if (
+      state.editorBaseline &&
+      state.editorBaseline.entryId === analysis.entryId &&
+      !state.editorBaseline.published
+    ) {
+      return;
+    }
+    const stored = await loadEditorBaseline(analysis.entryId);
+    if (stored && !stored.published) {
+      state.editorBaseline = stored;
+      return;
+    }
+    snapshotEditorBaseline(analysis);
+  }
+
+  function editorKind(module) {
+    const title = String(module.titleEn || module.title || "").toLowerCase();
+    if (/gallery/.test(title)) return "gallery";
+    if (/attributes|characteristics/.test(title)) return "base";
+    if (/timeline/.test(title)) return "timeline";
+    return "custom";
+  }
+
+  function editorRuleUnit(rule) {
+    const payload = rule.reward || {};
+    const variant = (payload.variants || [])[0];
+    if (variant) return variant.unit;
+    return "flat";
+  }
+
+  function editorAddedUnits(rule, delta) {
+    const unit = editorRuleUnit(rule);
+    switch (unit) {
+      case "image":
+        return delta.images.added.length;
+      case "video":
+        return delta.addedVideos;
+      case "table":
+        return delta.addedTables;
+      case "row":
+        return delta.addedRows;
+      case "gif":
+        return delta.images.added.filter((src) => /\.gif(\?|$)/i.test(src)).length;
+      case "link":
+        return delta.items.added.length + delta.addedSentences.length;
+      case "section":
+      case "flat":
+        return delta.volume > 0.01 || delta.addedTextChars >= 20 ? 1 : 0;
+      case "mediaInfo":
+        return (
+          delta.entries.added.length +
+          delta.images.added.length +
+          delta.addedSentences.length
+        );
+      case "mention":
+        return Math.max(
+          0,
+          (delta.newContent.mentionRows || 0) - (delta.oldContent.mentionRows || 0)
+        );
+      case "item":
+      case "quest":
+      case "relationship":
+      case "achievement":
+      case "character":
+        return delta.volume > 0
+          ? Math.max(1, delta.entries.added.length + delta.items.added.length)
+          : 0;
+      case "module":
+        if (
+          delta.newContent.additionalEntries != null ||
+          delta.oldContent.additionalEntries != null
+        ) {
+          return Math.max(
+            0,
+            (delta.newContent.additionalEntries || 0) -
+              (delta.oldContent.additionalEntries || 0)
+          );
+        }
+        return delta.volume > 0.01 ? 1 : 0;
+      default:
+        return delta.volume > 0.01 ? 1 : 0;
+    }
+  }
+
+  function computeEditorDelta() {
+    const analysis = state.analysis;
+    const baseline = state.editorBaseline;
+    if (!analysis || !baseline) return null;
+    const candidates = candidatesFor(analysis.menu);
+    const modules = [];
+    let totalMin = 0;
+    let totalMax = 0;
+    let localizationMin = 0;
+    let localizationMax = 0;
+    const warnings = [];
+
+    for (const module of analysis.modules) {
+      const base = baseline.modules[module.key] || {
+        content: emptyContent(),
+        subsections: {}
+      };
+      const current = module.content || emptyContent();
+      const kind = editorKind(module);
+      const moduleDelta = diffUnits(base.content, current, kind);
+      const rows = [];
+
+      const subsectionRows = [];
+      for (const subsection of module.subsections || []) {
+        const baseSubsection = base.subsections[subsection.key] || { content: emptyContent() };
+        const subsectionDelta = diffUnits(
+          baseSubsection.content,
+          subsection.content || emptyContent(),
+          "custom"
+        );
+        const rules = findRulesForModule(subsection, candidates, analysis.modules);
+        for (const rule of rules) {
+          const units = editorAddedUnits(rule, subsectionDelta);
+          if (!units) continue;
+          const key = `edit|${subsection.key}|${rule.id}`;
+          const quantity = state.qty[key] != null ? state.qty[key] : units;
+          const reward = amountFor(rule, quantity, false, key);
+          const localization = localizationAmountFor(rule, quantity, key, subsection);
+          subsectionRows.push({
+            rule,
+            key,
+            quantity,
+            reward,
+            localization,
+            subsection,
+            delta: subsectionDelta
+          });
+        }
+      }
+
+      if (subsectionRows.length) {
+        rows.push(...subsectionRows);
+      } else {
+        const rules = findRulesForModule(module, candidates, analysis.modules);
+        for (const rule of rules) {
+          const units = editorAddedUnits(rule, moduleDelta);
+          if (!units) continue;
+          const key = `edit|${module.key}|${rule.id}`;
+          const quantity = state.qty[key] != null ? state.qty[key] : units;
+          const reward = amountFor(rule, quantity, false, key);
+          const localization = localizationAmountFor(rule, quantity, key, module);
+          rows.push({ rule, key, quantity, reward, localization, delta: moduleDelta });
+        }
+      }
+
+      // Any change in Abstract (even a new tag) is one addition worth 10.
+      if (
+        !rows.length &&
+        (module.abstract || String(module.id) === "0") &&
+        hasAnyDelta(moduleDelta)
+      ) {
+        const rule = {
+          id: "abstract-change",
+          sections: ["Icons & Description"],
+          reward: { variants: [{ unit: "flat", min: 10, max: 10 }] },
+          localization: { variants: [{ unit: "flat", min: 10, max: 10 }] }
+        };
+        rows.push({
+          rule,
+          key: "edit|abstract",
+          quantity: 1,
+          reward: { min: 10, max: 10 },
+          localization: { min: 10, max: 10 },
+          delta: moduleDelta
+        });
+      }
+
+      if (!rows.length) continue;
+      let moduleMin = 0;
+      let moduleMax = 0;
+      let moduleLocMin = 0;
+      let moduleLocMax = 0;
+      for (const row of rows) {
+        moduleMin += row.reward.min;
+        moduleMax += row.reward.max;
+        moduleLocMin += row.localization.min;
+        moduleLocMax += row.localization.max;
+      }
+      totalMin += moduleMin;
+      totalMax += moduleMax;
+      localizationMin += moduleLocMin;
+      localizationMax += moduleLocMax;
+
+      modules.push({
+        module,
+        rows,
+        delta: moduleDelta,
+        min: moduleMin,
+        max: moduleMax,
+        locMin: moduleLocMin,
+        locMax: moduleLocMax
+      });
+    }
+
+    return {
+      analysis,
+      modules,
+      totalMin: roundReward(totalMin),
+      totalMax: roundReward(totalMax),
+      localizationMin: roundReward(localizationMin),
+      localizationMax: roundReward(localizationMax),
+      warnings,
+      baselineAt: baseline.at
+    };
+  }
+
+  function candidatesFor(menu) {
+    const list = state.data.menus[translateMenu(menu)] || [];
+    return list.map(([category, subcategory]) => ({
+      category: normalise(category),
+      subcategory: normalise(subcategory)
+    }));
+  }
+
+  function ruleMatchesMenu(rule, candidates) {
+    if (!candidates.length) return false;
+    const categories = (rule.categories || []).map(normalise);
+    const subcategories = (rule.subcategories || []).map(normalise).filter(Boolean);
+    return candidates.some((candidate) => {
+      if (!categories.includes(candidate.category)) return false;
+      if (!subcategories.length) return true;
+      return subcategories.some(
+        (subcategory) =>
+          subcategory === candidate.subcategory ||
+          subcategory.includes(candidate.subcategory) ||
+          candidate.subcategory.includes(subcategory)
+      );
+    });
+  }
+
+  function findRulesForModule(module, candidates, allModules) {
+    const titleMatches = [];
+    const headingMatches = [];
+    const moduleTitle = module.titleEn || module.title;
+    const otherTitles = (allModules || []).filter((item) => item.key !== module.key);
+
+    for (const rule of state.data.content) {
+      if (!ruleMatchesMenu(rule, candidates)) continue;
+      if (textMatchesSection(moduleTitle, rule.sections)) {
+        titleMatches.push(rule);
+        continue;
+      }
+      if (!module.headings.length) continue;
+      if (!textMatchesSection(module.headings.join("\n"), rule.sections)) continue;
+      // Do not pull a rule from a sub-heading if that section is actually a
+      // separate module on the page (e.g. "Voice-Over" inside "Mentions").
+      const belongsToOtherModule = (rule.sections || []).some((section) =>
+        otherTitles.some((item) => textMatchesSection(item.titleEn || item.title, [section]))
+      );
+      if (!belongsToOtherModule) headingMatches.push(rule);
+    }
+
+    const result = [];
+    const seen = new Set();
+    for (const rule of [...titleMatches, ...headingMatches]) {
+      if (seen.has(rule.id)) continue;
+      seen.add(rule.id);
+      result.push(rule);
+    }
+    return result;
+  }
+
+  // ------------------------------------------------------------------ //
+  // Audit page: compare the published revision with the pending one
+  // ------------------------------------------------------------------ //
+
+  async function fetchApi(path, lang) {
+    const url = path.startsWith("http")
+      ? path
+      : `https://sg-act-public-api.hoyolab.com/hoyowiki/genshin/wapi/${path}`;
+    // Content-script fetch keeps the page origin and cookies; the HoYoWiki API
+    // allows https://wiki.hoyolab.com and returns the same JSON as the site.
+    const response = await fetch(url, {
+      credentials: "include",
+      headers: {
+        accept: "application/json, text/plain, */*",
+        "x-rpc-language": lang || "en-us",
+        "x-rpc-wiki_app": "genshin"
+      }
+    });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const payload = await response.json();
+    if (payload && payload.retcode !== 0) {
+      throw new Error(payload.message || `retcode ${payload.retcode}`);
+    }
+    return payload ? payload.data : null;
+  }
+
+  async function loadAuditData(audit) {
+    if (!audit || !audit.auditId) throw new Error("Не удалось определить audit_content_id из URL.");
+    const lang = encodeURIComponent(audit.lang || "en-us");
+    const newData = await fetchApi(
+      `get_audit_content?lang=${lang}&audit_content_id=${audit.auditId}`,
+      audit.lang
+    );
+    const newPage = (newData && newData.page) || null;
+    const entryId = audit.entryId || (newPage && newPage.id) || "";
+    if (!entryId) throw new Error("В данных аудита нет entry_page_id.");
+    const [oldData, scoreData] = await Promise.all([
+      fetchApi(`entry_page_v2?entry_page_id=${entryId}&lang=${lang}`, audit.lang),
+      fetchApi(`score/default_module_score?lang=${lang}&entry_page_id=${entryId}`, audit.lang)
+    ]);
+    state.auditData = {
+      auditId: audit.auditId,
+      entryId,
+      lang: audit.lang,
+      newPage,
+      oldPage: (oldData && oldData.page) || null,
+      audit: newData || null,
+      scores: (scoreData && scoreData.scores) || []
+    };
+    return state.auditData;
+  }
+
+  function parseComponentData(component) {
+    if (!component || !component.data) return null;
+    try {
+      return JSON.parse(component.data);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function htmlUnits(html) {
+    const doc = new DOMParser().parseFromString(html || "", "text/html");
+    const blocks = [...doc.querySelectorAll("p, h1, h2, h3, h4, li, td, th, div")]
+      .filter((element) => !element.querySelector("p, h1, h2, h3, h4, li, td, th, div"))
+      .map((element) => (element.textContent || "").replace(/\s+/g, " ").trim())
+      .filter(Boolean);
+    return {
+      text: (doc.body.textContent || "").replace(/\s+/g, " ").trim(),
+      blocks,
+      images: [...doc.querySelectorAll("img")]
+        .map((image) => image.getAttribute("src"))
+        .filter(Boolean),
+      entries: [...doc.querySelectorAll("custom-entry")].map((entry) => ({
+        name: entry.getAttribute("name") || "",
+        amount: entry.getAttribute("amount") || "",
+        epid: entry.getAttribute("epid") || ""
+      })),
+      headings: [...doc.querySelectorAll("h1,h2,h3,h4")]
+        .map((heading) => (heading.textContent || "").trim())
+        .filter(Boolean),
+      links: [...doc.querySelectorAll("a[href]")]
+        .map((link) => link.getAttribute("href"))
+        .filter((href) => href && !href.startsWith("#")),
+      videos: [...doc.querySelectorAll("iframe[src], video[src]")]
+        .map((node) => node.getAttribute("src"))
+        .filter(Boolean),
+      tables: doc.querySelectorAll("table").length,
+      rows: doc.querySelectorAll("tr").length,
+      mentionRows: countMentionRowsInDoc(doc)
+    };
+  }
+
+  function htmlSections(html) {
+    const doc = new DOMParser().parseFromString(html || "", "text/html");
+    const headings = [...doc.querySelectorAll("h1, h2, h3, h4")];
+    const sections = [];
+    const occurrences = new Map();
+    for (const heading of headings) {
+      const title = (heading.textContent || "").trim();
+      if (!title) continue;
+      const nodes = [];
+      let node = heading;
+      while (node) {
+        nodes.push(node);
+        node = node.nextSibling;
+        if (node && node.nodeType === 1 && /^H[1-4]$/.test(node.tagName)) break;
+      }
+      const holder = doc.createElement("div");
+      for (const part of nodes) holder.appendChild(part.cloneNode(true));
+      const units = htmlUnits(holder.innerHTML);
+      const titleNorm = normalise(title);
+      const occurrence = occurrences.get(titleNorm) || 0;
+      occurrences.set(titleNorm, occurrence + 1);
+      sections.push({
+        title,
+        titleEn: translateModule(title),
+        occurrence,
+        ...units,
+        items: [],
+        textLen: units.text.length
+      });
+    }
+    return sections;
+  }
+
+  function emptyContent() {
+    return {
+      text: "",
+      images: [],
+      entries: [],
+      headings: [],
+      links: [],
+      videos: [],
+      items: [],
+      blocks: [],
+      sections: [],
+      tables: 0,
+      rows: 0,
+      mentionRows: 0,
+      additionalEntries: 0,
+      rawLength: 0
+    };
+  }
+
+  function moduleKind(module) {
+    const ids = (module.components || []).map((component) => component.component_id);
+    if (ids.includes("gallery_character")) return "gallery";
+    if (ids.includes("baseInfo")) return "base";
+    if (ids.includes("timeline")) return "timeline";
+    if (ids.includes("customize")) return "custom";
+    if (ids.includes("voice") || ids.includes("story") || ids.includes("textual_research")) return "list";
+    return "list";
+  }
+
+  function extractContent(module) {
+    const content = emptyContent();
+    if (!module) return content;
+    const textParts = [];
+    for (const component of module.components || []) {
+      const payload = parseComponentData(component);
+      content.rawLength += (component.data || "").length;
+      if (!payload) continue;
+
+      if (component.component_id === "gallery_character") {
+        for (const item of payload.list || []) {
+          const entry = {
+            key: item.key || "",
+            img: item.img || "",
+            desc: (item.imgDesc || "").replace(/\s+/g, " ").trim()
+          };
+          content.items.push(entry);
+          if (entry.img) content.images.push(entry.img);
+          if (entry.desc) {
+            textParts.push(entry.desc);
+            content.blocks.push(entry.desc);
+          }
+        }
+        continue;
+      }
+
+      if (component.component_id === "baseInfo") {
+        for (const item of payload.list || []) {
+          content.items.push({
+            key: item.key || "",
+            value: JSON.stringify(item.value || "")
+          });
+          const valueText = (item.value || [])
+            .map((value) => String(value).replace(/<[^>]*>/g, " "))
+            .join(" ")
+            .replace(/\s+/g, " ")
+            .trim();
+          if (valueText) {
+            textParts.push(valueText);
+            content.blocks.push(valueText);
+          }
+        }
+        continue;
+      }
+
+      if (typeof payload.data === "string" && payload.data) {
+        const units = htmlUnits(payload.data);
+        content.images.push(...units.images);
+        content.entries.push(...units.entries);
+        content.headings.push(...units.headings);
+        content.links.push(...units.links);
+        content.videos.push(...units.videos);
+        content.blocks.push(...units.blocks);
+        content.sections.push(...htmlSections(payload.data));
+        content.tables += units.tables;
+        content.rows += units.rows;
+        if (/mention|упоминан/i.test(module.name || "")) {
+          content.mentionRows += units.mentionRows;
+        }
+        if (units.text) textParts.push(units.text);
+        continue;
+      }
+
+      if (Array.isArray(payload.list)) {
+        if (component.component_id === "textual_research") {
+          content.additionalEntries = payload.list.length;
+        }
+        for (const item of payload.list) {
+          content.items.push({ key: item.key || "", value: JSON.stringify(item) });
+          if (item.text) textParts.push(String(item.text));
+          if (item.content) textParts.push(String(item.content));
+        }
+      }
+    }
+    content.text = textParts.join(" ").replace(/\s+/g, " ").trim();
+    content.textLen = content.text.length;
+    return content;
+  }
+
+  function keyedDiff(oldItems, newItems, keyFn) {
+    const oldMap = new Map(oldItems.map((item) => [keyFn(item), item]));
+    const newMap = new Map(newItems.map((item) => [keyFn(item), item]));
+    const added = [];
+    const removed = [];
+    for (const [key, item] of newMap) {
+      if (!oldMap.has(key)) added.push(item);
+    }
+    for (const [key, item] of oldMap) {
+      if (!newMap.has(key)) removed.push(item);
+    }
+    return { added, removed };
+  }
+
+  function diffUnits(oldContent, newContent, kind) {
+    if (!oldContent) oldContent = emptyContent();
+    if (!newContent) newContent = emptyContent();
+    const images = keyedDiff(oldContent.images || [], newContent.images || [], (value) => value);
+    const entries = keyedDiff(
+      oldContent.entries || [],
+      newContent.entries || [],
+      (entry) => `${entry.name}|${entry.epid}`
+    );
+    const items = keyedDiff(
+      oldContent.items || [],
+      newContent.items || [],
+      (item) => `${item.key}|${item.img || ""}|${item.value || ""}`
+    );
+    const headings = keyedDiff(oldContent.headings || [], newContent.headings || [], (value) => value);
+    const blocks = keyedDiff(oldContent.blocks || [], newContent.blocks || [], (value) => value);
+    const addedSentences = blocks.added;
+    const removedSentences = blocks.removed;
+    const addedTextChars = addedSentences.reduce((sum, block) => sum + String(block).length, 0);
+    const removedTextChars = removedSentences.reduce((sum, block) => sum + String(block).length, 0);
+    const addedRows = Math.max(0, newContent.rows - oldContent.rows);
+    const addedTables = Math.max(0, newContent.tables - oldContent.tables);
+    const addedVideos = keyedDiff(oldContent.videos || [], newContent.videos || [], (value) => value).added.length;
+
+    const oldEmpty =
+      !oldContent.text &&
+      !(oldContent.images || []).length &&
+      !(oldContent.entries || []).length &&
+      !(oldContent.items || []).length &&
+      !(oldContent.headings || []).length;
+    const newEmpty =
+      !newContent.text &&
+      !(newContent.images || []).length &&
+      !(newContent.entries || []).length &&
+      !(newContent.items || []).length &&
+      !(newContent.headings || []).length;
+
+    const numericRemoved = (oldContent.blocks || []).filter((block) =>
+      /^\d+([.,]\d+)?$/.test(String(block).trim())
+    ).length;
+    const netEntries = Math.max(0, entries.added.length - numericRemoved);
+
+    let volume = 0;
+    if (kind === "gallery") {
+      volume = Math.max(items.added.length, images.added.length);
+    } else if (kind === "base") {
+      volume = items.added.length || items.removed.length || oldContent.text !== newContent.text ? 0.5 : 0;
+    } else if (kind === "timeline") {
+      volume = headings.added.length + addedTextChars / 200;
+    } else if (kind === "custom") {
+      volume =
+        netEntries +
+        images.added.length +
+        addedTables +
+        addedRows * 0.2 +
+        addedTextChars / 200 +
+        headings.added.length * 0.5;
+    } else {
+      volume = items.added.length + addedTextChars / 200 + headings.added.length;
+    }
+
+    const removedVolume =
+      images.removed.length +
+      Math.max(0, entries.removed.length - numericRemoved) +
+      items.removed.length +
+      Math.max(0, oldContent.rows - newContent.rows) * 0.2 +
+      removedTextChars / 200;
+
+    const changedText =
+      normalise(oldContent.text) !== normalise(newContent.text) ||
+      blocks.added.length > 0 ||
+      blocks.removed.length > 0;
+    const technicalOnly =
+      !oldEmpty &&
+      !newEmpty &&
+      volume < 0.01 &&
+      removedVolume < 0.01 &&
+      (oldContent.rawLength !== newContent.rawLength || changedText === false);
+
+    return {
+      kind,
+      oldContent,
+      newContent,
+      images,
+      entries,
+      items,
+      headings,
+      blocks,
+      addedSentences,
+      removedSentences,
+      addedTextChars,
+      removedTextChars,
+      addedRows,
+      addedTables,
+      addedVideos,
+      oldEmpty,
+      newEmpty,
+      changedText,
+      technicalOnly,
+      volume,
+      removedVolume
+    };
+  }
+
+  function hasAnyDelta(delta) {
+    if (!delta) return false;
+    return Boolean(
+      delta.volume > 0 ||
+        delta.removedVolume > 0 ||
+        delta.changedText ||
+        delta.addedTextChars > 0 ||
+        (delta.images && (delta.images.added.length || delta.images.removed.length)) ||
+        (delta.entries && (delta.entries.added.length || delta.entries.removed.length)) ||
+        (delta.items && (delta.items.added.length || delta.items.removed.length)) ||
+        (delta.headings && (delta.headings.added.length || delta.headings.removed.length)) ||
+        delta.addedTables > 0 ||
+        delta.addedRows > 0 ||
+        (delta.oldContent &&
+          delta.newContent &&
+          (delta.oldContent.rawLength || 0) !== (delta.newContent.rawLength || 0))
+    );
+  }
+
+  function sectionKey(section) {
+    return `${normalise(section.titleEn || section.title)}#${section.occurrence || 0}`;
+  }
+
+  function diffContent(oldContent, newContent, kind) {
+    const base = diffUnits(oldContent, newContent, kind);
+    const oldSections = oldContent.sections || [];
+    const newSections = newContent.sections || [];
+    const oldMap = new Map(oldSections.map((section) => [sectionKey(section), section]));
+    const sectionDiffs = [];
+    for (const section of newSections) {
+      const key = sectionKey(section);
+      const previous = oldMap.get(key) || null;
+      oldMap.delete(key);
+      const diff = diffUnits(previous || emptyContent(), section, "custom");
+      diff.title = section.title;
+      diff.titleEn = section.titleEn;
+      diff.oldSection = previous;
+      diff.newSection = section;
+      sectionDiffs.push(diff);
+    }
+    for (const section of oldMap.values()) {
+      const diff = diffUnits(section, emptyContent(), "custom");
+      diff.title = section.title;
+      diff.titleEn = section.titleEn;
+      diff.oldSection = section;
+      diff.newSection = null;
+      sectionDiffs.push(diff);
+    }
+    return { ...base, sections: sectionDiffs };
+  }
+
+  function moduleScoreConfig(config, type) {
+    const defaults = (config && config.default_scores) || [];
+    const item = defaults.find((score) => score.type === type);
+    if (!item) return null;
+    return {
+      min: Number(item.min_score) || 0,
+      max: Number(item.max_score) || 0,
+      score: Number(item.score) || 0
+    };
+  }
+
+  function chooseAuditType(delta) {
+    if (delta.newEmpty) return "Non";
+    if (delta.oldEmpty && delta.volume > 0) return "FirstTimeEditing";
+    if (delta.volume > 0.01 || delta.addedTextChars > 0) return "AddNewContent";
+    if (delta.removedVolume > 0.01 || delta.changedText) return "ErrorCorrection";
+    if (delta.technicalOnly) return "Non";
+    return "Non";
+  }
+
+  function sentenceList(text) {
+    return String(text || "")
+      .split(/(?<=[.!?])\s+/)
+      .map((sentence) => sentence.trim())
+      .filter(Boolean);
+  }
+
+  function sentenceTokenSet(text) {
+    return new Set((String(text).toLowerCase().match(/[\p{L}\p{N}]+/gu) || []));
+  }
+
+  function sentenceSimilarity(a, b) {
+    const left = sentenceTokenSet(a);
+    const right = sentenceTokenSet(b);
+    if (!left.size || !right.size) return 0;
+    let common = 0;
+    for (const token of left) if (right.has(token)) common += 1;
+    return common / Math.max(left.size, right.size);
+  }
+
+  function countWords(text) {
+    return (String(text || "").match(/[\p{L}\p{N}]+/gu) || []).length;
+  }
+
+  // Added lore words for the author who writes lore before it reaches the
+  // check list: new sentences minus the old sentences they rewrite.
+  function addedLoreWords(delta) {
+    if (!delta) return 0;
+    const oldText = (delta.oldContent && delta.oldContent.text) || "";
+    const newText = (delta.newContent && delta.newContent.text) || "";
+    const oldSentences = sentenceList(oldText);
+    const oldSet = new Set(oldSentences);
+    const added = sentenceList(newText).filter((sentence) => !oldSet.has(sentence));
+    let words = countWords(added.join(" "));
+    let overlap = 0;
+    for (const oldSentence of oldSentences) {
+      let best = 0;
+      for (const addedSentence of added) {
+        const similarity = sentenceSimilarity(oldSentence, addedSentence);
+        if (similarity > best) best = similarity;
+      }
+      // 0.6–0.95: a rewritten sentence.  ≥0.95: punctuation-only change.
+      if (best > 0.6 && best < 0.95) {
+        overlap += countWords(oldSentence);
+      }
+    }
+    return Math.max(0, words - overlap);
+  }
+
+  function suggestAuditScore(type, delta, config) {
+    if (type === "Non") return 0;
+    const bounds = moduleScoreConfig(config, type) || { min: 10, max: type === "FirstTimeEditing" ? 50 : 10 };
+    if (!bounds || bounds.max <= 0) return 0;
+    const min = Math.max(0, bounds.min);
+    const max = Math.max(min, bounds.max);
+    if (type === "FirstTimeEditing") return max;
+    if (type === "ErrorCorrection") {
+      return Math.min(max, Math.max(min, Math.round(min + (delta.removedVolume + (delta.changedText ? 1 : 0)) * 2)));
+    }
+    if (type === "UnpublishedContent") {
+      const ratio = delta.volume > 0 ? Math.min(1, delta.volume / 10) : 0;
+      return Math.round(min + (max - min) * ratio);
+    }
+    const units = Math.max(1, Math.ceil(delta.volume));
+    return Math.max(min, Math.min(max, Math.round(min * units)));
+  }
+
+  function changedSectionCount(delta) {
+    const sections = delta.sections || [];
+    const changed = sections.filter(
+      (section) =>
+        section &&
+        (section.volume > 0 ||
+          section.addedTextChars > 0 ||
+          section.addedTables > 0 ||
+          (section.headings && (section.headings.added || []).length))
+    ).length;
+    if (changed) return changed;
+    if (delta.headings && (delta.headings.added || []).length) {
+      return delta.headings.added.length;
+    }
+    return delta.volume > 0 ? 1 : 0;
+  }
+
+  function sectionAddedUnits(delta, unit) {
+    switch (unit) {
+      case "image":
+        return delta.images.added.length;
+      case "video":
+        return delta.addedVideos;
+      case "table":
+        return delta.addedTables;
+      case "row":
+        return delta.addedRows;
+      case "gif":
+        return 0;
+      case "section":
+        return changedSectionCount(delta);
+      case "mediaInfo":
+        return delta.entries.added.length + delta.images.added.length + delta.addedSentences.length;
+      case "mention":
+        return Math.max(
+          0,
+          (delta.newContent.mentionRows || 0) - (delta.oldContent.mentionRows || 0)
+        );
+      case "item":
+      case "quest":
+      case "relationship":
+      case "achievement":
+      case "character":
+        return delta.volume > 0
+          ? Math.max(1, delta.entries.added.length + delta.items.added.length)
+          : 0;
+      case "module":
+        if (
+          delta.newContent.additionalEntries != null ||
+          delta.oldContent.additionalEntries != null
+        ) {
+          return Math.max(
+            0,
+            (delta.newContent.additionalEntries || 0) -
+              (delta.oldContent.additionalEntries || 0)
+          );
+        }
+        return delta.volume > 0 ? 1 : 0;
+      case "flat":
+        return delta.volume > 0 ? 1 : 0;
+      default:
+        return delta.volume > 0 ? 1 : 0;
+    }
+  }
+
+  function suggestSectionScore(delta, rules, config) {
+    if (delta.volume <= 0 && !delta.addedTextChars) return 0;
+    let total = 0;
+    for (const rule of rules) {
+      const payload = rule.reward || {};
+      const variant = (payload.variants || [])[0];
+      const unit = variant ? variant.unit : payload.tiers && payload.tiers.length ? "flat" : "flat";
+      const units = sectionAddedUnits(delta, unit);
+      if (!units) continue;
+      if (payload.tiers && payload.tiers.length) {
+        const index = Math.min(units - 1, payload.tiers.length - 1);
+        total += payload.tiers[Math.max(0, index)];
+      } else if (variant) {
+        total += variant.min * units;
+      }
+    }
+    if (!total) {
+      const min = moduleScoreConfig(config, "AddNewContent");
+      total = min ? min.min : 10;
+    }
+    return total;
+  }
+
+  function auditModuleName(module, config) {
+    return (
+      (module && module.name) ||
+      (config && config.module_name) ||
+      (module && module.id === "0"
+        ? "Abstract"
+        : `${t("audit.module", "Модуль")} ${module ? module.id : "?"}`)
+    );
+  }
+
+  function computeAuditRows() {
+    const data = state.auditData;
+    if (!data) return null;
+    const oldPage = data.oldPage || { modules: [], desc: "", version: "0" };
+    const newPage = data.newPage || { modules: [], desc: "", version: "0" };
+    const scoreConfig = data.scores || [];
+    const menu = translateMenu(newPage.menu_name || oldPage.menu_name || "");
+    const candidates = candidatesFor(menu);
+    const oldModules = new Map((oldPage.modules || []).map((module) => [String(module.id), module]));
+    const newModules = new Map((newPage.modules || []).map((module) => [String(module.id), module]));
+
+    const ids = new Set([
+      ...newModules.keys(),
+      ...oldModules.keys(),
+      ...scoreConfig.map((item) => String(item.module_id))
+    ]);
+
+    const rows = [];
+    const warnings = [];
+    const checklist = checklistScope(checklistFor(data.entryId));
+    const questDialogue =
+      checklist && checklist.kind === "quest"
+        ? roundReward(checklistTotal(checklist.rows, "dialogue"))
+        : 0;
+    if (!newPage.modules || !newPage.modules.length) {
+      warnings.push(
+        t(
+          "audit.newMissing",
+          "Новая версия страницы не загрузилась или не содержит модулей."
+        )
+      );
+    }
+    if (!oldPage.modules || !oldPage.modules.length || String(oldPage.version) === "0") {
+      warnings.push(
+        t(
+          "audit.oldMissing",
+          "Опубликованная версия пуста: весь контент считается первичным заполнением."
+        )
+      );
+    }
+
+    for (const id of ids) {
+      const oldModule = oldModules.get(id) || null;
+      const newModule = newModules.get(id) || null;
+      const config = scoreConfig.find((item) => String(item.module_id) === id) || null;
+      const kind = moduleKind(newModule || oldModule || { components: [] });
+
+      const oldContent = id === "0"
+        ? {
+            ...emptyContent(),
+            text: String(oldPage.desc || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim(),
+            rawLength: String(oldPage.desc || "").length
+          }
+        : extractContent(oldModule);
+      const newContent = id === "0"
+        ? {
+            ...emptyContent(),
+            text: String(newPage.desc || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim(),
+            rawLength: String(newPage.desc || "").length
+          }
+        : extractContent(newModule);
+      oldContent.textLen = oldContent.text.length;
+      newContent.textLen = newContent.text.length;
+
+      const delta = diffContent(oldContent, newContent, id === "0" ? "list" : kind);
+      const sectionRows = [];
+      for (const sectionDelta of delta.sections || []) {
+        const pseudo = {
+          title: sectionDelta.title,
+          titleEn: sectionDelta.titleEn,
+          headings: [sectionDelta.title],
+          images: sectionDelta.newContent.images.length,
+          tables: sectionDelta.newContent.tables,
+          rows: sectionDelta.newContent.rows,
+          listItems: sectionDelta.newContent.items.length
+        };
+        const rules = findRulesForModule(pseudo, candidates, []);
+        if (!rules.length) continue;
+        const sectionScore = suggestSectionScore(sectionDelta, rules, config);
+        if (sectionDelta.volume > 0 || sectionScore > 0) {
+          sectionRows.push({
+            title: sectionDelta.title,
+            delta: sectionDelta,
+            rules,
+            score: sectionScore
+          });
+        }
+      }
+
+      const moduleName = auditModuleName(newModule || oldModule, config);
+      const moduleRules = !sectionRows.length
+        ? findRulesForModule(
+            {
+              key: `audit-${id}`,
+              title: moduleName,
+              titleEn: translateModule(moduleName),
+              headings: [],
+              subsections: []
+            },
+            candidates,
+            []
+          )
+        : [];
+      const moduleRuleScore =
+        moduleRules.length > 0 ? suggestSectionScore(delta, moduleRules, config) : 0;
+
+      let type = state.auditTypes[id] || chooseAuditType(delta);
+      let suggested = suggestAuditScore(type, delta, config);
+      if (sectionRows.length) {
+        const bounds = moduleScoreConfig(config, type);
+        const raw = sectionRows.reduce((sum, section) => sum + section.score, 0);
+        suggested = bounds
+          ? Math.max(bounds.min, Math.min(bounds.max, raw))
+          : raw;
+      } else if (moduleRuleScore > 0) {
+        // The section headings may not match the rule wording (for example
+        // "Quick start" inside "Additional Information").  Fall back to the
+        // rule for the module title so 20/section is still applied.
+        suggested = moduleRuleScore;
+      }
+      // Any change in Abstract (including a new tag) is one addition worth 10.
+      // The published entry may already contain the change, so the author's
+      // declared Abstract score is used as a fallback.
+      if (String(id) === "0" && state.auditTypes[id] == null) {
+        const selfScores =
+          (state.auditData &&
+            state.auditData.audit &&
+            state.auditData.audit.audit_scores &&
+            state.auditData.audit.audit_scores.self_score &&
+            state.auditData.audit.audit_scores.self_score.module_scores) ||
+          [];
+        const selfRow = selfScores.find((item) => String(item.module_id) === "0");
+        const selfScore = selfRow ? Number(selfRow.score && selfRow.score.score) || 0 : 0;
+        if (hasAnyDelta(delta) || selfScore > 0) {
+          type = "AddNewContent";
+          suggested = Math.max(10, suggested || 0);
+        }
+      }
+      let localization = 0;
+      let specialLoreWords = 0;
+      const isLoreRow =
+        String(id) === "68" || /^(lore|лор)$/i.test(String(moduleName || "").trim());
+      if (isSpecialLoreAuthor() && isLoreRow) {
+        const words = addedLoreWords(delta);
+        if (words > 0) {
+          specialLoreWords = words;
+          suggested = roundReward(words * 0.8);
+          localization = roundReward(words * 0.8 * 0.7);
+        }
+      }
+      let score = state.auditScores[id] != null ? Number(state.auditScores[id]) : suggested;
+      if (isSpecialLoreAuthor() && isLoreRow && state.auditScores[id] == null) {
+        score = suggested;
+      }
+
+      rows.push({
+        id,
+        name: moduleName,
+        nameEn: translateModule(moduleName),
+        components: ((newModule || oldModule || {}).components || []).map(
+          (component) => component.component_id
+        ),
+        config,
+        delta,
+        sectionRows,
+        type,
+        suggested,
+        localization,
+        specialLoreWords,
+        score: Math.max(0, Number(score) || 0)
+      });
+    }
+
+    // A quest's dialogue reward comes from the check list, not from the
+    // per-row 2.2 rate.  Assign that value to the dialogue module(s) so the
+    // audit shows the same number as the reward panel.
+    if (questDialogue > 0) {
+      let dialogueRows = rows.filter((row) =>
+        /dialogue|диалог/i.test(String(row.name || ""))
+      );
+      if (!dialogueRows.length) {
+        // Some quests keep dialogue in unnamed custom modules.  Pick the
+        // largest added table/text block as the dialogue module.
+        const candidates = rows.filter(
+          (row) =>
+            row.type !== "Non" &&
+            (row.components || []).includes("customize") &&
+            (row.delta.addedTables >= 3 || row.delta.addedRows >= 10)
+        );
+        if (candidates.length) {
+          candidates.sort(
+            (a, b) =>
+              (b.delta.addedTables || 0) * 100 +
+              (b.delta.addedRows || 0) -
+              ((a.delta.addedTables || 0) * 100 + (a.delta.addedRows || 0))
+          );
+          dialogueRows = [candidates[0]];
+        }
+      }
+      if (dialogueRows.length) {
+        const weights = dialogueRows.map((row) => Math.max(1, row.suggested || 0));
+        const weightSum = weights.reduce((sum, value) => sum + value, 0);
+        let remaining = questDialogue;
+        dialogueRows.forEach((row, index) => {
+          const value =
+            index === dialogueRows.length - 1
+              ? remaining
+              : Math.round((questDialogue * weights[index]) / weightSum);
+          remaining -= value;
+          row.suggested = value;
+          row.localization = value;
+          if (state.auditScores[row.id] == null) row.score = value;
+        });
+      } else {
+        const emptyDelta = diffContent(emptyContent(), emptyContent(), "custom");
+        rows.push({
+          id: "checklist-dialogue",
+          name: t("checklist.dialogue", "Диалоги (чек-лист)"),
+          nameEn: "Dialogue",
+          components: [],
+          config: null,
+          delta: emptyDelta,
+          sectionRows: [],
+          type: "AddNewContent",
+          suggested: questDialogue,
+          localization: questDialogue,
+          specialLoreWords: 0,
+          checklist: true,
+          score:
+            state.auditScores["checklist-dialogue"] != null
+              ? Number(state.auditScores["checklist-dialogue"]) || 0
+              : questDialogue
+        });
+      }
+    }
+
+    rows.sort((a, b) => {
+      const aNum = Number(a.id);
+      const bNum = Number(b.id);
+      if (Number.isFinite(aNum) && Number.isFinite(bNum)) return aNum - bNum;
+      return String(a.id).localeCompare(String(b.id));
+    });
+
+    const total = rows.reduce((sum, row) => sum + row.score, 0);
+    return {
+      rows,
+      total,
+      warnings,
+      oldPage,
+      newPage,
+      entryName: newPage.name || oldPage.name || "",
+      entryId: data.entryId
+    };
+  }
+
+  function updateAuditTotal() {
+    const computed = computeAuditRows();
+    if (!computed || !state.host) return computed;
+    const total = state.host.querySelector("[data-rw='summary'] .hwgc-rw-total");
+    if (total) {
+      total.innerHTML = `${fmt(computed.total)}<small>${escapeHtml(
+        t("audit.points", "баллов")
+      )}</small>`;
+    }
+    const count = state.host.querySelector("[data-rw='summary'] [data-rw='audit-changed']");
+    if (count) count.textContent = String(computed.rows.filter((row) => row.score > 0 || row.type !== "Non").length);
+    const banner = state.host.querySelector("[data-rw='banner']");
+    if (banner) {
+      const warnings = [...computed.warnings];
+      const suggestedTotal = computed.rows.reduce((sum, row) => sum + (row.suggested || 0), 0);
+      if (suggestedTotal > 0 && computed.total > suggestedTotal * 1.1 + 0.001) {
+        warnings.push(
+          t(
+            "warn.above",
+            "Вы уверены, что хотите выбрать награду выше ожидаемой? Выбранная награда более чем на 10% превышает оригинальную."
+          )
+        );
+      }
+      banner.hidden = !warnings.length;
+      banner.innerHTML = warnings.map((warning) => `<div>• ${escapeHtml(warning)}</div>`).join("");
+    }
+    for (const row of computed.rows) {
+      const card = state.host.querySelector(`[data-rw-audit="${CSS.escape(row.id)}"]`);
+      const points = card && card.querySelector(".hwgc-rw-points");
+      if (points) points.textContent = fmt(row.score);
+    }
+    return computed;
+  }
+
+  function auditDeltaText(delta) {
+    const parts = [];
+    const pair = (label, oldValue, newValue, added) => {
+      if (oldValue || newValue || added) {
+        parts.push(`${label} ${oldValue}→${newValue}${added ? ` (+${added})` : ""}`);
+      }
+    };
+    pair(t("delta.images", "изобр."), delta.oldContent.images.length, delta.newContent.images.length, delta.images.added.length);
+    pair(t("delta.entries", "записи"), delta.oldContent.entries.length, delta.newContent.entries.length, delta.entries.added.length);
+    pair(t("delta.tables", "таблицы"), delta.oldContent.tables, delta.newContent.tables, delta.addedTables);
+    pair(t("delta.rows", "строки"), delta.oldContent.rows, delta.newContent.rows, delta.addedRows);
+    if (delta.oldContent.textLen || delta.newContent.textLen) {
+      parts.push(
+        `${t("delta.text", "текст")} ${delta.oldContent.textLen || 0}→${delta.newContent.textLen || 0}`
+      );
+    }
+    return parts.join(" · ") || t("delta.none", "без изменений");
+  }
+
+  function auditSampleList(delta) {
+    const samples = [];
+    for (const image of delta.images.added.slice(0, 3)) {
+      samples.push(`${t("delta.images", "изображение")}: ${image}`);
+    }
+    for (const entry of delta.entries.added.slice(0, 3)) {
+      samples.push(`${t("delta.entries", "запись")}: ${entry.name || entry.epid}`);
+    }
+    for (const sentence of delta.addedSentences.slice(0, 3)) {
+      samples.push(`${t("delta.text", "текст")}: ${sentence}`);
+    }
+    for (const heading of delta.headings.added.slice(0, 3)) {
+      samples.push(`${t("counts.sections", "раздел")}: ${heading}`);
+    }
+    return samples;
+  }
+
+  function isUnchangedAuditRow(row) {
+    return (
+      row.type === "Non" &&
+      !row.score &&
+      !row.localization &&
+      !row.checklist
+    );
+  }
+
+  function auditRowCard(row) {
+    const config = row.config;
+    const typeConfig = moduleScoreConfig(config, row.type);
+    const bounds = typeConfig || { min: 0, max: 0 };
+    const status = AUDIT_TYPES[row.type] || row.type;
+    const samples = auditSampleList(row.delta);
+    return `
+      <article class="hwgc-rw-mod audit" data-rw-audit="${escapeAttr(row.id)}">
+        <div class="hwgc-rw-mod-head">
+          <span class="hwgc-rw-audit-type">${escapeHtml(status)}</span>
+          <span class="hwgc-rw-mod-title">${escapeHtml(
+            row.name || `${t("audit.module", "Модуль")} ${row.id}`
+          )}</span>
+          ${config ? `<span class="hwgc-rw-cap">${escapeHtml(AUDIT_TYPES[row.type] || row.type)}</span>` : ""}
+          <span class="hwgc-rw-mod-id">#${escapeHtml(row.id)}</span>
+        </div>
+        <div class="hwgc-rw-counts">${escapeHtml(
+          row.checklist
+            ? t("checklist.dialogue", "Диалоги (чек-лист)")
+            : auditDeltaText(row.delta)
+        )}</div>
+        ${
+          row.sectionRows && row.sectionRows.length
+            ? `<div class="hwgc-rw-audit-sections">${row.sectionRows
+                .map(
+                  (section) =>
+                    `<div class="hwgc-rw-audit-section"><span>${escapeHtml(section.title)}</span><span class="hwgc-rw-rate">${escapeHtml(auditDeltaText(section.delta))}</span><b>${fmt(section.score)}</b></div>`
+                )
+                .join("")}</div>`
+            : ""
+        }
+        ${
+          samples.length
+            ? `<details class="hwgc-rw-audit-samples"><summary>${escapeHtml(
+                t("audit.addedSamples", "Что добавлено")
+              )} (${samples.length})</summary>${samples
+                .map((sample) => `<div>• ${escapeHtml(sample)}</div>`)
+                .join("")}</details>`
+            : ""
+        }
+        <div class="hwgc-rw-audit-controls">
+          <select class="hwgc-rw-select" data-rw-audit-type="${escapeAttr(row.id)}">
+            ${Object.entries(AUDIT_TYPES)
+              .map(
+                ([type, label]) =>
+                  `<option value="${type}"${type === row.type ? " selected" : ""}>${escapeHtml(label)}</option>`
+              )
+              .join("")}
+          </select>
+          <input class="hwgc-rw-qty" type="number" min="${bounds.min}" max="${Math.max(
+            bounds.max,
+            row.score
+          )}" step="1"
+            value="${row.score}" data-rw-audit-score="${escapeAttr(row.id)}"
+            title="${escapeAttr(t("audit.pointsTitle", "Баллы"))}: ${bounds.min}–${Math.max(bounds.max, row.score)}">
+          <span class="hwgc-rw-points">${fmt(row.score)}</span>
+          ${
+            row.localization
+              ? `<span class="hwgc-rw-loc">${fmt(row.localization)} loc</span>`
+              : ""
+          }
+        </div>
+      </article>`;
+  }
+
+  function renderAudit() {
+    const host = state.host;
+    if (!host) return;
+    const computed = computeAuditRows();
+    const summary = host.querySelector("[data-rw='summary']");
+    const banner = host.querySelector("[data-rw='banner']");
+    const list = host.querySelector("[data-rw='list']");
+    const bonus = host.querySelector("[data-rw='bonus']");
+    const sub = host.querySelector("[data-rw='sub']");
+    const note = host.querySelector("[data-rw='note']");
+    const modes = host.querySelector("[data-rw='modes']");
+    const menu = host.querySelector("[data-rw='menu']");
+    const locLabel = host.querySelector("[data-rw='loc']")?.closest("label");
+
+    if (modes) {
+      modes.innerHTML = `<span class="hwgc-rw-mode active">${escapeHtml(
+        t("audit.compare", "Сравнение версий")
+      )}</span>`;
+    }
+    if (menu) menu.hidden = true;
+    if (locLabel) locLabel.hidden = true;
+    if (bonus) bonus.innerHTML = "";
+    const status = state.shadow?.querySelector("[data-role='status']");
+    if (status) {
+      status.textContent = `${t("audit.compare", "Сравнение версий")} · ${t(
+        "audit.liveLimits",
+        "live-лимиты"
+      )}`;
+    }
+
+    if (!computed) {
+      summary.innerHTML = `<div class="hwgc-rw-note">${escapeHtml(
+        t("audit.loadingVersions", "Загружаю старую и новую версии…")
+      )}</div>`;
+      list.innerHTML = "";
+      return;
+    }
+
+    sub.textContent = [
+      computed.entryName || `entry ${computed.entryId}`,
+      `${t("audit.old", "стар.")} ${computed.oldPage.version || "0"} → ${t(
+        "audit.new",
+        "новая"
+      )} ${computed.newPage.version || "?"}`,
+      state.audit ? state.audit.lang : ""
+    ]
+      .filter(Boolean)
+      .join(" · ");
+
+    summary.innerHTML = `
+      <div class="hwgc-rw-total">${fmt(computed.total)}<small>${
+        computed.rows.some((row) => row.localization)
+          ? escapeHtml(t("res.original", "оригинал"))
+          : escapeHtml(t("audit.points", "баллов"))
+      }</small></div>
+      ${
+        computed.rows.some((row) => row.localization)
+          ? `<div class="hwgc-rw-total loc">${fmt(
+              computed.rows.reduce((sum, row) => sum + (row.localization || 0), 0)
+            )}<small>${escapeHtml(t("res.localization", "локализация"))}</small></div>`
+          : ""
+      }
+      <div class="hwgc-rw-break">
+        <span>${escapeHtml(t("audit.changedModules", "Изменённых модулей"))}: <b data-rw="audit-changed">${computed.rows.filter((row) => row.score > 0 || row.type !== "Non").length}</b></span>
+        <span>${escapeHtml(t("audit.totalModules", "Всего модулей"))}: <b>${computed.rows.length}</b></span>
+        <span>${escapeHtml(t("audit.liveLimits", "live-лимиты"))}</span>
+        ${
+          computed.rows.some((row) => row.localization)
+            ? `<span>${escapeHtml(t("res.localization", "Локализация"))}: <b>${fmt(
+                computed.rows.reduce((sum, row) => sum + (row.localization || 0), 0)
+              )}</b></span>`
+            : ""
+        }
+      </div>`;
+
+    const warnings = [...computed.warnings];
+    const suggestedTotal = computed.rows.reduce((sum, row) => sum + (row.suggested || 0), 0);
+    if (suggestedTotal > 0 && computed.total > suggestedTotal * 1.1 + 0.001) {
+      warnings.push(
+        t(
+          "warn.above",
+          "Вы уверены, что хотите выбрать награду выше ожидаемой? Выбранная награда более чем на 10% превышает оригинальную."
+        )
+      );
+    }
+    banner.hidden = !warnings.length;
+    banner.innerHTML = warnings.map((warning) => `<div>• ${escapeHtml(warning)}</div>`).join("");
+
+    const visibleRows = computed.rows.filter((row) => !isUnchangedAuditRow(row));
+    list.innerHTML = computed.rows.length
+      ? visibleRows.length
+        ? visibleRows.map(auditRowCard).join("")
+        : `<div class="hwgc-rw-empty-row">${escapeHtml(
+            t("delta.none", "Нет изменений")
+          )}</div>`
+      : `<div class="hwgc-rw-empty-row">${escapeHtml(
+          t("audit.noRows", "Не удалось получить модули аудита.")
+        )}</div>`;
+
+    note.textContent = t(
+      "audit.note",
+      "Сравниваются опубликованная и проверяемая версии. Баллы предлагаются только за добавленный или изменённый контент и ограничены живыми лимитами HoYoWiki; итог утверждает модератор."
+    );
+  }
+
+  function ruleHasSection(rule, needle) {
+    return (rule.sections || []).some((section) => normalise(section).includes(normalise(needle)));
+  }
+
+  function isAdditionalRule(rule) {
+    return ruleHasSection(rule, "Additional Information");
+  }
+
+  function isMediaRule(rule) {
+    return (rule.sections || []).some((section) => /^media$/i.test(String(section).trim()));
+  }
+
+  function isChallengeRule(rule) {
+    return (
+      ruleHasSection(rule, "Character Invitation Challenge") ||
+      ruleHasSection(rule, "Properties-Guest Challenge")
+    );
+  }
+
+  function localizationAmountFor(rule, quantity, key, module) {
+    // Additional Information always uses 20 for localization, even though
+    // the sheet leaves the cell empty for NPC.
+    if (isAdditionalRule(rule)) {
+      return { min: 20 * quantity, max: 20 * quantity };
+    }
+    // If a rule has no localization column, localization equals the original.
+    if (rule.localization) return amountFor(rule, quantity, true, key);
+    return amountFor(rule, quantity, false, key);
+  }
+
+  function recommendationAmounts(rule, module) {
+    const counts = module.recommendations;
+    if (!counts) return null;
+    if (ruleHasSection(rule, "Weapon Recommendations") && counts.weapons) {
+      return {
+        quantity: counts.weapons,
+        reward: { min: counts.weapons * 50, max: counts.weapons * 50 },
+        localization: { min: counts.weapons * 40, max: counts.weapons * 40 }
+      };
+    }
+    if (ruleHasSection(rule, "Artifact Recommendations: 2+2 set") && counts.combos) {
+      return {
+        quantity: counts.combos,
+        reward: { min: counts.combos * 50, max: counts.combos * 50 },
+        localization: { min: counts.combos * 30, max: counts.combos * 30 }
+      };
+    }
+    if (ruleHasSection(rule, "Artifact Recommendations") && counts.sets) {
+      return {
+        quantity: counts.sets,
+        reward: { min: counts.sets * 50, max: counts.sets * 50 },
+        localization: { min: counts.sets * 40, max: counts.sets * 40 }
+      };
+    }
+    if (ruleHasSection(rule, "Team Recommendations") && counts.teams) {
+      return {
+        quantity: counts.teams,
+        reward: { min: counts.teams * 30, max: counts.teams * 30 },
+        localization: { min: counts.teams * 20, max: counts.teams * 20 }
+      };
+    }
+    if (ruleHasSection(rule, "Talent Overview") && counts.talentOverview) {
+      return {
+        quantity: 1,
+        reward: { min: 80, max: 80 },
+        localization: { min: 60, max: 60 }
+      };
+    }
+    return null;
+  }
+
+  function mediaAmounts(module) {
+    const rich = Number(module.mediaRich) || 0;
+    const link = Number(module.mediaLink) || 0;
+    if (!rich && !link) return null;
+    return {
+      quantity: rich + link,
+      reward: { min: rich * 50 + link * 20, max: rich * 50 + link * 20 },
+      localization: { min: rich * 40 + link * 10, max: rich * 40 + link * 10 }
+    };
+  }
+
+  function unitBaseQuantity(unit, module) {
+    switch (unit) {
+      case "section":
+        return module.sections || 1;
+      case "module":
+        return module.additionalEntries != null ? module.additionalEntries : 1;
+      case "image":
+        return module.images;
+      case "video":
+        return module.videos;
+      case "table":
+        // A "Related Cards" subsection is often just a heading inside a
+        // one-cell table; the table itself is the unit.
+        return module.tables || 1;
+      case "row":
+        return module.rows;
+      case "gif":
+        return module.gifs;
+      case "skill":
+        return module.skills || 1;
+      case "mediaInfo":
+        return module.sections || 1;
+      case "link":
+        return module.links || 1;
+      case "mention":
+        return module.mentionRows != null
+          ? module.mentionRows
+          : Math.max(0, module.listItems || module.rows || 0);
+      case "relationship":
+      case "quest":
+      case "achievement":
+      case "character":
+      case "item":
+        return Math.max(1, module.listItems || module.rows || module.links || 1);
+      case "flat":
+        return 1;
+      default:
+        return 1;
+    }
+  }
+
+  function variantFor(rule, key) {
+    const index = state.variant[key] || 0;
+    const variants = (rule.reward && rule.reward.variants) || [];
+    return { variant: variants[index] || variants[0] || null, index };
+  }
+
+  function tierIndexFor(rule, quantity) {
+    const tiers = (rule.reward && rule.reward.tiers) || [];
+    const thresholds = (rule.reward && rule.reward.thresholds) || [];
+    if (!tiers.length) return -1;
+    if (!thresholds.length) return Math.min(state.tier[rule.id] || 0, tiers.length - 1);
+    for (let index = 0; index < thresholds.length; index += 1) {
+      const threshold = thresholds[index];
+      if (threshold.max == null || quantity <= threshold.max) return Math.min(index, tiers.length - 1);
+    }
+    return tiers.length - 1;
+  }
+
+  function amountFor(rule, quantity, localization, key) {
+    const payload = localization ? rule.localization : rule.reward;
+    if (!payload) return { min: 0, max: 0, tier: -1, variant: null };
+    const tiers = payload.tiers || [];
+    if (tiers.length) {
+      const index = tierIndexFor(rule, quantity);
+      const amount = tiers[index] || 0;
+      return { min: amount, max: amount, tier: index, variant: null };
+    }
+    const variants = payload.variants || [];
+    const index = state.variant[key] || 0;
+    const variant = variants[index] || variants[0] || null;
+    if (!variant) return { min: 0, max: 0, tier: -1, variant: null };
+    return {
+      min: variant.min * quantity,
+      max: variant.max * quantity,
+      tier: -1,
+      variant
+    };
+  }
+
+  function suggestQuantity(rule, module, cap) {
+    const { variant } = variantFor(rule, `${module.key}|${rule.id}`);
+    if (!variant && !(rule.reward.tiers || []).length) return 1;
+
+    let quantity = unitBaseQuantity(variant ? variant.unit : "flat", module);
+
+    // Tiers with thresholds are driven by the detected amount (e.g. shop size).
+    if ((rule.reward.tiers || []).length && (rule.reward.thresholds || []).length) {
+      if (/shop/i.test(module.title)) return Math.max(1, module.rows || 1);
+      return Math.max(1, quantity);
+    }
+
+    // No caps: the team counts the actual content, not the observed maximum.
+    return Math.max(0, quantity);
+  }
+
+  function isLoreModuleTitle(module) {
+    return /^(lore|лор|areas|области|event|событие)$/i.test(
+      String(module.titleEn || module.title || "").trim()
+    );
+  }
+
+  function collectAuthorIds(value, ids, depth = 0) {
+    if (!value || depth > 8) return;
+    if (Array.isArray(value)) {
+      for (const item of value) collectAuthorIds(item, ids, depth + 1);
+      return;
+    }
+    if (typeof value !== "object") return;
+    for (const [key, item] of Object.entries(value)) {
+      if (
+        /^(uid|user_?id|author|author_?uid|creator|creator_?uid|created_?by|editor|editor_?uid)$/i.test(
+          key
+        ) &&
+        (typeof item === "string" || typeof item === "number") &&
+        /^\d{5,}$/.test(String(item))
+      ) {
+        ids.add(String(item));
+      } else {
+        collectAuthorIds(item, ids, depth + 1);
+      }
+    }
+  }
+
+  async function loadAuthorIds() {
+    if (!state.currentUid) {
+      try {
+        const response = await fetch(
+          "https://bbs-api-os.hoyolab.com/community/user/wapi/getUserFullInfo",
+          { credentials: "include", headers: { accept: "application/json" } }
+        );
+        const payload = await response.json();
+        state.currentUid = String(
+          (payload && payload.data && payload.data.user_info && payload.data.user_info.uid) || ""
+        );
+      } catch (_) {
+        /* not signed in or endpoint unavailable */
+      }
+    }
+    const ids = new Set();
+    const audit = state.auditData || {};
+    collectAuthorIds(audit.newPage, ids);
+    collectAuthorIds(audit.oldPage, ids);
+    collectAuthorIds(audit.audit, ids);
+    collectAuthorIds(state.entryData && state.entryData.page, ids);
+    for (const element of document.querySelectorAll(
+      "[data-uid], [data-author-id], [data-user-id]"
+    )) {
+      for (const attribute of ["data-uid", "data-author-id", "data-user-id"]) {
+        const value = element.getAttribute(attribute);
+        if (value) ids.add(String(value));
+      }
+    }
+    state.articleAuthor = [...ids][0] || "";
+    state.specialLoreAuto =
+      state.currentUid === SPECIAL_LORE_AUTHOR || ids.has(SPECIAL_LORE_AUTHOR);
+  }
+
+  function isSpecialLoreAuthor() {
+    if (state.specialLore != null) return state.specialLore;
+    return state.specialLoreAuto === true;
+  }
+
+  function countLoreWords(module) {
+    const text = (module.content && module.content.text) || module.text || "";
+    return (String(text).match(/[\p{L}\p{N}]+/gu) || []).length;
+  }
+
+  function isAscendModule(module) {
+    return /^(ascend|возвысить|возвышение)$/i.test(String(module.titleEn || module.title || "").trim());
+  }
+
+  function isCharacterLoreModule(module) {
+    return /^(lore|лор)$/i.test(String(module.titleEn || module.title || "").trim());
+  }
+
+  function isFirearmCustomization(module) {
+    return /сборка оружия|firearm customization/i.test(
+      String(module.titleEn || module.title || "")
+    );
+  }
+
+  function isRecommendationsModule(module) {
+    return /рекомендац|recommend/i.test(String(module.titleEn || module.title || ""));
+  }
+
+  function moduleHasContent(module) {
+    if (!module) return false;
+    return Boolean(
+      module.abstract ||
+        (module.textLength || 0) > 0 ||
+        (module.images || 0) > 0 ||
+        (module.videos || 0) > 0 ||
+        (module.tables || 0) > 0 ||
+        (module.rows || 0) > 0 ||
+        (module.additionalEntries || 0) > 0 ||
+        (module.mentionRows || 0) > 0 ||
+        (module.mediaRich || 0) > 0 ||
+        (module.mediaLink || 0) > 0 ||
+        (module.skills || 0) > 0
+    );
+  }
+
+  function checklistOnlyTotal(checklist) {
+    const rows = checklist.rows;
+    if (checklist.kind === "game_mechanics") return checklistTotal(rows, "reward");
+    if (rows.some((row) => Number(row.dialogue) > 0)) return checklistTotal(rows, "dialogue");
+    return checklistTotal(rows, "localization") || checklistTotal(rows, "reward");
+  }
+
+  function isQuestMenu(menu) {
+    return [
+      "Archon Quests",
+      "World Quests",
+      "Event Quests",
+      "Travelers' Tales",
+      "Quests"
+    ].includes(menu);
+  }
+
+  function isDressingMenu(menu) {
+    return [
+      "Wind Gliders",
+      "Costumes",
+      "Character Outfits",
+      "Namecards",
+      "Thespian Tricks",
+      "Radiant Phantasms",
+      "Avatar Frames",
+      "Echoes",
+      "Echo",
+      "Music Scores"
+    ].includes(menu);
+  }
+
+  function isDialogueModule(module) {
+    const title = String(module.titleEn || module.title || "").trim();
+    return /^(dialogue|диалоги|диалог)$/i.test(title) || /диалог/i.test(String(module.title || ""));
+  }
+
+  function isPropertiesModule(module) {
+    return /^(properties|подробности|детали|свойства)$/i.test(
+      String(module.titleEn || module.title || "").trim()
+    );
+  }
+
+  function isDescriptionModule(module) {
+    return /^(description|описание|история)$/i.test(
+      String(module.titleEn || module.title || "").trim()
+    );
+  }
+
+  function isTimelineModule(module) {
+    return /^(timeline|временная шкала)$/i.test(
+      String(module.titleEn || module.title || "").trim()
+    );
+  }
+
+  function isOverviewRule(rule) {
+    return (rule.sections || []).some((section) => /^overview$/i.test(String(section).trim()));
+  }
+
+  function isAttributesModule(module) {
+    return /^(attributes|характеристики|атрибуты)$/i.test(
+      String(module.titleEn || module.title || "").trim()
+    );
+  }
+
+  function flatRow(module, id, label, quantity, origRate, locRate, unit = "flat") {
+    if (!quantity) return null;
+    const rule = {
+      id,
+      sections: [label],
+      reward: { variants: [{ unit, min: origRate, max: origRate }] },
+      localization: { variants: [{ unit, min: locRate, max: locRate }] }
+    };
+    return {
+      rule,
+      key: `${module.key}|${id}`,
+      quantity,
+      reward: { min: quantity * origRate, max: quantity * origRate },
+      localization: { min: quantity * locRate, max: quantity * locRate }
+    };
+  }
+
+  function characterLoreRows(module) {
+    const lore = module.characterLore || { relationships: 0, questDescriptions: 0 };
+    const rows = [];
+    const relationship = flatRow(module, "char-relationship", "Relationship", lore.relationships, 40, 30);
+    if (relationship) rows.push(relationship);
+    const questDescription = flatRow(
+      module,
+      "char-quest-description",
+      "Quest Description",
+      lore.questDescriptions,
+      80,
+      60
+    );
+    if (questDescription) rows.push(questDescription);
+    return rows;
+  }
+
+  function firearmRows(module) {
+    let label = "";
+    let origRate = 0;
+    let locRate = 0;
+    let quantity = 1;
+    if (isFirearmCustomization(module)) {
+      label = "Firearm Customization";
+      origRate = 50;
+      locRate = 40;
+    } else if (
+      module.abstract ||
+      /icons?\s*(&|and)\s*description/i.test(module.titleEn || "")
+    ) {
+      label = "Icons & Description";
+      origRate = 10;
+      locRate = 10;
+    } else if (/^attributes$/i.test(String(module.titleEn || "").trim())) {
+      label = "Attributes";
+      origRate = 10;
+      locRate = 10;
+    } else if (/^gallery$/i.test(String(module.titleEn || "").trim())) {
+      label = "Gallery";
+      quantity = module.galleryItems || 0;
+      origRate = 10;
+      locRate = 10;
+    }
+    const row = flatRow(
+      module,
+      `firearm-${label.toLowerCase().replace(/\s+/g, "-")}`,
+      label || "Firearm",
+      quantity,
+      origRate,
+      locRate
+    );
+    return row ? [row] : [];
+  }
+
+  // Fallback for a subsection that has no dedicated handler: use the 2.2
+  // rules exactly as the generic module loop does.
+  function genericSubsectionRows(subsection, candidates, allModules) {
+    const rules = findRulesForModule(subsection, candidates, allModules || []);
+    const rows = [];
+    for (const rule of rules) {
+      const key = `${subsection.key}|${rule.id}`;
+      const quantity =
+        state.qty[key] != null ? state.qty[key] : suggestQuantity(rule, subsection, null);
+      rows.push({
+        rule,
+        key,
+        quantity,
+        reward: amountFor(rule, quantity, false, key),
+        localization: localizationAmountFor(rule, quantity, key, subsection)
+      });
+    }
+    return rows;
+  }
+
+  function questRows(module, menu, candidates, allModules) {
+    if (!isPropertiesModule(module)) return null;
+    const rows = [];
+    for (const subsection of module.subsections || []) {
+      const title = normalise(subsection.titleEn || subsection.title || "");
+      const raw = normalise(subsection.title || "");
+      let row = null;
+      if (/dialogue|диалог/.test(title) || /диалог/.test(raw)) {
+        continue;
+      }
+      if (/information.*quest|quest info|информаци.*задани/.test(title) || /информаци.*задани/.test(raw)) {
+        row = flatRow(module, `quest-properties-${subsection.key}`, "Properties", 1, 50, 30);
+      } else if (/starting location|начальная точка/.test(title) || /начальная точка/.test(raw)) {
+        row = flatRow(module, `quest-start-${subsection.key}`, "Starting Location", 1, 20, 10);
+      } else if (/quest objectives|цели задания/.test(title) || /цели задания/.test(raw)) {
+        row = flatRow(module, `quest-objectives-${subsection.key}`, "Quest objectives", 1, 50, 50);
+      } else if (/reward/.test(title) || /награ/.test(raw)) {
+        const quantity = subsection.dataRows || 0;
+        row = flatRow(
+          module,
+          `quest-rewards-${subsection.key}`,
+          "Rewards (for quest chapters)",
+          quantity,
+          10,
+          5,
+          "quest"
+        );
+      } else if (/achievement|достижени/.test(title) || /достижени/.test(raw)) {
+        const quantity = subsection.dataRows || 0;
+        row = flatRow(
+          module,
+          `quest-achievements-${subsection.key}`,
+          "Achievements",
+          quantity,
+          10,
+          5,
+          "achievement"
+        );
+      } else if (/(related|связанн)/.test(title) || /связанн/.test(raw)) {
+        row = flatRow(
+          module,
+          `quest-related-${subsection.key}`,
+          subsection.titleEn || "Related",
+          1,
+          20,
+          10
+        );
+      } else if (menu === "Travelers' Tales" && /diary|дневник/.test(title)) {
+        row = flatRow(module, `diary-${subsection.key}`, "Diary entry", 1, 10, 10);
+      }
+      if (row) {
+        rows.push(row);
+        continue;
+      }
+      rows.push(...genericSubsectionRows(subsection, candidates, allModules));
+    }
+    return rows;
+  }
+
+  function offeringRows(module, candidates, allModules) {
+    if (!isPropertiesModule(module)) return null;
+    const rows = [];
+    for (const subsection of module.subsections || []) {
+      const title = normalise(subsection.titleEn || subsection.title || "");
+      const raw = normalise(subsection.title || "");
+      let row = null;
+      if (/offering|подношени/.test(title) || /подношени/.test(raw)) {
+        const dataRows = subsection.dataRows || 0;
+        const columns = subsection.maxColumns || 0;
+        let orig = 100;
+        let loc = 70;
+        if (dataRows > 15 || (columns > 3 && dataRows > 10)) {
+          orig = 200;
+          loc = 140;
+        } else if (dataRows >= 10) {
+          orig = 150;
+          loc = 100;
+        }
+        row = flatRow(module, `offering-${subsection.key}`, "Offering", 1, orig, loc);
+      } else if (/world quest|задания мира/.test(title) || /задания мира/.test(raw)) {
+        const quantity = subsection.dataRows || 0;
+        row = flatRow(
+          module,
+          `world-quests-${subsection.key}`,
+          "World Quests",
+          quantity,
+          10,
+          5,
+          "quest"
+        );
+      } else if (/chronicle|хроник/.test(title) || /хроник/.test(raw)) {
+        row = flatRow(module, `chronicles-${subsection.key}`, "Chronicles", 1, 20, 10);
+      }
+      if (row) {
+        rows.push(row);
+        continue;
+      }
+      rows.push(...genericSubsectionRows(subsection, candidates, allModules));
+    }
+    return rows;
+  }
+
+  function dressingRows(module, menu, candidates, allModules) {
+    if (module.isDescription) return [flatRow(module, "dressing-description", "Description", 1, 100, 100)].filter(Boolean);
+    if (isDescriptionModule(module)) {
+      return [flatRow(module, "dressing-description", "Description", 1, 100, 100)];
+    }
+    if (
+      (menu === "Costumes" || menu === "Character Outfits") &&
+      isPropertiesModule(module)
+    ) {
+      const tables = countTables(module.element || module.content);
+      if (tables) {
+        return [flatRow(module, "costume-shop", "Shop", tables, 20, 10, "table")].filter(Boolean);
+      }
+    }
+    return null;
+  }
+
+  function echoRows(module) {
+    if (!isPropertiesModule(module)) return null;
+    return [flatRow(module, "echo-challenge", "Challenge Information", 1, 50, 50)];
+  }
+
+  function recommendedCharactersRows(module) {
+    const entries = ((module.content && module.content.entries) || []).filter(
+      (entry) => entry && entry.name
+    );
+    const quantity = module.dataRows || entries.length || module.listItems || 0;
+    return quantity
+      ? [
+          flatRow(
+            module,
+            "recommended-characters",
+            "Recommended Characters",
+            quantity,
+            50,
+            40,
+            "character"
+          )
+        ]
+      : null;
+  }
+
+  function resourcesRows(module, candidates, allModules) {
+    if (!isPropertiesModule(module)) return null;
+    const rows = [];
+    for (const subsection of module.subsections || []) {
+      if (!subsection.textLength && !subsection.tables) continue;
+      const title = normalise(subsection.titleEn || subsection.title || "");
+      const raw = normalise(subsection.title || "");
+      let row = null;
+      if (/events|событи/.test(title) || /событи/.test(raw)) {
+        row = flatRow(module, `resource-event-${subsection.key}`, "Events", 1, 100, 70);
+      } else if (/cooking|alchemy|forging|приготовлени|алхими|ковк/.test(title) || /приготовлени|алхими|ковк/.test(raw)) {
+        row = flatRow(module, `resource-craft-${subsection.key}`, "Cooking/Alchemy/Forging", 1, 50, 40);
+      } else if (
+        /source|ascension|acension|location|shop|related items|animations|ost|tutorials|получени|возвышени|местоположени|магазин|обмен|связанные предметы|анимаци|обучени/.test(
+          title
+        ) ||
+        /получени|возвышени|местоположени|магазин|обмен|связанные предметы|анимаци|обучени/.test(raw)
+      ) {
+        row = flatRow(
+          module,
+          `resource-property-${subsection.key}`,
+          subsection.titleEn || "Properties",
+          1,
+          20,
+          10
+        );
+      }
+      if (row) {
+        rows.push(row);
+        continue;
+      }
+      rows.push(...genericSubsectionRows(subsection, candidates, allModules));
+    }
+    return rows;
+  }
+
+  function isOverviewModule(module, menu) {
+    if (menu !== "Nations" && menu !== "Definitions") return false;
+    if (!isPropertiesModule(module)) return false;
+    const subsections = module.subsections || [];
+    const hasRelations = subsections.some((subsection) =>
+      /relationships|related items|связи|связанные предметы/i.test(
+        subsection.titleEn || subsection.title || ""
+      )
+    );
+    if (hasRelations) return false;
+    return (
+      subsections.length >= 5 ||
+      (module.sections || 0) >= 5 ||
+      (module.textLength || 0) > 5000
+    );
+  }
+
+  function overviewRow(module) {
+    const big =
+      (module.subsections || []).length >= 10 ||
+      (module.headingCount || 0) >= 10 ||
+      (module.sections || 0) >= 10 ||
+      (module.listItems || 0) > 60 ||
+      (module.textLength || 0) > 8000;
+    return flatRow(module, "overview", "Overview", 1, big ? 200 : 100, big ? 140 : 70);
+  }
+
+  function computeAnalysis() {
+    const analysis = state.analysis;
+    if (!analysis) return null;
+    const mode = MODES[state.mode] || MODES.first;
+    const candidates = candidatesFor(analysis.menu);
+    const checklistRows = checklistFor(analysis.entryId);
+    const checklist = checklistScope(checklistRows);
+    const checklistOnly = Boolean(checklist && checklist.kind === "game_mechanics");
+    const modules = [];
+    let contentMin = 0;
+    let contentMax = 0;
+    let localizationMin = 0;
+    let localizationMax = 0;
+    let bonusLocMin = 0;
+    let bonusLocMax = 0;
+    const warnings = [];
+
+    if (!candidates.length) {
+      warnings.push(
+        analysis.menu
+          ? `${t(
+              "warn.noRates",
+              "Для этой категории в правилах 2.2 нет ставок."
+            )} (${analysis.menu})`
+          : t(
+              "warn.noCategory",
+              "Категория статьи не определена — выберите её вручную."
+            )
+      );
+    }
+
+    // Game Mechanics: the check list is the whole article reward.  The value
+    // is duplicated into both variants (original and localization).
+    if (checklistOnly) {
+      const total = roundReward(checklistOnlyTotal(checklist));
+      const label = `${checklist.sheet} — вся статья`;
+      const rule = {
+        id: `checklist-${checklist.sheet}`,
+        sections: [label],
+        reward: { variants: [{ unit: "flat", min: total, max: total }] },
+        localization: { variants: [{ unit: "flat", min: total, max: total }] }
+      };
+      const module = {
+        key: `checklist-${checklist.sheet}`,
+        id: "",
+        virtual: true,
+        title: label,
+        titleEn: checklist.sheet,
+        subsections: []
+      };
+      modules.push({
+        module,
+        included: true,
+        rows: [
+          {
+            rule,
+            key: `checklist-${checklist.sheet}`,
+            quantity: 1,
+            reward: { min: total, max: total },
+            localization: { min: total, max: total }
+          }
+        ],
+        min: total,
+        max: total,
+        locMin: total,
+        locMax: total,
+        checklist: true
+      });
+      return {
+        analysis,
+        mode,
+        candidates,
+        modules,
+        bonusRows: [],
+        contentMin: total,
+        contentMax: total,
+        localizationMin: total,
+        localizationMax: total,
+        bonusMin: 0,
+        bonusMax: 0,
+        totalMin: total,
+        totalMax: total,
+        originalMin: total,
+        originalMax: total,
+        checklist,
+        checklistOnly: false,
+        wholeArticle: true,
+        warnings
+      };
+    }
+
+    const specialLore = isSpecialLoreAuthor();
+    let loreModule =
+      analysis.menu === "Character Archive"
+        ? null
+        : analysis.modules.find((module) => isLoreModuleTitle(module)) || null;
+    // For nations the lore text lives in the Archon Quests module; the empty
+    // "Lore" placeholder is not the actual text.
+    if (!loreModule || countLoreWords(loreModule) === 0) {
+      const archon = analysis.modules.find((module) =>
+        /^archon quests$/i.test(String(module.titleEn || "").trim())
+      );
+      if (archon) loreModule = archon;
+    }
+
+    for (const module of analysis.modules) {
+      if (isQuestMenu(analysis.menu) && isDialogueModule(module)) continue;
+      const included = state.include[module.key] !== false;
+      const rules =
+        mode.useRules && !module.emptyEditor
+          ? findRulesForModule(module, candidates, analysis.modules)
+          : [];
+      const rows = [];
+      let moduleMin = 0;
+      let moduleMax = 0;
+      let moduleLocMin = 0;
+      let moduleLocMax = 0;
+      let challengeAdded = false;
+      const isLoreModule = Boolean(
+        (checklist &&
+          checklist.kind === "lore" &&
+          isLoreModuleTitle(module)) ||
+          (specialLore && module === loreModule)
+      );
+      const hasContent = moduleHasContent(module);
+      const staffZero = state.staffZero[module.key] === true;
+      const ascendReuse = state.ascendReuse[module.key] === true;
+
+      if (included && hasContent && !staffZero) {
+        if (!mode.useRules) {
+          moduleMin = state.mode === "unpublished" ? 100 : 10;
+          moduleMax = moduleMin;
+          moduleLocMin = moduleMin;
+          moduleLocMax = moduleMin;
+        } else {
+          let special = null;
+          if (isQuestMenu(analysis.menu)) {
+            special = questRows(module, analysis.menu, candidates, analysis.modules);
+            if (
+              !special &&
+              /^gallery$/i.test(String(module.titleEn || module.title || "").trim())
+            ) {
+              special = [
+                flatRow(
+                  module,
+                  "quest-gallery",
+                  "Gallery",
+                  module.galleryItems || 1,
+                  10,
+                  10,
+                  "image"
+                )
+              ];
+            }
+          } else if (analysis.menu === "Offering System") {
+            special = offeringRows(module, candidates, analysis.modules);
+          } else if (analysis.menu === "Echo") {
+            special = echoRows(module);
+          } else if (analysis.menu === "Teyvat's Resources") {
+            special = resourcesRows(module, candidates, analysis.modules);
+          } else if (
+            (analysis.menu === "Weapons" || analysis.menu === "Artifacts") &&
+            /рекомендац|recommend/i.test(module.titleEn || module.title || "")
+          ) {
+            special = recommendedCharactersRows(module);
+          } else if (isDressingMenu(analysis.menu)) {
+            special = dressingRows(module, analysis.menu, candidates, analysis.modules);
+          } else if (isTimelineModule(module)) {
+            special = [flatRow(module, "timeline", "Timeline", 1, 100, 60)].filter(Boolean);
+          } else if (
+            analysis.menu === "Character Archive" &&
+            isCharacterLoreModule(module)
+          ) {
+            special = characterLoreRows(module);
+          } else if (
+            analysis.menu === "Character Archive" &&
+            /^voice-over$/i.test(String(module.titleEn || "").trim())
+          ) {
+            special = [flatRow(module, "voice-over-full", "Voice-Over", 1, 300, 300)];
+          } else if (analysis.menu === "Firearm") {
+            special = firearmRows(module);
+          } else if (isOverviewModule(module, analysis.menu)) {
+            special = [overviewRow(module)].filter(Boolean);
+          }
+
+          if (special && special.length) {
+            for (const row of special) {
+              moduleMin += row.reward.min;
+              moduleMax += row.reward.max;
+              moduleLocMin += row.localization.min;
+              moduleLocMax += row.localization.max;
+              rows.push(row);
+            }
+          } else if (isLoreModule) {
+            // Covered by the Lore check-list block below.
+          } else {
+            // A module can contain several reward sections (Relationships,
+            // Related Quests, Related Items…).  Prefer those over the generic
+            // module-level rate so each section is counted separately.
+            const subsectionRows = [];
+            for (const subsection of module.subsections || []) {
+              let subRules = findRulesForModule(subsection, candidates, analysis.modules);
+              if (isRecommendationsModule(module)) {
+                subRules = subRules.filter(
+                  (rule) =>
+                    !ruleHasSection(rule, "Icon & Description") &&
+                    !ruleHasSection(rule, "Attributes")
+                );
+              }
+              // "Properties-Guest Challenge" contains the generic word
+              // "Properties"; do not also match "Properties-Dynamic Skin" for
+              // the same challenge subsection.
+              if (analysis.menu === "Character Cards") {
+                const challengeTitle =
+                  /Character Invitation Challenge|Properties-Guest Challenge/i.test(
+                    subsection.titleEn || subsection.title || ""
+                  );
+                if (challengeTitle) {
+                  subRules = subRules.filter((rule) => !ruleHasSection(rule, "Dynamic Skin"));
+                }
+              }
+
+              // Known members of an affiliation are relationships.
+              if (
+                analysis.menu === "Affiliations" &&
+                /known|известные/i.test(subsection.titleEn || subsection.title || "")
+              ) {
+                const quantity = subsection.dataRows || subsection.rows || 0;
+                const row = flatRow(
+                  module,
+                  `affiliation-members-${subsection.key}`,
+                  "Relationships",
+                  quantity,
+                  30,
+                  20,
+                  "relationship"
+                );
+                if (row) {
+                  moduleMin += row.reward.min;
+                  moduleMax += row.reward.max;
+                  moduleLocMin += row.localization.min;
+                  moduleLocMax += row.localization.max;
+                  subsectionRows.push({ ...row, subsection });
+                }
+                continue;
+              }
+
+              for (const rule of subRules) {
+                if (analysis.menu === "Character Cards" && isChallengeRule(rule)) {
+                  if (challengeAdded) continue;
+                  challengeAdded = true;
+                  const key = `${module.key}|cc-challenges`;
+                  const combo = {
+                    id: "cc-challenges",
+                    sections: ["Friendly Fracas + Serious Showdown"],
+                    reward: { variants: [{ unit: "flat", min: 150, max: 150 }] },
+                    localization: { variants: [{ unit: "flat", min: 100, max: 100 }] }
+                  };
+                  const reward = { min: 150, max: 150 };
+                  const localization = { min: 100, max: 100 };
+                  moduleMin += reward.min;
+                  moduleMax += reward.max;
+                  moduleLocMin += localization.min;
+                  moduleLocMax += localization.max;
+                  subsectionRows.push({
+                    rule: combo,
+                    key,
+                    quantity: 1,
+                    reward,
+                    localization,
+                    subsection
+                  });
+                  continue;
+                }
+                const key = `${subsection.key}|${rule.id}`;
+                const recommendation = recommendationAmounts(rule, module);
+                let quantity = recommendation
+                  ? recommendation.quantity
+                  : state.qty[key] != null
+                    ? state.qty[key]
+                    : suggestQuantity(rule, subsection, null);
+                let reward = recommendation
+                  ? recommendation.reward
+                  : amountFor(rule, quantity, false, key);
+                let localization = recommendation
+                  ? recommendation.localization
+                  : localizationAmountFor(rule, quantity, key, module);
+                if (isOverviewRule(rule)) {
+                  const overview = overviewRow(module);
+                  if (overview) {
+                    quantity = 1;
+                    reward = overview.reward;
+                    localization = overview.localization;
+                  }
+                }
+                if (analysis.menu === "Books" && ruleHasSection(rule, "Text")) {
+                  quantity = 1;
+                  reward = amountFor(rule, 1, false, key);
+                  localization = localizationAmountFor(rule, 1, key, module);
+                }
+                moduleMin += reward.min;
+                moduleMax += reward.max;
+                moduleLocMin += localization.min;
+                moduleLocMax += localization.max;
+                subsectionRows.push({ rule, key, quantity, reward, localization, subsection });
+              }
+            }
+
+            if (subsectionRows.length) {
+              rows.push(...subsectionRows);
+            } else {
+              for (const rule of rules) {
+                if (analysis.menu === "Character Cards" && isChallengeRule(rule)) {
+                  if (challengeAdded) continue;
+                  challengeAdded = true;
+                  const key = `${module.key}|cc-challenges`;
+                  const combo = {
+                    id: "cc-challenges",
+                    sections: ["Friendly Fracas + Serious Showdown"],
+                    reward: { variants: [{ unit: "flat", min: 150, max: 150 }] },
+                    localization: { variants: [{ unit: "flat", min: 100, max: 100 }] }
+                  };
+                  const reward = { min: 150, max: 150 };
+                  const localization = { min: 100, max: 100 };
+                  moduleMin += reward.min;
+                  moduleMax += reward.max;
+                  moduleLocMin += localization.min;
+                  moduleLocMax += localization.max;
+                  rows.push({ rule: combo, key, quantity: 1, reward, localization });
+                  continue;
+                }
+                const key = `${module.key}|${rule.id}`;
+                const recommendation = recommendationAmounts(rule, module);
+                const media = recommendation
+                  ? null
+                  : isMediaRule(rule)
+                    ? mediaAmounts(module)
+                    : null;
+                let quantity = recommendation
+                  ? recommendation.quantity
+                  : media
+                    ? media.quantity
+                    : state.qty[key] != null
+                      ? state.qty[key]
+                      : suggestQuantity(rule, module, null);
+                let reward = recommendation
+                  ? recommendation.reward
+                  : media
+                    ? media.reward
+                    : amountFor(rule, quantity, false, key);
+                let localization = recommendation
+                  ? recommendation.localization
+                  : media
+                    ? media.localization
+                    : localizationAmountFor(rule, quantity, key, module);
+                if (isOverviewRule(rule)) {
+                  const overview = overviewRow(module);
+                  if (overview) {
+                    quantity = 1;
+                    reward = overview.reward;
+                    localization = overview.localization;
+                  }
+                }
+                if (analysis.menu === "Books" && ruleHasSection(rule, "Text")) {
+                  quantity = 1;
+                  reward = amountFor(rule, 1, false, key);
+                  localization = localizationAmountFor(rule, 1, key, module);
+                }
+                moduleMin += reward.min;
+                moduleMax += reward.max;
+                moduleLocMin += localization.min;
+                moduleLocMax += localization.max;
+                rows.push({ rule, key, quantity, reward, localization });
+              }
+            }
+
+            if (!rows.length) {
+              const manual = Math.max(0, Number(state.manual[module.key]) || 0);
+              if (manual) {
+                moduleMin += manual;
+                moduleMax += manual;
+                moduleLocMin += manual;
+                moduleLocMax += manual;
+              }
+            }
+          }
+        }
+      }
+
+      // Abstract (icon + title + filter) and Attributes are always worth 10,
+      // even for categories whose rule sheet does not list them (quests,
+      // Traveler's Tales…).
+      if (
+        included &&
+        !staffZero &&
+        hasContent &&
+        !rows.length &&
+        (module.abstract || isAttributesModule(module))
+      ) {
+        const row = flatRow(
+          module,
+          "base-10",
+          module.abstract ? "Icons & Description" : "Attributes",
+          1,
+          10,
+          10
+        );
+        if (row) {
+          moduleMin += row.reward.min;
+          moduleMax += row.reward.max;
+          moduleLocMin += row.localization.min;
+          moduleLocMax += row.localization.max;
+          rows.push(row);
+        }
+      }
+
+      // Ascend with "use existing content in another language" is a
+      // localization reward, not an original one.
+      if (ascendReuse && isAscendModule(module)) {
+        for (const row of rows) {
+          row.reward = { min: row.localization.min, max: row.localization.max };
+        }
+        moduleMin = moduleLocMin;
+        moduleMax = moduleLocMax;
+      }
+
+      contentMin += moduleMin;
+      contentMax += moduleMax;
+      localizationMin += moduleLocMin;
+      localizationMax += moduleLocMax;
+      modules.push({
+        module,
+        included,
+        rows,
+        manual: Math.max(0, Number(state.manual[module.key]) || 0),
+        min: moduleMin,
+        max: moduleMax,
+        locMin: moduleLocMin,
+        locMax: moduleLocMax,
+        checklistLore: isLoreModule
+      });
+    }
+
+    // Quests: the check list applies to the Dialogues section only.  The rest
+    // of the article is counted module by module.  Dialogue value is the same
+    // for the original and the localization.
+    if (checklist && checklist.kind === "quest") {
+      const dialogue = roundReward(checklistTotal(checklistRows, "dialogue"));
+      if (dialogue > 0) {
+        const rule = {
+          id: "checklist-dialogue",
+          sections: ["Диалоги (чек-лист)"],
+          reward: { variants: [{ unit: "flat", min: dialogue, max: dialogue }] },
+          localization: { variants: [{ unit: "flat", min: dialogue, max: dialogue }] }
+        };
+        const module = {
+          key: "checklist-dialogue",
+          id: "",
+          virtual: true,
+          title: "Диалоги (чек-лист)",
+          titleEn: "Dialogue",
+          subsections: []
+        };
+        modules.push({
+          module,
+          included: true,
+          rows: [
+            {
+              rule,
+              key: "checklist-dialogue",
+              quantity: 1,
+              reward: { min: dialogue, max: dialogue },
+              localization: { min: dialogue, max: dialogue }
+            }
+          ],
+          min: dialogue,
+          max: dialogue,
+          locMin: dialogue,
+          locMax: dialogue,
+          checklist: true
+        });
+        contentMin += dialogue;
+        contentMax += dialogue;
+        localizationMin += dialogue;
+        localizationMax += dialogue;
+      }
+    }
+
+    // The lore author 237301566 writes lore before it appears in the check
+    // list, so their lore is paid by words: words × 0.8 for the original and
+    // words × 0.8 × 0.7 for the localization.
+    if (specialLore && loreModule) {
+      const words = countLoreWords(loreModule);
+      if (words > 0) {
+        const original = roundReward(words * 0.8);
+        const localization = roundReward(words * 0.8 * 0.7);
+        const rule = {
+          id: "special-lore-words",
+          sections: [`Лор (${words} слов × 0,8)`],
+          reward: { variants: [{ unit: "flat", min: original, max: original }] },
+          localization: { variants: [{ unit: "flat", min: localization, max: localization }] }
+        };
+        const module = {
+          key: "special-lore-words",
+          id: "",
+          virtual: true,
+          title: "Лор (по словам автора)",
+          titleEn: "Lore",
+          subsections: []
+        };
+        modules.push({
+          module,
+          included: true,
+          rows: [
+            {
+              rule,
+              key: "special-lore-words",
+              quantity: 1,
+              reward: { min: original, max: original },
+              localization: { min: localization, max: localization }
+            }
+          ],
+          min: original,
+          max: original,
+          locMin: localization,
+          locMax: localization,
+          checklist: true
+        });
+        contentMin += original;
+        contentMax += original;
+        localizationMin += localization;
+        localizationMax += localization;
+      }
+    } else if (checklist && checklist.kind === "lore") {
+      const loreTotal = roundReward(checklistTotal(checklistRows, "reward"));
+      if (loreTotal > 0) {
+        const rule = {
+          id: "checklist-lore",
+          sections: ["Лор (чек-лист)"],
+          reward: { variants: [{ unit: "flat", min: loreTotal, max: loreTotal }] },
+          localization: { variants: [{ unit: "flat", min: loreTotal, max: loreTotal }] }
+        };
+        const module = {
+          key: "checklist-lore",
+          id: "",
+          virtual: true,
+          title: "Лор (чек-лист)",
+          titleEn: "Lore",
+          subsections: []
+        };
+        modules.push({
+          module,
+          included: true,
+          rows: [
+            {
+              rule,
+              key: "checklist-lore",
+              quantity: 1,
+              reward: { min: loreTotal, max: loreTotal },
+              localization: { min: loreTotal, max: loreTotal }
+            }
+          ],
+          min: loreTotal,
+          max: loreTotal,
+          locMin: loreTotal,
+          locMax: loreTotal,
+          checklist: true
+        });
+        contentMin += loreTotal;
+        contentMax += loreTotal;
+        localizationMin += loreTotal;
+        localizationMax += loreTotal;
+      }
+    }
+
+    let bonusMin = 0;
+    let bonusMax = 0;
+    const bonusRows = [];
+    if (mode.useRules) {
+      for (const rule of state.data.bonus) {
+        const enabled = state.bonusOn[rule.id] === true;
+        const quantity = state.bonusQty[rule.id] != null ? state.bonusQty[rule.id] : 1;
+        if (!enabled) {
+          bonusRows.push({ rule, quantity, enabled, reward: { min: 0, max: 0 } });
+          continue;
+        }
+        const reward = amountFor(rule, quantity, false, `bonus|${rule.id}`);
+        const localization = localizationAmountFor(rule, quantity, `bonus|${rule.id}`, null);
+        bonusMin += reward.min;
+        bonusMax += reward.max;
+        bonusLocMin += localization.min;
+        bonusLocMax += localization.max;
+        bonusRows.push({ rule, quantity, enabled, reward, localization });
+      }
+    }
+
+    contentMin += bonusMin;
+    contentMax += bonusMax;
+    localizationMin += bonusLocMin;
+    localizationMax += bonusLocMax;
+
+    return {
+      analysis,
+      mode,
+      candidates,
+      modules,
+      bonusRows,
+      contentMin,
+      contentMax,
+      localizationMin: roundReward(localizationMin),
+      localizationMax: roundReward(localizationMax),
+      bonusMin,
+      bonusMax,
+      totalMin: roundReward(contentMin),
+      totalMax: roundReward(contentMax),
+      originalMin: roundReward(contentMin),
+      originalMax: roundReward(contentMax),
+      checklist,
+      checklistOnly: false,
+      warnings
+    };
+  }
+
+  // ------------------------------------------------------------------ //
+  // Rendering
+  // ------------------------------------------------------------------ //
+
+  function styles() {
+    return `
+      .hwgc-rw { display:flex; flex-direction:column; flex:1; min-height:0; color:#e9eef8; }
+      .hwgc-rw-head { padding:10px 14px 6px; }
+      .hwgc-rw-title { font-size:15px; font-weight:800; letter-spacing:.2px; }
+      .hwgc-rw-sub { font-size:11px; color:#91a0ba; margin-top:2px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+      .hwgc-rw-bar { display:flex; gap:6px; flex-wrap:wrap; align-items:center; padding:6px 14px 8px; }
+      .hwgc-rw-mode { appearance:none; border:1px solid rgba(255,255,255,.12); cursor:pointer; padding:5px 8px; border-radius:7px; color:#a9b7cc; background:rgba(255,255,255,.04); font-size:11px; }
+      .hwgc-rw-mode.active { color:#1a2130; background:#d6b56c; border-color:#d6b56c; font-weight:700; }
+      .hwgc-rw-select { appearance:none; max-width:150px; padding:5px 7px; border-radius:7px; color:#e9eef8; background:#1b2539; border:1px solid rgba(255,255,255,.12); font-size:11px; }
+      .hwgc-rw-toggle { display:inline-flex; align-items:center; gap:5px; color:#aab7cc; font-size:11px; cursor:pointer; user-select:none; }
+      .hwgc-rw-toggle[hidden] { display:none; }
+      .hwgc-rw-toggle input { accent-color:#d6b56c; }
+      .hwgc-rw-summary { margin:0 14px 8px; padding:10px 12px; border-radius:10px; background:linear-gradient(135deg,rgba(214,181,108,.16),rgba(214,181,108,.04)); border:1px solid rgba(214,181,108,.28); }
+      .hwgc-rw-total { font-size:22px; font-weight:800; color:#f6df9f; line-height:1.15; }
+      .hwgc-rw-total.loc { color:#8fd7a8; }
+      .hwgc-rw-total small { font-size:11px; font-weight:500; color:#aab7cc; margin-left:4px; }
+      .hwgc-rw-break { display:flex; flex-wrap:wrap; gap:8px 12px; margin-top:5px; font-size:11px; color:#aab7cc; }
+      .hwgc-rw-break b { color:#e9eef8; font-weight:700; }
+      .hwgc-rw-banner { margin:0 14px 8px; padding:8px 10px; border-radius:8px; color:#ffd9a8; background:rgba(255,164,62,.12); border:1px solid rgba(255,164,62,.26); font-size:11px; }
+      .hwgc-rw-banner[hidden] { display:none; }
+      .hwgc-rw-list { flex:1; min-height:80px; overflow-y:auto; padding:0 12px 12px; overscroll-behavior:contain; }
+      .hwgc-rw-list::-webkit-scrollbar { width:8px; }
+      .hwgc-rw-list::-webkit-scrollbar-thumb { background:rgba(255,255,255,.16); border-radius:8px; }
+      .hwgc-rw-mod { margin-bottom:8px; border-radius:10px; background:rgba(255,255,255,.035); border:1px solid rgba(255,255,255,.07); overflow:hidden; }
+      .hwgc-rw-mod.off { opacity:.55; }
+      .hwgc-rw-mod.virtual { border-style:dashed; }
+      .hwgc-rw-mod.virtual .hwgc-rw-counts { color:#c7a9ff; }
+      .hwgc-rw-mod-head { display:flex; align-items:center; gap:7px; padding:8px 10px; background:rgba(255,255,255,.035); border-bottom:1px solid rgba(255,255,255,.06); }
+      .hwgc-rw-mod-title { font-size:12.5px; font-weight:700; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+      .hwgc-rw-mod-id { font-size:9.5px; color:#7886a0; margin-left:auto; white-space:nowrap; }
+      .hwgc-rw-cap { font-size:9.5px; padding:2px 6px; border-radius:5px; color:#e7d6a6; background:rgba(214,181,108,.12); border:1px solid rgba(214,181,108,.25); white-space:nowrap; }
+      .hwgc-rw-counts { padding:5px 10px; font-size:10px; color:#7f8ca3; border-bottom:1px solid rgba(255,255,255,.05); white-space:normal; overflow-wrap:anywhere; }
+      .hwgc-rw-empty { padding:24px 16px; text-align:center; color:#8e9bb2; font-size:11px; }
+      .hwgc-rw-empty strong { display:block; color:#dbe4f2; font-size:14px; margin-bottom:5px; }
+      .hwgc-rw-big { font-size:26px; color:#6fcf97; margin-bottom:4px; }
+      .hwgc-rw-delta-badge { font-size:9px; padding:2px 6px; border-radius:5px; color:#9fe0b4; background:rgba(111,207,151,.12); border:1px solid rgba(111,207,151,.25); white-space:nowrap; }
+      .hwgc-rw-subhead { padding:6px 10px 3px; font-size:10px; font-weight:700; letter-spacing:.2px; color:#c7a9ff; background:rgba(199,169,255,.05); border-top:1px solid rgba(255,255,255,.05); }
+      .hwgc-rw-rule { display:flex; align-items:center; gap:6px; padding:6px 10px; border-bottom:1px solid rgba(255,255,255,.045); }
+      .hwgc-rw-rule:last-child { border-bottom:0; }
+      .hwgc-rw-rule-main { flex:1; min-width:0; }
+      .hwgc-rw-rule-name { display:block; font-size:11.5px; color:#dbe4f2; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+      .hwgc-rw-rate { display:block; font-size:10px; color:#8391a8; margin-top:1px; }
+      .hwgc-rw-tier { display:inline-block; margin-left:5px; color:#e7d6a6; }
+      .hwgc-rw-qty { width:54px; padding:4px 5px; border-radius:6px; color:#e9eef8; background:#1b2539; border:1px solid rgba(255,255,255,.13); font-size:11px; text-align:right; }
+      .hwgc-rw-points { width:88px; text-align:right; font-size:11.5px; font-weight:700; color:#9fe0b4; white-space:nowrap; }
+      .hwgc-rw-loc { font-size:9.5px; color:#c7a9ff; white-space:nowrap; }
+      .hwgc-rw-empty-row { padding:8px 10px; font-size:10.5px; color:#8e9bb2; }
+      .hwgc-rw-flags { display:flex; flex-wrap:wrap; gap:10px; padding:2px 10px 5px; }
+      .hwgc-rw-flags .hwgc-rw-toggle { font-size:10px; color:#9fb0c8; }
+      .hwgc-rw-manual { display:flex; align-items:center; gap:6px; padding:6px 10px; font-size:10.5px; color:#aab7cc; }
+      .hwgc-rw-manual input { width:64px; }
+      .hwgc-rw-bonus { margin:0 12px 10px; border-radius:10px; border:1px solid rgba(255,255,255,.07); background:rgba(255,255,255,.025); }
+      .hwgc-rw-bonus-head { display:flex; align-items:center; gap:8px; padding:8px 10px; cursor:pointer; font-size:11.5px; font-weight:700; }
+      .hwgc-rw-bonus-body[hidden] { display:none; }
+      .hwgc-rw-bonus-row { display:flex; align-items:center; gap:6px; padding:5px 10px; border-top:1px solid rgba(255,255,255,.045); font-size:10.5px; color:#aab7cc; }
+      .hwgc-rw-bonus-row .hwgc-rw-rule-main { flex:1; }
+      .hwgc-rw-foot { display:flex; gap:8px; align-items:center; padding:8px 14px; border-top:1px solid rgba(255,255,255,.07); }
+      .hwgc-rw-foot .hwgc-rw-toggle { flex:1; }
+      .hwgc-rw-btn { appearance:none; border:0; cursor:pointer; padding:6px 9px; border-radius:7px; color:#1a2130; background:linear-gradient(135deg,#f3dfa4,#d6b56c); font-weight:700; font-size:11px; }
+      .hwgc-rw-btn.secondary { color:#cfd8e8; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.1); font-weight:500; }
+      .hwgc-rw-btn:hover { filter:brightness(1.06); }
+      .hwgc-rw-note { font-size:10px; color:#7f8ca3; padding:0 14px 8px; }
+      .hwgc-rw-warn { color:#f0b64a; }
+      .hwgc-rw-kv { padding:2px 0; }
+      .hwgc-rw-kv b { color:#dbe4f2; }
+      .hwgc-rw-mod.audit { border-color:rgba(255,255,255,.1); }
+      .hwgc-rw-audit-type { font-size:9px; text-transform:uppercase; letter-spacing:.3px; padding:2px 6px; border-radius:5px; color:#c7a9ff; background:rgba(199,169,255,.12); border:1px solid rgba(199,169,255,.25); white-space:nowrap; }
+      .hwgc-rw-audit-samples { padding:4px 10px 7px; font-size:10px; color:#93a1b8; }
+      .hwgc-rw-audit-samples summary { cursor:pointer; color:#7f8ca3; }
+      .hwgc-rw-audit-samples div { margin-top:3px; white-space:normal; overflow-wrap:anywhere; line-height:1.45; }
+      .hwgc-rw-audit-sections { padding:4px 10px 6px; border-top:1px solid rgba(255,255,255,.045); }
+      .hwgc-rw-audit-section { display:flex; align-items:flex-start; gap:8px; padding:3px 0; font-size:10px; color:#b9c6da; }
+      .hwgc-rw-audit-section > span:first-child { min-width:110px; color:#dbe4f2; white-space:normal; overflow-wrap:anywhere; }
+      .hwgc-rw-audit-section .hwgc-rw-rate { flex:1; white-space:normal; overflow-wrap:anywhere; line-height:1.45; }
+      .hwgc-rw-audit-section b { color:#9fe0b4; }
+      .hwgc-rw-audit-controls { display:flex; align-items:center; gap:6px; padding:7px 10px; border-top:1px solid rgba(255,255,255,.05); }
+      .hwgc-rw-audit-controls .hwgc-rw-select { flex:1; max-width:none; }
+      .hwgc-rw-audit-controls .hwgc-rw-qty { width:70px; }
+    `;
+  }
+
+  function markup() {
+    return `
+      <style>${styles()}</style>
+      <div class="hwgc-rw">
+        <div class="hwgc-rw-head">
+          <div class="hwgc-rw-title">${escapeHtml(t("reward.title", "Оценка награды"))}</div>
+          <div class="hwgc-rw-sub" data-rw="sub">${escapeHtml(t("sub.reward", "Правила 2.2 · баллы"))}</div>
+        </div>
+        <div class="hwgc-rw-bar" data-rw="modes"></div>
+        <div class="hwgc-rw-bar">
+          <select class="hwgc-rw-select" data-rw="menu" title="${escapeHtml(t("reward.menu", "Категория статьи"))}"></select>
+          <label class="hwgc-rw-toggle"><input type="checkbox" data-rw="loc"> ${escapeHtml(t("res.localization", "Локализация"))}</label>
+          <button class="hwgc-rw-btn secondary" data-rw-action="refresh" title="${escapeHtml(t("btn.refresh", "Обновить"))}">↻</button>
+          <button class="hwgc-rw-btn secondary" data-rw-action="reset" title="${escapeHtml(t("btn.reset", "Сброс"))}">⟲</button>
+          <button class="hwgc-rw-btn secondary" data-rw-action="baseline" title="${escapeHtml(t("btn.baseline", "Зафиксировать базу"))}" hidden>${escapeHtml(t("btn.baseline", "База"))}</button>
+        </div>
+        <div class="hwgc-rw-summary" data-rw="summary"></div>
+        <div class="hwgc-rw-banner" data-rw="banner" hidden></div>
+        <div class="hwgc-rw-list" data-rw="list"></div>
+        <div data-rw="bonus"></div>
+        <div class="hwgc-rw-foot">
+          <span class="hwgc-rw-toggle" data-rw="modehint"></span>
+          <button class="hwgc-rw-btn" data-rw-action="copy">${escapeHtml(t("btn.copy", "Скопировать отчёт"))}</button>
+        </div>
+        <div class="hwgc-rw-note" data-rw="note"></div>
+      </div>
+    `;
+  }
+
+  function modeBar() {
+    return Object.entries(MODES)
+      .map(
+        ([key, mode]) =>
+          `<button class="hwgc-rw-mode${state.mode === key ? " active" : ""}" data-rw-mode="${key}" title="${escapeAttr(mode.label)}">${escapeHtml(mode.short)}</button>`
+      )
+      .join("");
+  }
+
+  function capFor(module, modeKey) {
+    if (!module.cap) return null;
+    return Number(module.cap[modeKey] || 0);
+  }
+
+  function rateLabel(rule, key) {
+    const payload = rule.reward;
+    if (!payload) return "";
+    const tiers = payload.tiers || [];
+    if (tiers.length) {
+      const thresholds = payload.thresholds || [];
+      const parts = tiers.map((tier, index) => {
+        const threshold = thresholds[index];
+        if (!threshold) return fmt(tier);
+        const range = threshold.max == null ? `${threshold.min}+` : `${threshold.min}–${threshold.max}`;
+        return `${fmt(tier)} (${range})`;
+      });
+      return parts.join(" / ") + (payload.note ? ` · ${payload.note}` : "");
+    }
+    const variants = payload.variants || [];
+    if (!variants.length) return payload.raw || "";
+    const selected = state.variant[key] || 0;
+    const variant = variants[selected] || variants[0];
+    const amount = variant.min === variant.max ? fmt(variant.min) : fmtRange(variant.min, variant.max);
+    const unit = unitLabel(variant.unit);
+    return `${amount} / ${unit}${variant.note ? ` · ${variant.note}` : ""}`;
+  }
+
+  function selectedVariantControl(rule, key) {
+    const variants = (rule.reward && rule.reward.variants) || [];
+    if (variants.length < 2) return "";
+    const selected = state.variant[key] || 0;
+    return `<select class="hwgc-rw-select" data-rw-kind="variant" data-rw-key="${escapeAttr(key)}" data-rw-rule="${escapeAttr(rule.id)}" title="Вариант награды">${variants
+      .map(
+        (variant, index) =>
+          `<option value="${index}"${index === selected ? " selected" : ""}>${escapeHtml(unitLabel(variant.unit))}</option>`
+      )
+      .join("")}</select>`;
+  }
+
+  function tierControl(rule, key, quantity) {
+    const payload = rule.reward;
+    const tiers = (payload && payload.tiers) || [];
+    const thresholds = (payload && payload.thresholds) || [];
+    if (!tiers.length) return "";
+    if (thresholds.length) {
+      const index = tierIndexFor(rule, quantity);
+      const threshold = thresholds[index];
+      const range = threshold ? (threshold.max == null ? `${threshold.min}+` : `${threshold.min}–${threshold.max}`) : "";
+      return `<span class="hwgc-rw-tier">→ ${fmt(tiers[index])}${range ? ` (${range})` : ""}</span>`;
+    }
+    const selected = state.tier[rule.id] || 0;
+    return `<select class="hwgc-rw-select" data-rw-kind="tier" data-rw-key="${escapeAttr(key)}" data-rw-rule="${escapeAttr(rule.id)}" title="Вариант награды">${tiers
+      .map(
+        (tier, index) =>
+          `<option value="${index}"${index === selected ? " selected" : ""}>${fmt(tier)}</option>`
+      )
+      .join("")}</select>`;
+  }
+
+  function ruleRow(module, rule, computed) {
+    const key = `${module.key}|${rule.id}`;
+    const quantity = computed.quantity;
+    const payload = rule.reward;
+    const tiers = (payload && payload.tiers) || [];
+    const hasThresholds = ((payload && payload.thresholds) || []).length > 0;
+    const points = computed.reward;
+    const loc = computed.localization || { min: 0, max: 0 };
+    const locText =
+      loc.min || loc.max
+        ? `<span class="hwgc-rw-loc" data-rw-loc="${escapeAttr(key)}" title="Локализационная награда">${fmtRange(
+            loc.min,
+            loc.max
+          )} loc</span>`
+        : "";
+    const control =
+      tiers.length && !hasThresholds
+        ? ""
+        : `<input class="hwgc-rw-qty" type="number" min="${tiers.length ? 1 : 0}" step="1" value="${quantity}" data-rw-kind="qty" data-rw-key="${escapeAttr(key)}" data-rw-rule="${escapeAttr(rule.id)}" title="Количество единиц">`;
+
+    return `
+      <div class="hwgc-rw-rule" data-rw-row="${escapeAttr(key)}">
+        <div class="hwgc-rw-rule-main">
+          <span class="hwgc-rw-rule-name">${escapeHtml((rule.sections || []).join(" / ") || rule.heading || rule.id)}</span>
+          <span class="hwgc-rw-rate" data-rw-rate="${escapeAttr(key)}">${escapeHtml(rateLabel(rule, key))}${tierControl(rule, key, quantity)}</span>
+        </div>
+        ${selectedVariantControl(rule, key)}
+        ${control}
+        <span class="hwgc-rw-points" data-rw-points="${escapeAttr(key)}">${fmtRange(points.min, points.max)}</span>
+        ${locText}
+      </div>`;
+  }
+
+  function moduleCard(moduleComputed) {
+    const module = moduleComputed.module;
+    const mode = MODES[state.mode] || MODES.first;
+    const included = moduleComputed.included;
+    const rows = moduleComputed.rows;
+    const counts = module.virtual
+      ? [
+          t("module.virtualDb", "модуль есть в базе HoYoWiki"),
+          t("module.virtualMissing", "не найден в текущем представлении")
+        ]
+      : [
+          `${t("counts.sections", "секций")} ${module.sections}`,
+          `${t("counts.images", "изображений")} ${module.images}`,
+          `${t("counts.videos", "видео")} ${module.videos}`,
+          `${t("counts.tables", "таблиц")} ${module.tables}`
+        ];
+    if (!module.virtual) {
+      if (module.rows) counts.push(`${t("counts.rows", "строк")} ${module.rows}`);
+      if (module.mentionRows != null) {
+        counts.push(`${t("counts.mentions", "упоминаний")} ${module.mentionRows}`);
+      }
+      if (module.additionalEntries != null) {
+        counts.push(`${t("counts.additional", "доп. записей")} ${module.additionalEntries}`);
+      }
+      if (module.mediaRich != null || module.mediaLink != null) {
+        counts.push(
+          `${t("counts.media", "медиа")} ${(module.mediaRich || 0) + (module.mediaLink || 0)}`
+        );
+      }
+      if (module.links) counts.push(`${t("counts.links", "ссылок")} ${module.links}`);
+      if (module.gifs) counts.push(`${t("counts.gifs", "gif")} ${module.gifs}`);
+      if (module.subsections && module.subsections.length) {
+        counts.push(
+          `${t("counts.subsections", "внутренних разделов")} ${module.subsections.length}`
+        );
+      }
+    }
+
+    const staffZero = state.staffZero[module.key] === true;
+    const ascendReuse = state.ascendReuse[module.key] === true;
+    let body = "";
+    if (staffZero) {
+      body = `<div class="hwgc-rw-empty-row">${escapeHtml(
+        t("staff.zero", "Контент загружен из уведомления — 0 баллов.")
+      )}</div>`;
+    } else if (!mode.useRules) {
+      body = `<div class="hwgc-rw-empty-row">${escapeHtml(
+        t("fixed.rate", "Фиксированная ставка режима")
+      )}: <b>${fmt(moduleComputed.min)}</b> · ${escapeHtml(
+        t("module.label", "модуль")
+      )} ${escapeHtml(
+        included ? t("module.included", "учтён") : t("module.excluded", "отключён")
+      )}</div>`;
+    } else if (rows.length) {
+      let lastSubsection = null;
+      body = rows
+        .map((row) => {
+          let subhead = "";
+          if (row.subsection && row.subsection.key !== lastSubsection) {
+            lastSubsection = row.subsection.key;
+            subhead = `<div class="hwgc-rw-subhead">${escapeHtml(row.subsection.title)}</div>`;
+          }
+          return subhead + ruleRow(module, row.rule, row);
+        })
+        .join("");
+    } else {
+      body = `<div class="hwgc-rw-empty-row">${escapeHtml(
+        t(
+          "reward.noRule",
+          "Нет правила 2.2 для этого модуля. При необходимости добавьте баллы вручную."
+        )
+      )}</div>`;
+    }
+
+    const manual =
+      mode.useRules && !rows.length && !moduleComputed.checklist
+        ? `<div class="hwgc-rw-manual">${escapeHtml(t("reward.manual", "Ручные баллы"))} <input class="hwgc-rw-qty" type="number" min="0" step="1" value="${moduleComputed.manual}" data-rw-kind="manual" data-rw-key="${escapeAttr(module.key)}" data-rw-rule=""></div>`
+        : "";
+
+    return `
+      <article class="hwgc-rw-mod${included ? "" : " off"}${module.virtual ? " virtual" : ""}" data-rw-module="${escapeAttr(module.key)}">
+        <div class="hwgc-rw-mod-head">
+          <label class="hwgc-rw-toggle"><input type="checkbox" data-rw-kind="include" data-rw-key="${escapeAttr(module.key)}"${included ? " checked" : ""}></label>
+          <span class="hwgc-rw-mod-title">${escapeHtml(module.title)}</span>
+          <span class="hwgc-rw-mod-id">${module.id ? `#${escapeHtml(module.id)}` : escapeHtml(t("module.label", "модуль"))}</span>
+        </div>
+        <div class="hwgc-rw-flags">
+          ${
+            isAscendModule(module)
+              ? `<label class="hwgc-rw-toggle"><input type="checkbox" data-rw-kind="ascend-reuse" data-rw-key="${escapeAttr(module.key)}"${ascendReuse ? " checked" : ""}> ${escapeHtml(t("toggle.ascend", "контент с другого языка"))}</label>`
+              : ""
+          }
+          ${
+            moduleHasContent(module) && !moduleComputed.checklist
+              ? `<label class="hwgc-rw-toggle"><input type="checkbox" data-rw-kind="staff-zero" data-rw-key="${escapeAttr(module.key)}"${staffZero ? " checked" : ""}> ${escapeHtml(t("toggle.staff", "из уведомления"))}</label>`
+              : ""
+          }
+          ${
+            isLoreModuleTitle(module) ||
+            (state.analysis &&
+              state.analysis.menu === "Nations" &&
+              /^archon quests$/i.test(String(module.titleEn || "").trim()))
+              ? `<label class="hwgc-rw-toggle"><input type="checkbox" data-rw-kind="special-lore"${isSpecialLoreAuthor() ? " checked" : ""}> ${escapeHtml(t("toggle.lore", "лор ID 237301566 (по словам)"))}</label>`
+              : ""
+          }
+        </div>
+        <div class="hwgc-rw-counts">${counts.join(" · ")}</div>
+        ${body}
+        ${manual}
+      </article>`;
+  }
+
+  function bonusCard(bonusRows) {
+    if (!bonusRows.length) return "";
+    const total = bonusRows.reduce(
+      (sum, row) => ({ min: sum.min + row.reward.min, max: sum.max + row.reward.max }),
+      { min: 0, max: 0 }
+    );
+    return `
+      <section class="hwgc-rw-bonus">
+        <div class="hwgc-rw-bonus-head" data-rw-action="toggle-bonus">
+          <span>${escapeHtml(t("bonus.title", "Бонусные статьи (Article 3 и локализация)"))}</span>
+          <span class="hwgc-rw-cap" data-rw-bonus-total>${fmtRange(total.min, total.max)}</span>
+        </div>
+        <div class="hwgc-rw-bonus-body" data-rw="bonus-body"${state.bonusOpen ? "" : " hidden"}>
+          ${bonusRows
+            .map((row) => {
+              const key = `bonus|${row.rule.id}`;
+              const rate = rateLabel(row.rule, key);
+              return `<div class="hwgc-rw-bonus-row">
+                <input type="checkbox" data-rw-kind="bonus-on" data-rw-key="${escapeAttr(row.rule.id)}"${row.enabled ? " checked" : ""}>
+                <span class="hwgc-rw-rule-main">
+                  <span class="hwgc-rw-rule-name">${escapeHtml((row.rule.sections || []).join(" / "))}</span>
+                  <span class="hwgc-rw-rate">${escapeHtml(rate)}</span>
+                </span>
+                <input class="hwgc-rw-qty" type="number" min="0" step="1" value="${row.quantity}" data-rw-kind="bonus-qty" data-rw-key="${escapeAttr(row.rule.id)}">
+                <span class="hwgc-rw-points" data-rw-bonus-points="${escapeAttr(row.rule.id)}">${fmtRange(row.reward.min, row.reward.max)}</span>
+              </div>`;
+            })
+            .join("")}
+        </div>
+      </section>`;
+  }
+
+  function editorDeltaSummary(delta) {
+    const parts = [];
+    if (delta.images.added.length) {
+      parts.push(`+${delta.images.added.length} ${t("delta.images", "изобр.")}`);
+    }
+    if (delta.entries.added.length) {
+      parts.push(`+${delta.entries.added.length} ${t("delta.entries", "записей")}`);
+    }
+    if (delta.addedRows) parts.push(`+${delta.addedRows} ${t("delta.rows", "строк")}`);
+    if (delta.addedTables) {
+      parts.push(`+${delta.addedTables} ${t("delta.tables", "таблиц")}`);
+    }
+    if (delta.headings.added.length) {
+      parts.push(`+${delta.headings.added.length} ${t("counts.sections", "разделов")}`);
+    }
+    if (delta.addedTextChars) {
+      parts.push(`+${delta.addedTextChars} ${t("delta.chars", "симв.")}`);
+    }
+    return parts.join(" · ") || t("delta.none", "без добавлений");
+  }
+
+  function editorModuleCard(moduleComputed) {
+    const module = moduleComputed.module;
+    let lastSubsection = null;
+    const rows = moduleComputed.rows
+      .map((row) => {
+        let subhead = "";
+        if (row.subsection && row.subsection.key !== lastSubsection) {
+          lastSubsection = row.subsection.key;
+          subhead = `<div class="hwgc-rw-subhead">${escapeHtml(row.subsection.title)}</div>`;
+        }
+        return subhead + ruleRow(module, row.rule, row);
+      })
+      .join("");
+    return `
+      <article class="hwgc-rw-mod" data-rw-module="${escapeAttr(module.key)}">
+        <div class="hwgc-rw-mod-head">
+          <span class="hwgc-rw-delta-badge">${escapeHtml(editorDeltaSummary(moduleComputed.delta))}</span>
+          <span class="hwgc-rw-mod-title">${escapeHtml(module.title)}</span>
+          ${module.id ? `<span class="hwgc-rw-mod-id">#${escapeHtml(module.id)}</span>` : ""}
+        </div>
+        <div class="hwgc-rw-counts">${escapeHtml(editorDeltaSummary(moduleComputed.delta))}</div>
+        ${rows}
+      </article>`;
+  }
+
+  function renderEditorDelta() {
+    const host = state.host;
+    if (!host) return;
+    const computed = computeEditorDelta();
+    const summary = host.querySelector("[data-rw='summary']");
+    const banner = host.querySelector("[data-rw='banner']");
+    const list = host.querySelector("[data-rw='list']");
+    const bonus = host.querySelector("[data-rw='bonus']");
+    const sub = host.querySelector("[data-rw='sub']");
+    const note = host.querySelector("[data-rw='note']");
+    const modes = host.querySelector("[data-rw='modes']");
+    const menu = host.querySelector("[data-rw='menu']");
+    const locLabel = host.querySelector("[data-rw='loc']")?.closest("label");
+    const baselineButton = host.querySelector("[data-rw-action='baseline']");
+    const status = state.shadow?.querySelector("[data-role='status']");
+
+    if (modes) {
+      modes.innerHTML = `
+        <button class="hwgc-rw-mode active" data-rw-action="editor-delta">${escapeHtml(
+          t("editor.current", "Текущая правка")
+        )}</button>
+        <button class="hwgc-rw-mode" data-rw-action="editor-total">${escapeHtml(
+          t("editor.whole", "Вся статья")
+        )}</button>`;
+    }
+    if (menu) menu.hidden = true;
+    if (locLabel) locLabel.hidden = true;
+    state.loc = true;
+    if (baselineButton) baselineButton.hidden = false;
+    if (bonus) bonus.innerHTML = "";
+    if (status) status.textContent = t("editor.status", "Редактор · награда за правку");
+
+    if (!computed) {
+      summary.innerHTML = `<div class="hwgc-rw-note">${escapeHtml(
+        t("editor.collecting", "Собираю базовое состояние статьи…")
+      )}</div>`;
+      list.innerHTML = "";
+      return;
+    }
+
+    const uiLang = (window.__HWGC_I18N__ && window.__HWGC_I18N__.lang) || "en-us";
+    const baselineText = new Date(computed.baselineAt).toLocaleString(uiLang);
+    sub.textContent = [
+      computed.analysis.title || `entry ${computed.analysis.entryId}`,
+      computed.analysis.menu || "",
+      t("editor.current", "редактор · текущая правка"),
+      `${t("editor.baseline", "база")} ${baselineText}`
+    ]
+      .filter(Boolean)
+      .join(" · ");
+
+    summary.innerHTML = `
+      <div class="hwgc-rw-total">${fmtRange(computed.totalMin, computed.totalMax)}<small>${escapeHtml(
+        t("editor.points", "баллов за правку")
+      )}</small></div>
+      <div class="hwgc-rw-break">
+        <span>${escapeHtml(t("editor.modules", "Модулей с добавлениями"))}: <b>${computed.modules.length}</b></span>
+        <span>${escapeHtml(t("res.localization", "Локализация"))}: <b>${fmtRange(computed.localizationMin, computed.localizationMax)}</b></span>
+        <span>${escapeHtml(t("editor.baseline", "База"))}: <b>${escapeHtml(baselineText)}</b></span>
+      </div>`;
+
+    const warnings = [...computed.warnings];
+    banner.hidden = !warnings.length;
+    banner.innerHTML = warnings.map((warning) => `<div>• ${escapeHtml(warning)}</div>`).join("");
+
+    list.innerHTML = computed.modules.length
+      ? computed.modules.map(editorModuleCard).join("")
+      : `<div class="hwgc-rw-empty">
+           <div class="hwgc-rw-big">0</div>
+           <strong>${escapeHtml(t("editor.empty", "Пока ничего не добавлено"))}</strong>
+           ${escapeHtml(
+             t(
+               "editor.emptyHint",
+               "Награда за текущую правку — 0 баллов. Начните добавлять контент; полную оценку статьи можно посмотреть кнопкой «Вся статья»."
+             )
+           )}
+         </div>`;
+
+    note.textContent = t(
+      "editor.note",
+      "Считается только то, что появилось после фиксации базы. Кнопка «База» заново фиксирует текущее состояние и обнуляет награду за правку."
+    );
+  }
+
+  function computeExpected() {
+    const qty = state.qty;
+    const manual = state.manual;
+    state.qty = Object.create(null);
+    state.manual = Object.create(null);
+    try {
+      return computeAnalysis();
+    } finally {
+      state.qty = qty;
+      state.manual = manual;
+    }
+  }
+
+  function warningList(computed) {
+    const warnings = [...computed.warnings];
+    if (!computed.analysis.entryId) {
+      warnings.push(
+        t(
+          "warn.notArticle",
+          "Это не страница статьи HoYoWiki (entry/…). Откройте статью и обновите расчёт."
+        )
+      );
+    }
+    if (computed.analysis.fallback) {
+      warnings.push(
+        t(
+          "warn.fallback",
+          "Стандартная структура модулей не найдена — показана общая оценка по странице."
+        )
+      );
+    }
+    if (computed.analysis.edit) {
+      warnings.push(
+        t(
+          "warn.edit",
+          "Режим редактирования: количества берутся из редактора, проверьте спорные разделы вручную."
+        )
+      );
+    }
+    if (!computed.wholeArticle) {
+      const expected = computeExpected();
+      if (
+        expected &&
+        expected.originalMin > 0 &&
+        computed.originalMin > expected.originalMin * 1.1 + 0.001
+      ) {
+        warnings.push(
+          t(
+            "warn.above",
+            "Вы уверены, что хотите выбрать награду выше ожидаемой? Выбранная награда более чем на 10% превышает оригинальную."
+          )
+        );
+      }
+    }
+    return warnings;
+  }
+
+  function renderSummary(computed) {
+    const host = state.host;
+    if (!host) return;
+    const summary = host.querySelector("[data-rw='summary']");
+    const banner = host.querySelector("[data-rw='banner']");
+    const list = host.querySelector("[data-rw='list']");
+    const bonus = host.querySelector("[data-rw='bonus']");
+    const sub = host.querySelector("[data-rw='sub']");
+    const note = host.querySelector("[data-rw='note']");
+    const menuSelect = host.querySelector("[data-rw='menu']");
+
+    if (!computed) {
+      summary.innerHTML = `<div class="hwgc-rw-note">${escapeHtml(t("reward.noData", "Нет данных для расчёта."))}</div>`;
+      list.innerHTML = "";
+      bonus.innerHTML = "";
+      return;
+    }
+
+    const { analysis } = computed;
+    sub.textContent = [
+      analysis.title || `entry ${analysis.entryId || "?"}`,
+      analysis.menu || t("category.none", "категория не определена"),
+      analysis.edit ? t("view.edit", "редактирование") : t("view.view", "просмотр"),
+      `${t("rules.label", "правила")} ${state.data.version}`
+    ].join(" · ");
+
+    const menuOptions = new Set(Object.keys(state.data.menus));
+    if (analysis.menu) menuOptions.add(analysis.menu);
+    menuSelect.innerHTML = [
+      `<option value=""${analysis.menu ? "" : " selected"}>${escapeHtml(
+        t("category.placeholder", "— выберите категорию —")
+      )}</option>`,
+      ...[...menuOptions]
+        .sort((a, b) => a.localeCompare(b, "ru"))
+        .map(
+          (menu) =>
+            `<option value="${escapeAttr(menu)}"${menu === analysis.menu ? " selected" : ""}>${escapeHtml(menu)}</option>`
+        )
+    ].join("");
+
+    if (computed.checklistOnly) {
+      summary.innerHTML = `
+        <div class="hwgc-rw-total loc">${fmtRange(
+          computed.localizationMin,
+          computed.localizationMax
+        )}<small>${escapeHtml(t("res.localization", "локализация"))}</small></div>
+        <div class="hwgc-rw-break">
+          <span>${escapeHtml(t("checklist.full", "Полная награда статьи из чек-листа"))}</span>
+          <span>${escapeHtml(
+            t("checklist.noOriginal", "Оригинал для этих статей не рассчитывается")
+          )}</span>
+          <span>${escapeHtml(t("res.modules", "Модулей"))}: <b>${computed.modules.filter((row) => row.included).length}</b></span>
+        </div>`;
+    } else {
+      summary.innerHTML = `
+        <div class="hwgc-rw-total">${fmtRange(
+          computed.originalMin,
+          computed.originalMax
+        )}<small>${escapeHtml(t("res.original", "оригинал"))}</small></div>
+        <div class="hwgc-rw-total loc">${fmtRange(
+          computed.localizationMin,
+          computed.localizationMax
+        )}<small>${escapeHtml(t("res.localization", "локализация"))}</small></div>
+        <div class="hwgc-rw-break">
+          <span>${escapeHtml(t("res.exclusive", "Взаимоисключающие варианты — не сумма"))}</span>
+          <span>${escapeHtml(t("res.original", "Оригинал"))}: <b>${fmtRange(computed.originalMin, computed.originalMax)}</b></span>
+          <span>${escapeHtml(t("res.localization", "Локализация"))}: <b>${fmtRange(
+            computed.localizationMin,
+            computed.localizationMax
+          )}</b></span>
+          <span>${escapeHtml(t("res.modules", "Модулей"))}: <b>${computed.modules.filter((row) => row.included).length}</b></span>
+        </div>`;
+    }
+
+    const warnings = warningList(computed);
+    banner.hidden = !warnings.length;
+    banner.innerHTML = warnings.map((warning) => `<div>• ${escapeHtml(warning)}</div>`).join("");
+
+    list.innerHTML = computed.modules.length
+      ? computed.modules.map(moduleCard).join("")
+      : `<div class="hwgc-rw-empty-row">${escapeHtml(
+          t(
+            "reward.noModules",
+            "Модули статьи не найдены. Откройте статью HoYoWiki (entry/…) и нажмите «Обновить»."
+          )
+        )}</div>`;
+    bonus.innerHTML = bonusCard(computed.bonusRows);
+
+    const modeHint = host.querySelector("[data-rw='modehint']");
+    modeHint.textContent =
+      state.mode === "error" || state.mode === "unpublished"
+        ? t("hint.edit", "Фиксированные ставки по модулям")
+        : t("hint.hybrid", "Гибридный расчёт: проверьте количества");
+
+    const updated =
+      state.data.checklistMeta && state.data.checklistMeta.generated_at
+        ? new Date(state.data.checklistMeta.generated_at).toLocaleDateString()
+        : "";
+    note.textContent = [
+      t(
+        "res.note",
+        "Оригинал и локализация — взаимоисключающие варианты, их нельзя суммировать. Если отдельной ставки локализации нет, она равна оригинальной. Награда округляется до 10; потолки HoYoWiki не применяются."
+      ),
+      updated ? `${t("res.checklist", "чек-лист")}: ${updated}` : ""
+    ]
+      .filter(Boolean)
+      .join(" · ");
+  }
+
+  function render() {
+    if (!state.host) return;
+    const menu = state.host.querySelector("[data-rw='menu']");
+    if (menu) menu.hidden = false;
+    const locLabel = state.host.querySelector("[data-rw='loc']")?.closest("label");
+    if (locLabel) locLabel.hidden = true;
+    state.loc = true;
+    const baselineButton = state.host.querySelector("[data-rw-action='baseline']");
+    if (baselineButton) baselineButton.hidden = true;
+    const editor = isEditorPage();
+    const status = state.shadow?.querySelector("[data-role='status']");
+    if (status) {
+      status.textContent = editor
+        ? t("status.editor", "Редактор · вся статья")
+        : t("status.reward", "Rewards 2.2 · чек-лист");
+    }
+    const modes = state.host.querySelector("[data-rw='modes']");
+    modes.innerHTML =
+      (editor
+        ? `<button class="hwgc-rw-mode" data-rw-action="editor-delta">${escapeHtml(
+            t("editor.current", "Текущая правка")
+          )}</button>`
+        : "") + modeBar();
+    const computed = computeAnalysis();
+    renderSummary(computed);
+    if (editor && computed) {
+      const sub = state.host.querySelector("[data-rw='sub']");
+      if (sub) {
+        sub.textContent = [
+          computed.analysis.title || `entry ${computed.analysis.entryId}`,
+          computed.analysis.menu || "",
+          t("status.editor", "Редактор · вся статья"),
+          `${t("rules.label", "правила")} ${state.data.version}`
+        ]
+          .filter(Boolean)
+          .join(" · ");
+      }
+    }
+  }
+
+  function refreshEditorComputed() {
+    const computed = computeEditorDelta();
+    if (!computed || !state.host) return computed;
+    const summary = state.host.querySelector("[data-rw='summary'] .hwgc-rw-total");
+    if (summary) {
+      summary.innerHTML = `${fmtRange(computed.totalMin, computed.totalMax)}<small>${escapeHtml(
+        t("editor.points", "баллов за правку")
+      )}</small>`;
+    }
+    const list = state.host.querySelector("[data-rw='list']");
+    for (const moduleComputed of computed.modules) {
+      for (const row of moduleComputed.rows) {
+        const points = list?.querySelector(`[data-rw-points="${CSS.escape(row.key)}"]`);
+        if (points) points.textContent = fmtRange(row.reward.min, row.reward.max);
+      }
+    }
+    const banner = state.host.querySelector("[data-rw='banner']");
+    if (banner) {
+      banner.hidden = !computed.warnings.length;
+      banner.innerHTML = computed.warnings
+        .map((warning) => `<div>• ${escapeHtml(warning)}</div>`)
+        .join("");
+    }
+    return computed;
+  }
+
+  function refreshComputed() {
+    const computed = computeAnalysis();
+    if (!computed || !state.host) return computed;
+    // Update the totals and each row without rebuilding the inputs.
+    const summary = state.host.querySelector("[data-rw='summary']");
+    const list = state.host.querySelector("[data-rw='list']");
+    const bonus = state.host.querySelector("[data-rw='bonus']");
+    if (!summary || !list) return computed;
+
+    // Re-render only values, keeping focus on the active input.
+    const totals = summary.querySelectorAll(".hwgc-rw-total");
+    if (totals.length) {
+      totals[0].innerHTML = computed.checklistOnly
+        ? `${fmtRange(computed.localizationMin, computed.localizationMax)}<small>${escapeHtml(t("res.localization", "локализация"))}</small>`
+        : `${fmtRange(computed.originalMin, computed.originalMax)}<small>${escapeHtml(t("res.original", "оригинал"))}</small>`;
+    }
+    if (totals.length > 1) {
+      totals[1].innerHTML = `${fmtRange(
+        computed.localizationMin,
+        computed.localizationMax
+      )}<small>${escapeHtml(t("res.localization", "локализация"))}</small>`;
+    }
+    const breaks = summary.querySelectorAll(".hwgc-rw-break b");
+    if (breaks.length >= 3) {
+      breaks[0].textContent = fmtRange(computed.originalMin, computed.originalMax);
+      breaks[1].textContent = fmtRange(computed.localizationMin, computed.localizationMax);
+    }
+    const banner = state.host.querySelector("[data-rw='banner']");
+    if (banner) {
+      const warnings = warningList(computed);
+      banner.hidden = !warnings.length;
+      banner.innerHTML = warnings.map((warning) => `<div>• ${escapeHtml(warning)}</div>`).join("");
+    }
+
+    for (const moduleComputed of computed.modules) {
+      for (const row of moduleComputed.rows) {
+        const points = list.querySelector(`[data-rw-points="${CSS.escape(row.key)}"]`);
+        if (points) points.textContent = fmtRange(row.reward.min, row.reward.max);
+        const rate = list.querySelector(`[data-rw-rate="${CSS.escape(row.key)}"]`);
+        if (rate) {
+          rate.innerHTML = `${escapeHtml(rateLabel(row.rule, row.key))}${tierControl(row.rule, row.key, row.quantity)}`;
+        }
+        const loc = list.querySelector(`[data-rw-loc="${CSS.escape(row.key)}"]`);
+        if (loc) {
+          loc.textContent =
+            row.localization.min || row.localization.max
+              ? `${fmtRange(row.localization.min, row.localization.max)} loc`
+              : "";
+        }
+      }
+    }
+
+    const bonusTotal = bonus.querySelector("[data-rw-bonus-total]");
+    if (bonusTotal) {
+      bonusTotal.textContent = fmtRange(computed.bonusMin, computed.bonusMax);
+    }
+    for (const row of computed.bonusRows) {
+      const points = bonus.querySelector(`[data-rw-bonus-points="${CSS.escape(row.rule.id)}"]`);
+      if (points) points.textContent = fmtRange(row.reward.min, row.reward.max);
+    }
+    return computed;
+  }
+
+  // ------------------------------------------------------------------ //
+  // Events
+  // ------------------------------------------------------------------ //
+
+  function onInput(event) {
+    const target = event.target;
+    if (!(target instanceof HTMLInputElement) && !(target instanceof HTMLSelectElement)) return;
+
+    const auditType = target.getAttribute("data-rw-audit-type");
+    if (auditType) {
+      state.auditTypes[auditType] = target.value;
+      delete state.auditScores[auditType];
+      renderAudit();
+      return;
+    }
+    const auditScore = target.getAttribute("data-rw-audit-score");
+    if (auditScore) {
+      state.auditScores[auditScore] = clampQuantity(target.value);
+      updateAuditTotal();
+      return;
+    }
+
+    const kind = target.getAttribute("data-rw-kind");
+    const key = target.getAttribute("data-rw-key") || "";
+    if (!kind) return;
+
+    if (kind === "qty") {
+      state.qty[key] = clampQuantity(target.value);
+    } else if (kind === "manual") {
+      state.manual[key] = Math.max(0, Number(target.value) || 0);
+    } else if (kind === "bonus-qty") {
+      state.bonusQty[key] = clampQuantity(target.value);
+    } else if (kind === "include") {
+      state.include[key] = target.checked;
+      return;
+    } else if (kind === "bonus-on") {
+      state.bonusOn[key] = target.checked;
+      return;
+    } else if (kind === "variant") {
+      state.variant[key] = Number(target.value) || 0;
+      if (isEditorPage() && state.editorView === "delta") renderEditorDelta();
+      else render();
+      return;
+    } else if (kind === "tier") {
+      state.tier[target.getAttribute("data-rw-rule") || ""] = Number(target.value) || 0;
+      if (isEditorPage() && state.editorView === "delta") renderEditorDelta();
+      else render();
+      return;
+    }
+    if (isEditorPage() && state.editorView === "delta") {
+      refreshEditorComputed();
+      return;
+    }
+    refreshComputed();
+  }
+
+  function onChange(event) {
+    const target = event.target;
+    if (!(target instanceof HTMLInputElement) && !(target instanceof HTMLSelectElement)) return;
+    const kind = target.getAttribute("data-rw-kind");
+    const key = target.getAttribute("data-rw-key") || "";
+    if (kind === "ascend-reuse") {
+      state.ascendReuse[key] = target.checked;
+      render();
+      return;
+    }
+    if (kind === "staff-zero") {
+      state.staffZero[key] = target.checked;
+      render();
+      return;
+    }
+    if (kind === "special-lore") {
+      state.specialLore = target.checked;
+      render();
+      return;
+    }
+    if (kind === "include" || kind === "bonus-on") {
+      onInput(event);
+      render();
+    } else if (target.matches("[data-rw='loc']")) {
+      state.loc = target.checked;
+      if (isEditorPage() && state.editorView === "delta") renderEditorDelta();
+      else render();
+    } else if (target.matches("[data-rw='menu']")) {
+      state.menuOverride = target.value;
+      state.analysis = analysePage();
+      render();
+    }
+  }
+
+  async function onClick(event) {
+    const mode = event.target.closest("[data-rw-mode]");
+    if (mode) {
+      state.mode = mode.getAttribute("data-rw-mode") || "first";
+      render();
+      return;
+    }
+    const action = event.target.closest("[data-rw-action]");
+    if (action) {
+      const name = action.getAttribute("data-rw-action");
+      if (name === "refresh") {
+        refreshView(true);
+      } else if (name === "editor-total") {
+        state.editorView = "total";
+        state.analysis = analysePage();
+        render();
+        loadEntryData(entryIdFromUrl()).then(() => {
+          if (!state.active || state.editorView !== "total") return;
+          state.analysis = analysePage();
+          render();
+        });
+      } else if (name === "editor-delta") {
+        state.editorView = "delta";
+        state.analysis = analysePage();
+        await ensureEditorBaseline(state.analysis);
+        renderEditorDelta();
+      } else if (name === "baseline") {
+        state.analysis = analysePage();
+        snapshotEditorBaseline(state.analysis);
+        state.editorView = "delta";
+        renderEditorDelta();
+      } else if (name === "reset") {
+        if (state.audit) {
+          state.auditTypes = Object.create(null);
+          state.auditScores = Object.create(null);
+          renderAudit();
+        } else if (isEditorPage() && state.editorView === "delta") {
+          state.qty = Object.create(null);
+          state.variant = Object.create(null);
+          state.tier = Object.create(null);
+          state.analysis = analysePage();
+          renderEditorDelta();
+        } else {
+          resetQuantities();
+          state.analysis = analysePage();
+          render();
+        }
+      } else if (name === "copy") {
+        copyReport();
+      } else if (name === "toggle-bonus") {
+        state.bonusOpen = !state.bonusOpen;
+        const body = state.host.querySelector("[data-rw='bonus-body']");
+        if (body) body.hidden = !state.bonusOpen;
+      }
+      return;
+    }
+  }
+
+  async function copyAuditReport() {
+    const computed = computeAuditRows();
+    if (!computed) return;
+    const lines = [];
+    lines.push("HoYoWiki — аудит и оценка награды");
+    lines.push(`Статья: ${computed.entryName || "?"} (entry ${computed.entryId})`);
+    lines.push(`Язык аудита: ${state.audit ? state.audit.lang : ""}`);
+    lines.push(`Версии: ${computed.oldPage.version || "0"} → ${computed.newPage.version || "?"}`);
+    lines.push(`URL: ${location.href}`);
+    lines.push(`Дата: ${new Date().toLocaleString("ru-RU")}`);
+    lines.push("");
+    lines.push(`Итого предложено: ${fmt(computed.total)} баллов`);
+    lines.push("");
+    for (const row of computed.rows) {
+      if (row.type === "Non" && !row.score) continue;
+      const bounds = moduleScoreConfig(row.config, row.type);
+      lines.push(
+        `${row.name || `Модуль ${row.id}`} (#${row.id}): ${AUDIT_TYPES[row.type] || row.type} — ${fmt(row.score)}${bounds ? ` (лимит ${bounds.min}–${bounds.max})` : ""}`
+      );
+      lines.push(`  ${auditDeltaText(row.delta)}`);
+      const samples = auditSampleList(row.delta);
+      for (const sample of samples.slice(0, 3)) lines.push(`  + ${sample}`);
+    }
+    if (computed.warnings.length) {
+      lines.push("");
+      lines.push("Предупреждения:");
+      for (const warning of computed.warnings) lines.push(`  • ${warning}`);
+    }
+    lines.push("");
+    lines.push("Оценка предложена расширением по разнице версий; итог утверждает модератор.");
+    try {
+      await navigator.clipboard.writeText(lines.join("\n"));
+      const button = state.host.querySelector("[data-rw-action='copy']");
+      if (button) {
+        const original = button.textContent;
+        button.textContent = t("btn.copied", "Скопировано");
+        setTimeout(() => {
+          button.textContent = original;
+        }, 1400);
+      }
+    } catch (_) {
+      /* clipboard may be blocked */
+    }
+  }
+
+  async function copyEditorDeltaReport() {
+    const computed = computeEditorDelta();
+    if (!computed) return;
+    const lines = [];
+    lines.push("HoYoWiki — награда за текущую правку");
+    lines.push(`Статья: ${computed.analysis.title || "?"} (entry ${computed.analysis.entryId})`);
+    lines.push(`Категория: ${computed.analysis.menu || "не определена"}`);
+    lines.push(`База: ${new Date(computed.baselineAt).toLocaleString("ru-RU")}`);
+    lines.push(`URL: ${location.href}`);
+    lines.push("");
+    lines.push(`Итого за правку: ${fmtRange(computed.totalMin, computed.totalMax)} баллов`);
+    lines.push("");
+    for (const moduleComputed of computed.modules) {
+      lines.push(`${moduleComputed.module.title}: ${fmtRange(moduleComputed.min, moduleComputed.max)}`);
+      lines.push(`  ${editorDeltaSummary(moduleComputed.delta)}`);
+      for (const row of moduleComputed.rows) {
+        lines.push(
+          `  ${row.subsection ? `${row.subsection.title} / ` : ""}${(row.rule.sections || []).join(" / ")}: ${fmt(row.quantity)} × ${rateLabel(row.rule, row.key)} = ${fmtRange(row.reward.min, row.reward.max)}`
+        );
+      }
+    }
+    if (computed.warnings.length) {
+      lines.push("");
+      lines.push("Предупреждения:");
+      for (const warning of computed.warnings) lines.push(`  • ${warning}`);
+    }
+    try {
+      await navigator.clipboard.writeText(lines.join("\n"));
+      const button = state.host.querySelector("[data-rw-action='copy']");
+      if (button) {
+        const original = button.textContent;
+        button.textContent = t("btn.copied", "Скопировано");
+        setTimeout(() => {
+          button.textContent = original;
+        }, 1400);
+      }
+    } catch (_) {
+      /* clipboard may be blocked */
+    }
+  }
+
+  async function copyReport() {
+    if (state.audit) {
+      await copyAuditReport();
+      return;
+    }
+    if (isEditorPage() && state.editorView === "delta") {
+      await copyEditorDeltaReport();
+      return;
+    }
+    const computed = computeAnalysis();
+    if (!computed) return;
+    const { analysis } = computed;
+    const lines = [];
+    lines.push("HoYoWiki — оценка награды");
+    lines.push(`Статья: ${analysis.title || "?"}${analysis.entryId ? ` (entry ${analysis.entryId})` : ""}`);
+    lines.push(`Категория: ${analysis.menu || "не определена"}`);
+    lines.push(`Режим: ${MODES[state.mode].label}`);
+    lines.push(`URL: ${analysis.url}`);
+    lines.push(`Дата: ${new Date().toLocaleString("ru-RU")}`);
+    lines.push("");
+    if (computed.checklistOnly) {
+      lines.push(`Локализация (полная награда из чек-листа): ${fmtRange(computed.localizationMin, computed.localizationMax)}`);
+    } else {
+      lines.push(`Оригинал: ${fmtRange(computed.originalMin, computed.originalMax)}`);
+      lines.push(`Локализация: ${fmtRange(computed.localizationMin, computed.localizationMax)}`);
+      lines.push("Оригинал и локализация — взаимоисключающие варианты, не сумма.");
+    }
+    lines.push("");
+    for (const moduleComputed of computed.modules) {
+      if (!moduleComputed.included) continue;
+      lines.push(`${moduleComputed.module.title}${moduleComputed.module.id ? ` (модуль ${moduleComputed.module.id})` : ""}: ${fmtRange(moduleComputed.min, moduleComputed.max)}`);
+      for (const row of moduleComputed.rows) {
+        lines.push(
+          `  ${(row.rule.sections || []).join(" / ")}: ${fmt(row.quantity)} × ${rateLabel(row.rule, row.key)} = ${fmtRange(row.reward.min, row.reward.max)} (loc ${fmtRange(row.localization.min, row.localization.max)})`
+        );
+      }
+      if (!moduleComputed.rows.length && moduleComputed.manual) {
+        lines.push(`  вручную: ${fmt(moduleComputed.manual)}`);
+      }
+    }
+    if (computed.bonusRows.some((row) => row.enabled)) {
+      lines.push("");
+      lines.push("Бонусные статьи:");
+      for (const row of computed.bonusRows) {
+        if (!row.enabled) continue;
+        lines.push(`  ${(row.rule.sections || []).join(" / ")}: ${fmtRange(row.reward.min, row.reward.max)}`);
+      }
+    }
+    if (computed.warnings.length) {
+      lines.push("");
+      lines.push("Предупреждения:");
+      for (const warning of computed.warnings) lines.push(`  • ${warning}`);
+    }
+    try {
+      await navigator.clipboard.writeText(lines.join("\n"));
+      const button = state.host.querySelector("[data-rw-action='copy']");
+      if (button) {
+        const original = button.textContent;
+        button.textContent = t("btn.copied", "Скопировано");
+        setTimeout(() => {
+          button.textContent = original;
+        }, 1400);
+      }
+    } catch (_) {
+      /* clipboard may be blocked */
+    }
+  }
+
+  // ------------------------------------------------------------------ //
+  // Mount / lifecycle
+  // ------------------------------------------------------------------ //
+
+  function scheduleRefresh() {
+    clearTimeout(state.refreshTimer);
+    state.refreshTimer = setTimeout(async () => {
+      if (!state.active || !state.mounted) return;
+      // Audit data comes from the API and does not change while the moderator
+      // edits scores; re-rendering would only steal focus from the inputs.
+      if (state.audit) return;
+      await loadEntryData(entryIdFromUrl());
+      await loadAuthorIds();
+      state.analysis = analysePage();
+      if (isEditorPage() && state.editorView === "delta") {
+        await ensureEditorBaseline(state.analysis);
+        renderEditorDelta();
+        return;
+      }
+      render();
+    }, 700);
+  }
+
+  function refreshEditorAfterConfirm() {
+    if (!isEditorPage() || !state.active || !state.mounted) return;
+    state.analysis = analysePage();
+    if (state.editorView === "delta") {
+      ensureEditorBaseline(state.analysis).then(() => {
+        if (!state.active) return;
+        renderEditorDelta();
+        state.rewardRevision += 1;
+        chrome.runtime
+          .sendMessage({ type: "HWGC_REWARD_UPDATED" })
+          .catch(() => {});
+      });
+    } else {
+      render();
+      state.rewardRevision += 1;
+      chrome.runtime.sendMessage({ type: "HWGC_REWARD_UPDATED" }).catch(() => {});
+    }
+  }
+
+  function onEditorConfirmClick(event) {
+    if (!isEditorPage()) return;
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    const button = target.closest(".ed-module-btn .et-button, .ed-module-top .et-button");
+    if (!button) return;
+    const label = (button.innerText || "").replace(/\s+/g, " ").trim();
+    if (
+      button.getAttribute("level") !== "1" &&
+      !/Подтвердить|Confirm|Apply|Применить|Готово/i.test(label)
+    ) {
+      return;
+    }
+    // The editor commits the module after the click handler; check twice so
+    // both immediate and API-backed updates are picked up.
+    setTimeout(refreshEditorAfterConfirm, 350);
+    setTimeout(refreshEditorAfterConfirm, 1400);
+  }
+
+  function resetQuantities() {
+    state.qty = Object.create(null);
+    state.variant = Object.create(null);
+    state.tier = Object.create(null);
+    state.include = Object.create(null);
+    state.manual = Object.create(null);
+    state.bonusOn = Object.create(null);
+    state.bonusQty = Object.create(null);
+    state.bonusOpen = false;
+    state.ascendReuse = Object.create(null);
+    state.staffZero = Object.create(null);
+    state.specialLore = null;
+    state.menuOverride = "";
+    state.audit = null;
+    state.auditData = null;
+    state.auditRows = [];
+    state.auditTypes = Object.create(null);
+    state.auditScores = Object.create(null);
+    state.auditOpen = Object.create(null);
+  }
+
+  function watch() {
+    if (state.observer) return;
+    state.observer = new MutationObserver((mutations) => {
+      if (!state.active) return;
+      const relevant = mutations.some((mutation) => {
+        const target = mutation.target;
+        return !(target && target.nodeType === 1 && target.closest && target.closest("#hwgc-root"));
+      });
+      if (relevant) scheduleRefresh();
+    });
+    state.observer.observe(document.documentElement, { childList: true, subtree: true });
+    document.addEventListener("click", onEditorConfirmClick, true);
+    setInterval(() => {
+      if (location.href === state.lastHref) return;
+      state.lastHref = location.href;
+      resetQuantities();
+      state.editorBaseline = null;
+      state.editorView = "delta";
+      if (state.active) onShow();
+    }, 900);
+  }
+
+  function mount() {
+    const shadow = document.querySelector("#hwgc-root")?.shadowRoot;
+    const host = shadow && shadow.querySelector("[data-role='reward-view']");
+    if (!shadow || !host) return false;
+    if (host.dataset.mounted === "1") return true;
+
+    host.dataset.mounted = "1";
+    host.innerHTML = markup();
+    state.shadow = shadow;
+    state.host = host;
+    state.mounted = true;
+
+    host.addEventListener("input", onInput);
+    host.addEventListener("change", onChange);
+    host.addEventListener("click", onClick);
+    watch();
+    return true;
+  }
+
+  async function refreshChecklistIfNeeded() {
+    try {
+      const response = await chrome.runtime.sendMessage({
+        type: "REFRESH_CHECKLIST",
+        maxAgeMs: 6 * 60 * 60 * 1000
+      });
+      if (!response || !response.ok || response.cached) return;
+      const stored = await chrome.storage.local.get([
+        "translationChecklist",
+        "translationChecklistMeta"
+      ]);
+      if (!stored.translationChecklist || !state.data) return;
+      state.data.checklist = stored.translationChecklist.by_entry || {};
+      state.data.checklistMeta = stored.translationChecklistMeta || null;
+      if (state.active && !state.audit) {
+        state.analysis = analysePage();
+        render();
+      }
+    } catch (_) {
+      /* background may be unavailable */
+    }
+  }
+
+  async function onShow() {
+    if (!mount()) return;
+    state.active = true;
+    if (state.lastHref !== location.href) {
+      resetQuantities();
+      state.lastHref = location.href;
+    }
+    if (!state.data) {
+      state.host.querySelector("[data-rw='list']").innerHTML =
+        `<div class="hwgc-rw-empty-row">${escapeHtml(
+          t(
+            "reward.loading",
+            "Загружаю правила 2.2, чек-лист и данные статьи…"
+          )
+        )}</div>`;
+      try {
+        await ensureData();
+        refreshChecklistIfNeeded();
+      } catch (error) {
+        state.host.querySelector("[data-rw='banner']").hidden = false;
+        state.host.querySelector("[data-rw='banner']").textContent = `${t(
+          "error.loadData",
+          "Не удалось загрузить данные"
+        )}: ${error.message}`;
+        return;
+      }
+    }
+
+    const audit = detectAudit();
+    if (audit) {
+      state.audit = audit;
+      if (
+        !state.auditData ||
+        state.auditData.auditId !== audit.auditId ||
+        state.auditData.lang !== audit.lang
+      ) {
+        state.host.querySelector("[data-rw='summary']").innerHTML =
+          `<div class="hwgc-rw-note">Загружаю старую и новую версии статьи…</div>`;
+        state.host.querySelector("[data-rw='list']").innerHTML = "";
+        try {
+          await loadAuditData(audit);
+          await loadAuthorIds();
+        } catch (error) {
+          state.host.querySelector("[data-rw='banner']").hidden = false;
+          state.host.querySelector("[data-rw='banner']").innerHTML =
+            `<div>• ${escapeHtml(
+              t("error.loadData", "Не удалось загрузить данные")
+            )}: ${escapeHtml(error.message)}</div>`;
+          state.host.querySelector("[data-rw='list']").innerHTML =
+            `<div class="hwgc-rw-empty-row">${escapeHtml(
+              t("error.loadData", "Не удалось загрузить данные")
+            )}</div>`;
+          return;
+        }
+      }
+      renderAudit();
+      return;
+    }
+
+    state.audit = null;
+    if (isEditorPage()) {
+      state.analysis = analysePage();
+      await ensureEditorBaseline(state.analysis);
+      if (state.editorView === "delta") {
+        renderEditorDelta();
+        // The delta is DOM-based; enrich with API data in the background so
+        // the panel opens immediately.
+        loadEntryData(entryIdFromUrl()).then((data) => {
+          if (!data || !state.active) return;
+          state.analysis = analysePage();
+          ensureEditorBaseline(state.analysis).then(() => {
+            if (!state.active) return;
+            if (state.editorView === "delta") renderEditorDelta();
+            else render();
+          });
+        });
+        return;
+      }
+    }
+    await loadEntryData(entryIdFromUrl());
+      await loadAuthorIds();
+    state.analysis = analysePage();
+    render();
+  }
+
+  async function refreshView(force = false) {
+    if (state.audit) {
+      if (force) {
+        state.host.querySelector("[data-rw='summary']").innerHTML =
+          `<div class="hwgc-rw-note">Загружаю старую и новую версии статьи…</div>`;
+        state.host.querySelector("[data-rw='list']").innerHTML = "";
+        try {
+          await loadAuditData(state.audit);
+          await loadAuthorIds();
+        } catch (error) {
+          state.host.querySelector("[data-rw='banner']").hidden = false;
+          state.host.querySelector("[data-rw='banner']").innerHTML =
+            `<div>• ${escapeHtml(
+              t("error.loadData", "Не удалось загрузить данные")
+            )}: ${escapeHtml(error.message)}</div>`;
+          return;
+        }
+      }
+      renderAudit();
+      return;
+    }
+    await loadEntryData(entryIdFromUrl());
+      await loadAuthorIds();
+    state.analysis = analysePage();
+    if (isEditorPage() && state.editorView === "delta") {
+      await ensureEditorBaseline(state.analysis);
+      renderEditorDelta();
+      return;
+    }
+    render();
+  }
+
+  function onHide() {
+    state.active = false;
+  }
+
+  window.__HWGC_REWARD__ = {
+    mount,
+    onShow,
+    onHide,
+    revision: () => state.rewardRevision,
+    refresh: () => {
+      if (!state.active) return;
+      refreshView(false);
+    }
+  };
+
+  // On an editor page, remember the initial article as the baseline before
+  // the panel is opened.  The editor loads asynchronously, so wait for modules.
+  if (isEditorPage()) {
+    const timer = setInterval(async () => {
+      if (state.editorBaseline) {
+        clearInterval(timer);
+        return;
+      }
+      if (!document.querySelector(".ed-module")) return;
+      try {
+        await ensureData();
+        await loadEntryData(entryIdFromUrl());
+      await loadAuthorIds();
+        state.analysis = analysePage();
+        await ensureEditorBaseline(state.analysis);
+        clearInterval(timer);
+      } catch (_) {
+        /* try again on the next tick */
+      }
+    }, 800);
+    setTimeout(() => clearInterval(timer), 20000);
+  }
+
+  // If the panel is already present, mount immediately; content.js also calls
+  // mount() after it creates the panel.
+  if (document.querySelector("#hwgc-root")?.shadowRoot) mount();
+})();

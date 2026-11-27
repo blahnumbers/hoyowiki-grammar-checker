@@ -1,0 +1,5542 @@
+{
+ "version": "2.2",
+ "source": "D:\\Загрузки\\Rewards.xlsx",
+ "generated_at": "2026-11-27T13:56:10",
+ "menus": {
+  "Character Archive": [
+   [
+    "Characters",
+    "Character Archive"
+   ]
+  ],
+  "NPC Archive": [
+   [
+    "Characters",
+    "NPC"
+   ]
+  ],
+  "Weapons": [
+   [
+    "Equipment",
+    "Weapons"
+   ]
+  ],
+  "Artifacts": [
+   [
+    "Equipment",
+    "Artifacts"
+   ]
+  ],
+  "Teyvat's Resources": [
+   [
+    "Materials",
+    "Teyvat's Resources"
+   ]
+  ],
+  "Books": [
+   [
+    "Library",
+    "Books"
+   ]
+  ],
+  "Nations": [
+   [
+    "Geography",
+    "Nation"
+   ],
+   [
+    "Geography",
+    "Nations"
+   ]
+  ],
+  "Affiliations": [
+   [
+    "Geography",
+    "Affiliation"
+   ]
+  ],
+  "Definitions": [
+   [
+    "Teyvat Dictionary",
+    "Definitions"
+   ]
+  ],
+  "Offering System": [
+   [
+    "Adventure Guide",
+    "Offering"
+   ]
+  ],
+  "Tutorial": [
+   [
+    "Adventure Guide",
+    "Tutorial"
+   ]
+  ],
+  "Action Cards": [
+   [
+    "Genius Invokation TCG",
+    "Action Cards"
+   ]
+  ],
+  "Character Cards": [
+   [
+    "Genius Invokation TCG",
+    "Character Cards"
+   ]
+  ],
+  "Card Box": [
+   [
+    "Genius Invokation TCG",
+    "Card Box"
+   ]
+  ],
+  "Enemies and Monsters": [
+   [
+    "Living Beings",
+    "Enemies & Monsters"
+   ]
+  ],
+  "Wildlife": [
+   [
+    "Living Beings",
+    "Wildlife"
+   ]
+  ],
+  "Archon Quests": [
+   [
+    "Quests",
+    "Quests"
+   ]
+  ],
+  "World Quests": [
+   [
+    "Quests",
+    "Quests"
+   ]
+  ],
+  "Event Quests": [
+   [
+    "Quests",
+    "Quests"
+   ]
+  ],
+  "Travelers' Tales": [
+   [
+    "Quests",
+    "Quests"
+   ]
+  ],
+  "Quests": [
+   [
+    "Quests",
+    "Quests"
+   ]
+  ],
+  "Wind Gliders": [
+   [
+    "Dressing",
+    "Wind Gliders"
+   ]
+  ],
+  "Namecards": [
+   [
+    "Dressing",
+    "Namecards"
+   ]
+  ],
+  "Thespian Tricks": [
+   [
+    "Dressing",
+    "Thespian Tricks"
+   ]
+  ],
+  "Costumes": [
+   [
+    "Dressing",
+    "Costumes"
+   ]
+  ],
+  "Radiant Phantasms": [
+   [
+    "Dressing",
+    "Radiant Phantasms"
+   ]
+  ],
+  "Avatar Frames": [
+   [
+    "Dressing",
+    "Avatar Frames"
+   ]
+  ],
+  "Echoes": [
+   [
+    "Dressing",
+    "Echoes"
+   ]
+  ],
+  "Echo": [
+   [
+    "Dressing",
+    "Echoes"
+   ]
+  ],
+  "Music Scores": [
+   [
+    "Dressing",
+    "Music Scores"
+   ]
+  ],
+  "Character Outfits": [
+   [
+    "Dressing",
+    "Costumes"
+   ]
+  ],
+  "Domain": [],
+  "Firearm": [],
+  "Prime Ice Construct Appearance": [],
+  "Secret Tsarist Assignment": []
+ },
+ "rules": [
+  {
+   "id": "2.2-r17",
+   "row": 17,
+   "table": "basic",
+   "heading": "The following is the most basic entry content, most of them can be automatically uploaded by staff",
+   "categories": [
+    "Genius Invokation TCG"
+   ],
+   "subcategories": [
+    "Character Cards",
+    "Action Cards",
+    "Enemy Cards"
+   ],
+   "sections": [
+    "Icons & Description",
+    "Attributes"
+   ],
+   "sectionNorm": [
+    "icons and description",
+    "attributes"
+   ],
+   "sectionTokens": [
+    [
+     "description",
+     "icons"
+    ],
+    [
+     "attributes"
+    ]
+   ],
+   "reward": {
+    "raw": "20/Section",
+    "variants": [
+     {
+      "unit": "section",
+      "min": 20.0,
+      "max": 20.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": null
+  },
+  {
+   "id": "2.2-r18",
+   "row": 18,
+   "table": "basic",
+   "heading": "The following is the most basic entry content, most of them can be automatically uploaded by staff",
+   "categories": [
+    "Genius Invokation TCG"
+   ],
+   "subcategories": [
+    "Character Cards",
+    "Action Cards",
+    "Enemy Cards",
+    "Card Box"
+   ],
+   "sections": [
+    "Gallery"
+   ],
+   "sectionNorm": [
+    "gallery"
+   ],
+   "sectionTokens": [
+    [
+     "gallery"
+    ]
+   ],
+   "reward": {
+    "raw": "10/image",
+    "variants": [
+     {
+      "unit": "image",
+      "min": 10.0,
+      "max": 10.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": null
+  },
+  {
+   "id": "2.2-r19",
+   "row": 19,
+   "table": "basic",
+   "heading": "The following is the most basic entry content, most of them can be automatically uploaded by staff",
+   "categories": [
+    "Genius Invokation TCG"
+   ],
+   "subcategories": [
+    "Character Cards",
+    "Enemy Cards"
+   ],
+   "sections": [
+    "Skills"
+   ],
+   "sectionNorm": [
+    "skills"
+   ],
+   "sectionTokens": [
+    [
+     "skills"
+    ]
+   ],
+   "reward": {
+    "raw": "15/skill",
+    "variants": [
+     {
+      "unit": "skill",
+      "min": 15.0,
+      "max": 15.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": null
+  },
+  {
+   "id": "2.2-r20",
+   "row": 20,
+   "table": "basic",
+   "heading": "The following is the most basic entry content, most of them can be automatically uploaded by staff",
+   "categories": [
+    "Genius Invokation TCG"
+   ],
+   "subcategories": [
+    "Action Cards"
+   ],
+   "sections": [
+    "Skills"
+   ],
+   "sectionNorm": [
+    "skills"
+   ],
+   "sectionTokens": [
+    [
+     "skills"
+    ]
+   ],
+   "reward": {
+    "raw": "15/skill",
+    "variants": [
+     {
+      "unit": "skill",
+      "min": 15.0,
+      "max": 15.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": null
+  },
+  {
+   "id": "2.2-r21",
+   "row": 21,
+   "table": "basic",
+   "heading": "The following is the most basic entry content, most of them can be automatically uploaded by staff",
+   "categories": [
+    "Genius Invokation TCG"
+   ],
+   "subcategories": [
+    "Card Box"
+   ],
+   "sections": [
+    "Icons & Description",
+    "Attributes"
+   ],
+   "sectionNorm": [
+    "icons and description",
+    "attributes"
+   ],
+   "sectionTokens": [
+    [
+     "description",
+     "icons"
+    ],
+    [
+     "attributes"
+    ]
+   ],
+   "reward": {
+    "raw": "10/Section",
+    "variants": [
+     {
+      "unit": "section",
+      "min": 10.0,
+      "max": 10.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": null
+  },
+  {
+   "id": "2.2-r22",
+   "row": 22,
+   "table": "basic",
+   "heading": "The following is the most basic entry content, most of them can be automatically uploaded by staff",
+   "categories": [
+    "Genius Invokation TCG"
+   ],
+   "subcategories": [
+    "Card Box"
+   ],
+   "sections": [
+    "Gallery"
+   ],
+   "sectionNorm": [
+    "gallery"
+   ],
+   "sectionTokens": [
+    [
+     "gallery"
+    ]
+   ],
+   "reward": {
+    "raw": "10/image",
+    "variants": [
+     {
+      "unit": "image",
+      "min": 10.0,
+      "max": 10.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": null
+  },
+  {
+   "id": "2.2-r23",
+   "row": 23,
+   "table": "basic",
+   "heading": "The following is the most basic entry content, most of them can be automatically uploaded by staff",
+   "categories": [
+    "Characters"
+   ],
+   "subcategories": [
+    "Character Archive",
+    "NPC"
+   ],
+   "sections": [
+    "Icon & Description",
+    "Attributes"
+   ],
+   "sectionNorm": [
+    "icon and description",
+    "attributes"
+   ],
+   "sectionTokens": [
+    [
+     "description",
+     "icon"
+    ],
+    [
+     "attributes"
+    ]
+   ],
+   "reward": {
+    "raw": "10/Section",
+    "variants": [
+     {
+      "unit": "section",
+      "min": 10.0,
+      "max": 10.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": null
+  },
+  {
+   "id": "2.2-r24",
+   "row": 24,
+   "table": "basic",
+   "heading": "The following is the most basic entry content, most of them can be automatically uploaded by staff",
+   "categories": [
+    "Characters"
+   ],
+   "subcategories": [
+    "Character Archive",
+    "NPC"
+   ],
+   "sections": [
+    "Gallery"
+   ],
+   "sectionNorm": [
+    "gallery"
+   ],
+   "sectionTokens": [
+    [
+     "gallery"
+    ]
+   ],
+   "reward": {
+    "raw": "10/image",
+    "variants": [
+     {
+      "unit": "image",
+      "min": 10.0,
+      "max": 10.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": null
+  },
+  {
+   "id": "2.2-r25",
+   "row": 25,
+   "table": "basic",
+   "heading": "The following is the most basic entry content, most of them can be automatically uploaded by staff",
+   "categories": [
+    "Characters"
+   ],
+   "subcategories": [
+    "Character Archive"
+   ],
+   "sections": [
+    "Ascend"
+   ],
+   "sectionNorm": [
+    "ascend"
+   ],
+   "sectionTokens": [
+    [
+     "ascend"
+    ]
+   ],
+   "reward": {
+    "raw": "100/Section",
+    "variants": [
+     {
+      "unit": "section",
+      "min": 100.0,
+      "max": 100.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": {
+    "raw": "70.0",
+    "variants": [
+     {
+      "unit": "flat",
+      "min": 70.0,
+      "max": 70.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   }
+  },
+  {
+   "id": "2.2-r26",
+   "row": 26,
+   "table": "basic",
+   "heading": "The following is the most basic entry content, most of them can be automatically uploaded by staff",
+   "categories": [
+    "Characters"
+   ],
+   "subcategories": [
+    "Character Archive"
+   ],
+   "sections": [
+    "Constellation"
+   ],
+   "sectionNorm": [
+    "constellation"
+   ],
+   "sectionTokens": [
+    [
+     "constellation"
+    ]
+   ],
+   "reward": {
+    "raw": "100/Section",
+    "variants": [
+     {
+      "unit": "section",
+      "min": 100.0,
+      "max": 100.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": null
+  },
+  {
+   "id": "2.2-r27",
+   "row": 27,
+   "table": "basic",
+   "heading": "The following is the most basic entry content, most of them can be automatically uploaded by staff",
+   "categories": [
+    "Characters"
+   ],
+   "subcategories": [
+    "Character Archive"
+   ],
+   "sections": [
+    "Talents"
+   ],
+   "sectionNorm": [
+    "talents"
+   ],
+   "sectionTokens": [
+    [
+     "talents"
+    ]
+   ],
+   "reward": {
+    "raw": "200/Section",
+    "variants": [
+     {
+      "unit": "section",
+      "min": 200.0,
+      "max": 200.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": null
+  },
+  {
+   "id": "2.2-r28",
+   "row": 28,
+   "table": "basic",
+   "heading": "The following is the most basic entry content, most of them can be automatically uploaded by staff",
+   "categories": [
+    "Characters"
+   ],
+   "subcategories": [
+    "Character Archive"
+   ],
+   "sections": [
+    "Character Stories (pushed)"
+   ],
+   "sectionNorm": [
+    "character stories pushed"
+   ],
+   "sectionTokens": [
+    [
+     "character",
+     "pushed",
+     "stories"
+    ]
+   ],
+   "reward": {
+    "raw": "100.0",
+    "variants": [
+     {
+      "unit": "flat",
+      "min": 100.0,
+      "max": 100.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": null
+  },
+  {
+   "id": "2.2-r29",
+   "row": 29,
+   "table": "basic",
+   "heading": "The following is the most basic entry content, most of them can be automatically uploaded by staff",
+   "categories": [
+    "Characters"
+   ],
+   "subcategories": [
+    "Character Archive"
+   ],
+   "sections": [
+    "Voice-Over (pushed)"
+   ],
+   "sectionNorm": [
+    "voice over pushed"
+   ],
+   "sectionTokens": [
+    [
+     "over",
+     "pushed",
+     "voice"
+    ]
+   ],
+   "reward": {
+    "raw": "100.0",
+    "variants": [
+     {
+      "unit": "flat",
+      "min": 100.0,
+      "max": 100.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": null
+  },
+  {
+   "id": "2.2-r30",
+   "row": 30,
+   "table": "basic",
+   "heading": "The following is the most basic entry content, most of them can be automatically uploaded by staff",
+   "categories": [
+    "Equipment"
+   ],
+   "subcategories": [
+    "Weapons",
+    "Artifacts"
+   ],
+   "sections": [
+    "Icon & Description",
+    "Attributes"
+   ],
+   "sectionNorm": [
+    "icon and description",
+    "attributes"
+   ],
+   "sectionTokens": [
+    [
+     "description",
+     "icon"
+    ],
+    [
+     "attributes"
+    ]
+   ],
+   "reward": {
+    "raw": "10/Section",
+    "variants": [
+     {
+      "unit": "section",
+      "min": 10.0,
+      "max": 10.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": null
+  },
+  {
+   "id": "2.2-r31",
+   "row": 31,
+   "table": "basic",
+   "heading": "The following is the most basic entry content, most of them can be automatically uploaded by staff",
+   "categories": [
+    "Equipment"
+   ],
+   "subcategories": [
+    "Artifacts"
+   ],
+   "sections": [
+    "Set"
+   ],
+   "sectionNorm": [
+    "set"
+   ],
+   "sectionTokens": [
+    [
+     "set"
+    ]
+   ],
+   "reward": {
+    "raw": "20/Section",
+    "variants": [
+     {
+      "unit": "section",
+      "min": 20.0,
+      "max": 20.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": null
+  },
+  {
+   "id": "2.2-r32",
+   "row": 32,
+   "table": "basic",
+   "heading": "The following is the most basic entry content, most of them can be automatically uploaded by staff",
+   "categories": [
+    "Equipment"
+   ],
+   "subcategories": [
+    "Weapons"
+   ],
+   "sections": [
+    "Gallery"
+   ],
+   "sectionNorm": [
+    "gallery"
+   ],
+   "sectionTokens": [
+    [
+     "gallery"
+    ]
+   ],
+   "reward": {
+    "raw": "10/image",
+    "variants": [
+     {
+      "unit": "image",
+      "min": 10.0,
+      "max": 10.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": null
+  },
+  {
+   "id": "2.2-r33",
+   "row": 33,
+   "table": "basic",
+   "heading": "The following is the most basic entry content, most of them can be automatically uploaded by staff",
+   "categories": [
+    "Equipment"
+   ],
+   "subcategories": [
+    "Weapons"
+   ],
+   "sections": [
+    "Ascend"
+   ],
+   "sectionNorm": [
+    "ascend"
+   ],
+   "sectionTokens": [
+    [
+     "ascend"
+    ]
+   ],
+   "reward": {
+    "raw": "100.0",
+    "variants": [
+     {
+      "unit": "flat",
+      "min": 100.0,
+      "max": 100.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": {
+    "raw": "70.0",
+    "variants": [
+     {
+      "unit": "flat",
+      "min": 70.0,
+      "max": 70.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   }
+  },
+  {
+   "id": "2.2-r34",
+   "row": 34,
+   "table": "basic",
+   "heading": "The following is the most basic entry content, most of them can be automatically uploaded by staff",
+   "categories": [
+    "Equipment"
+   ],
+   "subcategories": [
+    "Weapons"
+   ],
+   "sections": [
+    "Story (pushed)"
+   ],
+   "sectionNorm": [
+    "story pushed"
+   ],
+   "sectionTokens": [
+    [
+     "pushed",
+     "story"
+    ]
+   ],
+   "reward": {
+    "raw": "60.0",
+    "variants": [
+     {
+      "unit": "flat",
+      "min": 60.0,
+      "max": 60.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": null
+  },
+  {
+   "id": "2.2-r35",
+   "row": 35,
+   "table": "basic",
+   "heading": "The following is the most basic entry content, most of them can be automatically uploaded by staff",
+   "categories": [
+    "Equipment"
+   ],
+   "subcategories": [
+    "Artifacts"
+   ],
+   "sections": [
+    "Story (pushed)"
+   ],
+   "sectionNorm": [
+    "story pushed"
+   ],
+   "sectionTokens": [
+    [
+     "pushed",
+     "story"
+    ]
+   ],
+   "reward": {
+    "raw": "100.0",
+    "variants": [
+     {
+      "unit": "flat",
+      "min": 100.0,
+      "max": 100.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": null
+  },
+  {
+   "id": "2.2-r36",
+   "row": 36,
+   "table": "basic",
+   "heading": "The following is the most basic entry content, most of them can be automatically uploaded by staff",
+   "categories": [
+    "Dressing"
+   ],
+   "subcategories": [
+    "Wind Gliders",
+    "Namecards",
+    "Thespian Tricks",
+    "Costumes",
+    "Radiant Phantasms",
+    "Avatar Frames",
+    "Echoes",
+    "Music Scores"
+   ],
+   "sections": [
+    "Icons & Description",
+    "Attributes"
+   ],
+   "sectionNorm": [
+    "icons and description",
+    "attributes"
+   ],
+   "sectionTokens": [
+    [
+     "description",
+     "icons"
+    ],
+    [
+     "attributes"
+    ]
+   ],
+   "reward": {
+    "raw": "10/Section",
+    "variants": [
+     {
+      "unit": "section",
+      "min": 10.0,
+      "max": 10.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": null
+  },
+  {
+   "id": "2.2-r37",
+   "row": 37,
+   "table": "basic",
+   "heading": "The following is the most basic entry content, most of them can be automatically uploaded by staff",
+   "categories": [
+    "Dressing"
+   ],
+   "subcategories": [
+    "Wind Gliders",
+    "Namecards",
+    "Thespian Tricks",
+    "Costumes",
+    "Radiant Phantasms",
+    "Avatar Frames",
+    "Echoes",
+    "Music Scores"
+   ],
+   "sections": [
+    "Gallery"
+   ],
+   "sectionNorm": [
+    "gallery"
+   ],
+   "sectionTokens": [
+    [
+     "gallery"
+    ]
+   ],
+   "reward": {
+    "raw": "10/image",
+    "variants": [
+     {
+      "unit": "image",
+      "min": 10.0,
+      "max": 10.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": null
+  },
+  {
+   "id": "2.2-r38",
+   "row": 38,
+   "table": "basic",
+   "heading": "The following is the most basic entry content, most of them can be automatically uploaded by staff",
+   "categories": [
+    "Living Beings"
+   ],
+   "subcategories": [
+    "Wildlife",
+    "Enemies & Monsters"
+   ],
+   "sections": [
+    "Icons & Description",
+    "Attributes"
+   ],
+   "sectionNorm": [
+    "icons and description",
+    "attributes"
+   ],
+   "sectionTokens": [
+    [
+     "description",
+     "icons"
+    ],
+    [
+     "attributes"
+    ]
+   ],
+   "reward": {
+    "raw": "10/Section",
+    "variants": [
+     {
+      "unit": "section",
+      "min": 10.0,
+      "max": 10.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": null
+  },
+  {
+   "id": "2.2-r39",
+   "row": 39,
+   "table": "basic",
+   "heading": "The following is the most basic entry content, most of them can be automatically uploaded by staff",
+   "categories": [
+    "Living Beings"
+   ],
+   "subcategories": [
+    "Enemies & Monsters"
+   ],
+   "sections": [
+    "Loot"
+   ],
+   "sectionNorm": [
+    "loot"
+   ],
+   "sectionTokens": [
+    [
+     "loot"
+    ]
+   ],
+   "reward": {
+    "raw": "20/Section",
+    "variants": [
+     {
+      "unit": "section",
+      "min": 20.0,
+      "max": 20.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": null
+  },
+  {
+   "id": "2.2-r40",
+   "row": 40,
+   "table": "basic",
+   "heading": "The following is the most basic entry content, most of them can be automatically uploaded by staff",
+   "categories": [
+    "Living Beings"
+   ],
+   "subcategories": [
+    "Wildlife",
+    "Enemies & Monsters"
+   ],
+   "sections": [
+    "Gallery"
+   ],
+   "sectionNorm": [
+    "gallery"
+   ],
+   "sectionTokens": [
+    [
+     "gallery"
+    ]
+   ],
+   "reward": {
+    "raw": "10/image",
+    "variants": [
+     {
+      "unit": "image",
+      "min": 10.0,
+      "max": 10.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": null
+  },
+  {
+   "id": "2.2-r41",
+   "row": 41,
+   "table": "basic",
+   "heading": "The following is the most basic entry content, most of them can be automatically uploaded by staff",
+   "categories": [
+    "Materials"
+   ],
+   "subcategories": [
+    "Teyvat's Resources"
+   ],
+   "sections": [
+    "Icons & Description",
+    "Attributes"
+   ],
+   "sectionNorm": [
+    "icons and description",
+    "attributes"
+   ],
+   "sectionTokens": [
+    [
+     "description",
+     "icons"
+    ],
+    [
+     "attributes"
+    ]
+   ],
+   "reward": {
+    "raw": "10/Section",
+    "variants": [
+     {
+      "unit": "section",
+      "min": 10.0,
+      "max": 10.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": null
+  },
+  {
+   "id": "2.2-r42",
+   "row": 42,
+   "table": "basic",
+   "heading": "The following is the most basic entry content, most of them can be automatically uploaded by staff",
+   "categories": [
+    "Library"
+   ],
+   "subcategories": [
+    "Books"
+   ],
+   "sections": [
+    "Icons & Description",
+    "Attributes"
+   ],
+   "sectionNorm": [
+    "icons and description",
+    "attributes"
+   ],
+   "sectionTokens": [
+    [
+     "description",
+     "icons"
+    ],
+    [
+     "attributes"
+    ]
+   ],
+   "reward": {
+    "raw": "10/Section",
+    "variants": [
+     {
+      "unit": "section",
+      "min": 10.0,
+      "max": 10.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": null
+  },
+  {
+   "id": "2.2-r43",
+   "row": 43,
+   "table": "basic",
+   "heading": "The following is the most basic entry content, most of them can be automatically uploaded by staff",
+   "categories": [
+    "Library"
+   ],
+   "subcategories": [
+    "Books"
+   ],
+   "sections": [
+    "Text"
+   ],
+   "sectionNorm": [
+    "text"
+   ],
+   "sectionTokens": [
+    [
+     "text"
+    ]
+   ],
+   "reward": {
+    "raw": "60/Section",
+    "variants": [
+     {
+      "unit": "section",
+      "min": 60.0,
+      "max": 60.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": null
+  },
+  {
+   "id": "2.2-r44",
+   "row": 44,
+   "table": "basic",
+   "heading": "The following is the most basic entry content, most of them can be automatically uploaded by staff",
+   "categories": [
+    "Adventure Guide"
+   ],
+   "subcategories": [
+    "Tutorial",
+    "Offering"
+   ],
+   "sections": [
+    "Icons & Description",
+    "Attributes"
+   ],
+   "sectionNorm": [
+    "icons and description",
+    "attributes"
+   ],
+   "sectionTokens": [
+    [
+     "description",
+     "icons"
+    ],
+    [
+     "attributes"
+    ]
+   ],
+   "reward": {
+    "raw": "10/Section",
+    "variants": [
+     {
+      "unit": "section",
+      "min": 10.0,
+      "max": 10.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": null
+  },
+  {
+   "id": "2.2-r45",
+   "row": 45,
+   "table": "basic",
+   "heading": "The following is the most basic entry content, most of them can be automatically uploaded by staff",
+   "categories": [
+    "Adventure Guide"
+   ],
+   "subcategories": [
+    "Tutorial",
+    "Offering"
+   ],
+   "sections": [
+    "Gallery"
+   ],
+   "sectionNorm": [
+    "gallery"
+   ],
+   "sectionTokens": [
+    [
+     "gallery"
+    ]
+   ],
+   "reward": {
+    "raw": "10/image",
+    "variants": [
+     {
+      "unit": "image",
+      "min": 10.0,
+      "max": 10.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": null
+  },
+  {
+   "id": "2.2-r46",
+   "row": 46,
+   "table": "basic",
+   "heading": "The following is the most basic entry content, most of them can be automatically uploaded by staff",
+   "categories": [
+    "Geography"
+   ],
+   "subcategories": [
+    "Nation",
+    "Affiliation"
+   ],
+   "sections": [
+    "Icons & Description",
+    "Attributes"
+   ],
+   "sectionNorm": [
+    "icons and description",
+    "attributes"
+   ],
+   "sectionTokens": [
+    [
+     "description",
+     "icons"
+    ],
+    [
+     "attributes"
+    ]
+   ],
+   "reward": {
+    "raw": "10/Section",
+    "variants": [
+     {
+      "unit": "section",
+      "min": 10.0,
+      "max": 10.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": null
+  },
+  {
+   "id": "2.2-r47",
+   "row": 47,
+   "table": "basic",
+   "heading": "The following is the most basic entry content, most of them can be automatically uploaded by staff",
+   "categories": [
+    "Geography"
+   ],
+   "subcategories": [
+    "Nation",
+    "Affiliation"
+   ],
+   "sections": [
+    "Gallery"
+   ],
+   "sectionNorm": [
+    "gallery"
+   ],
+   "sectionTokens": [
+    [
+     "gallery"
+    ]
+   ],
+   "reward": {
+    "raw": "10/image",
+    "variants": [
+     {
+      "unit": "image",
+      "min": 10.0,
+      "max": 10.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": null
+  },
+  {
+   "id": "2.2-r48",
+   "row": 48,
+   "table": "basic",
+   "heading": "The following is the most basic entry content, most of them can be automatically uploaded by staff",
+   "categories": [
+    "Teyvat Dictionary"
+   ],
+   "subcategories": [
+    "Definitions"
+   ],
+   "sections": [
+    "Icons & Description",
+    "Attributes"
+   ],
+   "sectionNorm": [
+    "icons and description",
+    "attributes"
+   ],
+   "sectionTokens": [
+    [
+     "description",
+     "icons"
+    ],
+    [
+     "attributes"
+    ]
+   ],
+   "reward": {
+    "raw": "10/Section",
+    "variants": [
+     {
+      "unit": "section",
+      "min": 10.0,
+      "max": 10.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": null
+  },
+  {
+   "id": "2.2-r49",
+   "row": 49,
+   "table": "basic",
+   "heading": "The following is the most basic entry content, most of them can be automatically uploaded by staff",
+   "categories": [
+    "Teyvat Dictionary"
+   ],
+   "subcategories": [
+    "Definitions"
+   ],
+   "sections": [
+    "Gallery"
+   ],
+   "sectionNorm": [
+    "gallery"
+   ],
+   "sectionTokens": [
+    [
+     "gallery"
+    ]
+   ],
+   "reward": {
+    "raw": "10/image",
+    "variants": [
+     {
+      "unit": "image",
+      "min": 10.0,
+      "max": 10.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": null
+  },
+  {
+   "id": "2.2-r55",
+   "row": 55,
+   "table": "featured",
+   "heading": "The following is featured content on HoYoWiki",
+   "categories": [
+    "Genius Invokation TCG"
+   ],
+   "subcategories": [
+    "Character Cards"
+   ],
+   "sections": [
+    "Properties-Dynamic Skin"
+   ],
+   "sectionNorm": [
+    "properties dynamic skin"
+   ],
+   "sectionTokens": [
+    [
+     "dynamic",
+     "properties",
+     "skin"
+    ]
+   ],
+   "reward": {
+    "raw": "30.0",
+    "variants": [
+     {
+      "unit": "flat",
+      "min": 30.0,
+      "max": 30.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": {
+    "raw": "20.0",
+    "variants": [
+     {
+      "unit": "flat",
+      "min": 20.0,
+      "max": 20.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   }
+  },
+  {
+   "id": "2.2-r56",
+   "row": 56,
+   "table": "featured",
+   "heading": "The following is featured content on HoYoWiki",
+   "categories": [
+    "Genius Invokation TCG"
+   ],
+   "subcategories": [
+    "Character Cards"
+   ],
+   "sections": [
+    "Character Invitation Challenge"
+   ],
+   "sectionNorm": [
+    "character invitation challenge"
+   ],
+   "sectionTokens": [
+    [
+     "challenge",
+     "character",
+     "invitation"
+    ]
+   ],
+   "reward": {
+    "raw": "150.0",
+    "variants": [
+     {
+      "unit": "flat",
+      "min": 150.0,
+      "max": 150.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": {
+    "raw": "100.0",
+    "variants": [
+     {
+      "unit": "flat",
+      "min": 100.0,
+      "max": 100.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   }
+  },
+  {
+   "id": "2.2-r57",
+   "row": 57,
+   "table": "featured",
+   "heading": "The following is featured content on HoYoWiki",
+   "categories": [
+    "Genius Invokation TCG"
+   ],
+   "subcategories": [
+    "Character Cards"
+   ],
+   "sections": [
+    "Properties-Guest Challenge"
+   ],
+   "sectionNorm": [
+    "properties guest challenge"
+   ],
+   "sectionTokens": [
+    [
+     "challenge",
+     "guest",
+     "properties"
+    ]
+   ],
+   "reward": {
+    "raw": "80.0",
+    "variants": [
+     {
+      "unit": "flat",
+      "min": 80.0,
+      "max": 80.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": {
+    "raw": "50.0",
+    "variants": [
+     {
+      "unit": "flat",
+      "min": 50.0,
+      "max": 50.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   }
+  },
+  {
+   "id": "2.2-r58",
+   "row": 58,
+   "table": "featured",
+   "heading": "The following is featured content on HoYoWiki",
+   "categories": [
+    "Genius Invokation TCG"
+   ],
+   "subcategories": [
+    "Character Cards"
+   ],
+   "sections": [
+    "Related Cards"
+   ],
+   "sectionNorm": [
+    "related cards"
+   ],
+   "sectionTokens": [
+    [
+     "cards",
+     "related"
+    ]
+   ],
+   "reward": {
+    "raw": "20 per table",
+    "variants": [
+     {
+      "unit": "table",
+      "min": 20.0,
+      "max": 20.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": {
+    "raw": "10.0",
+    "variants": [
+     {
+      "unit": "flat",
+      "min": 10.0,
+      "max": 10.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   }
+  },
+  {
+   "id": "2.2-r59",
+   "row": 59,
+   "table": "featured",
+   "heading": "The following is featured content on HoYoWiki",
+   "categories": [
+    "Genius Invokation TCG"
+   ],
+   "subcategories": [
+    "Action Cards"
+   ],
+   "sections": [
+    "Skin"
+   ],
+   "sectionNorm": [
+    "skin"
+   ],
+   "sectionTokens": [
+    [
+     "skin"
+    ]
+   ],
+   "reward": {
+    "raw": "30.0",
+    "variants": [
+     {
+      "unit": "flat",
+      "min": 30.0,
+      "max": 30.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": {
+    "raw": "20.0",
+    "variants": [
+     {
+      "unit": "flat",
+      "min": 20.0,
+      "max": 20.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   }
+  },
+  {
+   "id": "2.2-r60",
+   "row": 60,
+   "table": "featured",
+   "heading": "The following is featured content on HoYoWiki",
+   "categories": [
+    "Genius Invokation TCG"
+   ],
+   "subcategories": [
+    "Action Cards"
+   ],
+   "sections": [
+    "Source"
+   ],
+   "sectionNorm": [
+    "source"
+   ],
+   "sectionTokens": [
+    [
+     "source"
+    ]
+   ],
+   "reward": {
+    "raw": "30/20",
+    "variants": [],
+    "tiers": [
+     30.0,
+     20.0
+    ],
+    "thresholds": [],
+    "note": "варианты 30/20: уточните у модератора"
+   },
+   "localization": {
+    "raw": "10.0",
+    "variants": [
+     {
+      "unit": "flat",
+      "min": 10.0,
+      "max": 10.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   }
+  },
+  {
+   "id": "2.2-r61",
+   "row": 61,
+   "table": "featured",
+   "heading": "The following is featured content on HoYoWiki",
+   "categories": [
+    "Genius Invokation TCG"
+   ],
+   "subcategories": [
+    "Action Cards"
+   ],
+   "sections": [
+    "Related Cards"
+   ],
+   "sectionNorm": [
+    "related cards"
+   ],
+   "sectionTokens": [
+    [
+     "cards",
+     "related"
+    ]
+   ],
+   "reward": {
+    "raw": "20 per table",
+    "variants": [
+     {
+      "unit": "table",
+      "min": 20.0,
+      "max": 20.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": {
+    "raw": "10.0",
+    "variants": [
+     {
+      "unit": "flat",
+      "min": 10.0,
+      "max": 10.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   }
+  },
+  {
+   "id": "2.2-r62",
+   "row": 62,
+   "table": "featured",
+   "heading": "The following is featured content on HoYoWiki",
+   "categories": [
+    "Genius Invokation TCG"
+   ],
+   "subcategories": [
+    "Card Box"
+   ],
+   "sections": [
+    "Shop"
+   ],
+   "sectionNorm": [
+    "shop"
+   ],
+   "sectionTokens": [
+    [
+     "shop"
+    ]
+   ],
+   "reward": {
+    "raw": "20.0",
+    "variants": [
+     {
+      "unit": "flat",
+      "min": 20.0,
+      "max": 20.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": {
+    "raw": "10.0",
+    "variants": [
+     {
+      "unit": "flat",
+      "min": 10.0,
+      "max": 10.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   }
+  },
+  {
+   "id": "2.2-r63",
+   "row": 63,
+   "table": "featured",
+   "heading": "The following is featured content on HoYoWiki",
+   "categories": [
+    "Characters"
+   ],
+   "subcategories": [
+    "Character Archive"
+   ],
+   "sections": [
+    "Weapon Recommendations"
+   ],
+   "sectionNorm": [
+    "weapon recommendations"
+   ],
+   "sectionTokens": [
+    [
+     "recommendations",
+     "weapon"
+    ]
+   ],
+   "reward": {
+    "raw": "50 per weapon",
+    "variants": [
+     {
+      "unit": "weapon",
+      "min": 50.0,
+      "max": 50.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": {
+    "raw": "40 per weapon",
+    "variants": [
+     {
+      "unit": "weapon",
+      "min": 40.0,
+      "max": 40.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   }
+  },
+  {
+   "id": "2.2-r64",
+   "row": 64,
+   "table": "featured",
+   "heading": "The following is featured content on HoYoWiki",
+   "categories": [
+    "Characters"
+   ],
+   "subcategories": [
+    "Character Archive"
+   ],
+   "sections": [
+    "Artifact Recommendations"
+   ],
+   "sectionNorm": [
+    "artifact recommendations"
+   ],
+   "sectionTokens": [
+    [
+     "artifact",
+     "recommendations"
+    ]
+   ],
+   "reward": {
+    "raw": "50 per set",
+    "variants": [
+     {
+      "unit": "set",
+      "min": 50.0,
+      "max": 50.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": {
+    "raw": "40 per set",
+    "variants": [
+     {
+      "unit": "set",
+      "min": 40.0,
+      "max": 40.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   }
+  },
+  {
+   "id": "2.2-r65",
+   "row": 65,
+   "table": "featured",
+   "heading": "The following is featured content on HoYoWiki",
+   "categories": [
+    "Characters"
+   ],
+   "subcategories": [
+    "Character Archive"
+   ],
+   "sections": [
+    "Artifact Recommendations: 2+2 set"
+   ],
+   "sectionNorm": [
+    "artifact recommendations 2+2 set"
+   ],
+   "sectionTokens": [
+    [
+     "2+2",
+     "artifact",
+     "recommendations",
+     "set"
+    ]
+   ],
+   "reward": {
+    "raw": "50/100/150/200 (depending on the amount:1-2/3-4/5-6/7-8)",
+    "variants": [],
+    "tiers": [
+     50.0,
+     100.0,
+     150.0,
+     200.0
+    ],
+    "thresholds": [
+     {
+      "min": 1.0,
+      "max": 2.0
+     },
+     {
+      "min": 3.0,
+      "max": 4.0
+     },
+     {
+      "min": 5.0,
+      "max": 6.0
+     },
+     {
+      "min": 7.0,
+      "max": 8.0
+     }
+    ],
+    "note": ""
+   },
+   "localization": {
+    "raw": "30-140 (depending on the amount)",
+    "variants": [
+     {
+      "unit": "flat",
+      "min": 30.0,
+      "max": 140.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   }
+  },
+  {
+   "id": "2.2-r66",
+   "row": 66,
+   "table": "featured",
+   "heading": "The following is featured content on HoYoWiki",
+   "categories": [
+    "Characters"
+   ],
+   "subcategories": [
+    "Character Archive"
+   ],
+   "sections": [
+    "Team Recommendations"
+   ],
+   "sectionNorm": [
+    "team recommendations"
+   ],
+   "sectionTokens": [
+    [
+     "recommendations",
+     "team"
+    ]
+   ],
+   "reward": {
+    "raw": "30 per team",
+    "variants": [
+     {
+      "unit": "team",
+      "min": 30.0,
+      "max": 30.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": {
+    "raw": "20 per team",
+    "variants": [
+     {
+      "unit": "team",
+      "min": 20.0,
+      "max": 20.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   }
+  },
+  {
+   "id": "2.2-r67",
+   "row": 67,
+   "table": "featured",
+   "heading": "The following is featured content on HoYoWiki",
+   "categories": [
+    "Characters"
+   ],
+   "subcategories": [
+    "Character Archive"
+   ],
+   "sections": [
+    "Video Collection"
+   ],
+   "sectionNorm": [
+    "video collection"
+   ],
+   "sectionTokens": [
+    [
+     "collection",
+     "video"
+    ]
+   ],
+   "reward": {
+    "raw": "10 per video",
+    "variants": [
+     {
+      "unit": "video",
+      "min": 10.0,
+      "max": 10.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": {
+    "raw": "10 per video",
+    "variants": [
+     {
+      "unit": "video",
+      "min": 10.0,
+      "max": 10.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   }
+  },
+  {
+   "id": "2.2-r68",
+   "row": 68,
+   "table": "featured",
+   "heading": "The following is featured content on HoYoWiki",
+   "categories": [
+    "Characters"
+   ],
+   "subcategories": [
+    "Character Archive"
+   ],
+   "sections": [
+    "Relationship"
+   ],
+   "sectionNorm": [
+    "relationship"
+   ],
+   "sectionTokens": [
+    [
+     "relationship"
+    ]
+   ],
+   "reward": {
+    "raw": "80 per Character",
+    "variants": [
+     {
+      "unit": "character",
+      "min": 80.0,
+      "max": 80.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": {
+    "raw": "60 per Character",
+    "variants": [
+     {
+      "unit": "character",
+      "min": 60.0,
+      "max": 60.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   }
+  },
+  {
+   "id": "2.2-r69",
+   "row": 69,
+   "table": "featured",
+   "heading": "The following is featured content on HoYoWiki",
+   "categories": [
+    "Characters"
+   ],
+   "subcategories": [
+    "Character Archive"
+   ],
+   "sections": [
+    "Quest Description"
+   ],
+   "sectionNorm": [
+    "quest description"
+   ],
+   "sectionTokens": [
+    [
+     "description",
+     "quest"
+    ]
+   ],
+   "reward": {
+    "raw": "80 each introduction",
+    "variants": [
+     {
+      "unit": "introduction",
+      "min": 80.0,
+      "max": 80.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": {
+    "raw": "60 each introduction",
+    "variants": [
+     {
+      "unit": "introduction",
+      "min": 60.0,
+      "max": 60.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   }
+  },
+  {
+   "id": "2.2-r70",
+   "row": 70,
+   "table": "featured",
+   "heading": "The following is featured content on HoYoWiki",
+   "categories": [
+    "Characters"
+   ],
+   "subcategories": [
+    "Character Archive"
+   ],
+   "sections": [
+    "Talent Overview"
+   ],
+   "sectionNorm": [
+    "talent overview"
+   ],
+   "sectionTokens": [
+    [
+     "overview",
+     "talent"
+    ]
+   ],
+   "reward": {
+    "raw": "80.0",
+    "variants": [
+     {
+      "unit": "flat",
+      "min": 80.0,
+      "max": 80.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": {
+    "raw": "60.0",
+    "variants": [
+     {
+      "unit": "flat",
+      "min": 60.0,
+      "max": 60.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   }
+  },
+  {
+   "id": "2.2-r71",
+   "row": 71,
+   "table": "featured",
+   "heading": "The following is featured content on HoYoWiki",
+   "categories": [
+    "Characters"
+   ],
+   "subcategories": [
+    "Character Archive"
+   ],
+   "sections": [
+    "Media"
+   ],
+   "sectionNorm": [
+    "media"
+   ],
+   "sectionTokens": [
+    [
+     "media"
+    ]
+   ],
+   "reward": {
+    "raw": "50 per media info (Image, link and a short description)/20 (just a link)",
+    "variants": [
+     {
+      "unit": "mediaInfo",
+      "min": 50.0,
+      "max": 50.0,
+      "note": "изображение + ссылка + описание"
+     },
+     {
+      "unit": "link",
+      "min": 20.0,
+      "max": 20.0,
+      "note": "только ссылка"
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": {
+    "raw": "40 per media info(Image, link and a short description)/10 (just a links)",
+    "variants": [
+     {
+      "unit": "mediaInfo",
+      "min": 40.0,
+      "max": 40.0,
+      "note": "изображение + ссылка + описание"
+     },
+     {
+      "unit": "link",
+      "min": 10.0,
+      "max": 10.0,
+      "note": "только ссылка"
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   }
+  },
+  {
+   "id": "2.2-r72",
+   "row": 72,
+   "table": "featured",
+   "heading": "The following is featured content on HoYoWiki",
+   "categories": [
+    "Characters"
+   ],
+   "subcategories": [
+    "NPC"
+   ],
+   "sections": [
+    "Additional Information"
+   ],
+   "sectionNorm": [
+    "additional information"
+   ],
+   "sectionTokens": [
+    []
+   ],
+   "reward": {
+    "raw": "30/Module",
+    "variants": [
+     {
+      "unit": "module",
+      "min": 30.0,
+      "max": 30.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": null
+  },
+  {
+   "id": "2.2-r73",
+   "row": 73,
+   "table": "featured",
+   "heading": "The following is featured content on HoYoWiki",
+   "categories": [
+    "Characters"
+   ],
+   "subcategories": [
+    "NPC"
+   ],
+   "sections": [
+    "Voice-Over"
+   ],
+   "sectionNorm": [
+    "voice over"
+   ],
+   "sectionTokens": [
+    [
+     "over",
+     "voice"
+    ]
+   ],
+   "reward": {
+    "raw": "30 each",
+    "variants": [
+     {
+      "unit": "each",
+      "min": 30.0,
+      "max": 30.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": null
+  },
+  {
+   "id": "2.2-r74",
+   "row": 74,
+   "table": "featured",
+   "heading": "The following is featured content on HoYoWiki",
+   "categories": [
+    "Characters"
+   ],
+   "subcategories": [
+    "NPC"
+   ],
+   "sections": [
+    "Dialogue"
+   ],
+   "sectionNorm": [
+    "dialogue"
+   ],
+   "sectionTokens": [
+    [
+     "dialogue"
+    ]
+   ],
+   "reward": {
+    "raw": "100.0",
+    "variants": [
+     {
+      "unit": "flat",
+      "min": 100.0,
+      "max": 100.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": null
+  },
+  {
+   "id": "2.2-r75",
+   "row": 75,
+   "table": "featured",
+   "heading": "The following is featured content on HoYoWiki",
+   "categories": [
+    "Characters"
+   ],
+   "subcategories": [
+    "NPC"
+   ],
+   "sections": [
+    "Shop"
+   ],
+   "sectionNorm": [
+    "shop"
+   ],
+   "sectionTokens": [
+    [
+     "shop"
+    ]
+   ],
+   "reward": {
+    "raw": "50/100/150/200 (depending on the size: 1-5 items/6-10/11-15/16+)",
+    "variants": [],
+    "tiers": [
+     50.0,
+     100.0,
+     150.0,
+     200.0
+    ],
+    "thresholds": [
+     {
+      "min": 1.0,
+      "max": 5.0
+     },
+     {
+      "min": 6.0,
+      "max": 10.0
+     },
+     {
+      "min": 11.0,
+      "max": 15.0
+     },
+     {
+      "min": 16.0,
+      "max": null
+     }
+    ],
+    "note": ""
+   },
+   "localization": {
+    "raw": "30/70/100/140 (depending on the size)",
+    "variants": [],
+    "tiers": [
+     30.0,
+     70.0,
+     100.0,
+     140.0
+    ],
+    "thresholds": [],
+    "note": ""
+   }
+  },
+  {
+   "id": "2.2-r76",
+   "row": 76,
+   "table": "featured",
+   "heading": "The following is featured content on HoYoWiki",
+   "categories": [
+    "Characters"
+   ],
+   "subcategories": [
+    "NPC"
+   ],
+   "sections": [
+    "Guest Challenge"
+   ],
+   "sectionNorm": [
+    "guest challenge"
+   ],
+   "sectionTokens": [
+    [
+     "challenge",
+     "guest"
+    ]
+   ],
+   "reward": {
+    "raw": "150.0",
+    "variants": [
+     {
+      "unit": "flat",
+      "min": 150.0,
+      "max": 150.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": {
+    "raw": "100.0",
+    "variants": [
+     {
+      "unit": "flat",
+      "min": 100.0,
+      "max": 100.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   }
+  },
+  {
+   "id": "2.2-r77",
+   "row": 77,
+   "table": "featured",
+   "heading": "The following is featured content on HoYoWiki",
+   "categories": [
+    "Characters"
+   ],
+   "subcategories": [
+    "NPC"
+   ],
+   "sections": [
+    "Genius Invokation TCG Stage"
+   ],
+   "sectionNorm": [
+    "genius invokation tcg stage"
+   ],
+   "sectionTokens": [
+    [
+     "genius",
+     "invokation",
+     "stage",
+     "tcg"
+    ]
+   ],
+   "reward": {
+    "raw": "80.0",
+    "variants": [
+     {
+      "unit": "flat",
+      "min": 80.0,
+      "max": 80.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": {
+    "raw": "50.0",
+    "variants": [
+     {
+      "unit": "flat",
+      "min": 50.0,
+      "max": 50.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   }
+  },
+  {
+   "id": "2.2-r78",
+   "row": 78,
+   "table": "featured",
+   "heading": "The following is featured content on HoYoWiki",
+   "categories": [
+    "Characters"
+   ],
+   "subcategories": [
+    "NPC"
+   ],
+   "sections": [
+    "Relationships"
+   ],
+   "sectionNorm": [
+    "relationships"
+   ],
+   "sectionTokens": [
+    [
+     "relationships"
+    ]
+   ],
+   "reward": {
+    "raw": "30 per relationship",
+    "variants": [
+     {
+      "unit": "relationship",
+      "min": 30.0,
+      "max": 30.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": {
+    "raw": "20 per relationship",
+    "variants": [
+     {
+      "unit": "relationship",
+      "min": 20.0,
+      "max": 20.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   }
+  },
+  {
+   "id": "2.2-r79",
+   "row": 79,
+   "table": "featured",
+   "heading": "The following is featured content on HoYoWiki",
+   "categories": [
+    "Characters"
+   ],
+   "subcategories": [
+    "NPC"
+   ],
+   "sections": [
+    "Related Items/Related Quests"
+   ],
+   "sectionNorm": [
+    "related items/related quests"
+   ],
+   "sectionTokens": [
+    [
+     "items/related",
+     "quests",
+     "related"
+    ]
+   ],
+   "reward": {
+    "raw": "20.0",
+    "variants": [
+     {
+      "unit": "flat",
+      "min": 20.0,
+      "max": 20.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": {
+    "raw": "10.0",
+    "variants": [
+     {
+      "unit": "flat",
+      "min": 10.0,
+      "max": 10.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   }
+  },
+  {
+   "id": "2.2-r80",
+   "row": 80,
+   "table": "featured",
+   "heading": "The following is featured content on HoYoWiki",
+   "categories": [
+    "Characters"
+   ],
+   "subcategories": [
+    "NPC"
+   ],
+   "sections": [
+    "Mentions"
+   ],
+   "sectionNorm": [
+    "mentions"
+   ],
+   "sectionTokens": [
+    [
+     "mentions"
+    ]
+   ],
+   "reward": {
+    "raw": "40 per mention",
+    "variants": [
+     {
+      "unit": "mention",
+      "min": 40.0,
+      "max": 40.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": {
+    "raw": "30 per mention",
+    "variants": [
+     {
+      "unit": "mention",
+      "min": 30.0,
+      "max": 30.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   }
+  },
+  {
+   "id": "2.2-r81",
+   "row": 81,
+   "table": "featured",
+   "heading": "The following is featured content on HoYoWiki",
+   "categories": [
+    "Characters"
+   ],
+   "subcategories": [
+    "NPC"
+   ],
+   "sections": [
+    "Media"
+   ],
+   "sectionNorm": [
+    "media"
+   ],
+   "sectionTokens": [
+    [
+     "media"
+    ]
+   ],
+   "reward": {
+    "raw": "50 per media info (Image, link and a short description)/20 (just a link)",
+    "variants": [
+     {
+      "unit": "mediaInfo",
+      "min": 50.0,
+      "max": 50.0,
+      "note": "изображение + ссылка + описание"
+     },
+     {
+      "unit": "link",
+      "min": 20.0,
+      "max": 20.0,
+      "note": "только ссылка"
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": {
+    "raw": "40 per media info(Image, link and a short description)/10 (just a links)",
+    "variants": [
+     {
+      "unit": "mediaInfo",
+      "min": 40.0,
+      "max": 40.0,
+      "note": "изображение + ссылка + описание"
+     },
+     {
+      "unit": "link",
+      "min": 10.0,
+      "max": 10.0,
+      "note": "только ссылка"
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   }
+  },
+  {
+   "id": "2.2-r82",
+   "row": 82,
+   "table": "featured",
+   "heading": "The following is featured content on HoYoWiki",
+   "categories": [
+    "Characters"
+   ],
+   "subcategories": [
+    "NPC"
+   ],
+   "sections": [
+    "Video Collection"
+   ],
+   "sectionNorm": [
+    "video collection"
+   ],
+   "sectionTokens": [
+    [
+     "collection",
+     "video"
+    ]
+   ],
+   "reward": {
+    "raw": "10 per video",
+    "variants": [
+     {
+      "unit": "video",
+      "min": 10.0,
+      "max": 10.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": {
+    "raw": "10 per video",
+    "variants": [
+     {
+      "unit": "video",
+      "min": 10.0,
+      "max": 10.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   }
+  },
+  {
+   "id": "2.2-r83",
+   "row": 83,
+   "table": "featured",
+   "heading": "The following is featured content on HoYoWiki",
+   "categories": [
+    "Equipment"
+   ],
+   "subcategories": [
+    "Weapons"
+   ],
+   "sections": [
+    "Recommended Characters"
+   ],
+   "sectionNorm": [
+    "recommended characters"
+   ],
+   "sectionTokens": [
+    [
+     "characters",
+     "recommended"
+    ]
+   ],
+   "reward": {
+    "raw": "50 per Character",
+    "variants": [
+     {
+      "unit": "character",
+      "min": 50.0,
+      "max": 50.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": {
+    "raw": "40 per Character",
+    "variants": [
+     {
+      "unit": "character",
+      "min": 40.0,
+      "max": 40.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   }
+  },
+  {
+   "id": "2.2-r84",
+   "row": 84,
+   "table": "featured",
+   "heading": "The following is featured content on HoYoWiki",
+   "categories": [
+    "Equipment"
+   ],
+   "subcategories": [
+    "Weapons"
+   ],
+   "sections": [
+    "Banners"
+   ],
+   "sectionNorm": [
+    "banners"
+   ],
+   "sectionTokens": [
+    [
+     "banners"
+    ]
+   ],
+   "reward": {
+    "raw": "50 per table",
+    "variants": [
+     {
+      "unit": "table",
+      "min": 50.0,
+      "max": 50.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": {
+    "raw": "40 per table",
+    "variants": [
+     {
+      "unit": "table",
+      "min": 40.0,
+      "max": 40.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   }
+  },
+  {
+   "id": "2.2-r85",
+   "row": 85,
+   "table": "featured",
+   "heading": "The following is featured content on HoYoWiki",
+   "categories": [
+    "Equipment"
+   ],
+   "subcategories": [
+    "Artifacts"
+   ],
+   "sections": [
+    "Recommended Characters"
+   ],
+   "sectionNorm": [
+    "recommended characters"
+   ],
+   "sectionTokens": [
+    [
+     "characters",
+     "recommended"
+    ]
+   ],
+   "reward": {
+    "raw": "50 per Character",
+    "variants": [
+     {
+      "unit": "character",
+      "min": 50.0,
+      "max": 50.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": {
+    "raw": "40 per Character",
+    "variants": [
+     {
+      "unit": "character",
+      "min": 40.0,
+      "max": 40.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   }
+  },
+  {
+   "id": "2.2-r86",
+   "row": 86,
+   "table": "featured",
+   "heading": "The following is featured content on HoYoWiki",
+   "categories": [
+    "Equipment"
+   ],
+   "subcategories": [
+    "Artifacts"
+   ],
+   "sections": [
+    "Effect Overview"
+   ],
+   "sectionNorm": [
+    "effect overview"
+   ],
+   "sectionTokens": [
+    [
+     "effect",
+     "overview"
+    ]
+   ],
+   "reward": {
+    "raw": "30.0",
+    "variants": [
+     {
+      "unit": "flat",
+      "min": 30.0,
+      "max": 30.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": {
+    "raw": "20.0",
+    "variants": [
+     {
+      "unit": "flat",
+      "min": 20.0,
+      "max": 20.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   }
+  },
+  {
+   "id": "2.2-r87",
+   "row": 87,
+   "table": "featured",
+   "heading": "The following is featured content on HoYoWiki",
+   "categories": [
+    "Dressing"
+   ],
+   "subcategories": [
+    "Wind Gliders",
+    "Namecards",
+    "Thespian Tricks",
+    "Costumes",
+    "Radiant Phantasms",
+    "Avatar Frames",
+    "Echoes",
+    "Music Scores"
+   ],
+   "sections": [
+    "Shop"
+   ],
+   "sectionNorm": [
+    "shop"
+   ],
+   "sectionTokens": [
+    [
+     "shop"
+    ]
+   ],
+   "reward": {
+    "raw": "20.0",
+    "variants": [
+     {
+      "unit": "flat",
+      "min": 20.0,
+      "max": 20.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": {
+    "raw": "10.0",
+    "variants": [
+     {
+      "unit": "flat",
+      "min": 10.0,
+      "max": 10.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   }
+  },
+  {
+   "id": "2.2-r88",
+   "row": 88,
+   "table": "featured",
+   "heading": "The following is featured content on HoYoWiki",
+   "categories": [
+    "Dressing"
+   ],
+   "subcategories": [
+    "Echoes"
+   ],
+   "sections": [
+    "Challenge Information"
+   ],
+   "sectionNorm": [
+    "challenge information"
+   ],
+   "sectionTokens": [
+    [
+     "challenge"
+    ]
+   ],
+   "reward": {
+    "raw": "50.0",
+    "variants": [
+     {
+      "unit": "flat",
+      "min": 50.0,
+      "max": 50.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": null
+  },
+  {
+   "id": "2.2-r89",
+   "row": 89,
+   "table": "featured",
+   "heading": "The following is featured content on HoYoWiki",
+   "categories": [
+    "Dressing"
+   ],
+   "subcategories": [
+    "Wind Gliders",
+    "Namecards",
+    "Thespian Tricks",
+    "Costumes",
+    "Radiant Phantasms",
+    "Avatar Frames",
+    "Echoes",
+    "Music Scores"
+   ],
+   "sections": [
+    "Media"
+   ],
+   "sectionNorm": [
+    "media"
+   ],
+   "sectionTokens": [
+    [
+     "media"
+    ]
+   ],
+   "reward": {
+    "raw": "50 per media info (Image, link and a short description)/20 (just a link)",
+    "variants": [
+     {
+      "unit": "mediaInfo",
+      "min": 50.0,
+      "max": 50.0,
+      "note": "изображение + ссылка + описание"
+     },
+     {
+      "unit": "link",
+      "min": 20.0,
+      "max": 20.0,
+      "note": "только ссылка"
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": {
+    "raw": "40 per media info(Image, link and a short description)/10 (just a links)",
+    "variants": [
+     {
+      "unit": "mediaInfo",
+      "min": 40.0,
+      "max": 40.0,
+      "note": "изображение + ссылка + описание"
+     },
+     {
+      "unit": "link",
+      "min": 10.0,
+      "max": 10.0,
+      "note": "только ссылка"
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   }
+  },
+  {
+   "id": "2.2-r90",
+   "row": 90,
+   "table": "featured",
+   "heading": "The following is featured content on HoYoWiki",
+   "categories": [
+    "Living Beings"
+   ],
+   "subcategories": [
+    "Wildlife",
+    "Enemies & Monsters"
+   ],
+   "sections": [
+    "Properties (Tutorial, Location, Achievements, ...)"
+   ],
+   "sectionNorm": [
+    "properties tutorial location achievements"
+   ],
+   "sectionTokens": [
+    [
+     "achievements",
+     "location",
+     "properties",
+     "tutorial"
+    ]
+   ],
+   "reward": {
+    "raw": "20/Section",
+    "variants": [
+     {
+      "unit": "section",
+      "min": 20.0,
+      "max": 20.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": null
+  },
+  {
+   "id": "2.2-r91",
+   "row": 91,
+   "table": "featured",
+   "heading": "The following is featured content on HoYoWiki",
+   "categories": [
+    "Living Beings"
+   ],
+   "subcategories": [
+    "Enemies & Monsters"
+   ],
+   "sections": [
+    "Guide"
+   ],
+   "sectionNorm": [
+    "guide"
+   ],
+   "sectionTokens": [
+    [
+     "guide"
+    ]
+   ],
+   "reward": {
+    "raw": "100.0",
+    "variants": [
+     {
+      "unit": "flat",
+      "min": 100.0,
+      "max": 100.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": {
+    "raw": "70.0",
+    "variants": [
+     {
+      "unit": "flat",
+      "min": 70.0,
+      "max": 70.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   }
+  },
+  {
+   "id": "2.2-r92",
+   "row": 92,
+   "table": "featured",
+   "heading": "The following is featured content on HoYoWiki",
+   "categories": [
+    "Living Beings"
+   ],
+   "subcategories": [
+    "Wildlife",
+    "Enemies & Monsters"
+   ],
+   "sections": [
+    "Animations"
+   ],
+   "sectionNorm": [
+    "animations"
+   ],
+   "sectionTokens": [
+    [
+     "animations"
+    ]
+   ],
+   "reward": {
+    "raw": "10/gif",
+    "variants": [
+     {
+      "unit": "gif",
+      "min": 10.0,
+      "max": 10.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": null
+  },
+  {
+   "id": "2.2-r93",
+   "row": 93,
+   "table": "featured",
+   "heading": "The following is featured content on HoYoWiki",
+   "categories": [
+    "Materials"
+   ],
+   "subcategories": [
+    "Teyvat's Resources"
+   ],
+   "sections": [
+    "Cooking/Alchemy/Forging"
+   ],
+   "sectionNorm": [
+    "cooking/alchemy/forging"
+   ],
+   "sectionTokens": [
+    [
+     "cooking/alchemy/forging"
+    ]
+   ],
+   "reward": {
+    "raw": "50.0",
+    "variants": [
+     {
+      "unit": "flat",
+      "min": 50.0,
+      "max": 50.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": {
+    "raw": "40.0",
+    "variants": [
+     {
+      "unit": "flat",
+      "min": 40.0,
+      "max": 40.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   }
+  },
+  {
+   "id": "2.2-r94",
+   "row": 94,
+   "table": "featured",
+   "heading": "The following is featured content on HoYoWiki",
+   "categories": [
+    "Materials"
+   ],
+   "subcategories": [
+    "Teyvat's Resources"
+   ],
+   "sections": [
+    "Properties (Source, Acension, Location, Related Items, Animations/OST/Shop...)",
+    "Tutorials"
+   ],
+   "sectionNorm": [
+    "properties source acension location related items animations/ost/shop",
+    "tutorials"
+   ],
+   "sectionTokens": [
+    [
+     "acension",
+     "animations/ost/shop",
+     "items",
+     "location",
+     "properties",
+     "related",
+     "source"
+    ],
+    [
+     "tutorials"
+    ]
+   ],
+   "reward": {
+    "raw": "20/Section",
+    "variants": [
+     {
+      "unit": "section",
+      "min": 20.0,
+      "max": 20.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": {
+    "raw": "10/Section",
+    "variants": [
+     {
+      "unit": "section",
+      "min": 10.0,
+      "max": 10.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   }
+  },
+  {
+   "id": "2.2-r95",
+   "row": 95,
+   "table": "featured",
+   "heading": "The following is featured content on HoYoWiki",
+   "categories": [
+    "Materials"
+   ],
+   "subcategories": [
+    "Teyvat's Resources"
+   ],
+   "sections": [
+    "Events"
+   ],
+   "sectionNorm": [
+    "events"
+   ],
+   "sectionTokens": [
+    [
+     "events"
+    ]
+   ],
+   "reward": {
+    "raw": "100.0",
+    "variants": [
+     {
+      "unit": "flat",
+      "min": 100.0,
+      "max": 100.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": {
+    "raw": "70.0",
+    "variants": [
+     {
+      "unit": "flat",
+      "min": 70.0,
+      "max": 70.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   }
+  },
+  {
+   "id": "2.2-r96",
+   "row": 96,
+   "table": "featured",
+   "heading": "The following is featured content on HoYoWiki",
+   "categories": [
+    "Materials"
+   ],
+   "subcategories": [
+    "Teyvat's Resources"
+   ],
+   "sections": [
+    "Additional Information"
+   ],
+   "sectionNorm": [
+    "additional information"
+   ],
+   "sectionTokens": [
+    []
+   ],
+   "reward": {
+    "raw": "10-30/Module",
+    "variants": [
+     {
+      "unit": "module",
+      "min": 10.0,
+      "max": 30.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": {
+    "raw": "10-20/Module",
+    "variants": [
+     {
+      "unit": "module",
+      "min": 10.0,
+      "max": 20.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   }
+  },
+  {
+   "id": "2.2-r97",
+   "row": 97,
+   "table": "featured",
+   "heading": "The following is featured content on HoYoWiki",
+   "categories": [
+    "Adventure Guide"
+   ],
+   "subcategories": [
+    "Offering"
+   ],
+   "sections": [
+    "Properties"
+   ],
+   "sectionNorm": [
+    "properties"
+   ],
+   "sectionTokens": [
+    [
+     "properties"
+    ]
+   ],
+   "reward": {
+    "raw": "100-200 (depending on the size)",
+    "variants": [
+     {
+      "unit": "flat",
+      "min": 100.0,
+      "max": 200.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": {
+    "raw": "70-140",
+    "variants": [
+     {
+      "unit": "flat",
+      "min": 70.0,
+      "max": 140.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   }
+  },
+  {
+   "id": "2.2-r98",
+   "row": 98,
+   "table": "featured",
+   "heading": "The following is featured content on HoYoWiki",
+   "categories": [
+    "Geography"
+   ],
+   "subcategories": [
+    "Nations"
+   ],
+   "sections": [
+    "Overview"
+   ],
+   "sectionNorm": [
+    "overview"
+   ],
+   "sectionTokens": [
+    [
+     "overview"
+    ]
+   ],
+   "reward": {
+    "raw": "100-200 (depending on the size)",
+    "variants": [
+     {
+      "unit": "flat",
+      "min": 100.0,
+      "max": 200.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": {
+    "raw": "70-140",
+    "variants": [
+     {
+      "unit": "flat",
+      "min": 70.0,
+      "max": 140.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   }
+  },
+  {
+   "id": "2.2-r99",
+   "row": 99,
+   "table": "featured",
+   "heading": "The following is featured content on HoYoWiki",
+   "categories": [
+    "Geography"
+   ],
+   "subcategories": [
+    "Nations",
+    "Affiliation"
+   ],
+   "sections": [
+    "Relationships"
+   ],
+   "sectionNorm": [
+    "relationships"
+   ],
+   "sectionTokens": [
+    [
+     "relationships"
+    ]
+   ],
+   "reward": {
+    "raw": "30 per relationship",
+    "variants": [
+     {
+      "unit": "relationship",
+      "min": 30.0,
+      "max": 30.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": {
+    "raw": "20 per relationship",
+    "variants": [
+     {
+      "unit": "relationship",
+      "min": 20.0,
+      "max": 20.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   }
+  },
+  {
+   "id": "2.2-r100",
+   "row": 100,
+   "table": "featured",
+   "heading": "The following is featured content on HoYoWiki",
+   "categories": [
+    "Geography"
+   ],
+   "subcategories": [
+    "Nations",
+    "Affiliation"
+   ],
+   "sections": [
+    "Related Items"
+   ],
+   "sectionNorm": [
+    "related items"
+   ],
+   "sectionTokens": [
+    [
+     "items",
+     "related"
+    ]
+   ],
+   "reward": {
+    "raw": "20/Section",
+    "variants": [
+     {
+      "unit": "section",
+      "min": 20.0,
+      "max": 20.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": {
+    "raw": "10/Section",
+    "variants": [
+     {
+      "unit": "section",
+      "min": 10.0,
+      "max": 10.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   }
+  },
+  {
+   "id": "2.2-r101",
+   "row": 101,
+   "table": "featured",
+   "heading": "The following is featured content on HoYoWiki",
+   "categories": [
+    "Geography"
+   ],
+   "subcategories": [
+    "Nations",
+    "Affiliation"
+   ],
+   "sections": [
+    "Media"
+   ],
+   "sectionNorm": [
+    "media"
+   ],
+   "sectionTokens": [
+    [
+     "media"
+    ]
+   ],
+   "reward": {
+    "raw": "50 per media info (Image, link and a short description)/20 (just a link)",
+    "variants": [
+     {
+      "unit": "mediaInfo",
+      "min": 50.0,
+      "max": 50.0,
+      "note": "изображение + ссылка + описание"
+     },
+     {
+      "unit": "link",
+      "min": 20.0,
+      "max": 20.0,
+      "note": "только ссылка"
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": {
+    "raw": "40 per media info(Image, link and a short description)/10 (just a links)",
+    "variants": [
+     {
+      "unit": "mediaInfo",
+      "min": 40.0,
+      "max": 40.0,
+      "note": "изображение + ссылка + описание"
+     },
+     {
+      "unit": "link",
+      "min": 10.0,
+      "max": 10.0,
+      "note": "только ссылка"
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   }
+  },
+  {
+   "id": "2.2-r102",
+   "row": 102,
+   "table": "featured",
+   "heading": "The following is featured content on HoYoWiki",
+   "categories": [
+    "Geography"
+   ],
+   "subcategories": [
+    "Nations",
+    "Affiliation"
+   ],
+   "sections": [
+    "Additional Information"
+   ],
+   "sectionNorm": [
+    "additional information"
+   ],
+   "sectionTokens": [
+    []
+   ],
+   "reward": {
+    "raw": "30/Module",
+    "variants": [
+     {
+      "unit": "module",
+      "min": 30.0,
+      "max": 30.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": {
+    "raw": "20/Module",
+    "variants": [
+     {
+      "unit": "module",
+      "min": 20.0,
+      "max": 20.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   }
+  },
+  {
+   "id": "2.2-r103",
+   "row": 103,
+   "table": "featured",
+   "heading": "The following is featured content on HoYoWiki",
+   "categories": [
+    "Geography"
+   ],
+   "subcategories": [
+    "Nations",
+    "Affiliation"
+   ],
+   "sections": [
+    "Video Collection"
+   ],
+   "sectionNorm": [
+    "video collection"
+   ],
+   "sectionTokens": [
+    [
+     "collection",
+     "video"
+    ]
+   ],
+   "reward": {
+    "raw": "10 per video",
+    "variants": [
+     {
+      "unit": "video",
+      "min": 10.0,
+      "max": 10.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": {
+    "raw": "10 per video",
+    "variants": [
+     {
+      "unit": "video",
+      "min": 10.0,
+      "max": 10.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   }
+  },
+  {
+   "id": "2.2-r104",
+   "row": 104,
+   "table": "featured",
+   "heading": "The following is featured content on HoYoWiki",
+   "categories": [
+    "Teyvat Dictionary"
+   ],
+   "subcategories": [
+    "Definitions"
+   ],
+   "sections": [
+    "Overview"
+   ],
+   "sectionNorm": [
+    "overview"
+   ],
+   "sectionTokens": [
+    [
+     "overview"
+    ]
+   ],
+   "reward": {
+    "raw": "100-200 (depending on the size)",
+    "variants": [
+     {
+      "unit": "flat",
+      "min": 100.0,
+      "max": 200.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": {
+    "raw": "70-140",
+    "variants": [
+     {
+      "unit": "flat",
+      "min": 70.0,
+      "max": 140.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   }
+  },
+  {
+   "id": "2.2-r105",
+   "row": 105,
+   "table": "featured",
+   "heading": "The following is featured content on HoYoWiki",
+   "categories": [
+    "Teyvat Dictionary"
+   ],
+   "subcategories": [
+    "Definitions"
+   ],
+   "sections": [
+    "Relationships"
+   ],
+   "sectionNorm": [
+    "relationships"
+   ],
+   "sectionTokens": [
+    [
+     "relationships"
+    ]
+   ],
+   "reward": {
+    "raw": "30 per relationship",
+    "variants": [
+     {
+      "unit": "relationship",
+      "min": 30.0,
+      "max": 30.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": {
+    "raw": "20 per relationship",
+    "variants": [
+     {
+      "unit": "relationship",
+      "min": 20.0,
+      "max": 20.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   }
+  },
+  {
+   "id": "2.2-r106",
+   "row": 106,
+   "table": "featured",
+   "heading": "The following is featured content on HoYoWiki",
+   "categories": [
+    "Teyvat Dictionary"
+   ],
+   "subcategories": [
+    "Definitions"
+   ],
+   "sections": [
+    "Related Items"
+   ],
+   "sectionNorm": [
+    "related items"
+   ],
+   "sectionTokens": [
+    [
+     "items",
+     "related"
+    ]
+   ],
+   "reward": {
+    "raw": "20/Section",
+    "variants": [
+     {
+      "unit": "section",
+      "min": 20.0,
+      "max": 20.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": {
+    "raw": "10/Section",
+    "variants": [
+     {
+      "unit": "section",
+      "min": 10.0,
+      "max": 10.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   }
+  },
+  {
+   "id": "2.2-r107",
+   "row": 107,
+   "table": "featured",
+   "heading": "The following is featured content on HoYoWiki",
+   "categories": [
+    "Teyvat Dictionary"
+   ],
+   "subcategories": [
+    "Definitions"
+   ],
+   "sections": [
+    "Media"
+   ],
+   "sectionNorm": [
+    "media"
+   ],
+   "sectionTokens": [
+    [
+     "media"
+    ]
+   ],
+   "reward": {
+    "raw": "50 per media info(Image, link and a short description",
+    "variants": [
+     {
+      "unit": "mediaInfo",
+      "min": 50.0,
+      "max": 50.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": {
+    "raw": "40 per media info(Image, link and a short description",
+    "variants": [
+     {
+      "unit": "mediaInfo",
+      "min": 40.0,
+      "max": 40.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   }
+  },
+  {
+   "id": "2.2-r108",
+   "row": 108,
+   "table": "featured",
+   "heading": "The following is featured content on HoYoWiki",
+   "categories": [
+    "Teyvat Dictionary"
+   ],
+   "subcategories": [
+    "Definitions"
+   ],
+   "sections": [
+    "Additional Information"
+   ],
+   "sectionNorm": [
+    "additional information"
+   ],
+   "sectionTokens": [
+    []
+   ],
+   "reward": {
+    "raw": "30/Module",
+    "variants": [
+     {
+      "unit": "module",
+      "min": 30.0,
+      "max": 30.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": {
+    "raw": "20/Module",
+    "variants": [
+     {
+      "unit": "module",
+      "min": 20.0,
+      "max": 20.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   }
+  },
+  {
+   "id": "2.2-r109",
+   "row": 109,
+   "table": "featured",
+   "heading": "The following is featured content on HoYoWiki",
+   "categories": [
+    "Teyvat Dictionary"
+   ],
+   "subcategories": [
+    "Definitions"
+   ],
+   "sections": [
+    "Video Collection"
+   ],
+   "sectionNorm": [
+    "video collection"
+   ],
+   "sectionTokens": [
+    [
+     "collection",
+     "video"
+    ]
+   ],
+   "reward": {
+    "raw": "10 per video",
+    "variants": [
+     {
+      "unit": "video",
+      "min": 10.0,
+      "max": 10.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": {
+    "raw": "10 per video",
+    "variants": [
+     {
+      "unit": "video",
+      "min": 10.0,
+      "max": 10.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   }
+  },
+  {
+   "id": "2.2-r110",
+   "row": 110,
+   "table": "featured",
+   "heading": "The following is featured content on HoYoWiki",
+   "categories": [
+    "Quests"
+   ],
+   "subcategories": [
+    "Quests"
+   ],
+   "sections": [
+    "Properties"
+   ],
+   "sectionNorm": [
+    "properties"
+   ],
+   "sectionTokens": [
+    [
+     "properties"
+    ]
+   ],
+   "reward": {
+    "raw": "50.0",
+    "variants": [
+     {
+      "unit": "flat",
+      "min": 50.0,
+      "max": 50.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": {
+    "raw": "30.0",
+    "variants": [
+     {
+      "unit": "flat",
+      "min": 30.0,
+      "max": 30.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   }
+  },
+  {
+   "id": "2.2-r111",
+   "row": 111,
+   "table": "featured",
+   "heading": "The following is featured content on HoYoWiki",
+   "categories": [
+    "Quests"
+   ],
+   "subcategories": [
+    "Quests"
+   ],
+   "sections": [
+    "Rewards (for quest chapters)"
+   ],
+   "sectionNorm": [
+    "rewards for quest chapters"
+   ],
+   "sectionTokens": [
+    [
+     "chapters",
+     "quest",
+     "rewards"
+    ]
+   ],
+   "reward": {
+    "raw": "10 per quest",
+    "variants": [
+     {
+      "unit": "quest",
+      "min": 10.0,
+      "max": 10.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": {
+    "raw": "5 per quest",
+    "variants": [
+     {
+      "unit": "quest",
+      "min": 5.0,
+      "max": 5.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   }
+  },
+  {
+   "id": "2.2-r112",
+   "row": 112,
+   "table": "featured",
+   "heading": "The following is featured content on HoYoWiki",
+   "categories": [
+    "Quests"
+   ],
+   "subcategories": [
+    "Quests"
+   ],
+   "sections": [
+    "Starting Location",
+    "Additional Location"
+   ],
+   "sectionNorm": [
+    "starting location",
+    "additional location"
+   ],
+   "sectionTokens": [
+    [
+     "location",
+     "starting"
+    ],
+    [
+     "location"
+    ]
+   ],
+   "reward": {
+    "raw": "20.0",
+    "variants": [
+     {
+      "unit": "flat",
+      "min": 20.0,
+      "max": 20.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": {
+    "raw": "10.0",
+    "variants": [
+     {
+      "unit": "flat",
+      "min": 10.0,
+      "max": 10.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   }
+  },
+  {
+   "id": "2.2-r113",
+   "row": 113,
+   "table": "featured",
+   "heading": "The following is featured content on HoYoWiki",
+   "categories": [
+    "Quests"
+   ],
+   "subcategories": [
+    "Quests"
+   ],
+   "sections": [
+    "Achievements"
+   ],
+   "sectionNorm": [
+    "achievements"
+   ],
+   "sectionTokens": [
+    [
+     "achievements"
+    ]
+   ],
+   "reward": {
+    "raw": "10 per achievement",
+    "variants": [
+     {
+      "unit": "achievement",
+      "min": 10.0,
+      "max": 10.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": {
+    "raw": "5 per achievement",
+    "variants": [
+     {
+      "unit": "achievement",
+      "min": 5.0,
+      "max": 5.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   }
+  },
+  {
+   "id": "2.2-r114",
+   "row": 114,
+   "table": "featured",
+   "heading": "The following is featured content on HoYoWiki",
+   "categories": [
+    "Quests"
+   ],
+   "subcategories": [
+    "Quests"
+   ],
+   "sections": [
+    "Quest objectives"
+   ],
+   "sectionNorm": [
+    "quest objectives"
+   ],
+   "sectionTokens": [
+    [
+     "objectives",
+     "quest"
+    ]
+   ],
+   "reward": {
+    "raw": "10-50 (all objectives)",
+    "variants": [
+     {
+      "unit": "objectives",
+      "min": 10.0,
+      "max": 50.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": null
+  },
+  {
+   "id": "2.2-r115",
+   "row": 115,
+   "table": "featured",
+   "heading": "The following is featured content on HoYoWiki",
+   "categories": [
+    "Quests"
+   ],
+   "subcategories": [
+    "Quests"
+   ],
+   "sections": [
+    "Related NPCs/Affiliations/Regions/Items"
+   ],
+   "sectionNorm": [
+    "related npcs/affiliations/regions/items"
+   ],
+   "sectionTokens": [
+    [
+     "npcs/affiliations/regions/items",
+     "related"
+    ]
+   ],
+   "reward": {
+    "raw": "20 per table",
+    "variants": [
+     {
+      "unit": "table",
+      "min": 20.0,
+      "max": 20.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": {
+    "raw": "10 per table",
+    "variants": [
+     {
+      "unit": "table",
+      "min": 10.0,
+      "max": 10.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   }
+  },
+  {
+   "id": "2.2-r116",
+   "row": 116,
+   "table": "featured",
+   "heading": "The following is featured content on HoYoWiki",
+   "categories": [
+    "Quests"
+   ],
+   "subcategories": [
+    "Quests"
+   ],
+   "sections": [
+    "Dialogues (including additional)"
+   ],
+   "sectionNorm": [
+    "dialogues including additional"
+   ],
+   "sectionTokens": [
+    [
+     "dialogues",
+     "including"
+    ]
+   ],
+   "reward": {
+    "raw": "5 per row (organising)",
+    "variants": [
+     {
+      "unit": "row",
+      "min": 5.0,
+      "max": 5.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": {
+    "raw": "5 per row * 0.7 (submitting)",
+    "variants": [
+     {
+      "unit": "row",
+      "min": 3.5,
+      "max": 3.5,
+      "note": "× 0.7"
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": "× 0.7"
+   }
+  },
+  {
+   "id": "2.2-r117",
+   "row": 117,
+   "table": "featured",
+   "heading": "The following is featured content on HoYoWiki",
+   "categories": [
+    "Quests"
+   ],
+   "subcategories": [
+    "Quests"
+   ],
+   "sections": [
+    "Videos"
+   ],
+   "sectionNorm": [
+    "videos"
+   ],
+   "sectionTokens": [
+    [
+     "videos"
+    ]
+   ],
+   "reward": {
+    "raw": "10 per video",
+    "variants": [
+     {
+      "unit": "video",
+      "min": 10.0,
+      "max": 10.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": {
+    "raw": "10 per video",
+    "variants": [
+     {
+      "unit": "video",
+      "min": 10.0,
+      "max": 10.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   }
+  },
+  {
+   "id": "2.2-r118",
+   "row": 118,
+   "table": "featured",
+   "heading": "The following is featured content on HoYoWiki",
+   "categories": [
+    "Quests"
+   ],
+   "subcategories": [
+    "Quests"
+   ],
+   "sections": [
+    "Media"
+   ],
+   "sectionNorm": [
+    "media"
+   ],
+   "sectionTokens": [
+    [
+     "media"
+    ]
+   ],
+   "reward": {
+    "raw": "50 per media info (Image, link and a short description)/20 (just a link)",
+    "variants": [
+     {
+      "unit": "mediaInfo",
+      "min": 50.0,
+      "max": 50.0,
+      "note": "изображение + ссылка + описание"
+     },
+     {
+      "unit": "link",
+      "min": 20.0,
+      "max": 20.0,
+      "note": "только ссылка"
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": {
+    "raw": "40 per media info(Image, link and a short description)/10 (just a links)",
+    "variants": [
+     {
+      "unit": "mediaInfo",
+      "min": 40.0,
+      "max": 40.0,
+      "note": "изображение + ссылка + описание"
+     },
+     {
+      "unit": "link",
+      "min": 10.0,
+      "max": 10.0,
+      "note": "только ссылка"
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   }
+  },
+  {
+   "id": "2.2-r119",
+   "row": 119,
+   "table": "featured",
+   "heading": "The following is featured content on HoYoWiki",
+   "categories": [
+    "Quests"
+   ],
+   "subcategories": [
+    "Quests"
+   ],
+   "sections": [
+    "Gallery"
+   ],
+   "sectionNorm": [
+    "gallery"
+   ],
+   "sectionTokens": [
+    [
+     "gallery"
+    ]
+   ],
+   "reward": {
+    "raw": "10.0",
+    "variants": [
+     {
+      "unit": "flat",
+      "min": 10.0,
+      "max": 10.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": {
+    "raw": "10.0",
+    "variants": [
+     {
+      "unit": "flat",
+      "min": 10.0,
+      "max": 10.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   }
+  },
+  {
+   "id": "2.2-r120",
+   "row": 120,
+   "table": "featured",
+   "heading": "The following is featured content on HoYoWiki",
+   "categories": [
+    "Quests"
+   ],
+   "subcategories": [
+    "Quests"
+   ],
+   "sections": [
+    "Walkthrough"
+   ],
+   "sectionNorm": [
+    "walkthrough"
+   ],
+   "sectionTokens": [
+    [
+     "walkthrough"
+    ]
+   ],
+   "reward": {
+    "raw": "50 per step",
+    "variants": [
+     {
+      "unit": "step",
+      "min": 50.0,
+      "max": 50.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": {
+    "raw": "40.0",
+    "variants": [
+     {
+      "unit": "flat",
+      "min": 40.0,
+      "max": 40.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   }
+  },
+  {
+   "id": "2.2-r121",
+   "row": 121,
+   "table": "featured",
+   "heading": "The following is featured content on HoYoWiki",
+   "categories": [
+    "Quests"
+   ],
+   "subcategories": [
+    "Quests"
+   ],
+   "sections": [
+    "Additional Information (Quick start, Character Invitation, Limited Event, Post quest info)"
+   ],
+   "sectionNorm": [
+    "additional information quick start character invitation limited event post quest info"
+   ],
+   "sectionTokens": [
+    [
+     "character",
+     "event",
+     "invitation",
+     "limited",
+     "post",
+     "quest",
+     "quick",
+     "start"
+    ]
+   ],
+   "reward": {
+    "raw": "20/Section",
+    "variants": [
+     {
+      "unit": "section",
+      "min": 20.0,
+      "max": 20.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": null
+  },
+  {
+   "id": "2.2-r132",
+   "row": 132,
+   "table": "bonus",
+   "heading": "Article 3: Bonus",
+   "categories": [
+    "Workflow optimisation"
+   ],
+   "subcategories": [
+    ""
+   ],
+   "sections": [
+    "Google Drive"
+   ],
+   "sectionNorm": [
+    "google drive"
+   ],
+   "sectionTokens": [
+    [
+     "drive",
+     "google"
+    ]
+   ],
+   "reward": {
+    "raw": "50-200",
+    "variants": [
+     {
+      "unit": "flat",
+      "min": 50.0,
+      "max": 200.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": null
+  },
+  {
+   "id": "2.2-r133",
+   "row": 133,
+   "table": "bonus",
+   "heading": "Article 3: Bonus",
+   "categories": [
+    "Workflow optimisation"
+   ],
+   "subcategories": [
+    ""
+   ],
+   "sections": [
+    "DC operational processes"
+   ],
+   "sectionNorm": [
+    "dc operational processes"
+   ],
+   "sectionTokens": [
+    [
+     "dc",
+     "operational",
+     "processes"
+    ]
+   ],
+   "reward": {
+    "raw": "100-800 per adoption",
+    "variants": [
+     {
+      "unit": "adoption",
+      "min": 100.0,
+      "max": 800.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": null
+  },
+  {
+   "id": "2.2-r134",
+   "row": 134,
+   "table": "bonus",
+   "heading": "Article 3: Bonus",
+   "categories": [
+    "Wiki content"
+   ],
+   "subcategories": [
+    ""
+   ],
+   "sections": [
+    "Record and provide wiki content for the team"
+   ],
+   "sectionNorm": [
+    "record and provide wiki content for the team"
+   ],
+   "sectionTokens": [
+    [
+     "content",
+     "provide",
+     "record",
+     "team",
+     "wiki"
+    ]
+   ],
+   "reward": {
+    "raw": "20-1000",
+    "variants": [
+     {
+      "unit": "flat",
+      "min": 20.0,
+      "max": 1000.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": null
+  },
+  {
+   "id": "2.2-r135",
+   "row": 135,
+   "table": "bonus",
+   "heading": "Article 3: Bonus",
+   "categories": [
+    "Wiki content"
+   ],
+   "subcategories": [
+    ""
+   ],
+   "sections": [
+    "Help the team to provide or modify the format and template of the entry sections"
+   ],
+   "sectionNorm": [
+    "help the team to provide or modify the format and template of the entry sections"
+   ],
+   "sectionTokens": [
+    [
+     "entry",
+     "format",
+     "help",
+     "modify",
+     "provide",
+     "team",
+     "template"
+    ]
+   ],
+   "reward": {
+    "raw": "100-500",
+    "variants": [
+     {
+      "unit": "flat",
+      "min": 100.0,
+      "max": 500.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": null
+  },
+  {
+   "id": "2.2-r141",
+   "row": 141,
+   "table": "localized",
+   "heading": "Note：entry submission for localized content already in the drive：10~100(refer to the reward for copying existing info into new format)",
+   "categories": [
+    "Combat Mechanics-Map collections"
+   ],
+   "subcategories": [
+    ""
+   ],
+   "sections": [
+    "Map Data Table"
+   ],
+   "sectionNorm": [
+    "map data table"
+   ],
+   "sectionTokens": [
+    [
+     "data",
+     "map",
+     "table"
+    ]
+   ],
+   "reward": {
+    "raw": "200.0",
+    "variants": [
+     {
+      "unit": "flat",
+      "min": 200.0,
+      "max": 200.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": {
+    "raw": "80.0",
+    "variants": [
+     {
+      "unit": "flat",
+      "min": 80.0,
+      "max": 80.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   }
+  },
+  {
+   "id": "2.2-r142",
+   "row": 142,
+   "table": "localized",
+   "heading": "Note：entry submission for localized content already in the drive：10~100(refer to the reward for copying existing info into new format)",
+   "categories": [
+    "Combat Mechanics-Map collections"
+   ],
+   "subcategories": [
+    ""
+   ],
+   "sections": [
+    "Map Reward Table"
+   ],
+   "sectionNorm": [
+    "map reward table"
+   ],
+   "sectionTokens": [
+    [
+     "map",
+     "reward",
+     "table"
+    ]
+   ],
+   "reward": {
+    "raw": "300.0",
+    "variants": [
+     {
+      "unit": "flat",
+      "min": 300.0,
+      "max": 300.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": {
+    "raw": "100.0",
+    "variants": [
+     {
+      "unit": "flat",
+      "min": 100.0,
+      "max": 100.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   }
+  },
+  {
+   "id": "2.2-r143",
+   "row": 143,
+   "table": "localized",
+   "heading": "Note：entry submission for localized content already in the drive：10~100(refer to the reward for copying existing info into new format)",
+   "categories": [
+    "Combat Mechanics"
+   ],
+   "subcategories": [
+    ""
+   ],
+   "sections": [
+    "Mechanism Description"
+   ],
+   "sectionNorm": [
+    "mechanism description"
+   ],
+   "sectionTokens": [
+    [
+     "description",
+     "mechanism"
+    ]
+   ],
+   "reward": {
+    "raw": "150.0",
+    "variants": [
+     {
+      "unit": "flat",
+      "min": 150.0,
+      "max": 150.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": {
+    "raw": "80.0",
+    "variants": [
+     {
+      "unit": "flat",
+      "min": 80.0,
+      "max": 80.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   }
+  },
+  {
+   "id": "2.2-r144",
+   "row": 144,
+   "table": "localized",
+   "heading": "Note：entry submission for localized content already in the drive：10~100(refer to the reward for copying existing info into new format)",
+   "categories": [
+    "Combat Mechanics"
+   ],
+   "subcategories": [
+    ""
+   ],
+   "sections": [
+    "Formula Calculation and Description"
+   ],
+   "sectionNorm": [
+    "formula calculation and description"
+   ],
+   "sectionTokens": [
+    [
+     "calculation",
+     "description",
+     "formula"
+    ]
+   ],
+   "reward": {
+    "raw": "200.0",
+    "variants": [
+     {
+      "unit": "flat",
+      "min": 200.0,
+      "max": 200.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": {
+    "raw": "100.0",
+    "variants": [
+     {
+      "unit": "flat",
+      "min": 100.0,
+      "max": 100.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   }
+  },
+  {
+   "id": "2.2-r145",
+   "row": 145,
+   "table": "localized",
+   "heading": "Note：entry submission for localized content already in the drive：10~100(refer to the reward for copying existing info into new format)",
+   "categories": [
+    "Combat Mechanics"
+   ],
+   "subcategories": [
+    ""
+   ],
+   "sections": [
+    "Formula Table: List of characters/enemies"
+   ],
+   "sectionNorm": [
+    "formula table list of characters/enemies"
+   ],
+   "sectionTokens": [
+    [
+     "characters/enemies",
+     "formula",
+     "list",
+     "table"
+    ]
+   ],
+   "reward": {
+    "raw": "150-500",
+    "variants": [
+     {
+      "unit": "flat",
+      "min": 150.0,
+      "max": 500.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": {
+    "raw": "80-250",
+    "variants": [
+     {
+      "unit": "flat",
+      "min": 80.0,
+      "max": 250.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   }
+  },
+  {
+   "id": "2.2-r146",
+   "row": 146,
+   "table": "localized",
+   "heading": "Note：entry submission for localized content already in the drive：10~100(refer to the reward for copying existing info into new format)",
+   "categories": [
+    "Combat Mechanics"
+   ],
+   "subcategories": [
+    ""
+   ],
+   "sections": [
+    "Formulas/Combat Basis Factor Tables"
+   ],
+   "sectionNorm": [
+    "formulas/combat basis factor tables"
+   ],
+   "sectionTokens": [
+    [
+     "basis",
+     "factor",
+     "formulas/combat",
+     "tables"
+    ]
+   ],
+   "reward": {
+    "raw": "100-200",
+    "variants": [
+     {
+      "unit": "flat",
+      "min": 100.0,
+      "max": 200.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": {
+    "raw": "50-100",
+    "variants": [
+     {
+      "unit": "flat",
+      "min": 50.0,
+      "max": 100.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   }
+  }
+ ]
+}

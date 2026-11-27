@@ -1,0 +1,94 @@
+{
+  "manifest_version": 3,
+  "name": "HoYoWiki Grammar & Terms",
+  "version": "1.10.1",
+  "description": "Проверка грамматики, орфографии и терминов, а также оценка наград Genshin Impact на HoYoWiki и в Google Docs.",
+  "minimum_chrome_version": "114",
+  "permissions": [
+    "storage",
+    "unlimitedStorage",
+    "activeTab",
+    "scripting",
+    "clipboardRead",
+    "clipboardWrite",
+    "alarms",
+    "sidePanel"
+  ],
+  "host_permissions": [
+    "https://wiki.hoyolab.com/*",
+    "https://docs.google.com/*",
+    "https://*.googleusercontent.com/*",
+    "https://api.languagetool.org/*",
+    "https://sg-act-public-api.hoyolab.com/*",
+    "https://sg-act-public-api-static.hoyolab.com/*",
+    "https://bbs-api-os.hoyolab.com/*"
+  ],
+  "optional_host_permissions": [
+    "https://*/*",
+    "http://*/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "HoYoWiki Grammar & Terms",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "side_panel": {
+    "default_path": "sidepanel/sidepanel.html"
+  },
+  "options_page": "options/options.html",
+  "commands": {
+    "check-article": {
+      "suggested_key": {
+        "default": "Alt+Shift+G"
+      },
+      "description": "Проверить текущую статью HoYoWiki или документ Google Docs"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://wiki.hoyolab.com/*",
+        "https://docs.google.com/document/*"
+      ],
+      "js": [
+        "vendor/nspell.bundle.js",
+        "content/i18n.js",
+        "content/content.js",
+        "content/reward.js"
+      ],
+      "css": [
+        "content/content.css"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "data/glossary.json",
+        "data/dictionaries/*.aff",
+        "data/dictionaries/*.dic",
+        "data/rewards_rules_normalized.json",
+        "data/reward_caps.json",
+        "data/translation_checklist.json"
+      ],
+      "matches": [
+        "https://wiki.hoyolab.com/*",
+        "https://docs.google.com/*"
+      ]
+    }
+  ],
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}
