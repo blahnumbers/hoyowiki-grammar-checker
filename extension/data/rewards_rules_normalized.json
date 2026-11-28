@@ -5547,7 +5547,7 @@
    "id": "2.2-domain-1",
    "row": 148,
    "table": "domain",
-   "heading": "Domains of Will (Подземелья воли)",
+   "heading": "Domains (Подземелья)",
    "categories": [
     "Domain"
    ],
@@ -5590,7 +5590,7 @@
    "id": "2.2-domain-2",
    "row": 149,
    "table": "domain",
-   "heading": "Domains of Will (Подземелья воли)",
+   "heading": "Domains (Подземелья)",
    "categories": [
     "Domain"
    ],
@@ -5627,7 +5627,7 @@
    "id": "2.2-domain-3",
    "row": 150,
    "table": "domain",
-   "heading": "Domains of Will (Подземелья воли)",
+   "heading": "Domains (Подземелья)",
    "categories": [
     "Domain"
    ],
@@ -5664,7 +5664,7 @@
    "id": "2.2-domain-4",
    "row": 151,
    "table": "domain",
-   "heading": "Domains of Will (Подземелья воли)",
+   "heading": "Domains (Подземелья)",
    "categories": [
     "Domain"
    ],
@@ -5706,7 +5706,7 @@
    "id": "2.2-domain-5",
    "row": 152,
    "table": "domain",
-   "heading": "Domains of Will (Подземелья воли)",
+   "heading": "Domains (Подземелья)",
    "categories": [
     "Domain"
    ],
@@ -5755,13 +5755,13 @@
     "thresholds": [],
     "note": ""
    },
-   "note": ""
+   "note": "150 для Подземелья воли / 80 для Подземелья благословения"
   },
   {
    "id": "2.2-domain-6",
    "row": 153,
    "table": "domain",
-   "heading": "Domains of Will (Подземелья воли)",
+   "heading": "Domains (Подземелья)",
    "categories": [
     "Domain"
    ],
@@ -5818,7 +5818,7 @@
    "id": "2.2-domain-7",
    "row": 154,
    "table": "domain",
-   "heading": "Domains of Will (Подземелья воли)",
+   "heading": "Domains (Подземелья)",
    "categories": [
     "Domain"
    ],
@@ -5874,7 +5874,7 @@
    "id": "2.2-domain-8",
    "row": 155,
    "table": "domain",
-   "heading": "Domains of Will (Подземелья воли)",
+   "heading": "Domains (Подземелья)",
    "categories": [
     "Domain"
    ],
@@ -5929,7 +5929,7 @@
    "id": "2.2-domain-9",
    "row": 156,
    "table": "domain",
-   "heading": "Domains of Will (Подземелья воли)",
+   "heading": "Domains (Подземелья)",
    "categories": [
     "Domain"
    ],
@@ -5973,7 +5973,7 @@
    "id": "2.2-domain-10",
    "row": 157,
    "table": "domain",
-   "heading": "Domains of Will (Подземелья воли)",
+   "heading": "Domains (Подземелья)",
    "categories": [
     "Domain"
    ],
@@ -6019,7 +6019,7 @@
    "id": "2.2-domain-11",
    "row": 158,
    "table": "domain",
-   "heading": "Domains of Will (Подземелья воли)",
+   "heading": "Domains (Подземелья)",
    "categories": [
     "Domain"
    ],

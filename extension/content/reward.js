@@ -2501,6 +2501,15 @@
           suggested = Math.max(10, suggested || 0);
         }
       }
+      // Domains: Trials are 150 for Domains of Will and 80 for Domains of
+      // Blessing.  The shared rule table stores the Will rate.
+      if (
+        menu === "Domain" &&
+        /^(trials?|испытания?)$/i.test(String(moduleName || "").trim()) &&
+        hasAnyDelta(delta)
+      ) {
+        suggested = domainKindForPage(newPage) === "blessing" ? 80 : 150;
+      }
       let localization = 0;
       let specialLoreWords = 0;
       const isLoreRow =
@@ -3293,11 +3302,37 @@
     return row ? [row] : [];
   }
 
-  // Domains (Подземелья): fixed rates from the Domains of Will sheet.
+  // The "Тип" field in Attributes tells the domain subtype:
+  // "Подземелье воли" vs "Подземелье благословения".  Only the Trials rate
+  // differs; everything else is shared.
+  function domainKindFromText(value) {
+    const text = String(value || "");
+    if (/подземель[а-яё]*\s+благословения|domain of blessing/i.test(text)) {
+      return "blessing";
+    }
+    if (/подземель[а-яё]*\s+воли|domain of will/i.test(text)) return "will";
+    return "will";
+  }
+
+  function domainKindForAnalysis(analysis) {
+    const parts = (analysis && analysis.modules ? analysis.modules : []).map(
+      (module) =>
+        `${module.title || ""} ${module.titleEn || ""} ${
+          (module.content && module.content.text) || ""
+        }`
+    );
+    return domainKindFromText(parts.join("\n"));
+  }
+
+  function domainKindForPage(page) {
+    return domainKindFromText(JSON.stringify(page || {}));
+  }
+
+  // Domains (Подземелья): fixed rates from the Domains sheet.
   // Handling them here keeps a module at a single rate even when it contains
   // sub-headings, and lets "Additional Information" stay 10 for the module.
   // The same values are also in the rule table so audit suggestions match.
-  function domainRows(module) {
+  function domainRows(module, kind = "will") {
     const title = String(module.titleEn || module.title || "").trim();
     const test = (pattern) => pattern.test(title);
 
@@ -3323,7 +3358,15 @@
       return row ? [row] : [];
     }
     if (test(/^(trials?|испытания?)$/i)) {
-      const row = flatRow(module, "domain-trials", "Trials", 1, 150, 80);
+      const blessing = kind === "blessing";
+      const row = flatRow(
+        module,
+        "domain-trials",
+        "Trials",
+        1,
+        blessing ? 80 : 150,
+        blessing ? 40 : 80
+      );
       return row ? [row] : [];
     }
     if (test(/^recommended elements?$/i)) {
@@ -3673,6 +3716,8 @@
     }
 
     const specialLore = isSpecialLoreAuthor();
+    const domainKind =
+      analysis.menu === "Domain" ? domainKindForAnalysis(analysis) : "";
     let loreModule =
       analysis.menu === "Character Archive"
         ? null
@@ -3740,7 +3785,7 @@
           } else if (analysis.menu === "Echo") {
             special = echoRows(module);
           } else if (analysis.menu === "Domain") {
-            special = domainRows(module);
+            special = domainRows(module, domainKind);
           } else if (analysis.menu === "Teyvat's Resources") {
             special = resourcesRows(module, candidates, analysis.modules);
           } else if (
