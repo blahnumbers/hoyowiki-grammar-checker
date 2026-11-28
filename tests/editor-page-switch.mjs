@@ -119,6 +119,7 @@ const before = await read();
 assert.equal(number(before.total), 0, `до изменений награда должна быть 0: ${before.total}`);
 
 await page.evaluate(() => {
+  document.querySelector("[id='18_body'] .ed-module-btn-edit")?.click();
   const editor = document.querySelector("[id='18_body'] .ProseMirror");
   editor.textContent =
     "Новый текст статьи, добавленный писателем. Он должен сохраниться при переключении страниц.";

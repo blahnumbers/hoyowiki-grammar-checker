@@ -117,6 +117,7 @@ const before = await read();
 assert.equal(number(before.total), 0, `до изменений награда должна быть 0: ${before.total}`);
 
 await page.evaluate(() => {
+  document.querySelector(".ed-module-btn-edit")?.click();
   document.querySelector("#echo-details").textContent =
     "Новое описание испытания, добавленное писателем.";
   document.querySelector(".ed-module-btn .et-button[level='1']").click();

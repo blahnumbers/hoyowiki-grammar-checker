@@ -20,8 +20,7 @@
   const MODES = {
     first: { label: t("mode.first", "Первичное заполнение"), short: t("mode.first", "Первичное"), useRules: true },
     add: { label: t("mode.add", "Добавление контента"), short: t("mode.add", "Добавление"), useRules: true },
-    error: { label: t("mode.error", "Исправление ошибок"), short: t("mode.error", "Исправление"), useRules: false },
-    unpublished: { label: t("mode.unpublished", "Неопубликованный контент"), short: t("mode.unpublished", "Неопубликованное"), useRules: false }
+    error: { label: t("mode.error", "Исправление ошибок"), short: t("mode.error", "Исправление"), useRules: false }
   };
 
   const AUDIT_TYPES = {
@@ -240,6 +239,13 @@
     auditOpen: Object.create(null),
     rewardRevision: 0,
     editorBaseline: null,
+    editorSettled: false,
+    editorSettlePromise: null,
+    editorEdits: Object.create(null),
+    editorConfirmed: Object.create(null),
+    notificationModules: Object.create(null),
+    notificationBaseline: null,
+    draftMode: false,
     editorView: "delta",
     mode: "first",
     loc: false,
@@ -1406,6 +1412,10 @@
   // Editor: reward only for content added after the baseline snapshot
   // ------------------------------------------------------------------ //
 
+  // A schema bump invalidates baselines captured by older versions (they could
+  // be taken before the editor finished loading).
+  const EDITOR_BASELINE_SCHEMA = 4;
+
   function editorBaselineKey(entryId) {
     return `rewardEditorBaseline:${entryId}`;
   }
@@ -1433,9 +1443,16 @@
 
   function snapshotEditorBaseline(analysis) {
     if (!analysis) return;
+    state.editorEdits = Object.create(null);
+    state.editorConfirmed = Object.create(null);
+    state.notificationModules = Object.create(null);
+    state.notificationBaseline = null;
     state.editorBaseline = {
       entryId: analysis.entryId,
       at: Date.now(),
+      schema: EDITOR_BASELINE_SCHEMA,
+      confirmed: {},
+      notification: {},
       modules: Object.fromEntries(
         (analysis.modules || []).map((module) => [
           module.key,
@@ -1453,6 +1470,47 @@
       )
     };
     saveEditorBaseline(state.editorBaseline);
+    state.editorSettled = true;
+  }
+
+  function editorDomSignature() {
+    return [...document.querySelectorAll(".ed-module")]
+      .map((element) => {
+        const text = (element.innerText || "").replace(/\s+/g, " ").trim();
+        return `${text.length}:${element.querySelectorAll("img").length}:${element.querySelectorAll("table tbody tr").length}`;
+      })
+      .join("|");
+  }
+
+  // The editor fills modules asynchronously (attributes, loot, images).  Wait
+  // until the module DOM stops changing so the baseline is not taken from a
+  // half-loaded state.
+  async function waitForEditorSettled() {
+    if (state.editorSettled) return;
+    if (state.editorSettlePromise) return state.editorSettlePromise;
+    state.editorSettlePromise = (async () => {
+      let last = "";
+      let stable = 0;
+      const started = Date.now();
+      // 1.6 s of quiet is enough for the editor to finish its first paint.
+      // The hard cap keeps the panel responsive even if images keep loading.
+      while (Date.now() - started < 4500) {
+        const signature = editorDomSignature();
+        if (signature && signature === last) {
+          stable += 1;
+          if (stable >= 4) {
+            state.editorSettled = true;
+            break;
+          }
+        } else {
+          stable = 0;
+          last = signature;
+        }
+        await new Promise((resolve) => setTimeout(resolve, 400));
+      }
+      state.editorSettlePromise = null;
+    })();
+    return state.editorSettlePromise;
   }
 
   // The editor delta must be measured against the published article, not
@@ -1540,37 +1598,43 @@
     // During SPA navigation the editor briefly renders no modules.  Do not
     // overwrite a good baseline with that empty state; wait for the modules.
     if (!analysis.modules || !analysis.modules.length) return;
-    const page = state.entryData && state.entryData.page;
-    // For a new / still empty article every editor module is new content, so
-    // the published (empty) version is the correct baseline.  For an existing
-    // article the DOM snapshot is measurement-consistent and avoids counting
-    // unchanged text because of editor wrappers.
-    const published =
-      page && !publishedPageHasContent(page) ? publishedEditorBaseline(analysis) : null;
-    if (published) {
-      if (
-        !state.editorBaseline ||
-        state.editorBaseline.entryId !== published.entryId ||
-        state.editorBaseline.version !== published.version
-      ) {
-        state.editorBaseline = published;
-        saveEditorBaseline(published);
-      }
-      return;
-    }
+    // Reuse the baseline already captured for this article.  It survives page
+    // switches and reloads, so the reward keeps counting only additions.
     if (
       state.editorBaseline &&
       state.editorBaseline.entryId === analysis.entryId &&
-      !state.editorBaseline.published
+      !state.editorBaseline.published &&
+      state.editorBaseline.schema === EDITOR_BASELINE_SCHEMA
     ) {
+      if (!state.editorConfirmed || !Object.keys(state.editorConfirmed).length) {
+        state.editorConfirmed = { ...(state.editorBaseline.confirmed || {}) };
+      }
+      if (!state.notificationModules || !Object.keys(state.notificationModules).length) {
+        state.notificationModules = { ...(state.editorBaseline.notification || {}) };
+      }
       return;
     }
     const stored = await loadEditorBaseline(analysis.entryId);
-    if (stored && !stored.published) {
+    if (
+      stored &&
+      stored.entryId === analysis.entryId &&
+      !stored.published &&
+      stored.schema === EDITOR_BASELINE_SCHEMA
+    ) {
       state.editorBaseline = stored;
+      state.editorConfirmed = { ...(stored.confirmed || {}) };
+      state.notificationModules = { ...(stored.notification || {}) };
+      state.editorSettled = true;
       return;
     }
-    snapshotEditorBaseline(analysis);
+    // First visit to this article: remember the editor as it is now.  Wait
+    // until asynchronous modules finish loading so partially rendered content
+    // is not counted as a later addition.
+    state.editorBaseline = null;
+    await waitForEditorSettled();
+    const settled = analysePage();
+    if (!settled.modules || !settled.modules.length) return;
+    snapshotEditorBaseline(settled);
   }
 
   function editorKind(module) {
@@ -1669,11 +1733,102 @@
     return Math.max(0, current - baseline);
   }
 
+  function isDraftOrRejectedEditor() {
+    // Any draft/rejected marker in the query string, e.g. ?draft=1,
+    // ?status=rejected, ?is_unpublished=true.
+    if (/draft|reject|unpublished/i.test(String(location.search || ""))) {
+      return true;
+    }
+    if (/\/(?:draft|reject(?:ed)?)(?:\/|$)/i.test(location.pathname)) return true;
+
+    // A plain "Сохранить черновик" action button must not switch the whole
+    // editor into draft mode, otherwise every module is scored against the
+    // published API as changed.  Only an explicit state label counts.
+    // No \b here: JavaScript word boundaries do not treat Cyrillic letters as
+    // word characters, so "Отклонено" would never match.
+    const labels =
+      /^(черновик|отклонен|отклонён|статья\s+отклонен|draft|rejected)/i;
+    const classNodes = document.querySelectorAll(
+      "[class*='draft'], [class*='reject'], [class*='unpublish'], [class*='status-badge'], [class*='state-badge'], .ed-status, .editor-status"
+    );
+    for (const node of classNodes) {
+      if (node.closest("button, a")) continue;
+      const value = (node.innerText || node.textContent || "").trim();
+      if (value.length <= 40 && labels.test(value)) return true;
+    }
+
+    // The real editor may render the state as plain text without a telling
+    // class (e.g. "Отклонено модератором").  Scan short visible labels.
+    const root =
+      document.querySelector(".genshin-editor-child-page, .genshin-editor, main") ||
+      document.body;
+    if (!root) return false;
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) {
+      const text = (walker.currentNode.nodeValue || "").trim();
+      if (!text || text.length > 40 || !labels.test(text)) continue;
+      const parent = walker.currentNode.parentElement;
+      if (!parent || parent.closest("button, a, select, option, script, style")) {
+        continue;
+      }
+      const style = window.getComputedStyle(parent);
+      if (style.display === "none" || style.visibility === "hidden") continue;
+      return true;
+    }
+    return false;
+  }
+
+  function editorModuleForElement(element) {
+    if (!element) return null;
+    const analysis = state.analysis || analysePage();
+    const modules = analysis.modules || [];
+    return (
+      modules.find((module) => module.element === element) ||
+      modules.find((module) => module.element && module.element.contains(element)) ||
+      null
+    );
+  }
+
+  function captureEditorEdit(moduleElement) {
+    if (!moduleElement) return;
+    state.analysis = analysePage();
+    const module = editorModuleForElement(moduleElement);
+    if (!module) return;
+    state.editorEdits[module.key] = {
+      startedAt: Date.now(),
+      baseline: {
+        content: module.content || emptyContent(),
+        signature: module.signature || "",
+        subsections: Object.fromEntries(
+          (module.subsections || []).map((subsection) => [
+            subsection.key,
+            { content: subsection.content || emptyContent() }
+          ])
+        )
+      }
+    };
+  }
+
+  function markEditorConfirmed(moduleElement) {
+    const module = editorModuleForElement(moduleElement);
+    if (!module) return;
+    state.editorConfirmed[module.key] = true;
+    if (state.editorBaseline && state.editorBaseline.entryId === entryIdFromUrl()) {
+      state.editorBaseline.confirmed = {
+        ...(state.editorBaseline.confirmed || {}),
+        [module.key]: true
+      };
+      saveEditorBaseline(state.editorBaseline);
+    }
+  }
+
   function computeEditorDelta() {
     const analysis = state.analysis;
     const baseline = state.editorBaseline;
     if (!analysis || !baseline) return null;
     const candidates = candidatesFor(analysis.menu);
+    const published = publishedEditorBaseline(analysis);
+    const draftMode = state.draftMode || isDraftOrRejectedEditor();
     const modules = [];
     let totalMin = 0;
     let totalMax = 0;
@@ -1682,23 +1837,56 @@
     const warnings = [];
 
     for (const module of analysis.modules) {
-      const base = baseline.modules[module.key] || {
-        content: emptyContent(),
-        subsections: {}
-      };
+      // Only modules the writer actually edited and confirmed are rewarded.
+      // Drafts and rejected articles are compared with the published version.
+      const confirmed = draftMode || state.editorConfirmed[module.key] === true;
+      if (!confirmed) continue;
+      const editSession = state.editorEdits[module.key] || null;
+      // Content loaded from the staff notification is not the writer's work.
+      // It only counts if the writer then edits the module themselves.
+      if (state.notificationModules[module.key] && !editSession) continue;
+      const publishedModule =
+        published && published.modules ? published.modules[module.key] : null;
+      const domBase = baseline.modules[module.key] || null;
       const current = module.content || emptyContent();
       const kind = editorKind(module);
+      const fromEntry = (entry, signature) => ({
+        content: (entry && entry.content) || emptyContent(),
+        subsections: (entry && entry.subsections) || {},
+        signature
+      });
+      let base;
+      if (editSession) {
+        // Normal editing: measure only what changed between «Редактировать»
+        // and «Подтвердить».
+        base = fromEntry(editSession.baseline, editSession.baseline.signature || "");
+      } else if (draftMode) {
+        // A draft / rejected version is loaded into the editor on top of the
+        // version that was there before.  Compare with that pre-load snapshot
+        // first; the published API is only a fallback (it can already contain
+        // the rejected text, or be formatted differently).
+        const domDelta = domBase ? diffUnits(domBase.content, current, kind) : null;
+        if (domBase && hasAnyDelta(domDelta)) {
+          base = fromEntry(domBase, domBase.signature || "");
+        } else if (publishedModule) {
+          base = fromEntry(publishedModule, null);
+        } else {
+          base = fromEntry(domBase, domBase ? domBase.signature || "" : null);
+        }
+      } else if (publishedModule) {
+        base = fromEntry(publishedModule, null);
+      } else {
+        base = fromEntry(domBase, domBase ? domBase.signature || "" : null);
+      }
       const moduleDelta = diffUnits(base.content, current, kind);
       // Abstract filters/tags live outside the description text.  A signature
-      // change (for example a new filter) is still an Abstract change.
-      if (base.signature === undefined && baseline.published !== true) {
-        base.signature = module.signature || "";
-      }
+      // change (for example a new filter) is still an Abstract change, but
+      // only when measured against the state at the Edit click.
+      const signatureBase = base.signature;
       const signatureChanged = Boolean(
         module.signature &&
-          baseline.published !== true &&
-          typeof base.signature === "string" &&
-          base.signature !== module.signature
+          signatureBase != null &&
+          signatureBase !== module.signature
       );
       const rows = [];
 
@@ -1832,6 +2020,60 @@
         locMin: moduleLocMin,
         locMax: moduleLocMax
       });
+    }
+
+    // Quest dialogues are paid from the check-list file (Wiki Translation
+    // Check List), not by the per-row 2.2 rate.  When the writer changed a
+    // dialogue module, show the check-list value instead of the row total.
+    const questChecklist = checklistScope(checklistFor(analysis.entryId));
+    if (questChecklist && questChecklist.kind === "quest") {
+      const dialogue = roundReward(checklistTotal(questChecklist.rows, "dialogue"));
+      const dialogueModules = dialogue
+        ? modules.filter((item) =>
+            /dialogue|диалог/i.test(
+              String(item.module.titleEn || item.module.title || "")
+            )
+          )
+        : [];
+      if (dialogueModules.length) {
+        const weights = dialogueModules.map((item) => Math.max(1, item.max || 0));
+        const weightSum = weights.reduce((sum, value) => sum + value, 0);
+        let remaining = dialogue;
+        dialogueModules.forEach((item, index) => {
+          const value =
+            index === dialogueModules.length - 1
+              ? remaining
+              : Math.round((dialogue * weights[index]) / weightSum);
+          remaining -= value;
+          totalMin -= item.min;
+          totalMax -= item.max;
+          localizationMin -= item.locMin;
+          localizationMax -= item.locMax;
+          item.rows = [
+            {
+              rule: {
+                id: `checklist-dialogue-${index}`,
+                sections: ["Диалоги (чек-лист)"],
+                reward: { variants: [{ unit: "flat", min: value, max: value }] },
+                localization: { variants: [{ unit: "flat", min: value, max: value }] }
+              },
+              key: "checklist-dialogue",
+              quantity: 1,
+              reward: { min: value, max: value },
+              localization: { min: value, max: value }
+            }
+          ];
+          item.min = value;
+          item.max = value;
+          item.locMin = value;
+          item.locMax = value;
+          item.checklist = true;
+          totalMin += value;
+          totalMax += value;
+          localizationMin += value;
+          localizationMax += value;
+        });
+      }
     }
 
     return {
@@ -3002,11 +3244,6 @@
     const modes = host.querySelector("[data-rw='modes']");
     const menu = host.querySelector("[data-rw='menu']");
     const locLabel = host.querySelector("[data-rw='loc']")?.closest("label");
-    const modeHint = host.querySelector("[data-rw='modehint']");
-    if (modeHint) {
-      modeHint.hidden = true;
-      modeHint.textContent = "";
-    }
 
     if (modes) {
       modes.innerHTML = `<button class="hwgc-rw-mode active" data-rw-action="audit-refresh" title="${escapeAttr(
@@ -4061,7 +4298,9 @@
           (specialLore && module === loreModule)
       );
       const hasContent = moduleHasContent(module);
-      const staffZero = state.staffZero[module.key] === true;
+      const staffZero =
+        state.staffZero[module.key] === true ||
+        state.notificationModules[module.key] === true;
       const ascendReuse = state.ascendReuse[module.key] === true;
 
       if (included && hasContent && !staffZero) {
@@ -4397,42 +4636,89 @@
     if (checklist && checklist.kind === "quest") {
       const dialogue = roundReward(checklistTotal(checklistRows, "dialogue"));
       if (dialogue > 0) {
-        const rule = {
-          id: "checklist-dialogue",
-          sections: ["Диалоги (чек-лист)"],
-          reward: { variants: [{ unit: "flat", min: dialogue, max: dialogue }] },
-          localization: { variants: [{ unit: "flat", min: dialogue, max: dialogue }] }
-        };
-        const module = {
-          key: "checklist-dialogue",
-          id: "",
-          virtual: true,
-          title: "Диалоги (чек-лист)",
-          titleEn: "Dialogue",
-          subsections: []
-        };
-        modules.push({
-          module,
-          included: true,
-          rows: [
-            {
-              rule,
-              key: "checklist-dialogue",
-              quantity: 1,
-              reward: { min: dialogue, max: dialogue },
-              localization: { min: dialogue, max: dialogue }
-            }
-          ],
-          min: dialogue,
-          max: dialogue,
-          locMin: dialogue,
-          locMax: dialogue,
-          checklist: true
-        });
-        contentMin += dialogue;
-        contentMax += dialogue;
-        localizationMin += dialogue;
-        localizationMax += dialogue;
+        // Replace the rule-based dialogue reward with the check-list value;
+        // adding it on top would count dialogues twice.
+        const dialogueModules = modules.filter((row) =>
+          /dialogue|диалог/i.test(String(row.module.titleEn || row.module.title || ""))
+        );
+        if (dialogueModules.length) {
+          const weights = dialogueModules.map((row) => Math.max(1, row.max || 0));
+          const weightSum = weights.reduce((sum, value) => sum + value, 0);
+          let remaining = dialogue;
+          dialogueModules.forEach((row, index) => {
+            const value =
+              index === dialogueModules.length - 1
+                ? remaining
+                : Math.round((dialogue * weights[index]) / weightSum);
+            remaining -= value;
+            contentMin -= row.min;
+            contentMax -= row.max;
+            localizationMin -= row.locMin;
+            localizationMax -= row.locMax;
+            row.rows = [
+              {
+                rule: {
+                  id: `checklist-dialogue-${index}`,
+                  sections: ["Диалоги (чек-лист)"],
+                  reward: { variants: [{ unit: "flat", min: value, max: value }] },
+                  localization: {
+                    variants: [{ unit: "flat", min: value, max: value }]
+                  }
+                },
+                key: "checklist-dialogue",
+                quantity: 1,
+                reward: { min: value, max: value },
+                localization: { min: value, max: value }
+              }
+            ];
+            row.min = value;
+            row.max = value;
+            row.locMin = value;
+            row.locMax = value;
+            row.checklist = true;
+            contentMin += value;
+            contentMax += value;
+            localizationMin += value;
+            localizationMax += value;
+          });
+        } else {
+          const rule = {
+            id: "checklist-dialogue",
+            sections: ["Диалоги (чек-лист)"],
+            reward: { variants: [{ unit: "flat", min: dialogue, max: dialogue }] },
+            localization: { variants: [{ unit: "flat", min: dialogue, max: dialogue }] }
+          };
+          const module = {
+            key: "checklist-dialogue",
+            id: "",
+            virtual: true,
+            title: "Диалоги (чек-лист)",
+            titleEn: "Dialogue",
+            subsections: []
+          };
+          modules.push({
+            module,
+            included: true,
+            rows: [
+              {
+                rule,
+                key: "checklist-dialogue",
+                quantity: 1,
+                reward: { min: dialogue, max: dialogue },
+                localization: { min: dialogue, max: dialogue }
+              }
+            ],
+            min: dialogue,
+            max: dialogue,
+            locMin: dialogue,
+            locMax: dialogue,
+            checklist: true
+          });
+          contentMin += dialogue;
+          contentMax += dialogue;
+          localizationMin += dialogue;
+          localizationMax += dialogue;
+        }
       }
     }
 
@@ -4578,49 +4864,50 @@
   function styles() {
     return `
       .hwgc-rw { display:flex; flex-direction:column; flex:1; min-height:0; color:#e9eef8; }
-      .hwgc-rw-head { padding:6px 12px 2px; }
-      .hwgc-rw-title { font-size:13px; font-weight:800; letter-spacing:.2px; }
-      .hwgc-rw-sub { font-size:9.5px; color:#91a0ba; margin-top:1px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+      .hwgc-rw-head { padding:4px 10px 0; }
+      .hwgc-rw-title { font-size:12px; font-weight:800; letter-spacing:.2px; }
+      .hwgc-rw-sub { font-size:9px; color:#91a0ba; margin-top:1px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
       .hwgc-rw-bar { display:flex; gap:4px; flex-wrap:wrap; align-items:center; padding:3px 12px 4px; }
       .hwgc-rw-mode { appearance:none; border:1px solid rgba(255,255,255,.12); cursor:pointer; padding:3px 6px; border-radius:6px; color:#a9b7cc; background:rgba(255,255,255,.04); font-size:9.5px; }
-      .hwgc-rw-mode.active { color:#1a2130; background:#d6b56c; border-color:#d6b56c; font-weight:700; }
+      .hwgc-rw-mode.active { color:#1a2130; background:#6d82ed; border-color:#6d82ed; font-weight:700; }
       .hwgc-rw-select { appearance:none; max-width:150px; padding:3px 6px; border-radius:6px; color:#e9eef8; background:#1b2539; border:1px solid rgba(255,255,255,.12); font-size:10px; }
       .hwgc-rw-toggle { display:inline-flex; align-items:center; gap:4px; color:#aab7cc; font-size:10px; cursor:pointer; user-select:none; }
       .hwgc-rw-toggle[hidden] { display:none; }
-      .hwgc-rw-toggle input { accent-color:#d6b56c; }
-      .hwgc-rw-summary { display:grid; grid-template-columns:1fr 1fr; gap:2px 10px; margin:0 12px 5px; padding:6px 9px; border-radius:8px; background:linear-gradient(135deg,rgba(214,181,108,.16),rgba(214,181,108,.04)); border:1px solid rgba(214,181,108,.28); }
+      .hwgc-rw-toggle input { accent-color:#6d82ed; }
+      .hwgc-rw-summary { display:grid; grid-template-columns:1fr 1fr; gap:2px 8px; margin:0 10px 4px; padding:5px 8px; border-radius:8px; background:linear-gradient(135deg,rgba(109,130,237,.16),rgba(109,130,237,.04)); border:1px solid rgba(109,130,237,.28); }
       @media (max-width: 360px) { .hwgc-rw-summary { grid-template-columns:1fr; } }
-      .hwgc-rw-total { font-size:18px; font-weight:800; color:#f6df9f; line-height:1.1; }
+      .hwgc-rw-total { font-size:16px; font-weight:800; color:#a9beff; line-height:1.1; }
       .hwgc-rw-total.loc { color:#8fd7a8; }
       .hwgc-rw-total small { font-size:9px; font-weight:500; color:#aab7cc; margin-left:3px; }
       .hwgc-rw-break { display:flex; flex-wrap:wrap; gap:3px 8px; margin-top:3px; font-size:9px; color:#aab7cc; grid-column:1 / -1; }
       .hwgc-rw-break b { color:#e9eef8; font-weight:700; }
-      .hwgc-rw-banner { margin:0 12px 5px; padding:5px 8px; border-radius:7px; color:#ffd9a8; background:rgba(255,164,62,.12); border:1px solid rgba(255,164,62,.26); font-size:10px; }
+      .hwgc-rw-banner { margin:0 12px 5px; padding:5px 8px; border-radius:7px; color:#c3d1ff; background:rgba(125,147,245,.12); border:1px solid rgba(125,147,245,.26); font-size:10px; }
       .hwgc-rw-banner[hidden] { display:none; }
       .hwgc-rw-list { flex:1; min-height:80px; overflow-y:auto; padding:0 10px 8px; overscroll-behavior:contain; }
       .hwgc-rw-list::-webkit-scrollbar { width:8px; }
       .hwgc-rw-list::-webkit-scrollbar-thumb { background:rgba(255,255,255,.16); border-radius:8px; }
-      .hwgc-rw-mod { margin-bottom:6px; border-radius:8px; background:rgba(255,255,255,.035); border:1px solid rgba(255,255,255,.07); overflow:hidden; }
+      .hwgc-rw-mod { margin-bottom:5px; border-radius:8px; background:rgba(255,255,255,.035); border:1px solid rgba(255,255,255,.07); overflow:hidden; }
       .hwgc-rw-mod.off { opacity:.55; }
       .hwgc-rw-mod.virtual { border-style:dashed; }
       .hwgc-rw-mod.virtual .hwgc-rw-counts { color:#c7a9ff; }
-      .hwgc-rw-mod-head { display:flex; align-items:center; gap:6px; padding:5px 8px; background:rgba(255,255,255,.035); border-bottom:1px solid rgba(255,255,255,.06); }
+      .hwgc-rw-mod-head { display:flex; align-items:center; gap:6px; padding:4px 7px; background:rgba(255,255,255,.035); border-bottom:1px solid rgba(255,255,255,.06); }
       .hwgc-rw-mod-title { font-size:11.5px; font-weight:700; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
       .hwgc-rw-mod-id { font-size:9px; color:#7886a0; margin-left:auto; white-space:nowrap; }
-      .hwgc-rw-cap { font-size:9px; padding:1px 5px; border-radius:4px; color:#e7d6a6; background:rgba(214,181,108,.12); border:1px solid rgba(214,181,108,.25); white-space:nowrap; }
+      .hwgc-rw-cap { font-size:9px; padding:1px 5px; border-radius:4px; color:#b9c8ff; background:rgba(109,130,237,.12); border:1px solid rgba(109,130,237,.25); white-space:nowrap; }
       .hwgc-rw-counts { padding:3px 8px; font-size:9px; color:#7f8ca3; border-bottom:1px solid rgba(255,255,255,.05); white-space:normal; overflow-wrap:anywhere; }
       .hwgc-rw-empty { padding:18px 14px; text-align:center; color:#8e9bb2; font-size:10.5px; }
       .hwgc-rw-empty strong { display:block; color:#dbe4f2; font-size:13px; margin-bottom:4px; }
       .hwgc-rw-big { font-size:22px; color:#6fcf97; margin-bottom:3px; }
       .hwgc-rw-delta-badge { font-size:8.5px; padding:1px 5px; border-radius:4px; color:#9fe0b4; background:rgba(111,207,151,.12); border:1px solid rgba(111,207,151,.25); white-space:nowrap; }
       .hwgc-rw-subhead { padding:4px 8px 2px; font-size:9.5px; font-weight:700; letter-spacing:.2px; color:#c7a9ff; background:rgba(199,169,255,.05); border-top:1px solid rgba(255,255,255,.05); }
-      .hwgc-rw-rule { display:flex; align-items:center; gap:5px; padding:4px 8px; border-bottom:1px solid rgba(255,255,255,.045); }
+      .hwgc-rw-rule { display:flex; align-items:center; gap:5px; padding:3px 7px; border-bottom:1px solid rgba(255,255,255,.045); }
       .hwgc-rw-rule:last-child { border-bottom:0; }
       .hwgc-rw-rule-main { flex:1; min-width:0; }
       .hwgc-rw-rule-name { display:block; font-size:11px; color:#dbe4f2; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
       .hwgc-rw-rate { display:block; font-size:9.5px; color:#8391a8; margin-top:0; }
-      .hwgc-rw-tier { display:inline-block; margin-left:4px; color:#e7d6a6; }
+      .hwgc-rw-tier { display:inline-block; margin-left:4px; color:#b9c8ff; }
       .hwgc-rw-qty { width:50px; padding:3px 4px; border-radius:5px; color:#e9eef8; background:#1b2539; border:1px solid rgba(255,255,255,.13); font-size:10px; text-align:right; }
+.hwgc-rw-qty-static { min-width:22px; text-align:right; color:#c7d3ea; font-size:10px; font-variant-numeric:tabular-nums; }
       .hwgc-rw-points { width:80px; text-align:right; font-size:11px; font-weight:700; color:#9fe0b4; white-space:nowrap; }
       .hwgc-rw-loc { font-size:9px; color:#c7a9ff; white-space:nowrap; }
       .hwgc-rw-empty-row { padding:6px 8px; font-size:10px; color:#8e9bb2; }
@@ -4635,13 +4922,13 @@
       .hwgc-rw-bonus-row .hwgc-rw-rule-main { flex:1; }
       .hwgc-rw-foot { display:flex; gap:6px; align-items:center; justify-content:flex-end; padding:4px 12px; border-top:1px solid rgba(255,255,255,.07); }
       .hwgc-rw-foot .hwgc-rw-toggle { flex:1; }
-      .hwgc-rw-btn { appearance:none; border:0; cursor:pointer; padding:4px 7px; border-radius:6px; color:#1a2130; background:linear-gradient(135deg,#f3dfa4,#d6b56c); font-weight:700; font-size:10px; }
+      .hwgc-rw-btn { appearance:none; border:0; cursor:pointer; padding:4px 7px; border-radius:6px; color:#1a2130; background:linear-gradient(135deg,#9db4ff,#6d82ed); font-weight:700; font-size:10px; }
       .hwgc-rw-btn.secondary { color:#cfd8e8; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.1); font-weight:500; }
       .hwgc-rw-btn:hover { filter:brightness(1.06); }
       .hwgc-rw-note { font-size:9px; color:#7f8ca3; padding:0 12px 4px; }
       .hwgc-rw-note summary { cursor:pointer; color:#8e9bb2; font-size:9px; padding:2px 0; text-transform:capitalize; }
       .hwgc-rw-note-text { padding:2px 0 2px; line-height:1.4; }
-      .hwgc-rw-warn { color:#f0b64a; }
+      .hwgc-rw-warn { color:#7d93f5; }
       .hwgc-rw-kv { padding:2px 0; }
       .hwgc-rw-kv b { color:#dbe4f2; }
       .hwgc-rw-mod.audit { border-color:rgba(255,255,255,.1); }
@@ -4680,10 +4967,6 @@
         <div class="hwgc-rw-banner" data-rw="banner" hidden></div>
         <div class="hwgc-rw-list" data-rw="list"></div>
         <div data-rw="bonus"></div>
-        <div class="hwgc-rw-foot">
-          <span class="hwgc-rw-toggle" data-rw="modehint"></span>
-          <button class="hwgc-rw-btn" data-rw-action="copy">${escapeHtml(t("btn.copy", "Скопировать отчёт"))}</button>
-        </div>
         <details class="hwgc-rw-note" data-rw="note">
           <summary>${escapeHtml(t("rules.label", "правила"))}</summary>
           <div class="hwgc-rw-note-text" data-rw="note-text"></div>
@@ -4776,10 +5059,13 @@
             loc.max
           )} loc</span>`
         : "";
+    // Quantity is calculated by the extension; the writer cannot change it.
     const control =
-      tiers.length && !hasThresholds
-        ? ""
-        : `<input class="hwgc-rw-qty" type="number" min="${tiers.length ? 1 : 0}" step="1" value="${quantity}" data-rw-kind="qty" data-rw-key="${escapeAttr(key)}" data-rw-rule="${escapeAttr(rule.id)}" title="Количество единиц">`;
+      quantity > 0
+        ? `<span class="hwgc-rw-qty-static" title="${escapeAttr(
+            t("qty.calculated", "Количество рассчитано автоматически")
+          )}">${fmt(quantity)}</span>`
+        : "";
 
     return `
       <div class="hwgc-rw-rule" data-rw-row="${escapeAttr(key)}">
@@ -4832,7 +5118,9 @@
       }
     }
 
-    const staffZero = state.staffZero[module.key] === true;
+    const staffZero =
+      state.staffZero[module.key] === true ||
+      state.notificationModules[module.key] === true;
     const ascendReuse = state.ascendReuse[module.key] === true;
     let body = "";
     if (staffZero) {
@@ -4868,10 +5156,7 @@
       )}</div>`;
     }
 
-    const manual =
-      mode.useRules && !rows.length && !moduleComputed.checklist
-        ? `<div class="hwgc-rw-manual">${escapeHtml(t("reward.manual", "Ручные баллы"))} <input class="hwgc-rw-qty" type="number" min="0" step="1" value="${moduleComputed.manual}" data-rw-kind="manual" data-rw-key="${escapeAttr(module.key)}" data-rw-rule=""></div>`
-        : "";
+    const manual = "";
 
     return `
       <article class="hwgc-rw-mod${included ? "" : " off"}${module.virtual ? " virtual" : ""}" data-rw-module="${escapeAttr(module.key)}">
@@ -4884,11 +5169,6 @@
           ${
             isAscendModule(module)
               ? `<label class="hwgc-rw-toggle"><input type="checkbox" data-rw-kind="ascend-reuse" data-rw-key="${escapeAttr(module.key)}"${ascendReuse ? " checked" : ""}> ${escapeHtml(t("toggle.ascend", "контент с другого языка"))}</label>`
-              : ""
-          }
-          ${
-            moduleHasContent(module) && !moduleComputed.checklist
-              ? `<label class="hwgc-rw-toggle"><input type="checkbox" data-rw-kind="staff-zero" data-rw-key="${escapeAttr(module.key)}"${staffZero ? " checked" : ""}> ${escapeHtml(t("toggle.staff", "из уведомления"))}</label>`
               : ""
           }
           ${
@@ -4999,11 +5279,6 @@
     const locLabel = host.querySelector("[data-rw='loc']")?.closest("label");
     const baselineButton = host.querySelector("[data-rw-action='baseline']");
     const status = state.shadow?.querySelector("[data-role='status']");
-    const modeHint = host.querySelector("[data-rw='modehint']");
-    if (modeHint) {
-      modeHint.hidden = true;
-      modeHint.textContent = "";
-    }
 
     if (modes) {
       modes.innerHTML = `
@@ -5051,6 +5326,11 @@
       </div>`;
 
     const warnings = [...computed.warnings];
+    // The editor's own "Самооценка" dialog: warn when the reward chosen there
+    // is much higher than the whole article calculated by the extension.
+    const fullComputed = computeAnalysis();
+    const siteWarning = fullComputed ? siteAboveWarning(fullComputed.originalMin) : "";
+    if (siteWarning) warnings.push(siteWarning);
     banner.hidden = !warnings.length;
     banner.innerHTML = warnings.map((warning) => `<div>• ${escapeHtml(warning)}</div>`).join("");
 
@@ -5086,6 +5366,36 @@
     }
   }
 
+  // The site has its own "Самооценка редактора" dialog where the editor or
+  // moderator types the final reward.  Read its total so the panel can warn
+  // when the chosen reward is much higher than the calculated one.
+  function siteAssessmentTotal() {
+    const dialogs = document.querySelectorAll(
+      "[class*='dialog'], [class*='modal'], [role='dialog']"
+    );
+    for (const dialog of dialogs) {
+      const text = dialog.innerText || "";
+      if (!/Самооценка редактора|Мой результат/i.test(text)) continue;
+      const match = text.match(/Итоговый результат\s*([\d\s.,]+)/i);
+      if (!match) continue;
+      const value = Number(String(match[1]).replace(/[^\d]/g, ""));
+      if (Number.isFinite(value) && value > 0) return value;
+    }
+    return 0;
+  }
+
+  function siteAboveWarning(expected) {
+    const site = siteAssessmentTotal();
+    if (!site || !(expected > 0)) return "";
+    if (site <= expected * 1.1 + 0.001) return "";
+    return t(
+      "warn.siteAbove",
+      `На сайте выбрана награда ${fmt(site)}, это более чем на 10% выше ожидаемой (${fmt(
+        expected
+      )}). Проверьте, не завышена ли оценка.`
+    );
+  }
+
   function warningList(computed) {
     const warnings = [...computed.warnings];
     if (!computed.analysis.entryId) {
@@ -5111,6 +5421,8 @@
           "Режим редактирования: количества берутся из редактора, проверьте спорные разделы вручную."
         )
       );
+      const siteWarning = siteAboveWarning(computed.originalMin);
+      if (siteWarning) warnings.push(siteWarning);
     }
     if (!computed.wholeArticle) {
       const expected = computeExpected();
@@ -5192,16 +5504,7 @@
         <div class="hwgc-rw-total loc">${fmtRange(
           computed.localizationMin,
           computed.localizationMax
-        )}<small>${escapeHtml(t("res.localization", "локализация"))}</small></div>
-        <div class="hwgc-rw-break">
-          <span>${escapeHtml(t("res.exclusive", "Взаимоисключающие варианты — не сумма"))}</span>
-          <span>${escapeHtml(t("res.original", "Оригинал"))}: <b>${fmtRange(computed.originalMin, computed.originalMax)}</b></span>
-          <span>${escapeHtml(t("res.localization", "Локализация"))}: <b>${fmtRange(
-            computed.localizationMin,
-            computed.localizationMax
-          )}</b></span>
-          <span>${escapeHtml(t("res.modules", "Модулей"))}: <b>${computed.modules.filter((row) => row.included).length}</b></span>
-        </div>`;
+        )}<small>${escapeHtml(t("res.localization", "локализация"))}</small></div>`;
     }
 
     const warnings = warningList(computed);
@@ -5217,13 +5520,6 @@
           )
         )}</div>`;
     bonus.innerHTML = bonusCard(computed.bonusRows);
-
-    const modeHint = host.querySelector("[data-rw='modehint']");
-    modeHint.hidden = false;
-    modeHint.textContent =
-      state.mode === "error" || state.mode === "unpublished"
-        ? t("hint.edit", "Фиксированные ставки по модулям")
-        : t("hint.hybrid", "Гибридный расчёт: проверьте количества");
 
     const updated =
       state.data.checklistMeta && state.data.checklistMeta.generated_at
@@ -5506,8 +5802,6 @@
           state.analysis = analysePage();
           render();
         }
-      } else if (name === "copy") {
-        copyReport();
       } else if (name === "toggle-bonus") {
         state.bonusOpen = !state.bonusOpen;
         const body = state.host.querySelector("[data-rw='bonus-body']");
@@ -5713,26 +6007,190 @@
     }
   }
 
+  function notificationPanelOpen(button) {
+    let node = button;
+    for (let depth = 0; depth < 8 && node; depth += 1) {
+      if (node === document.body || node === document.documentElement) break;
+      const text = node.innerText || "";
+      if (
+        text.length <= 3000 &&
+        /Уведомление о контенте|от сотрудников|content notification/i.test(text)
+      ) {
+        return true;
+      }
+      node = node.parentElement;
+    }
+    return false;
+  }
+
+  function snapshotNotificationBaseline() {
+    state.analysis = analysePage();
+    state.notificationBaseline = {
+      modules: Object.fromEntries(
+        (state.analysis.modules || []).map((module) => [
+          module.key,
+          {
+            content: module.content || emptyContent(),
+            subsections: Object.fromEntries(
+              (module.subsections || []).map((subsection) => [
+                subsection.key,
+                { content: subsection.content || emptyContent() }
+              ])
+            )
+          }
+        ])
+      )
+    };
+  }
+
+  // Content loaded from the staff notification is not the writer's work: mark
+  // every module that changed after «Загрузить» so its reward becomes 0.
+  function markNotificationModules() {
+    const base = state.notificationBaseline;
+    if (!base) return;
+    const analysis = analysePage();
+    const marked = { ...state.notificationModules };
+    for (const module of analysis.modules || []) {
+      const before = base.modules[module.key];
+      let changed = !before;
+      if (before) {
+        changed = hasAnyDelta(
+          diffUnits(before.content, module.content || emptyContent(), editorKind(module))
+        );
+        if (!changed) {
+          for (const subsection of module.subsections || []) {
+            const baseSubsection = before.subsections[subsection.key];
+            if (
+              !baseSubsection ||
+              hasAnyDelta(
+                diffUnits(
+                  baseSubsection.content || emptyContent(),
+                  subsection.content || emptyContent(),
+                  "custom"
+                )
+              )
+            ) {
+              changed = true;
+              break;
+            }
+          }
+        }
+      }
+      if (changed) marked[module.key] = true;
+    }
+    state.notificationModules = marked;
+    state.analysis = analysis;
+    if (state.editorBaseline && state.editorBaseline.entryId === analysis.entryId) {
+      state.editorBaseline.notification = { ...marked };
+      saveEditorBaseline(state.editorBaseline);
+    }
+    if (state.active) {
+      if (isEditorPage() && state.editorView === "delta") renderEditorDelta();
+      else render();
+    }
+  }
+
+  function handleNotificationLoadClick(target) {
+    let button = target.closest("button, [role='button'], [class*='btn'], .et-button");
+    if (!button) {
+      const own = (target.innerText || target.textContent || "").replace(/\s+/g, " ").trim();
+      if (!/^(загрузить|load)(\s|$)/i.test(own)) return false;
+      button = target;
+    }
+    const label = (button.innerText || button.textContent || "")
+      .replace(/\s+/g, " ")
+      .trim();
+    if (!/^(загрузить|load)(\s|$)/i.test(label)) return false;
+    if (!notificationPanelOpen(button)) return false;
+    snapshotNotificationBaseline();
+    setTimeout(markNotificationModules, 500);
+    setTimeout(markNotificationModules, 1200);
+    setTimeout(markNotificationModules, 2600);
+    setTimeout(refreshEditorAfterConfirm, 400);
+    setTimeout(refreshEditorAfterConfirm, 1200);
+    setTimeout(refreshEditorAfterConfirm, 2400);
+    return true;
+  }
+
+  function draftImportPromptOpen() {
+    const dialog = document.querySelector(
+      "[class*='dialog'], [class*='modal'], [role='dialog'], [class*='popup']"
+    );
+    const text = `${dialog ? dialog.innerText || "" : ""} ${
+      document.body ? document.body.innerText || "" : ""
+    }`;
+    return /не прошла проверку|импортировать повторно|did not pass|import again|re-import/i.test(
+      text
+    );
+  }
+
+  // "Внимание! Поданная статья не прошла проверку. Импортировать повторно
+  // для редактирования?" — pressing «Использовать» loads the rejected version.
+  // Remember the editor before the import, then score what the import changed.
+  function handleDraftImportClick(target) {
+    let button = target.closest("button, [role='button'], [class*='btn'], .et-button");
+    if (!button) {
+      // Some dialogs use a plain div for the action.
+      const own = (target.innerText || target.textContent || "")
+        .replace(/\s+/g, " ")
+        .trim();
+      if (!/^(использовать|use|import|import again)$/i.test(own)) return false;
+      button = target;
+    }
+    const label = (button.innerText || button.textContent || "")
+      .replace(/\s+/g, " ")
+      .trim();
+    if (!/^(использовать|use|import|import again)$/i.test(label)) return false;
+    if (!draftImportPromptOpen()) return false;
+    state.draftMode = true;
+    state.analysis = analysePage();
+    if (state.analysis.modules && state.analysis.modules.length) {
+      snapshotEditorBaseline(state.analysis);
+    }
+    setTimeout(refreshEditorAfterConfirm, 400);
+    setTimeout(refreshEditorAfterConfirm, 1200);
+    setTimeout(refreshEditorAfterConfirm, 2400);
+    return true;
+  }
+
   function onEditorConfirmClick(event) {
     if (!isEditorPage()) return;
     const target = event.target;
     if (!(target instanceof Element)) return;
-    // Module and section ("child block") confirm buttons both live inside an
-    // .ed-module: recalculate as soon as any of them is pressed.
+    if (handleNotificationLoadClick(target)) return;
+    if (handleDraftImportClick(target)) return;
+    // The pencil starts an edit session: remember the module as it is now.
+    const editButton = target.closest(".ed-module-btn-edit");
+    if (editButton) {
+      const moduleElement = editButton.closest(".ed-module");
+      if (moduleElement) captureEditorEdit(moduleElement);
+      return;
+    }
+    // Module and section ("child block") buttons live inside an .ed-module.
     const button = target.closest(".ed-module .et-button");
     if (!button) return;
     const label = (button.innerText || "").replace(/\s+/g, " ").trim();
-    if (
-      button.getAttribute("level") !== "1" &&
-      !/Подтвердить|Confirm|Apply|Применить|Готово/i.test(label)
-    ) {
-      return;
+    const isConfirm =
+      button.getAttribute("level") === "1" ||
+      /Подтвердить|Confirm|Apply|Применить|Готово/i.test(label);
+    const isCancel =
+      button.getAttribute("level") === "3" || /Отменить|Cancel/i.test(label);
+    if (!isConfirm && !isCancel) return;
+    const child = button.closest(".ed-module-header-child");
+    const moduleElement = child || button.closest(".ed-module");
+    if (!moduleElement) return;
+    if (isConfirm) {
+      markEditorConfirmed(moduleElement);
+      // The editor commits the module after the click handler; check twice so
+      // both immediate and API-backed updates are picked up.
+      setTimeout(refreshEditorAfterConfirm, 200);
+      setTimeout(refreshEditorAfterConfirm, 900);
+      setTimeout(refreshEditorAfterConfirm, 1600);
+    } else {
+      const module = editorModuleForElement(moduleElement);
+      if (module) delete state.editorEdits[module.key];
+      setTimeout(refreshEditorAfterConfirm, 300);
     }
-    // The editor commits the module after the click handler; check twice so
-    // both immediate and API-backed updates are picked up.
-    setTimeout(refreshEditorAfterConfirm, 200);
-    setTimeout(refreshEditorAfterConfirm, 900);
-    setTimeout(refreshEditorAfterConfirm, 1600);
   }
 
   function resetQuantities() {
@@ -5776,6 +6234,12 @@
       if (entry !== state.lastEntryId) {
         state.lastEntryId = entry;
         state.editorBaseline = null;
+        state.editorSettled = false;
+        state.editorEdits = Object.create(null);
+        state.editorConfirmed = Object.create(null);
+        state.notificationModules = Object.create(null);
+        state.notificationBaseline = null;
+        state.draftMode = false;
         state.editorView = "delta";
       }
       resetQuantities();
@@ -5818,7 +6282,12 @@
       state.data.checklistMeta = stored.translationChecklistMeta || null;
       if (state.active && !state.audit) {
         state.analysis = analysePage();
-        render();
+        if (isEditorPage() && state.editorView === "delta") {
+          await ensureEditorBaseline(state.analysis);
+          renderEditorDelta();
+        } else {
+          render();
+        }
       }
     } catch (_) {
       /* background may be unavailable */
@@ -5834,6 +6303,12 @@
       if (entry !== state.lastEntryId) {
         state.lastEntryId = entry;
         state.editorBaseline = null;
+        state.editorSettled = false;
+        state.editorEdits = Object.create(null);
+        state.editorConfirmed = Object.create(null);
+        state.notificationModules = Object.create(null);
+        state.notificationBaseline = null;
+        state.draftMode = false;
         state.editorView = "delta";
       }
       state.lastPageKey = pageKey;

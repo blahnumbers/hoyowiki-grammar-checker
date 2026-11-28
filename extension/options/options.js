@@ -75,14 +75,37 @@ function renderDictionary() {
     .join("");
 }
 
+function mergeDictionary(localList, syncList) {
+  const merged = [];
+  const seen = new Set();
+  for (const entry of [
+    ...(Array.isArray(syncList) ? syncList : []),
+    ...(Array.isArray(localList) ? localList : [])
+  ]) {
+    const key = normalisePhrase(entry && entry.text ? entry.text : "");
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    merged.push(entry);
+  }
+  return merged;
+}
+
 async function loadDictionary() {
-  const stored = await chrome.storage.local.get({ userDictionary: [] });
-  userDictionary = Array.isArray(stored.userDictionary) ? stored.userDictionary : [];
+  const [local, sync] = await Promise.all([
+    chrome.storage.local.get({ userDictionary: [] }),
+    chrome.storage.sync.get({ userDictionary: [] }).catch(() => ({ userDictionary: [] }))
+  ]);
+  userDictionary = mergeDictionary(local.userDictionary, sync.userDictionary);
+  if (userDictionary.length && userDictionary.length !== (local.userDictionary || []).length) {
+    await chrome.storage.local.set({ userDictionary });
+  }
   renderDictionary();
 }
 
 async function saveDictionary() {
   await chrome.storage.local.set({ userDictionary });
+  // Synced copy survives replacing the extension with a new download.
+  chrome.storage.sync.set({ userDictionary }).catch(() => {});
   renderDictionary();
   const tabs = await chrome.tabs.query({ url: "https://wiki.hoyolab.com/*" });
   for (const tab of tabs) {

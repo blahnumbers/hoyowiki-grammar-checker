@@ -17,6 +17,7 @@ const editorHtml = `<!doctype html><html lang="ru"><body>
       <div class="ed-module-wrapper">
         <div class="ed-module-top">
           <div class="ed-module-title">Abstract</div>
+          <div class="ed-module-btn-edit">?</div>
           <div class="ed-module-filter">
             <span class="c-entry-tag-item">Мир</span>
           </div>
@@ -135,6 +136,7 @@ assert.equal(number(before.total), 0, `до изменения награда д
 
 // Simulate adding a filter/tag outside the description editor.
 await page.evaluate(() => {
+  document.querySelector("[id='0_abstract'] .ed-module-btn-edit")?.click();
   const filter = document.querySelector("[id='0_abstract'] .ed-module-filter");
   const tag = document.createElement("span");
   tag.className = "c-entry-tag-item active";

@@ -114,7 +114,7 @@ const result = await page.evaluate(() => {
     title: card.querySelector(".hwgc-rw-mod-title")?.innerText || "",
     rows: [...card.querySelectorAll(".hwgc-rw-rule")].map((row) => ({
       name: row.querySelector(".hwgc-rw-rule-name")?.innerText || "",
-      qty: row.querySelector("input[data-rw-kind=qty]")?.value || "",
+      qty: row.querySelector(".hwgc-rw-qty-static")?.innerText || "",
       points: row.querySelector(".hwgc-rw-points")?.innerText || ""
     }))
   }));

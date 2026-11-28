@@ -48,8 +48,38 @@ await worker.evaluate(async () => {
 await context.route("https://wiki.hoyolab.com/pc/genshin/editor/**", (route) =>
   route.fulfill({ status: 200, contentType: "text/html; charset=utf-8", body: html })
 );
+await context.route(
+  "https://sg-act-public-api.hoyolab.com/hoyowiki/genshin/wapi/entry_page_v2**",
+  (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        retcode: 0,
+        message: "OK",
+        data: {
+          page: {
+            id: "13837",
+            name: "Sapieha",
+            desc: "",
+            version: "1",
+            menu_name: "NPC Archive",
+            modules: []
+          }
+        }
+      })
+    })
+);
+await context.route("https://bbs-api-os.hoyolab.com/**", (route) =>
+  route.fulfill({
+    status: 200,
+    contentType: "application/json",
+    body: JSON.stringify({ retcode: 0, message: "OK", data: { user_info: { uid: "" } } })
+  })
+);
 
 const page = await context.newPage();
+page.on("pageerror", (error) => console.log("PAGE ERROR", error.message));
 await page.goto("https://wiki.hoyolab.com/pc/genshin/editor/13837", {
   waitUntil: "domcontentloaded",
   timeout: 60000
@@ -69,15 +99,19 @@ await page.evaluate(() => {
   root?.querySelector("[data-action='view-reward']")?.click();
 });
 await page.waitForTimeout(1200);
-await page.waitForFunction(
-  () =>
+let hasTotalButton = false;
+for (let attempt = 0; attempt < 60; attempt += 1) {
+  hasTotalButton = await page.evaluate(() =>
     Boolean(
       document
         .querySelector("#hwgc-root")
         ?.shadowRoot?.querySelector("[data-rw-action='editor-total']")
-    ),
-  { timeout: 30000 }
-);
+    )
+  );
+  if (hasTotalButton) break;
+  await page.waitForTimeout(500);
+}
+assert.ok(hasTotalButton, "кнопка «Вся статья» не появилась");
 await page.evaluate(() => {
   const root = document.querySelector("#hwgc-root")?.shadowRoot;
   root?.querySelector("[data-rw-action='editor-total']")?.click();

@@ -50,7 +50,7 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
       font-size: 13px;
       line-height: 1.5;
-      background: radial-gradient(900px 400px at 100% -10%, rgba(214,181,108,.14), transparent 60%), #0c1220;
+      background: radial-gradient(900px 400px at 100% -10%, rgba(109,130,237,.14), transparent 60%), #0c1220;
     }
     .side-notice h1 { margin: 0; font-size: 15px; }
     .side-notice p { margin: 0; color: #9fb0c8; }
@@ -63,7 +63,7 @@
       padding: 7px 11px;
       border-radius: 8px;
       color: #1a2130;
-      background: linear-gradient(135deg, #f3dfa4, #d6b56c);
+      background: linear-gradient(135deg, #9db4ff, #6d82ed);
       font: inherit;
       font-weight: 700;
     }
@@ -206,7 +206,8 @@
     if (payload.view) currentView = payload.view;
     restoreUi(panel, snapshot);
     const title = panel.querySelector(".hwgc-title");
-    if (title && title.textContent) document.title = title.textContent;
+    const label = title && (title.dataset.title || title.textContent);
+    if (label) document.title = label;
   }
 
   function sendToTab(message) {

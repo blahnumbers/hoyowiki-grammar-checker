@@ -17,6 +17,10 @@ const editorHtml = `<!doctype html><html lang="ru"><body>
       <div class="ed-module-wrapper">
         <div class="ed-module-top">
           <div class="ed-module-title">Галерея</div>
+          <div class="ed-module-btn-edit">✎</div>
+          <div class="ed-module-btn">
+            <div class="et-button" level="1">Подтвердить</div>
+          </div>
         </div>
         <div class="ed-module-content" id="gallery-content">
           <img src="https://example.com/1.png" class="gallery-item">
@@ -110,7 +114,7 @@ const read = () =>
       total: root.querySelector(".hwgc-rw-total")?.innerText || "",
       rows: [...root.querySelectorAll(".hwgc-rw-rule")].map((row) => ({
         name: row.querySelector(".hwgc-rw-rule-name")?.innerText || "",
-        qty: row.querySelector("input[data-rw-kind=qty]")?.value || "",
+        qty: row.querySelector(".hwgc-rw-qty-static")?.innerText || "",
         points: row.querySelector(".hwgc-rw-points")?.innerText || ""
       }))
     };
@@ -123,10 +127,12 @@ assert.equal(number(before.total), 0, `до изменений награда д
 // Lazy rendering: the third published image appears without the writer
 // adding anything.
 await page.evaluate(() => {
+  document.querySelector(".ed-module-btn-edit")?.click();
   const image = document.createElement("img");
   image.src = "https://example.com/3.png";
   image.className = "gallery-item";
   document.querySelector("#gallery-content").appendChild(image);
+  document.querySelector(".ed-module-btn .et-button[level='1']")?.click();
 });
 await page.waitForTimeout(1800);
 
@@ -148,6 +154,7 @@ await page.evaluate(() => {
   image.src = "https://example.com/4.png";
   image.className = "gallery-item";
   document.querySelector("#gallery-content").appendChild(image);
+  document.querySelector(".ed-module-btn .et-button[level='1']")?.click();
 });
 await page.waitForTimeout(1800);
 

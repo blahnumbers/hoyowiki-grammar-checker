@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "HoYoWiki Reward Check",
-  "version": "1.11.2",
+  "version": "1.11.8",
   "description": "Проверка грамматики, орфографии и терминов, а также оценка наград Genshin Impact на HoYoWiki и в Google Docs.",
   "minimum_chrome_version": "114",
   "permissions": [
@@ -77,7 +77,9 @@
         "data/dictionaries/*.dic",
         "data/rewards_rules_normalized.json",
         "data/reward_caps.json",
-        "data/translation_checklist.json"
+        "data/translation_checklist.json",
+        "data/ru_words.json",
+        "icons/hoyowiki-logo.png"
       ],
       "matches": [
         "https://wiki.hoyolab.com/*",

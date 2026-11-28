@@ -16,6 +16,7 @@ const editorHtml = `<!doctype html><html lang="ru"><body>
       <div class="ed-module-wrapper">
         <div class="ed-module-top">
           <div class="ed-module-title">Текст</div>
+          <div class="ed-module-btn-edit">✎</div>
           <div class="ed-module-btn">
             <div class="tw-flex tw-gap-3">
               <div level="3" class="et-button">Отменить</div>
@@ -114,6 +115,7 @@ const before = await read();
 assert.equal(number(before.total), 0, `до добавления контента награда должна быть 0: ${before.total}`);
 
 await page.evaluate(() => {
+  document.querySelector("[id='18_body'] .ed-module-btn-edit")?.click();
   const editor = document.querySelector("#body-content .ProseMirror");
   editor.textContent =
     "Новый текст статьи, добавленный писателем в режиме редактирования. " +

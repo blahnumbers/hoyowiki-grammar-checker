@@ -103,16 +103,6 @@ const error = await read();
 assert.ok(totalNumber(error.total).min > 0, "исправление ошибок должно быть больше нуля");
 
 await page.evaluate(() => {
-  document.querySelector("#hwgc-root").shadowRoot.querySelector("[data-rw-mode='unpublished']").click();
-});
-await page.waitForTimeout(300);
-const unpublished = await read();
-assert.ok(
-  totalNumber(unpublished.total).min > totalNumber(error.total).min,
-  "неопубликованный контент должен быть выше исправлений"
-);
-
-await page.evaluate(() => {
   const root = document.querySelector("#hwgc-root").shadowRoot;
   root.querySelector("[data-rw-mode='first']").click();
 });
@@ -140,6 +130,5 @@ console.log("reward OK", {
   first: first.total,
   add: add.total,
   error: error.total,
-  unpublished: unpublished.total,
   localized: localized.total
 });

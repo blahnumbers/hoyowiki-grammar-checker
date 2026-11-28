@@ -279,17 +279,6 @@ await page.waitForTimeout(300);
 let values = await totals();
 assert.equal(number(values[0]), 160, "Ascend с другого языка должен стать локализацией");
 
-await page.evaluate(() => {
-  const root = document.querySelector("#hwgc-root").shadowRoot;
-  const card = [...root.querySelectorAll(".hwgc-rw-mod")].find(
-    (item) => item.querySelector(".hwgc-rw-mod-title")?.innerText === "Характеристики"
-  );
-  card?.querySelector("input[data-rw-kind='staff-zero']")?.click();
-});
-await page.waitForTimeout(300);
-values = await totals();
-assert.equal(number(values[0]), 150, "контент из уведомления должен обнуляться");
-
 assert.deepEqual(pageErrors, [], `ошибки страницы: ${pageErrors.join("; ")}`);
 await context.close();
 console.log("new rules OK");

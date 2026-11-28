@@ -5,10 +5,10 @@
   --line: rgba(255, 255, 255, 0.08);
   --text: #e9eef8;
   --muted: #8c9ab1;
-  --gold: #d6b56c;
-  --gold-2: #f3dfa4;
+  --gold: #6d82ed;
+  --gold-2: #9db4ff;
   --red: #ff5c5c;
-  --amber: #f0b64a;
+  --amber: #7d93f5;
   --blue: #5aa7ff;
 }
 
@@ -18,7 +18,7 @@ body {
   margin: 0;
   width: 340px;
   color: var(--text);
-  background: radial-gradient(1200px 500px at 100% -10%, rgba(214, 181, 108, 0.12), transparent 60%), var(--bg);
+  background: radial-gradient(1200px 500px at 100% -10%, rgba(109, 130, 237, 0.12), transparent 60%), var(--bg);
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
   font-size: 13px;
 }
@@ -43,7 +43,7 @@ body {
   background: linear-gradient(135deg, var(--gold-2), var(--gold));
   font-size: 19px;
   font-weight: 800;
-  box-shadow: 0 4px 16px rgba(214, 181, 108, 0.22);
+  box-shadow: 0 4px 16px rgba(109, 130, 237, 0.22);
 }
 
 .head-text h1 {
@@ -69,7 +69,7 @@ body {
 .status-title { font-weight: 600; font-size: 12.5px; }
 .status-sub { color: var(--muted); font-size: 11px; margin-top: 3px; line-height: 1.35; }
 .status.ok .status-title { color: #8fe0a8; }
-.status.warn .status-title { color: #ffcf7a; }
+.status.warn .status-title { color: #b9c8ff; }
 .status.err .status-title { color: #ff9a9a; }
 
 .stats {
@@ -160,7 +160,7 @@ input[type="checkbox"]::after {
   transition: transform 140ms ease, background 140ms ease;
 }
 
-input[type="checkbox"]:checked { background: rgba(214, 181, 108, 0.3); border-color: rgba(214, 181, 108, 0.5); }
+input[type="checkbox"]:checked { background: rgba(109, 130, 237, 0.3); border-color: rgba(109, 130, 237, 0.5); }
 input[type="checkbox"]:checked::after { transform: translateX(15px); background: var(--gold-2); }
 
 .actions {
@@ -180,7 +180,7 @@ input[type="checkbox"]:checked::after { transform: translateX(15px); background:
   font-weight: 700;
   font-size: 13px;
   background: linear-gradient(135deg, var(--gold-2), var(--gold));
-  box-shadow: 0 4px 14px rgba(214, 181, 108, 0.18);
+  box-shadow: 0 4px 14px rgba(109, 130, 237, 0.18);
 }
 
 .primary:hover { filter: brightness(1.05); }
@@ -206,14 +206,14 @@ input[type="checkbox"]:checked::after { transform: translateX(15px); background:
   margin-bottom: 10px;
   padding: 9px 12px;
   border-radius: 9px;
-  border: 1px solid rgba(214, 181, 108, 0.35);
-  color: #e7d6a6;
-  background: rgba(214, 181, 108, 0.1);
+  border: 1px solid rgba(109, 130, 237, 0.35);
+  color: #b9c8ff;
+  background: rgba(109, 130, 237, 0.1);
   font-size: 12.5px;
   font-weight: 600;
 }
 
-.reward-button:hover { background: rgba(214, 181, 108, 0.18); }
+.reward-button:hover { background: rgba(109, 130, 237, 0.18); }
 .reward-button:disabled { opacity: 0.5; cursor: not-allowed; }
 
 .foot {

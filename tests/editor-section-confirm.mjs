@@ -17,6 +17,7 @@ const editorHtml = `<!doctype html><html lang="ru"><body>
       <div class="ed-module-wrapper">
         <div class="ed-module-top">
           <div class="ed-module-title">Abstract</div>
+          <div class="ed-module-btn-edit">?</div>
         </div>
         <div class="ed-module-content">
           <div class="ed-module-header-child">
@@ -152,7 +153,7 @@ assert.ok(
   after.rows.some((row) => /Voice-Over/i.test(row.name) && number(row.points) === 30),
   "после подтверждения раздела нет строки Voice-Over за 30"
 );
-assert.equal(number(after.total), 40, `Abstract 10 + Voice-Over 30 = 40: ${after.total}`);
+assert.equal(number(after.total), 30, `?????????????? ?????? Voice-Over = 30: ${after.total}`);
 
 assert.deepEqual(pageErrors, [], `ошибки страницы: ${pageErrors.join("; ")}`);
 await context.close();

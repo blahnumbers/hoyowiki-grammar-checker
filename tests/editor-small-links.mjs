@@ -114,7 +114,7 @@ const read = () =>
       total: root.querySelector(".hwgc-rw-total")?.innerText || "",
       rows: [...root.querySelectorAll(".hwgc-rw-rule")].map((row) => ({
         name: row.querySelector(".hwgc-rw-rule-name")?.innerText || "",
-        qty: row.querySelector("input[data-rw-kind=qty]")?.value || "",
+        qty: row.querySelector(".hwgc-rw-qty-static")?.innerText || "",
         points: row.querySelector(".hwgc-rw-points")?.innerText || ""
       }))
     };
@@ -126,6 +126,7 @@ assert.equal(number(before.total), 0, `до изменений награда д
 
 // Add two links as two new rows in an already large mentions table.
 await page.evaluate(() => {
+  document.querySelector(".ed-module-btn-edit")?.click();
   const body = document.querySelector("#mentions-content table tbody");
   for (let index = 0; index < 2; index += 1) {
     const row = document.createElement("tr");

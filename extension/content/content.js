@@ -161,6 +161,7 @@
   const state = {
     settings: { ...DEFAULT_SETTINGS },
     glossary: null,
+    validWords: null,
     spell: Object.create(null),
     panel: null,
     shadow: null,
@@ -192,6 +193,21 @@
   // ------------------------------------------------------------------ //
   // Utilities
   // ------------------------------------------------------------------ //
+
+  // The word "HoYoWiki" is shown as the official logotype image, so the text
+  // next to it only needs the second word ("Награда", "Проверка", …).
+  function shortTitle(value) {
+    const text = String(value || "").trim();
+    return text.replace(/^HoYoWiki\s*/i, "") || text;
+  }
+
+  function setPanelTitle(full) {
+    if (!state.ui || !state.ui.title) return;
+    state.ui.title.dataset.title = full;
+    const text = shortTitle(full);
+    if (state.ui.titleText) state.ui.titleText.textContent = text;
+    else state.ui.title.textContent = text;
+  }
 
   function escapeHtml(value) {
     return String(value == null ? "" : value)
@@ -322,8 +338,27 @@
   // ------------------------------------------------------------------ //
 
   async function loadUserDictionary() {
-    const stored = await chrome.storage.local.get({ userDictionary: [] });
-    state.userDictionary = Array.isArray(stored.userDictionary) ? stored.userDictionary : [];
+    const [local, sync] = await Promise.all([
+      chrome.storage.local.get({ userDictionary: [] }),
+      chrome.storage.sync.get({ userDictionary: [] }).catch(() => ({ userDictionary: [] }))
+    ]);
+    // Merge local and synced copies so the personal dictionary survives
+    // replacing the extension files with a new download.
+    const merged = [];
+    const seen = new Set();
+    for (const entry of [
+      ...(Array.isArray(sync.userDictionary) ? sync.userDictionary : []),
+      ...(Array.isArray(local.userDictionary) ? local.userDictionary : [])
+    ]) {
+      const key = normalisePhrase(entry && entry.text ? entry.text : "");
+      if (!key || seen.has(key)) continue;
+      seen.add(key);
+      merged.push(entry);
+    }
+    state.userDictionary = merged;
+    if (merged.length && merged.length !== (local.userDictionary || []).length) {
+      chrome.storage.local.set({ userDictionary: merged }).catch(() => {});
+    }
     refreshGlossaryForUser();
   }
 
@@ -368,6 +403,8 @@
       addedAt: Date.now()
     });
     await chrome.storage.local.set({ userDictionary: state.userDictionary });
+    // Keep a synced copy too: it survives replacing the extension folder.
+    chrome.storage.sync.set({ userDictionary: state.userDictionary }).catch(() => {});
     refreshGlossaryForUser();
     return true;
   }
@@ -375,6 +412,46 @@
   // ------------------------------------------------------------------ //
   // Glossary / terminology index
   // ------------------------------------------------------------------ //
+
+  // Generate the main Russian case forms of a single word so declined terms
+  // ("альвов", "альвам", "снежном") are recognised instead of flagged.
+  function ruCaseForms(form) {
+    const word = String(form || "").trim();
+    if (!word || !/^[А-Яа-яЁё-]+$/.test(word)) return [];
+    const lower = word.toLowerCase();
+    const capitalised = word[0] !== word[0].toLowerCase();
+    const build = (suffix, drop) => {
+      const base = word.slice(0, word.length - drop);
+      const built = base + suffix;
+      return capitalised ? built[0].toUpperCase() + built.slice(1) : built;
+    };
+    const withEndings = (endings, drop) => endings.map((ending) => build(ending, drop));
+    if (/(ый|ой)$/.test(lower)) {
+      return withEndings(
+        ["ая", "ое", "ые", "ого", "ому", "ым", "ом", "ую", "ых", "ыми"],
+        2
+      );
+    }
+    if (/ий$/.test(lower)) {
+      return withEndings(["яя", "ее", "ие", "его", "ему", "им", "ем", "юю", "их", "ими"], 2);
+    }
+    if (/ая$/.test(lower)) return withEndings(["ой", "ую", "ые", "ых", "ым", "ыми"], 2);
+    if (/яя$/.test(lower)) return withEndings(["ей", "юю", "ие", "их", "им", "ими"], 2);
+    if (/а$/.test(lower)) {
+      return withEndings(["ы", "и", "е", "у", "ой", "ою", "ам", "ами", "ах"], 1);
+    }
+    if (/я$/.test(lower)) {
+      return withEndings(["и", "е", "ю", "ей", "ею", "й", "ям", "ями", "ях"], 1);
+    }
+    if (/о$/.test(lower)) return withEndings(["а", "у", "ом", "е", "ам", "ами", "ах"], 1);
+    if (/е$/.test(lower)) {
+      return withEndings(["я", "ю", "ем", "е", "й", "ям", "ями", "ях"], 1);
+    }
+    if (/ь$/.test(lower)) {
+      return withEndings(["я", "ю", "ем", "е", "и", "ей", "ью", "ям", "ями", "ях"], 1);
+    }
+    return withEndings(["а", "у", "ом", "е", "ы", "и", "ов", "ев", "ам", "ами", "ах"], 0);
+  }
 
   function wordsOfForm(form) {
     return String(form)
@@ -414,6 +491,36 @@
       });
       ruIndex.set(words[0], bucket);
       for (const word of words) skipWords.add(word);
+
+      // Add automatically declined forms of the canonical term.  They are
+      // considered correct (no casing suggestion) but still recognised.
+      const canonical = String(canonicalVariants[0] || "").trim();
+      if (canonical && String(form).trim() === canonical && words.length === 1) {
+        for (const variant of ruCaseForms(form)) {
+          const variantWords = wordsOfForm(variant);
+          if (!variantWords.length || variantWords.join(" ") === key) continue;
+          const variantKey = variantWords.join(" ");
+          const variantBucket = ruIndex.get(variantWords[0]) || [];
+          if (
+            variantBucket.some(
+              (entry) => entry.key === variantKey && entry.item.id === item.id
+            )
+          ) {
+            continue;
+          }
+          variantBucket.push({
+            key: variantKey,
+            words: variantWords,
+            item,
+            kind,
+            canonical: canonicalVariants[0],
+            casePatterns,
+            generated: true
+          });
+          ruIndex.set(variantWords[0], variantBucket);
+          for (const word of variantWords) skipWords.add(word);
+        }
+      }
     };
 
     for (const term of data.terms || []) {
@@ -508,6 +615,25 @@
     return state.glossary;
   }
 
+  // Words from the official 1.0–7.0 EN-RU text dump (845k rows).  If a word is
+  // present there, it is considered correct: no spelling issue and no term
+  // casing suggestion (common words take priority over similar terms).
+  async function ensureValidWords() {
+    if (state.validWords) return state.validWords;
+    try {
+      const response = await fetch(chrome.runtime.getURL("data/ru_words.json"));
+      if (!response.ok) throw new Error(String(response.status));
+      const data = await response.json();
+      state.validWords = {
+        all: new Set((data.all || []).map((word) => normaliseWord(word))),
+        lowercase: new Set((data.lowercase || []).map((word) => normaliseWord(word)))
+      };
+    } catch (_) {
+      state.validWords = { all: new Set(), lowercase: new Set() };
+    }
+    return state.validWords;
+  }
+
   // ------------------------------------------------------------------ //
   // Page adapters
   // ------------------------------------------------------------------ //
@@ -552,8 +678,8 @@
       text-underline-offset: 2px;
     }
     ::highlight(hwgc-warning) {
-      background-color: rgba(240, 182, 74, 0.24);
-      text-decoration: underline wavy #e8a62f;
+      background-color: rgba(125, 147, 245, 0.28);
+      text-decoration: underline wavy #6d82ed;
       text-decoration-thickness: 1.5px;
       text-underline-offset: 2px;
     }
@@ -564,9 +690,9 @@
       text-underline-offset: 2px;
     }
     ::highlight(hwgc-active) {
-      background-color: rgba(255, 214, 64, 0.52);
+      background-color: rgba(132, 160, 254, 0.5);
       color: #111827;
-      text-decoration: underline solid #d6b56c;
+      text-decoration: underline solid #6d82ed;
       text-decoration-thickness: 2px;
       text-underline-offset: 2px;
     }
@@ -1061,6 +1187,16 @@
         for (const entry of bucket) {
           if (!matchesWordSequence(ruTokens, i, entry.words)) continue;
           if (entry.kind !== "term") continue;
+          if (entry.generated) continue;
+          // A common word that occurs in the official texts must not be
+          // "corrected" to a similar term ("в снежном лесу" → «Снежная»).
+          if (
+            state.validWords &&
+            entry.words.length === 1 &&
+            state.validWords.lowercase.has(ruTokens[i].lower)
+          ) {
+            continue;
+          }
           const last = ruTokens[i + entry.words.length - 1];
           const start = ruTokens[i].start;
           const end = last.end;
@@ -1257,6 +1393,7 @@
       if (text[token.start - 1] === "—" || text[token.end] === "—") continue;
       if (text[token.end] === "." && raw.length <= 8) continue;
       if (ignored.has(token.lower)) continue;
+      if (state.validWords && state.validWords.all.has(token.lower)) continue;
       if (
         skipWords.has(token.lower) ||
         nameWords.has(token.lower) ||
@@ -1551,7 +1688,7 @@
         z-index: 2147483647;
         color: #e9eef8;
         background: linear-gradient(160deg, #121a2b 0%, #0c1220 55%, #111827 100%);
-        border: 1px solid rgba(214, 181, 108, 0.32);
+        border: 1px solid rgba(109, 130, 237, 0.32);
         border-radius: 16px;
         box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.04) inset;
         font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
@@ -1562,16 +1699,17 @@
       .hwgc-head {
         display: flex; align-items: center; justify-content: space-between; gap: 6px;
         padding: 6px 10px 5px;
-        background: linear-gradient(90deg, rgba(214, 181, 108, 0.16), rgba(214, 181, 108, 0.03));
+        background: linear-gradient(90deg, rgba(109, 130, 237, 0.16), rgba(109, 130, 237, 0.03));
         border-bottom: 1px solid rgba(255, 255, 255, 0.08);
       }
       .hwgc-brand { display: flex; align-items: center; gap: 6px; min-width: 0; }
+      .hwgc-brand-logo { height: 16px; width: auto; display: block; flex: 0 0 auto; }
       .hwgc-logo {
         width: 20px; height: 20px; flex: 0 0 20px;
         display: grid; place-items: center; border-radius: 5px;
-        color: #121a2b; background: linear-gradient(135deg, #f6df9f, #d6b56c);
+        color: #121a2b; background: linear-gradient(135deg, #a9beff, #6d82ed);
         font-weight: 800; font-size: 11px;
-        box-shadow: 0 2px 8px rgba(214, 181, 108, 0.22);
+        box-shadow: 0 2px 8px rgba(109, 130, 237, 0.22);
       }
       .hwgc-title { font-size: 12px; font-weight: 700; letter-spacing: 0.2px; white-space: nowrap; }
       .hwgc-sub { font-size: 9px; color: #91a0ba; margin-top: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 250px; }
@@ -1588,7 +1726,7 @@
         color: #93a1b8; background: rgba(255, 255, 255, 0.045); font-size: 10px; font-weight: 600;
       }
       .hwgc-view:hover { color: #dce5f3; background: rgba(255, 255, 255, 0.08); }
-      .hwgc-view.active { color: #1a2130; background: #d6b56c; }
+      .hwgc-view.active { color: #1a2130; background: #6d82ed; }
       .hwgc-check-view { display: flex; flex-direction: column; flex: 1; min-height: 0; }
       .hwgc-check-view[hidden], .hwgc-reward[hidden] { display: none; }
       .hwgc-reward { display: flex; flex-direction: column; flex: 1; min-height: 0; }
@@ -1600,8 +1738,8 @@
       .hwgc-primary {
         appearance: none; border: 0; cursor: pointer; flex: 1; padding: 8px 12px; border-radius: 8px;
         color: #1a2130; font-weight: 700; font-size: 12.5px;
-        background: linear-gradient(135deg, #f3dfa4, #d6b56c);
-        box-shadow: 0 3px 12px rgba(214, 181, 108, 0.18);
+        background: linear-gradient(135deg, #9db4ff, #6d82ed);
+        box-shadow: 0 3px 12px rgba(109, 130, 237, 0.18);
       }
       .hwgc-primary:hover { filter: brightness(1.05); }
       .hwgc-primary:disabled { opacity: 0.55; cursor: progress; }
@@ -1619,7 +1757,7 @@
       }
       .hwgc-dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
       .hwgc-dot.error { background: #ff5c5c; }
-      .hwgc-dot.warning { background: #f0b64a; }
+      .hwgc-dot.warning { background: #7d93f5; }
       .hwgc-dot.info { background: #5aa7ff; }
       .hwgc-tabs { display: flex; gap: 4px; padding: 8px 14px; border-bottom: 1px solid rgba(255, 255, 255, 0.07); overflow-x: auto; scrollbar-width: none; }
       .hwgc-tabs::-webkit-scrollbar { display: none; }
@@ -1628,10 +1766,10 @@
         color: #93a1b8; background: transparent; font-size: 11.5px; white-space: nowrap;
       }
       .hwgc-tab:hover { color: #dce5f3; background: rgba(255, 255, 255, 0.05); }
-      .hwgc-tab.active { color: #1a2130; background: #d6b56c; font-weight: 700; }
+      .hwgc-tab.active { color: #1a2130; background: #6d82ed; font-weight: 700; }
       .hwgc-count { opacity: 0.75; margin-left: 2px; }
       .hwgc-banner {
-        margin: 8px 14px 0; padding: 8px 10px; border-radius: 8px; color: #ffd9a8;
+        margin: 8px 14px 0; padding: 8px 10px; border-radius: 8px; color: #c3d1ff;
         background: rgba(255, 164, 62, 0.13); border: 1px solid rgba(255, 164, 62, 0.28); font-size: 11.5px;
       }
       .hwgc-banner[hidden] { display: none; }
@@ -1654,7 +1792,7 @@
         font: 12.5px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
         outline: none;
       }
-      .hwgc-paste-text:focus { border-color: rgba(214, 181, 108, 0.6); }
+      .hwgc-paste-text:focus { border-color: rgba(109, 130, 237, 0.6); }
       .hwgc-paste-actions { display: flex; gap: 8px; justify-content: flex-end; }
       .hwgc-empty { padding: 28px 16px; text-align: center; color: #8e9bb2; }
       .hwgc-empty strong { display: block; color: #dbe4f2; font-size: 14px; margin-bottom: 4px; }
@@ -1664,11 +1802,11 @@
         background: rgba(255, 255, 255, 0.035); border: 1px solid rgba(255, 255, 255, 0.07);
         cursor: pointer; transition: background 120ms ease, border-color 120ms ease;
       }
-      .hwgc-issue:hover { background: rgba(255, 255, 255, 0.07); border-color: rgba(214, 181, 108, 0.35); }
-      .hwgc-issue.active { background: rgba(214, 181, 108, 0.12); border-color: rgba(214, 181, 108, 0.75); }
-      .hwgc-issue.active .hwgc-badge { background: rgba(214, 181, 108, 0.25); color: #fff; }
+      .hwgc-issue:hover { background: rgba(255, 255, 255, 0.07); border-color: rgba(109, 130, 237, 0.35); }
+      .hwgc-issue.active { background: rgba(109, 130, 237, 0.12); border-color: rgba(109, 130, 237, 0.75); }
+      .hwgc-issue.active .hwgc-badge { background: rgba(109, 130, 237, 0.25); color: #fff; }
       .hwgc-issue.sev-error { border-left: 3px solid #ff5c5c; }
-      .hwgc-issue.sev-warning { border-left: 3px solid #f0b64a; }
+      .hwgc-issue.sev-warning { border-left: 3px solid #7d93f5; }
       .hwgc-issue.sev-info { border-left: 3px solid #5aa7ff; }
       .hwgc-issue-top { display: flex; align-items: center; gap: 7px; margin-bottom: 4px; }
       .hwgc-badge {
@@ -1693,10 +1831,10 @@
       .hwgc-add-row { display: flex; justify-content: flex-end; margin-top: 7px; }
       .hwgc-add {
         appearance: none; cursor: pointer; padding: 3px 8px; border-radius: 6px;
-        color: #e7d6a6; background: rgba(214, 181, 108, 0.12);
-        border: 1px solid rgba(214, 181, 108, 0.3); font-size: 11px;
+        color: #b9c8ff; background: rgba(109, 130, 237, 0.12);
+        border: 1px solid rgba(109, 130, 237, 0.3); font-size: 11px;
       }
-      .hwgc-add:hover { background: rgba(214, 181, 108, 0.22); }
+      .hwgc-add:hover { background: rgba(109, 130, 237, 0.22); }
       .hwgc-add:disabled { opacity: 0.65; cursor: default; }
       .hwgc-foot {
         display: flex; gap: 8px; align-items: center; justify-content: space-between;
@@ -1704,12 +1842,12 @@
         color: #7f8ca3; font-size: 9.5px;
       }
       .hwgc-foot-left { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-      .hwgc-link { appearance: none; border: 0; background: transparent; color: #d6b56c; cursor: pointer; font-size: 10px; }
+      .hwgc-link { appearance: none; border: 0; background: transparent; color: #6d82ed; cursor: pointer; font-size: 10px; }
       .hwgc-link:hover { text-decoration: underline; }
       .hwgc-fab {
         position: fixed; right: 0; top: 42vh; width: 34px; height: 46px;
-        border: 1px solid rgba(214, 181, 108, 0.4); border-right: 0; border-radius: 9px 0 0 9px;
-        color: #1a2130; background: linear-gradient(135deg, #f3dfa4, #d6b56c);
+        border: 1px solid rgba(109, 130, 237, 0.4); border-right: 0; border-radius: 9px 0 0 9px;
+        color: #1a2130; background: linear-gradient(135deg, #9db4ff, #6d82ed);
         box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35); cursor: pointer; z-index: 2147483646;
         font-size: 17px; font-weight: 800;
       }
@@ -1717,7 +1855,7 @@
       .hwgc-fab[hidden] { display: none; }
       .hwgc-spinner {
         width: 16px; height: 16px; border-radius: 50%;
-        border: 2px solid rgba(255, 255, 255, 0.25); border-top-color: #d6b56c;
+        border: 2px solid rgba(255, 255, 255, 0.25); border-top-color: #6d82ed;
         animation: hwgc-spin 0.8s linear infinite; display: inline-block; vertical-align: -3px; margin-right: 6px;
       }
       @keyframes hwgc-spin { to { transform: rotate(360deg); } }
@@ -1733,9 +1871,9 @@
       <section class="hwgc-panel" role="dialog" aria-label="HoYoWiki Reward Check" hidden>
         <header class="hwgc-head">
           <div class="hwgc-brand">
-            <div class="hwgc-logo">✓</div>
+            <img class="hwgc-brand-logo" src="${chrome.runtime.getURL("icons/hoyowiki-logo.png")}" alt="HoYoWiki">
             <div>
-              <div class="hwgc-title" data-role="title">${escapeHtml(t("title.check", "HoYoWiki Check"))}</div>
+              <div class="hwgc-title" data-role="title" data-title="${escapeHtml(t("title.check", "HoYoWiki Check"))}"><span data-role="title-text">${escapeHtml(shortTitle(t("title.check", "HoYoWiki Check")))}</span></div>
               <div class="hwgc-sub" data-role="sub">${escapeHtml(t("sub.check", "Grammar · spelling · terms"))}</div>
             </div>
           </div>
@@ -1753,7 +1891,6 @@
               <option value="en">English</option>
             </select>
             <button class="hwgc-primary" data-action="check">${escapeHtml(t("action.check", "Check article"))}</button>
-            <button class="hwgc-secondary" data-action="report" title="${escapeHtml(t("action.report", "Report"))}">${escapeHtml(t("action.report", "Report"))}</button>
             <button class="hwgc-secondary" data-role="clipboard" data-action="clipboard" title="${escapeHtml(t("action.check", "Check article"))}" hidden>📋</button>
             <button class="hwgc-secondary" data-role="paste" data-action="paste" title="${escapeHtml(t("action.check", "Check article"))}" hidden>✎</button>
           </div>
@@ -1794,9 +1931,9 @@
     if (!state.panel) return;
     const isDocs = state.pageKind === "gdocs";
     if (state.ui.title) {
-      state.ui.title.textContent = isDocs
-        ? t("title.docs", "Google Docs Check")
-        : t("title.check", "HoYoWiki Check");
+      setPanelTitle(
+        isDocs ? t("title.docs", "Google Docs Check") : t("title.check", "HoYoWiki Check")
+      );
     }
     if (state.ui.sub) {
       state.ui.sub.textContent = isDocs
@@ -1841,6 +1978,7 @@
       panel: shadow.querySelector(".hwgc-panel"),
       fab: shadow.querySelector(".hwgc-fab"),
       title: shadow.querySelector("[data-role='title']"),
+      titleText: shadow.querySelector("[data-role='title-text']"),
       sub: shadow.querySelector("[data-role='sub']"),
       language: shadow.querySelector("[data-role='language']"),
       clipboard: shadow.querySelector("[data-role='clipboard']"),
@@ -1887,7 +2025,7 @@
     if (state.ui.checkView) state.ui.checkView.hidden = state.view !== "check";
     if (state.ui.rewardView) state.ui.rewardView.hidden = state.view !== "reward";
     if (state.view === "reward") {
-      if (state.ui.title) state.ui.title.textContent = t("title.reward", "HoYoWiki Reward");
+      setPanelTitle(t("title.reward", "HoYoWiki Reward"));
       if (state.ui.sub) state.ui.sub.textContent = t("sub.reward", "Rules 2.2 · points");
       if (state.ui.status) state.ui.status.textContent = t("status.reward", "Rewards 2.2 · check list");
       const mounted = window.__HWGC_REWARD__?.mount();
@@ -1946,10 +2084,16 @@
     clearTimeout(state.sidePanelTimer);
     state.sidePanelTimer = setTimeout(() => {
       state.sidePanelMode = false;
+      // The side panel is closed: bring back the floating button.
+      if (state.ui && state.ui.fab) {
+        state.ui.fab.hidden = Boolean(state.ui.panel && !state.ui.panel.hidden);
+      }
     }, 8000);
-    if (!wasActive) {
+    if (!wasActive || (state.ui && state.ui.fab && !state.ui.fab.hidden)) {
+      // While the Chrome side panel is open, the floating panel and its ✓
+      // button must be hidden so two copies of the UI never appear.
       if (state.ui && state.ui.panel) state.ui.panel.hidden = true;
-      if (state.ui && state.ui.fab) state.ui.fab.hidden = false;
+      if (state.ui && state.ui.fab) state.ui.fab.hidden = true;
     }
   }
 
@@ -1990,7 +2134,6 @@
         state.panelAction = runCheck();
         return;
       }
-      else if (name === "report") copyReport();
       else if (name === "options") sendMessage({ type: "OPEN_OPTIONS" }).catch(() => {});
       else if (name === "add-word") {
         const word = action.getAttribute("data-word") || "";
@@ -2652,6 +2795,7 @@
 
       const language = resolveLanguage(extraction.text);
       state.lastLanguage = language;
+      await ensureValidWords();
 
       const termPromise = Promise.resolve().then(() => checkTerms(extraction.text, language));
       const spellingPromise = Promise.resolve()
@@ -2725,39 +2869,6 @@
 
   function updateBadge() {
     sendMessage({ type: "UPDATE_BADGE", count: state.issues.length }).catch(() => {});
-  }
-
-  async function copyReport() {
-    const lines = [];
-    lines.push("HoYoWiki Reward Check");
-    lines.push(`URL: ${location.href}`);
-    lines.push(`Язык: ${state.lastLanguage === "en" ? "en" : "ru"}`);
-    lines.push(`Проблем: ${state.issues.length}`);
-    lines.push("");
-    state.issues.forEach((issue, index) => {
-      const context = state.extraction
-        ? state.extraction.text
-            .slice(Math.max(0, issue.offset - 40), issue.offset + issue.length + 40)
-            .replace(/\s+/g, " ")
-        : "";
-      lines.push(`${index + 1}. [${SOURCE_LABEL[issue.source] || issue.source}] ${issue.message}`);
-      if (context) lines.push(`   …${context}…`);
-      if (issue.replacements && issue.replacements.length) {
-        lines.push(`   Вариант: ${issue.replacements.slice(0, 3).join(", ")}`);
-      }
-    });
-    try {
-      await navigator.clipboard.writeText(lines.join("\n"));
-      if (state.ui.banner) {
-        state.ui.banner.hidden = false;
-        state.ui.banner.textContent = "Отчёт скопирован в буфер обмена.";
-        setTimeout(() => {
-          if (state.ui.banner) state.ui.banner.hidden = true;
-        }, 2500);
-      }
-    } catch (_) {
-      /* ignore */
-    }
   }
 
   // ------------------------------------------------------------------ //

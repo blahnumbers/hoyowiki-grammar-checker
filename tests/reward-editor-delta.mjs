@@ -14,8 +14,8 @@ const html = `<!doctype html><html><body>
   <div class="ed-module-header-child"><div class="ed-module-header-child-container"><div class="ed-module-header-child-title">Description</div><div class="ed-module-header-child-empty"><span>Empty</span></div></div></div>
 </div></div>
 <div class="ed-module" id="20_baseInfo"><div class="ed-module-title">Attributes</div><div class="ed-module-content">Name: Sapieha Region: Snezhnaya</div></div>
-<div class="ed-module" id="23_gallery_character"><div class="ed-module-title">Gallery</div><div class="ed-module-content" id="gallery-test"><div class="d-gallery-list-item"><img src="a.png"></div><div class="d-gallery-list-item"><img src="b.png"></div></div></div>
-<div class="ed-module" id="68_customize"><div class="ed-module-title">Properties</div><div class="ed-module-content" id="props-test"><h3>Relationships</h3><ul><li>Relation 1</li><li>Relation 2</li></ul></div></div>
+<div class="ed-module" id="23_gallery_character"><div class="ed-module-title">Gallery</div><div class="ed-module-btn-edit">✎</div><div class="ed-module-btn"><div class="et-button" level="1">Confirm</div></div><div class="ed-module-content" id="gallery-test"><div class="d-gallery-list-item"><img src="a.png"></div><div class="d-gallery-list-item"><img src="b.png"></div></div></div>
+<div class="ed-module" id="68_customize"><div class="ed-module-title">Properties</div><div class="ed-module-btn-edit">✎</div><div class="ed-module-btn"><div class="et-button" level="1">Confirm</div></div><div class="ed-module-content" id="props-test"><h3>Relationships</h3><ul><li>Relation 1</li><li>Relation 2</li></ul></div></div>
 </body></html>`;
 
 const htmlUpdated = html
@@ -54,6 +54,63 @@ await context.route("https://wiki.hoyolab.com/pc/genshin/editor/**", (route) =>
     status: 200,
     contentType: "text/html; charset=utf-8",
     body: updated ? htmlUpdated : html
+  })
+);
+await context.route(
+  "https://sg-act-public-api.hoyolab.com/hoyowiki/genshin/wapi/entry_page_v2**",
+  (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        retcode: 0,
+        message: "OK",
+        data: {
+          page: {
+            id: "13837",
+            name: "Sapieha",
+            desc: "",
+            version: "1",
+            menu_name: "NPC Archive",
+            modules: [
+              {
+                id: "23",
+                name: "Gallery",
+                components: [
+                  {
+                    component_id: "gallery_character",
+                    data: JSON.stringify({
+                      list: [
+                        { key: "a", img: "a.png", imgDesc: "" },
+                        { key: "b", img: "b.png", imgDesc: "" }
+                      ]
+                    })
+                  }
+                ]
+              },
+              {
+                id: "68",
+                name: "Properties",
+                components: [
+                  {
+                    component_id: "customize",
+                    data: JSON.stringify({
+                      data: "<h3>Relationships</h3><ul><li>Relation 1</li><li>Relation 2</li></ul>"
+                    })
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      })
+    })
+);
+await context.route("https://bbs-api-os.hoyolab.com/**", (route) =>
+  route.fulfill({
+    status: 200,
+    contentType: "application/json",
+    body: JSON.stringify({ retcode: 0, message: "OK", data: { user_info: { uid: "" } } })
   })
 );
 
@@ -106,6 +163,8 @@ assert.ok(initial.empty.includes("Пока ничего не добавлено"
 
 // Add one gallery image and one relationship after the baseline.
 await page.evaluate(() => {
+  document.querySelector("[id='23_gallery_character'] .ed-module-btn-edit")?.click();
+  document.querySelector("[id='68_customize'] .ed-module-btn-edit")?.click();
   const gallery = document.getElementById("gallery-test");
   const item = document.createElement("div");
   item.className = "d-gallery-list-item";
@@ -118,6 +177,8 @@ await page.evaluate(() => {
   const paragraph = document.createElement("p");
   paragraph.textContent = "Quest 1";
   props.appendChild(paragraph);
+  document.querySelector("[id='23_gallery_character'] .et-button[level='1']")?.click();
+  document.querySelector("[id='68_customize'] .et-button[level='1']")?.click();
 });
 
 await page.waitForFunction(

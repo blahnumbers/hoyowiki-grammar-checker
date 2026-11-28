@@ -84,7 +84,9 @@ const initial = await panel.evaluate(() => {
   const panel = shadow.querySelector(".hwgc-panel");
   const style = panel ? getComputedStyle(panel) : null;
   return {
-    title: shadow.querySelector(".hwgc-title")?.innerText || "",
+    title: document.title,
+    titleText: shadow.querySelector(".hwgc-title")?.innerText || "",
+    hasLogo: Boolean(shadow.querySelector(".hwgc-brand-logo")),
     views: [...shadow.querySelectorAll(".hwgc-view")].map((item) => item.innerText),
     position: style ? style.position : "",
     width: style ? parseFloat(style.width) : 0
@@ -92,6 +94,8 @@ const initial = await panel.evaluate(() => {
 });
 console.log("INITIAL", JSON.stringify(initial));
 assert.ok(/HoYoWiki Reward/i.test(initial.title), `неверный заголовок: ${initial.title}`);
+assert.ok(initial.hasLogo, "в заголовке нет логотипа HoYoWiki");
+assert.ok(/Reward|Награда/i.test(initial.titleText), `неверный текст вкладки: ${initial.titleText}`);
 assert.ok(initial.views.length >= 2, "в боковой панели нет вкладок");
 assert.equal(initial.views[0], "Reward", "кнопка награды должна быть первой");
 assert.equal(initial.views[1], "Check", "кнопка проверки должна быть второй");

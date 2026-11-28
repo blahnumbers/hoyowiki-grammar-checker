@@ -1,0 +1,107 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { chromium } from "playwright-core";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const extensionPath = path.resolve(__dirname, "..", "extension");
+const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), "hwgc-sidepanel-fab-"));
+const entryId = "900707";
+
+const pageHtml = `<!doctype html><html><head><title>Тест - Genshin Impact - HoYoWiki</title></head>
+<body><main><h1>Тестовая статья</h1><p>Текст статьи для проверки.</p></main></body></html>`;
+
+const apiPage = {
+  id: entryId,
+  name: "Тестовая статья",
+  desc: "<p>Текст статьи для проверки.</p>",
+  version: "1",
+  menu_name: "Книги",
+  modules: [
+    {
+      id: "18",
+      name: "Текст",
+      components: [
+        {
+          component_id: "customize",
+          data: JSON.stringify({ data: "<p>Текст статьи для проверки.</p>" })
+        }
+      ]
+    }
+  ]
+};
+
+const context = await chromium.launchPersistentContext(userDataDir, {
+  channel: "chromium",
+  headless: true,
+  viewport: { width: 1440, height: 1000 },
+  args: [
+    `--disable-extensions-except=${extensionPath}`,
+    `--load-extension=${extensionPath}`,
+    "--no-first-run",
+    "--no-default-browser-check"
+  ]
+});
+let worker = context.serviceWorkers()[0];
+if (!worker) worker = await context.waitForEvent("serviceworker", { timeout: 20000 });
+await worker.evaluate(async () => {
+  await chrome.storage.sync.set({ autoCheck: false, grammar: false, spelling: false, terms: false });
+});
+
+await context.route(`https://wiki.hoyolab.com/pc/genshin/entry/${entryId}**`, (route) =>
+  route.fulfill({ status: 200, contentType: "text/html; charset=utf-8", body: pageHtml })
+);
+await context.route("https://sg-act-public-api.hoyolab.com/**/entry_page_v2**", (route) =>
+  route.fulfill({
+    status: 200,
+    contentType: "application/json",
+    body: JSON.stringify({ retcode: 0, message: "OK", data: { page: apiPage } })
+  })
+);
+await context.route("https://bbs-api-os.hoyolab.com/**", (route) =>
+  route.fulfill({
+    status: 200,
+    contentType: "application/json",
+    body: JSON.stringify({ retcode: 0, message: "OK", data: { user_info: { uid: "" } } })
+  })
+);
+
+const page = await context.newPage();
+const pageErrors = [];
+page.on("pageerror", (error) => pageErrors.push(error.message));
+await page.goto(`https://wiki.hoyolab.com/pc/genshin/entry/${entryId}?lang=ru-ru`, {
+  waitUntil: "domcontentloaded",
+  timeout: 60000
+});
+await page.waitForTimeout(1500);
+
+const tabId = await worker.evaluate(async (id) => {
+  const tabs = await chrome.tabs.query({});
+  const tab = tabs.find((item) => (item.url || "").includes(`/entry/${id}`));
+  return tab ? tab.id : null;
+}, entryId);
+
+const response = await worker.evaluate(
+  async (id) => chrome.tabs.sendMessage(id, { type: "SIDE_RENDER", view: "reward" }),
+  tabId
+);
+assert.ok(response && response.ok, "SIDE_RENDER не отрисовал панель");
+
+const state = await page.evaluate(() => {
+  const root = document.querySelector("#hwgc-root")?.shadowRoot;
+  const panel = root?.querySelector(".hwgc-panel");
+  const fab = root?.querySelector(".hwgc-fab");
+  return {
+    panelHidden: panel ? panel.hidden : null,
+    fabHidden: fab ? fab.hidden : null
+  };
+});
+console.log("STATE", JSON.stringify(state));
+assert.equal(state.panelHidden, true, "плавающая панель должна быть скрыта при боковой панели");
+assert.equal(state.fabHidden, true, "кнопка-галочка должна быть скрыта при открытой боковой панели");
+
+assert.deepEqual(pageErrors, [], `ошибки страницы: ${pageErrors.join("; ")}`);
+await context.close();
+console.log("sidepanel fab hidden OK");
