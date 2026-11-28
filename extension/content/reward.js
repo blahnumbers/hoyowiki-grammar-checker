@@ -160,7 +160,10 @@
     "Аномалия артерий земли": "Ley Line Disorder",
     "Описание испытания": "Trial Description",
     "Пробные персонажи": "Trial Characters",
-    "Пробный персонаж": "Trial Characters"
+    "Пробный персонаж": "Trial Characters",
+    "Обучение": "Tutorial",
+    "Обучения": "Tutorial",
+    "Обучающие материалы": "Tutorial"
   };
 
   const UNIT_LABELS = {
@@ -2576,6 +2579,22 @@
           suggested = (delta.addedRows || 0) * 20;
         }
       }
+      // Teyvat's Resources: the Tutorials section is 10 per table row.
+      if (menu === "Teyvat's Resources" && hasAnyDelta(delta) && sectionRows.length) {
+        let raw = 0;
+        let hasTutorials = false;
+        for (const section of sectionRows) {
+          const sectionTitle = String(section.title || "").trim();
+          if (/^(tutorials?|обучение)$/i.test(sectionTitle)) {
+            hasTutorials = true;
+            section.score = Math.max(0, section.delta.addedRows || 0) * 10;
+            raw += section.score;
+          } else {
+            raw += section.score;
+          }
+        }
+        if (hasTutorials) suggested = raw;
+      }
       let localization = 0;
       let specialLoreWords = 0;
       const isLoreRow =
@@ -3717,6 +3736,20 @@
         row = flatRow(module, `resource-event-${subsection.key}`, "Events", 1, 100, 70);
       } else if (/cooking|alchemy|forging|приготовлени|алхими|ковк/.test(title) || /приготовлени|алхими|ковк/.test(raw)) {
         row = flatRow(module, `resource-craft-${subsection.key}`, "Cooking/Alchemy/Forging", 1, 50, 40);
+      } else if (/tutorials|обучени/.test(title) || /обучени/.test(raw)) {
+        // Tutorials are counted per table row: 10 points each (interface
+        // screenshot with 4 rows = 40).  Localization stays 10 per section.
+        const tutorialRows = subsection.dataRows || 0;
+        row = flatRow(
+          module,
+          `resource-tutorial-${subsection.key}`,
+          "Tutorials",
+          tutorialRows || 1,
+          10,
+          10,
+          tutorialRows ? "row" : "flat"
+        );
+        if (row && tutorialRows) row.localization = { min: 10, max: 10 };
       } else if (
         /source|ascension|acension|location|shop|related items|animations|ost|tutorials|получени|возвышени|местоположени|магазин|обмен|связанные предметы|анимаци|обучени/.test(
           title

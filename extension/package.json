@@ -1,7 +1,7 @@
 {
   "name": "hoyowiki-grammar-checker-vendor",
   "private": true,
-  "version": "1.10.9",
+  "version": "1.10.10",
   "scripts": {
     "build:vendor": "esbuild src/vendor/nspell-entry.js --bundle --format=iife --outfile=vendor/nspell.bundle.js"
   },
