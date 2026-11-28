@@ -93,6 +93,7 @@ const initial = await panel.evaluate(() => {
 console.log("INITIAL", JSON.stringify(initial));
 assert.ok(/HoYoWiki Check/i.test(initial.title), `неверный заголовок: ${initial.title}`);
 assert.ok(initial.views.length >= 1, "в боковой панели нет вкладок");
+assert.equal(initial.views[0], "Reward", "кнопка награды должна быть первой");
 assert.equal(initial.position, "static", "стили панели не применились внутри боковой панели");
 assert.ok(initial.width > 300, "панель не растянулась на ширину боковой панели");
 

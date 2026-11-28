@@ -217,7 +217,8 @@
     ["video collection", ["videos"]],
     ["voice-over", ["voice over"]],
     ["tutorials", ["tutorial"]],
-    ["additional information", ["additional info"]]
+    ["additional information", ["additional info"]],
+    ["challenge information", ["properties", "подробности"]]
   ];
 
   const state = {
@@ -1591,7 +1592,13 @@
     const unit = editorRuleUnit(rule);
     switch (unit) {
       case "image":
-        return delta.images.added.length;
+        // Compare counts, not sources: lazy loading the editor gallery
+        // changes image URLs but does not add pictures.
+        return Math.max(
+          0,
+          ((delta.newContent && delta.newContent.images) || []).length -
+            ((delta.oldContent && delta.oldContent.images) || []).length
+        );
       case "video":
         return delta.addedVideos;
       case "table":
@@ -1639,6 +1646,27 @@
       default:
         return delta.volume > 0.01 ? 1 : 0;
     }
+  }
+
+  // Gallery pictures added in the editor.  The published API count is the
+  // reliable baseline: editor images can be lazily rendered or get new URLs
+  // without the writer adding anything.
+  function editorGalleryAdded(module, base) {
+    const title = String(module.titleEn || module.title || "").trim();
+    if (!/^gallery$/i.test(title)) return 0;
+    const current = ((module.content && module.content.images) || []).length;
+    const remote =
+      state.entryData && state.entryData.modules
+        ? state.entryData.modules[String(module.id)]
+        : null;
+    const published =
+      remote && remote.galleryCount != null ? Number(remote.galleryCount) : null;
+    // Take the larger of the editor snapshot and the published count: lazy
+    // rendering can leave the snapshot short, while a draft may already have
+    // more images than the published version when the panel is opened.
+    const domBaseline = ((base && base.content && base.content.images) || []).length;
+    const baseline = Math.max(domBaseline, published != null ? published : 0);
+    return Math.max(0, current - baseline);
   }
 
   function computeEditorDelta() {
@@ -1702,8 +1730,29 @@
         }
       }
 
+      const moduleTitle = String(module.titleEn || module.title || "").trim();
       if (subsectionRows.length) {
         rows.push(...subsectionRows);
+      } else if (/^gallery$/i.test(moduleTitle)) {
+        const added = editorGalleryAdded(module, base);
+        const row = added
+          ? flatRow(module, "edit-gallery-10", "Gallery", added, 10, 10, "image")
+          : null;
+        if (row) rows.push({ ...row, delta: moduleDelta });
+      } else if (
+        analysis.menu === "Echo" &&
+        isPropertiesModule(module) &&
+        (hasAnyDelta(moduleDelta) || signatureChanged)
+      ) {
+        const row = flatRow(
+          module,
+          "edit-echo-challenge",
+          "Challenge Information",
+          1,
+          50,
+          50
+        );
+        if (row) rows.push({ ...row, delta: moduleDelta });
       } else {
         const rules = findRulesForModule(module, candidates, analysis.modules);
         for (const rule of rules) {
@@ -1739,28 +1788,14 @@
         });
       }
 
-      // Defaults for categories without their own rates: Attributes 10 and
-      // Gallery 10 per added image.
+      // Defaults for categories without their own rates: Attributes 10.
       if (
         !rows.length &&
         !(module.abstract || String(module.id) === "0") &&
         (hasAnyDelta(moduleDelta) || signatureChanged)
       ) {
-        const title = String(module.titleEn || module.title || "").trim();
         if (isAttributesModule(module)) {
           const row = flatRow(module, "edit-attributes-10", "Attributes", 1, 10, 10);
-          if (row) rows.push({ ...row, delta: moduleDelta });
-        } else if (/^gallery$/i.test(title)) {
-          const images = (moduleDelta.images && moduleDelta.images.added) || [];
-          const row = flatRow(
-            module,
-            "edit-gallery-10",
-            "Gallery",
-            images.length,
-            10,
-            10,
-            "image"
-          );
           if (row) rows.push({ ...row, delta: moduleDelta });
         }
       }
