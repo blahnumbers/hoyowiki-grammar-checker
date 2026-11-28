@@ -1,5 +1,5 @@
 /*
- * HoYoWiki Grammar & Terms — background service worker.
+ * HoYoWiki Reward Check — background service worker.
  *
  * Responsibilities:
  *  - proxy LanguageTool requests (avoids page CORS and keeps the API key out
@@ -420,8 +420,8 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       chrome.action.setTitle({
         tabId,
         title: count
-          ? `HoYoWiki Grammar & Terms — найдено проблем: ${count}`
-          : "HoYoWiki Grammar & Terms — проблем не найдено"
+          ? `HoYoWiki Reward Check — найдено проблем: ${count}`
+          : "HoYoWiki Reward Check — проблем не найдено"
       });
     }
     sendResponse({ ok: true });

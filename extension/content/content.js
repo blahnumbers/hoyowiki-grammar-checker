@@ -1,5 +1,5 @@
 /*
- * HoYoWiki Grammar & Terms — content script.
+ * HoYoWiki Reward Check - content script.
  *
  * Extracts the visible article text on wiki.hoyolab.com, runs:
  *   - LanguageTool (grammar / style / punctuation),
@@ -1730,7 +1730,7 @@
   function panelMarkup() {
     return `
       <style>${panelStyles()}</style>
-      <section class="hwgc-panel" role="dialog" aria-label="HoYoWiki Grammar & Terms" hidden>
+      <section class="hwgc-panel" role="dialog" aria-label="HoYoWiki Reward Check" hidden>
         <header class="hwgc-head">
           <div class="hwgc-brand">
             <div class="hwgc-logo">✓</div>
@@ -2729,7 +2729,7 @@
 
   async function copyReport() {
     const lines = [];
-    lines.push("HoYoWiki Grammar & Terms");
+    lines.push("HoYoWiki Reward Check");
     lines.push(`URL: ${location.href}`);
     lines.push(`Язык: ${state.lastLanguage === "en" ? "en" : "ru"}`);
     lines.push(`Проблем: ${state.issues.length}`);
@@ -3046,6 +3046,6 @@
   }
 
   init().catch((error) => {
-    console.warn("[HoYoWiki Grammar & Terms] init failed:", error);
+    console.warn("[HoYoWiki Reward Check] init failed:", error);
   });
 })();

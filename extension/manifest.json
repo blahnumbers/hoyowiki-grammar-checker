@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
-  "name": "HoYoWiki Grammar & Terms",
-  "version": "1.10.2",
+  "name": "HoYoWiki Reward Check",
+  "version": "1.10.3",
   "description": "Проверка грамматики, орфографии и терминов, а также оценка наград Genshin Impact на HoYoWiki и в Google Docs.",
   "minimum_chrome_version": "114",
   "permissions": [
@@ -31,7 +31,7 @@
     "service_worker": "background.js"
   },
   "action": {
-    "default_title": "HoYoWiki Grammar & Terms",
+    "default_title": "HoYoWiki Reward Check",
     "default_icon": {
       "16": "icons/icon16.png",
       "32": "icons/icon32.png",

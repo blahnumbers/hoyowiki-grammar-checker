@@ -1,4 +1,4 @@
-# HoYoWiki Grammar & Terms
+# HoYoWiki Reward Check
 
 Расширение для Chrome и Edge, которое проверяет статьи Genshin Impact на HoYoWiki:
 грамматику, орфографию, пунктуацию и официальные игровые термины.
