@@ -61,7 +61,7 @@ async function read() {
       title: root.querySelector("[data-rw='sub']")?.innerText || "",
       total: totals[0]?.innerText || "",
       localization: totals[1]?.innerText || "",
-      note: root.querySelector("[data-rw='note']")?.innerText || "",
+      note: root.querySelector("[data-rw='note-text']")?.textContent || "",
       banner: root.querySelector(".hwgc-rw-banner")?.innerText || "",
       modules: modules.length,
       rows: modules.reduce((sum, card) => sum + card.querySelectorAll(".hwgc-rw-rule").length, 0)

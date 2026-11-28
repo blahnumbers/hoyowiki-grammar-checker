@@ -494,6 +494,7 @@ tests/
   audit-grammar.mjs          проверка грамматики в режиме аудита (iframe)
   audit-abstract.mjs         изменение тега в Abstract = 10 в аудите
   audit-checklist.mjs        диалоги из чек-листа и 20/раздел в аудите
+  sentence-whitespace.mjs    перенос строки не считается пропущенным пробелом
   i18n.mjs                   полнота переводов панели на всех 15 языках
   sidepanel.mjs              боковая панель, проверка и подсветка через неё
   ui.mjs                     smoke-тест настроек и popup

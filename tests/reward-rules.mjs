@@ -182,7 +182,7 @@ const result = await page.evaluate(() => {
       points: row.querySelector(".hwgc-rw-points")?.innerText || ""
     }))
   }));
-  return { totals, modules, note: root.querySelector("[data-rw='note']")?.innerText || "" };
+  return { totals, modules, note: root.querySelector("[data-rw='note-text']")?.textContent || "" };
 });
 
 console.log(JSON.stringify(result, null, 2));

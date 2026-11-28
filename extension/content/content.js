@@ -1383,6 +1383,17 @@
       if (state.settings.spelling && /^MORFOLOGIK_RULE/i.test(ruleId)) continue;
       if (/^WHITESPACE_RULE$/i.test(ruleId)) continue;
 
+      // LanguageTool treats a line break before a quotation as a missing
+      // space after the previous sentence.  A newline is already a valid
+      // sentence boundary, so do not report SENTENCE_WHITESPACE there.
+      if (/^SENTENCE_WHITESPACE$/i.test(ruleId)) {
+        const before = text.slice(Math.max(0, match.offset - 48), match.offset);
+        const matched = text.slice(match.offset, match.offset + match.length);
+        if (/[\n\r]/.test(matched)) continue;
+        if (/[\n\r]\s*$/.test(before)) continue;
+        if (/[\n\r][^\n\r]*[«„"']\s*[.…]*$/.test(before)) continue;
+      }
+
       // Headings and table cells look like sentence starts to LanguageTool.
       if (
         /^(UPPERCASE_SENTENCE_START|DotOrCase|O_P_padeg|ROST|TIRE|EN_QUOTES|EN_UNPAIRED_QUOTES|EN_ELLIPSIS|MISSING_COMMA_AFTER_YEAR|DASH_RULE|STARS_AND_STEPS|WANNA|EN_DATE_WEEKDAY_CURRENTYEAR|AGREEMENT_SENT_START|EN_REPEATEDWORDS_INTERESTING)$/i.test(
@@ -1549,32 +1560,32 @@
       }
       .hwgc-panel[hidden] { display: none; }
       .hwgc-head {
-        display: flex; align-items: center; justify-content: space-between; gap: 10px;
-        padding: 13px 14px 11px;
+        display: flex; align-items: center; justify-content: space-between; gap: 6px;
+        padding: 6px 10px 5px;
         background: linear-gradient(90deg, rgba(214, 181, 108, 0.16), rgba(214, 181, 108, 0.03));
         border-bottom: 1px solid rgba(255, 255, 255, 0.08);
       }
-      .hwgc-brand { display: flex; align-items: center; gap: 9px; min-width: 0; }
+      .hwgc-brand { display: flex; align-items: center; gap: 6px; min-width: 0; }
       .hwgc-logo {
-        width: 28px; height: 28px; flex: 0 0 28px;
-        display: grid; place-items: center; border-radius: 8px;
+        width: 20px; height: 20px; flex: 0 0 20px;
+        display: grid; place-items: center; border-radius: 5px;
         color: #121a2b; background: linear-gradient(135deg, #f6df9f, #d6b56c);
-        font-weight: 800; font-size: 15px;
-        box-shadow: 0 2px 10px rgba(214, 181, 108, 0.25);
+        font-weight: 800; font-size: 11px;
+        box-shadow: 0 2px 8px rgba(214, 181, 108, 0.22);
       }
-      .hwgc-title { font-size: 14px; font-weight: 700; letter-spacing: 0.2px; white-space: nowrap; }
-      .hwgc-sub { font-size: 11px; color: #91a0ba; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 250px; }
+      .hwgc-title { font-size: 12px; font-weight: 700; letter-spacing: 0.2px; white-space: nowrap; }
+      .hwgc-sub { font-size: 9px; color: #91a0ba; margin-top: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 250px; }
       .hwgc-icon-btn {
         appearance: none; border: 0; cursor: pointer;
-        width: 30px; height: 30px; border-radius: 8px;
+        width: 22px; height: 22px; border-radius: 5px;
         color: #c8d2e4; background: rgba(255, 255, 255, 0.06);
-        font-size: 18px; line-height: 1;
+        font-size: 13px; line-height: 1;
       }
       .hwgc-icon-btn:hover { background: rgba(255, 255, 255, 0.12); color: #fff; }
-      .hwgc-views { display: flex; gap: 4px; padding: 9px 14px 0; }
+      .hwgc-views { display: flex; gap: 3px; padding: 5px 10px 0; }
       .hwgc-view {
-        appearance: none; border: 0; cursor: pointer; flex: 1; padding: 6px 9px; border-radius: 7px;
-        color: #93a1b8; background: rgba(255, 255, 255, 0.045); font-size: 11.5px; font-weight: 600;
+        appearance: none; border: 0; cursor: pointer; flex: 1; padding: 3px 7px; border-radius: 5px;
+        color: #93a1b8; background: rgba(255, 255, 255, 0.045); font-size: 10px; font-weight: 600;
       }
       .hwgc-view:hover { color: #dce5f3; background: rgba(255, 255, 255, 0.08); }
       .hwgc-view.active { color: #1a2130; background: #d6b56c; }
@@ -1689,11 +1700,11 @@
       .hwgc-add:disabled { opacity: 0.65; cursor: default; }
       .hwgc-foot {
         display: flex; gap: 8px; align-items: center; justify-content: space-between;
-        padding: 8px 14px; border-top: 1px solid rgba(255, 255, 255, 0.07);
-        color: #7f8ca3; font-size: 10.5px;
+        padding: 4px 12px; border-top: 1px solid rgba(255, 255, 255, 0.07);
+        color: #7f8ca3; font-size: 9.5px;
       }
       .hwgc-foot-left { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-      .hwgc-link { appearance: none; border: 0; background: transparent; color: #d6b56c; cursor: pointer; font-size: 11px; }
+      .hwgc-link { appearance: none; border: 0; background: transparent; color: #d6b56c; cursor: pointer; font-size: 10px; }
       .hwgc-link:hover { text-decoration: underline; }
       .hwgc-fab {
         position: fixed; right: 0; top: 42vh; width: 34px; height: 46px;
@@ -2927,10 +2938,13 @@
           await Promise.resolve(pending).catch(() => {});
         } else {
           await sleep(120);
+          const rwAction = element.closest("[data-rw-action]")
+            ? element.closest("[data-rw-action]").getAttribute("data-rw-action")
+            : "";
           if (
             action === "view-reward" ||
-            (element.closest("[data-rw-action]") &&
-              element.closest("[data-rw-action]").getAttribute("data-rw-action") === "refresh")
+            rwAction === "refresh" ||
+            rwAction === "audit-refresh"
           ) {
             await sleep(700);
           }
