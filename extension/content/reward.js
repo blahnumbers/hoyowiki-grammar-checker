@@ -1008,6 +1008,29 @@
     return result;
   }
 
+  // Abstract in the editor keeps the filter/tags outside the description
+  // editor, so a tag-only change is invisible to the text diff.  Capture the
+  // module markup (buttons/chrome stripped) so any change there counts.
+  function editorModuleSignature(element) {
+    if (!element) return "";
+    const clone = element.cloneNode(true);
+    for (const node of clone.querySelectorAll(
+      ".ed-module-btn, button, svg, script, style"
+    )) {
+      node.remove();
+    }
+    let html = clone.innerHTML || "";
+    html = html.replace(/<!--[\s\S]*?-->/g, " ");
+    html = html.replace(
+      /ProseMirror-(focused|selectednode|hideselection|trailingBreak)/g,
+      ""
+    );
+    html = html.replace(/\s+\d+\s*\/\s*\d+\s*/g, " ");
+    html = html.replace(/\sstyle="[^"]*"/g, "");
+    html = html.replace(/\s+/g, " ").trim();
+    return html;
+  }
+
   function analyseModule(element, index) {
     const idMatch = (element.id || "").match(/^(\d+)_/);
     const moduleId = idMatch ? idMatch[1] : "";
@@ -1031,6 +1054,9 @@
       element;
     const counts = measureElement(contentRoot);
     const moduleKey = moduleId || `module-${index}`;
+    const titleEn = translateModule(title);
+    const isAbstractModule =
+      moduleId === "0" || /icons?\s*(&|and)\s*description|^abstract$/i.test(titleEn);
 
     return {
       key: moduleKey,
@@ -1038,8 +1064,9 @@
       index,
       element,
       title: title || `Модуль ${moduleId || index + 1}`,
-      titleEn: translateModule(title),
+      titleEn,
       content: extractDomContent(contentRoot),
+      signature: isAbstractModule ? editorModuleSignature(element) : "",
       ...counts,
       subsections: buildSubsections(contentRoot, moduleKey)
     };
@@ -1398,6 +1425,7 @@
           module.key,
           {
             content: module.content || emptyContent(),
+            signature: module.signature || "",
             subsections: Object.fromEntries(
               (module.subsections || []).map((subsection) => [
                 subsection.key,
@@ -1615,6 +1643,17 @@
       const current = module.content || emptyContent();
       const kind = editorKind(module);
       const moduleDelta = diffUnits(base.content, current, kind);
+      // Abstract filters/tags live outside the description text.  A signature
+      // change (for example a new filter) is still an Abstract change.
+      if (base.signature === undefined && baseline.published !== true) {
+        base.signature = module.signature || "";
+      }
+      const signatureChanged = Boolean(
+        module.signature &&
+          baseline.published !== true &&
+          typeof base.signature === "string" &&
+          base.signature !== module.signature
+      );
       const rows = [];
 
       const subsectionRows = [];
@@ -1664,7 +1703,7 @@
       if (
         !rows.length &&
         (module.abstract || String(module.id) === "0") &&
-        hasAnyDelta(moduleDelta)
+        (hasAnyDelta(moduleDelta) || signatureChanged)
       ) {
         const rule = {
           id: "abstract-change",
