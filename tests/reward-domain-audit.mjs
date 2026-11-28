@@ -49,6 +49,21 @@ const cases = {
     oldPage: makePage("Подземелье мастерства", "1", ""),
     newPage: makePage("Подземелье мастерства", "2", "Победите всех врагов на арене."),
     expected: 150
+  },
+  punishmentaudit1: {
+    oldPage: makePage("Подземелье наказания", "1", ""),
+    newPage: makePage("Подземелье наказания", "2", "Победите всех врагов на арене."),
+    expected: 80
+  },
+  trounceaudit1: {
+    oldPage: makePage("Trounce Domain", "1", ""),
+    newPage: makePage("Trounce Domain", "2", "Победите всех врагов на арене."),
+    expected: 80
+  },
+  forgeryaudit1: {
+    oldPage: makePage("Domain of Forgery", "1", ""),
+    newPage: makePage("Domain of Forgery", "2", "Победите всех врагов на арене."),
+    expected: 150
   }
 };
 

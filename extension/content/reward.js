@@ -3304,12 +3304,14 @@
     return row ? [row] : [];
   }
 
-  // The "Тип" field in Attributes tells the domain subtype.  Only the Trials
-  // rate differs between kinds; everything else is shared.
+  // The "Тип" field in Attributes tells the domain subtype.  The English wiki
+  // uses different names than the Russian one (Forgery = воля, Trounce =
+  // наказание), so both vocabularies are recognised.
   const DOMAIN_TRIALS = {
     will: { original: 150, localization: 80 },
+    mastery: { original: 150, localization: 80 },
     blessing: { original: 80, localization: 40 },
-    mastery: { original: 150, localization: 80 }
+    punishment: { original: 80, localization: 40 }
   };
 
   function domainKindFromText(value) {
@@ -3317,10 +3319,17 @@
     if (/подземель[а-яё]*\s+благословения|domain of blessing/i.test(text)) {
       return "blessing";
     }
+    if (
+      /подземель[а-яё]*\s+наказания|trounce domain|domain of punishment/i.test(text)
+    ) {
+      return "punishment";
+    }
     if (/подземель[а-яё]*\s+мастерства|domain of mastery/i.test(text)) {
       return "mastery";
     }
-    if (/подземель[а-яё]*\s+воли|domain of will/i.test(text)) return "will";
+    if (/подземель[а-яё]*\s+воли|domain of will|domain of forgery/i.test(text)) {
+      return "will";
+    }
     return "will";
   }
 
