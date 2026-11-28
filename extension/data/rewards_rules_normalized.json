@@ -6058,6 +6058,107 @@
    },
    "localization": null,
    "note": ""
+  },
+  {
+   "id": "2.2-domain-12",
+   "row": 169,
+   "table": "domain",
+   "heading": "Domains (Подземелья)",
+   "categories": [
+    "Domain"
+   ],
+   "subcategories": [],
+   "sections": [
+    "Rewards"
+   ],
+   "sectionNorm": [
+    "rewards"
+   ],
+   "sectionTokens": [
+    [
+     "rewards"
+    ]
+   ],
+   "reward": {
+    "raw": "20/Row",
+    "variants": [
+     {
+      "unit": "row",
+      "min": 20.0,
+      "max": 20.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": {
+    "raw": "10",
+    "variants": [
+     {
+      "unit": "flat",
+      "min": 10.0,
+      "max": 10.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "note": "Награды в подробностях: 20 за строку, локализация 10 в целом"
+  },
+  {
+   "id": "2.2-domain-13",
+   "row": 170,
+   "table": "domain",
+   "heading": "Domains (Подземелья)",
+   "categories": [
+    "Domain"
+   ],
+   "subcategories": [],
+   "sections": [
+    "Trial Characters"
+   ],
+   "sectionNorm": [
+    "trial characters"
+   ],
+   "sectionTokens": [
+    [
+     "trial",
+     "characters"
+    ]
+   ],
+   "reward": {
+    "raw": "20",
+    "variants": [
+     {
+      "unit": "flat",
+      "min": 20.0,
+      "max": 20.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": {
+    "raw": "10",
+    "variants": [
+     {
+      "unit": "flat",
+      "min": 10.0,
+      "max": 10.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "note": "Пробные персонажи: 20 / 10"
   }
  ]
 }

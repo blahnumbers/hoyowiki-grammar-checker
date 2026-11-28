@@ -20,7 +20,7 @@ const baseInfo = (type) =>
 
 const trials = (text) => JSON.stringify({ data: `<p>${text}</p>` });
 
-function makePage(type, version, trialsText) {
+function makePage(type, version, trialsText, extraModules = []) {
   return {
     id: entryId,
     name: "Сад благословения",
@@ -29,7 +29,8 @@ function makePage(type, version, trialsText) {
     menu_name: "Подземелье",
     modules: [
       { id: "10177", name: "Характеристики", components: [{ component_id: "baseInfo", data: baseInfo(type) }] },
-      { id: "20001", name: "Испытания", components: [{ component_id: "customize", data: trials(trialsText) }] }
+      { id: "20001", name: "Испытания", components: [{ component_id: "customize", data: trials(trialsText) }] },
+      ...extraModules
     ]
   };
 }
@@ -64,6 +65,26 @@ const cases = {
     oldPage: makePage("Domain of Forgery", "1", ""),
     newPage: makePage("Domain of Forgery", "2", "Победите всех врагов на арене."),
     expected: 150
+  },
+  specialaudit1: {
+    oldPage: makePage("Особое подземелье", "1", ""),
+    newPage: makePage("Особое подземелье", "2", "Победите всех врагов на арене."),
+    expected: 0
+  },
+  questaudit1: {
+    oldPage: makePage("Сюжетное подземелье", "1", ""),
+    newPage: makePage("Сюжетное подземелье", "2", "Победите всех врагов на арене."),
+    expected: 0
+  },
+  questcharsaudit1: {
+    oldPage: makePage("Сюжетное подземелье", "1", "", [
+      { id: "20005", name: "Пробные персонажи", components: [{ component_id: "customize", data: trials("") }] }
+    ]),
+    newPage: makePage("Сюжетное подземелье", "2", "", [
+      { id: "20005", name: "Пробные персонажи", components: [{ component_id: "customize", data: trials("Путешественник, Эмбер, Кэйа.") }] }
+    ]),
+    target: "Пробные персонажи",
+    expected: 20
   }
 };
 
@@ -77,7 +98,8 @@ const defaults = (first, add) => [
 const scores = {
   scores: [
     { module_id: "10177", module_name: "Attributes", default_scores: defaults(10, 10) },
-    { module_id: "20001", module_name: "Trials", default_scores: defaults(0, 200) }
+    { module_id: "20001", module_name: "Trials", default_scores: defaults(0, 200) },
+    { module_id: "20005", module_name: "Trial Characters", default_scores: defaults(0, 100) }
   ]
 };
 
@@ -172,12 +194,13 @@ async function readAudit(auditId) {
 for (const [auditId, item] of Object.entries(cases)) {
   const rows = await readAudit(auditId);
   console.log(auditId, JSON.stringify(rows));
-  const trialsRow = rows.find((row) => row.title.includes("Испытания"));
-  assert.ok(trialsRow, `${auditId}: не найден модуль Испытания`);
+  const target = item.target || "Испытания";
+  const targetRow = rows.find((row) => row.title.includes(target));
+  assert.ok(targetRow, `${auditId}: не найден модуль ${target}`);
   assert.equal(
-    Number(trialsRow.score),
+    Number(targetRow.score),
     item.expected,
-    `${auditId}: ожидалось ${item.expected}, получено ${trialsRow.score}`
+    `${auditId}: ожидалось ${item.expected}, получено ${targetRow.score}`
   );
 }
 

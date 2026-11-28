@@ -158,7 +158,9 @@
     "Локация": "Location",
     "Особенности испытания": "Trial Features",
     "Аномалия артерий земли": "Ley Line Disorder",
-    "Описание испытания": "Trial Description"
+    "Описание испытания": "Trial Description",
+    "Пробные персонажи": "Trial Characters",
+    "Пробный персонаж": "Trial Characters"
   };
 
   const UNIT_LABELS = {
@@ -2501,16 +2503,39 @@
           suggested = Math.max(10, suggested || 0);
         }
       }
-      // Domains: Trials are 150 for Domains of Will / Mastery and 80 for
-      // Domains of Blessing.  The shared rule table stores the Will rate.
-      if (
-        menu === "Domain" &&
-        /^(trials?|испытания?)$/i.test(String(moduleName || "").trim()) &&
-        hasAnyDelta(delta)
-      ) {
-        const kind = domainKindForPage(newPage);
-        const rate = DOMAIN_TRIALS[kind] || DOMAIN_TRIALS.will;
-        suggested = rate.original;
+      // Domains: module rates depend on the subtype from the Attributes
+      // "Type" field.  Trials exist only in Will / Mastery / Blessing /
+      // Punishment domains.
+      if (menu === "Domain" && hasAnyDelta(delta)) {
+        const domainKind = domainKindForPage(newPage);
+        const moduleNameEn = String(translateModule(moduleName || "") || "").trim();
+        if (/^(trials?|испытания?)$/i.test(moduleNameEn)) {
+          if (domainKind === "special" || domainKind === "quest") {
+            suggested = 0;
+          } else {
+            const rate = DOMAIN_TRIALS[domainKind] || DOMAIN_TRIALS.will;
+            suggested = rate.original;
+          }
+        } else if (
+          domainKind === "special" &&
+          /^recommended elements?$/i.test(moduleNameEn)
+        ) {
+          suggested = (delta.addedRows || 0) * 20;
+        } else if (/^trial characters?$/i.test(moduleNameEn)) {
+          suggested = 20;
+        } else if (
+          domainKind === "special" &&
+          /^(properties|details)$/i.test(moduleNameEn)
+        ) {
+          const rewardsSections = (sectionRows || []).filter((row) =>
+            /^(rewards?|награды?)$/i.test(String(row.title || "").trim())
+          );
+          if (rewardsSections.length) {
+            suggested = rewardsSections.reduce((sum, row) => sum + row.score, 0);
+          }
+        } else if (domainKind === "special" && /^(rewards?)$/i.test(moduleNameEn)) {
+          suggested = (delta.addedRows || 0) * 20;
+        }
       }
       let localization = 0;
       let specialLoreWords = 0;
@@ -3327,6 +3352,11 @@
     if (/подземель[а-яё]*\s+мастерства|domain of mastery/i.test(text)) {
       return "mastery";
     }
+    if (/особое подземелье|special domain/i.test(text)) return "special";
+    if (/сюжетное подземелье|quest domain/i.test(text)) return "quest";
+    // Quest domains list the related quest in Attributes; this also covers
+    // pages where the Type field is empty.
+    if (/(?:^|\s)задание:|(?:^|\s)quest:/i.test(text)) return "quest";
     if (/подземель[а-яё]*\s+воли|domain of will|domain of forgery/i.test(text)) {
       return "will";
     }
@@ -3354,6 +3384,8 @@
   function domainRows(module, kind = "will") {
     const title = String(module.titleEn || module.title || "").trim();
     const test = (pattern) => pattern.test(title);
+    const isQuest = kind === "quest";
+    const isSpecial = kind === "special";
 
     if (module.abstract || test(/^icons?\s*(&|and)\s*description$/i)) {
       const row = flatRow(module, "domain-abstract", "Icons & Description", 1, 10, 10);
@@ -3376,7 +3408,22 @@
       const row = flatRow(module, "domain-loot", "Loot", 1, 20, 20);
       return row ? [row] : [];
     }
+    if (test(/^(trial features|challenge features)$/i)) {
+      const row = flatRow(module, "domain-trial-features", "Trial Features", 1, 10, 10);
+      return row ? [row] : [];
+    }
+    if (test(/^ley line (disorder|anomaly)$/i)) {
+      const row = flatRow(module, "domain-ley-line", "Ley Line Disorder", 1, 10, 10);
+      return row ? [row] : [];
+    }
+    if (test(/^(trial description|challenge description)$/i)) {
+      const row = flatRow(module, "domain-trial-description", "Trial Description", 1, 10, 10);
+      return row ? [row] : [];
+    }
+    // Special and Quest domains do not have a Trials module; block the shared
+    // rule so it cannot score 150 there.
     if (test(/^(trials?|испытания?)$/i)) {
+      if (isSpecial || isQuest) return false;
       const rate = DOMAIN_TRIALS[kind] || DOMAIN_TRIALS.will;
       const row = flatRow(
         module,
@@ -3389,29 +3436,68 @@
       return row ? [row] : [];
     }
     if (test(/^recommended elements?$/i)) {
+      if (isSpecial) {
+        // 20 per table row, localization is 10 for the whole module.
+        const rows = module.dataRows || module.listItems || 0;
+        const row = flatRow(
+          module,
+          "domain-elements",
+          "Recommended Elements",
+          rows,
+          20,
+          10,
+          "row"
+        );
+        if (!row) return false;
+        row.localization = { min: 10, max: 10 };
+        return [row];
+      }
       const row = flatRow(module, "domain-elements", "Recommended Elements", 1, 20, 10);
       return row ? [row] : [];
     }
     if (test(/^(monster list|monsters|список монстров)$/i)) {
+      if (isQuest) return false;
       const rows = module.dataRows || module.rows || 0;
       const row = flatRow(module, "domain-monsters", "Monster List", rows, 20, 10, "row");
       return row ? [row] : [];
     }
     if (test(/^locations?$/i)) {
+      if (isQuest) return false;
       const row = flatRow(module, "domain-location", "Location", 1, 20, 10);
       return row ? [row] : [];
     }
-    if (test(/^(trial features|challenge features)$/i)) {
-      const row = flatRow(module, "domain-trial-features", "Trial Features", 1, 10, 10);
+    if (test(/^(trial characters?|пробные персонажи)$/i)) {
+      const row = flatRow(module, "domain-trial-characters", "Trial Characters", 1, 20, 10);
       return row ? [row] : [];
     }
-    if (test(/^ley line (disorder|anomaly)$/i)) {
-      const row = flatRow(module, "domain-ley-line", "Ley Line Disorder", 1, 10, 10);
-      return row ? [row] : [];
-    }
-    if (test(/^(trial description|challenge description)$/i)) {
-      const row = flatRow(module, "domain-trial-description", "Trial Description", 1, 10, 10);
-      return row ? [row] : [];
+    // "Rewards" inside the Properties/Details module: 20 per table row,
+    // localization 10 for the whole block (special domains only).
+    if (test(/^(properties|details)$/i)) {
+      if (!isSpecial) return null;
+      const rewardsSubsections = (module.subsections || []).filter((subsection) =>
+        /^(rewards?|награды?)$/i.test(
+          String(subsection.titleEn || subsection.title || "").trim()
+        )
+      );
+      const rows = rewardsSubsections.length
+        ? rewardsSubsections.reduce(
+            (sum, subsection) => sum + (subsection.dataRows || 0),
+            0
+          )
+        : module.dataRows || 0;
+      if (!rows) return false;
+      const row = flatRow(
+        module,
+        "domain-property-rewards",
+        "Rewards (Properties)",
+        rows,
+        20,
+        10,
+        "row"
+      );
+      if (!row) return false;
+      row.localization = { min: 10, max: 10 };
+      return [row];
     }
     return null;
   }
@@ -3832,7 +3918,11 @@
             special = [overviewRow(module)].filter(Boolean);
           }
 
-          if (special && special.length) {
+          if (special === false) {
+            // The menu-specific scorer handled this module and decided it is
+            // not rewarded for this domain subtype (e.g. Trials in a Quest
+            // Domain).  Do not fall back to the generic rules.
+          } else if (special && special.length) {
             for (const row of special) {
               moduleMin += row.reward.min;
               moduleMax += row.reward.max;
