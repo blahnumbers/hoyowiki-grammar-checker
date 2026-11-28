@@ -72,6 +72,10 @@
     "Экипировка": "Equipment",
     "Домен": "Domain",
     "Домены": "Domain",
+    "Подземелье": "Domain",
+    "Подземелья": "Domain",
+    "Подземелье воли": "Domain",
+    "Подземелья воли": "Domain",
     "Огнестрельное оружие": "Firearm",
     "Костюмы персонажей": "Character Outfits"
   };
@@ -144,7 +148,17 @@
     "Задания мира": "World Quests",
     "Подношение": "Offering",
     "Запись в путевом дневнике": "Diary",
-    "История": "Lore"
+    "История": "Lore",
+    "Испытание": "Trials",
+    "Испытания": "Trials",
+    "Рекомендуемые элементы": "Recommended Elements",
+    "Рекомендуемый элемент": "Recommended Elements",
+    "Список монстров": "Monster List",
+    "Местоположение": "Location",
+    "Локация": "Location",
+    "Особенности испытания": "Trial Features",
+    "Аномалия артерий земли": "Ley Line Disorder",
+    "Описание испытания": "Trial Description"
   };
 
   const UNIT_LABELS = {
@@ -3279,6 +3293,67 @@
     return row ? [row] : [];
   }
 
+  // Domains (Подземелья): fixed rates from the Domains of Will sheet.
+  // Handling them here keeps a module at a single rate even when it contains
+  // sub-headings, and lets "Additional Information" stay 10 for the module.
+  // The same values are also in the rule table so audit suggestions match.
+  function domainRows(module) {
+    const title = String(module.titleEn || module.title || "").trim();
+    const test = (pattern) => pattern.test(title);
+
+    if (module.abstract || test(/^icons?\s*(&|and)\s*description$/i)) {
+      const row = flatRow(module, "domain-abstract", "Icons & Description", 1, 10, 10);
+      return row ? [row] : [];
+    }
+    if (test(/^attributes$/i)) {
+      const row = flatRow(module, "domain-attributes", "Attributes", 1, 10, 10);
+      return row ? [row] : [];
+    }
+    if (test(/^additional information$/i)) {
+      const row = flatRow(module, "domain-additional", "Additional Information", 1, 10, 10);
+      return row ? [row] : [];
+    }
+    if (test(/^gallery$/i)) {
+      const images = module.images || module.galleryItems || 0;
+      const row = flatRow(module, "domain-gallery", "Gallery", images, 10, 10, "image");
+      return row ? [row] : [];
+    }
+    if (test(/^(loot|trophies)$/i)) {
+      const row = flatRow(module, "domain-loot", "Loot", 1, 20, 20);
+      return row ? [row] : [];
+    }
+    if (test(/^(trials?|испытания?)$/i)) {
+      const row = flatRow(module, "domain-trials", "Trials", 1, 150, 80);
+      return row ? [row] : [];
+    }
+    if (test(/^recommended elements?$/i)) {
+      const row = flatRow(module, "domain-elements", "Recommended Elements", 1, 20, 10);
+      return row ? [row] : [];
+    }
+    if (test(/^(monster list|monsters|список монстров)$/i)) {
+      const rows = module.dataRows || module.rows || 0;
+      const row = flatRow(module, "domain-monsters", "Monster List", rows, 20, 10, "row");
+      return row ? [row] : [];
+    }
+    if (test(/^locations?$/i)) {
+      const row = flatRow(module, "domain-location", "Location", 1, 20, 10);
+      return row ? [row] : [];
+    }
+    if (test(/^(trial features|challenge features)$/i)) {
+      const row = flatRow(module, "domain-trial-features", "Trial Features", 1, 10, 10);
+      return row ? [row] : [];
+    }
+    if (test(/^ley line (disorder|anomaly)$/i)) {
+      const row = flatRow(module, "domain-ley-line", "Ley Line Disorder", 1, 10, 10);
+      return row ? [row] : [];
+    }
+    if (test(/^(trial description|challenge description)$/i)) {
+      const row = flatRow(module, "domain-trial-description", "Trial Description", 1, 10, 10);
+      return row ? [row] : [];
+    }
+    return null;
+  }
+
   // Fallback for a subsection that has no dedicated handler: use the 2.2
   // rules exactly as the generic module loop does.
   function genericSubsectionRows(subsection, candidates, allModules) {
@@ -3664,6 +3739,8 @@
             special = offeringRows(module, candidates, analysis.modules);
           } else if (analysis.menu === "Echo") {
             special = echoRows(module);
+          } else if (analysis.menu === "Domain") {
+            special = domainRows(module);
           } else if (analysis.menu === "Teyvat's Resources") {
             special = resourcesRows(module, candidates, analysis.modules);
           } else if (
