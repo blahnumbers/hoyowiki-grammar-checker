@@ -170,7 +170,7 @@
     extraction: null,
     issues: [],
     filter: "all",
-    view: I18N.grammar ? "check" : "reward",
+    view: "reward",
     activeId: null,
     lastCheckAt: 0,
     lastLanguage: "",
@@ -1742,8 +1742,8 @@
           <button class="hwgc-icon-btn" data-action="close" title="${escapeHtml(t("action.close", "Collapse"))}">×</button>
         </header>
         <div class="hwgc-views" data-role="views">
-          <button class="hwgc-view${I18N.grammar ? "" : " active"}" data-action="view-reward">${escapeHtml(t("tab.reward", "Reward"))}</button>
-          <button class="hwgc-view${I18N.grammar ? " active" : ""}" data-action="view-check">${escapeHtml(t("tab.check", "Check"))}</button>
+          <button class="hwgc-view active" data-action="view-reward">${escapeHtml(t("tab.reward", "Reward"))}</button>
+          <button class="hwgc-view" data-action="view-check">${escapeHtml(t("tab.check", "Check"))}</button>
         </div>
         <div class="hwgc-check-view" data-role="check-view">
           <div class="hwgc-toolbar">

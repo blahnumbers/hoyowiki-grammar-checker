@@ -77,7 +77,7 @@
   ];
 
   let activeTabId = null;
-  let currentView = "check";
+  let currentView = "reward";
   let pending = false;
   let refreshing = false;
   let lastStatusKey = "";
@@ -272,7 +272,7 @@
       }
       if (tab.id !== activeTabId) {
         activeTabId = tab.id;
-        currentView = "check";
+        currentView = "reward";
         lastStatusKey = "";
       }
       await ensureContentScript();

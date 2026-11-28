@@ -54,6 +54,9 @@ await page.goto("https://wiki.hoyolab.com/pc/genshin/editor/13837", {
   waitUntil: "domcontentloaded",
   timeout: 60000
 });
+await page.waitForFunction(() => Boolean(document.querySelector(".ed-module")), {
+  timeout: 30000
+});
 await page.waitForTimeout(700);
 
 await page.evaluate(() => {
@@ -73,7 +76,7 @@ await page.waitForFunction(
         .querySelector("#hwgc-root")
         ?.shadowRoot?.querySelector("[data-rw-action='editor-total']")
     ),
-  { timeout: 10000 }
+  { timeout: 30000 }
 );
 await page.evaluate(() => {
   const root = document.querySelector("#hwgc-root")?.shadowRoot;

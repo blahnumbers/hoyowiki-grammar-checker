@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "HoYoWiki Reward Check",
-  "version": "1.11.1",
+  "version": "1.11.2",
   "description": "Проверка грамматики, орфографии и терминов, а также оценка наград Genshin Impact на HoYoWiki и в Google Docs.",
   "minimum_chrome_version": "114",
   "permissions": [

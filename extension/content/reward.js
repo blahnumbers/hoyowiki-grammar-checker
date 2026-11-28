@@ -1800,6 +1800,13 @@
         }
       }
 
+      // A couple of links added to an existing table are a small edit: 10.
+      if (isLinkModuleTitle(module) && isSmallEditDelta(moduleDelta, base.content)) {
+        rows.length = 0;
+        const row = flatRow(module, "edit-small-10", "Small edit", 1, 10, 10);
+        if (row) rows.push({ ...row, delta: moduleDelta });
+      }
+
       if (!rows.length) continue;
       let moduleMin = 0;
       let moduleMax = 0;
@@ -2266,6 +2273,37 @@
     );
   }
 
+  // A small correction: up to two links/rows were added to an existing
+  // module, without new tables, images, videos or headings.  Such an edit is
+  // worth a flat 10 even when the table itself is large.
+  function isSmallEditDelta(delta, oldContent) {
+    if (!delta || !oldContent) return false;
+    const existedBefore = Boolean(
+      oldContent.text ||
+        (oldContent.entries || []).length ||
+        (oldContent.items || []).length ||
+        (oldContent.tables || 0) > 0 ||
+        (oldContent.images || []).length > 0
+    );
+    if (!existedBefore) return false;
+    const addedImages = ((delta.images && delta.images.added) || []).length;
+    const addedEntries = ((delta.entries && delta.entries.added) || []).length;
+    const addedItems = ((delta.items && delta.items.added) || []).length;
+    const addedBlocks = ((delta.blocks && delta.blocks.added) || []).length;
+    const addedHeadings = ((delta.headings && delta.headings.added) || []).length;
+    if (addedImages || delta.addedVideos > 0 || delta.addedTables > 0) return false;
+    if (addedHeadings || delta.addedRows > 2) return false;
+    if (addedEntries + addedItems > 2) return false;
+    if (addedBlocks > 6) return false;
+    return delta.volume > 0 || addedBlocks > 0 || delta.addedRows > 0;
+  }
+
+  function isLinkModuleTitle(module) {
+    return /mentions?|related items|links?|упоминан|связанные предметы|ссылки/i.test(
+      String((module && (module.titleEn || module.title)) || "").trim()
+    );
+  }
+
   function sectionKey(section) {
     return `${normalise(section.titleEn || section.title)}#${section.occurrence || 0}`;
   }
@@ -2680,6 +2718,15 @@
         } else if (/^gallery$/i.test(moduleNameEn)) {
           suggested = ((delta.images && delta.images.added) || []).length * 10;
         }
+      }
+      // A small edit to an existing module — a couple of links or rows — is
+      // worth a flat 10, no matter how large the table is.
+      if (
+        state.auditScores[id] == null &&
+        type !== "Non" &&
+        isSmallEditDelta(delta, oldContent)
+      ) {
+        suggested = 10;
       }
       let localization = 0;
       let specialLoreWords = 0;
