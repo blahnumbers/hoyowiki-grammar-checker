@@ -10,35 +10,36 @@ const extensionPath = path.resolve(__dirname, "..", "extension");
 const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), "hwgc-editor-filter-"));
 const entryId = "900101";
 
-const editorHtml = `<!doctype html><html lang="ru"><body>
-  <div class="et-menu-type-value">Книги / Тестовая статья</div>
+const editorHtml = `<!doctype html><html lang="en"><body>
+  <div class="et-menu-type-value">Books / Test article</div>
   <div class="genshin-editor-child-page"><div class="genshin-editor-child-page-content">
     <div class="ed-module" id="0_abstract">
       <div class="ed-module-wrapper">
         <div class="ed-module-top">
-          <div class="ed-module-title">Abstract</div>
-          <div class="ed-module-btn-edit">?</div>
+          <div class="ed-module-title">Icons &amp; Description</div>
+          <div class="ed-module-btn-edit">✎</div>
           <div class="ed-module-filter">
-            <span class="c-entry-tag-item">Мир</span>
+            <label class="c-entry-tag-item"><input type="checkbox" id="filter-world" checked> World</label>
+            <label class="c-entry-tag-item"><input type="checkbox" id="filter-quest"> Quest</label>
           </div>
           <div class="ed-module-btn">
             <div class="tw-flex tw-gap-3">
-              <div level="1" class="et-button">Подтвердить</div>
+              <div level="1" class="et-button">Confirm</div>
             </div>
           </div>
         </div>
         <div class="ed-module-content">
-          <div class="et-custom-editor">Краткое описание статьи.</div>
+          <div class="et-custom-editor">Short article description.</div>
         </div>
       </div>
     </div>
     <div class="ed-module" id="18_body">
       <div class="ed-module-wrapper">
         <div class="ed-module-top">
-          <div class="ed-module-title">Текст</div>
+          <div class="ed-module-title">Text</div>
         </div>
         <div class="ed-module-content">
-          <div class="ProseMirror">Основной текст статьи.</div>
+          <div class="ProseMirror">Article body text.</div>
         </div>
       </div>
     </div>
@@ -47,16 +48,16 @@ const editorHtml = `<!doctype html><html lang="ru"><body>
 
 const apiPage = {
   id: entryId,
-  name: "Тестовая статья",
-  desc: "<p>Краткое описание статьи.</p>",
+  name: "Test article",
+  desc: "<p>Short article description.</p>",
   version: "1",
-  menu_name: "Книги",
+  menu_name: "Books",
   modules: [
     {
       id: "18",
-      name: "Текст",
+      name: "Text",
       components: [
-        { component_id: "customize", data: JSON.stringify({ data: "<p>Основной текст статьи.</p>" }) }
+        { component_id: "customize", data: JSON.stringify({ data: "<p>Article body text.</p>" }) }
       ]
     }
   ]
@@ -132,18 +133,13 @@ const read = () =>
 const number = (text) => Number(String(text).replace(/[^\d]/g, "")) || 0;
 
 const before = await read();
-assert.equal(number(before.total), 0, `до изменения награда должна быть 0: ${before.total}`);
+assert.equal(number(before.total), 0, `before edits the reward must be 0: ${before.total}`);
 
-// Simulate adding a filter/tag outside the description editor.
+// Toggle a filter checkbox through the live property only (no attribute).
 await page.evaluate(() => {
   document.querySelector("[id='0_abstract'] .ed-module-btn-edit")?.click();
-  const filter = document.querySelector("[id='0_abstract'] .ed-module-filter");
-  const tag = document.createElement("span");
-  tag.className = "c-entry-tag-item active";
-  tag.textContent = "Задание";
-  filter.appendChild(tag);
-  const confirm = document.querySelector("[id='0_abstract'] .ed-module-btn .et-button[level='1']");
-  confirm.click();
+  document.querySelector("#filter-quest").checked = true;
+  document.querySelector("[id='0_abstract'] .ed-module-btn .et-button[level='1']").click();
 });
 
 await page.waitForFunction(
@@ -157,13 +153,35 @@ await page.waitForFunction(
 
 const after = await read();
 console.log("BEFORE", JSON.stringify(before));
-console.log("AFTER", JSON.stringify(after));
-assert.equal(number(after.total), 10, `изменение фильтра Abstract должно дать 10: ${after.total}`);
+console.log("AFTER CHECKBOX", JSON.stringify(after));
+assert.equal(
+  number(after.total),
+  10,
+  `changing an Abstract filter must give 10: ${after.total}`
+);
 assert.ok(
   after.rows.some((row) => /Icons & Description/i.test(row.name) && number(row.points) === 10),
-  "в награде нет строки Abstract за 10"
+  "no Abstract row worth 10"
 );
-assert.deepEqual(pageErrors, [], `ошибки страницы: ${pageErrors.join("; ")}`);
 
+// Adding a tag chip is still detected (markup change).
+await page.evaluate(() => {
+  document.querySelector("[id='0_abstract'] .ed-module-btn-edit")?.click();
+  const filter = document.querySelector("[id='0_abstract'] .ed-module-filter");
+  const tag = document.createElement("span");
+  tag.className = "c-entry-tag-item active";
+  tag.textContent = "Event";
+  filter.appendChild(tag);
+  document.querySelector("[id='0_abstract'] .ed-module-btn .et-button[level='1']").click();
+});
+await page.waitForTimeout(1800);
+const afterTag = await read();
+console.log("AFTER TAG", JSON.stringify(afterTag));
+assert.ok(
+  afterTag.rows.some((row) => /Icons & Description/i.test(row.name) && number(row.points) === 10),
+  `tag change was not detected: ${JSON.stringify(afterTag.rows)}`
+);
+
+assert.deepEqual(pageErrors, [], `page errors: ${pageErrors.join("; ")}`);
 await context.close();
 console.log("editor abstract filter OK");

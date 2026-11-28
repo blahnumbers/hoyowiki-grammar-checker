@@ -229,6 +229,8 @@
     analysis: null,
     entryData: null,
     entryDataKey: "",
+    entryEnglish: null,
+    entryEnglishKey: "",
     checklist: null,
     checklistEntry: null,
     audit: null,
@@ -484,6 +486,85 @@
     }, 0);
   }
 
+  // Language-independent dialogue detection: the 2.2 rule sheets are always
+  // in English, so a module that matched the "Dialogue" rule is a dialogue
+  // module regardless of the page language.
+  function isDialogueComputed(item) {
+    const title = String((item.module && (item.module.titleEn || item.module.title)) || "");
+    if (/dialog|диалог/i.test(title)) return true;
+    return (item.rows || []).some((row) =>
+      ((row.rule && row.rule.sections) || []).some((section) =>
+        /dialogue/i.test(String(section))
+      )
+    );
+  }
+
+  // Sections that are paid as lore from the "Lore" sheet of the check list.
+  // The category check uses the English menu name, so it works on any UI
+  // language.
+  function loreSectionKind(title, menu) {
+    const value = String(title || "").trim().toLowerCase();
+    const menuValue = String(menu || "").trim().toLowerCase();
+    if (!value) return "";
+    if (/^lore$/.test(value) || /\blore\b/.test(value)) return "lore";
+    if (
+      /^events?$/.test(value) &&
+      /definitions?|explanations?|terms?/.test(menuValue)
+    ) {
+      return "event";
+    }
+    if (
+      /^archon quests?$/.test(value) &&
+      /definitions?|nations?|countr/.test(menuValue)
+    ) {
+      return "archon";
+    }
+    // "Области" is "Areas" or "Locations" in the English wiki.
+    if (/^(sub)?(areas?|locations?)$/.test(value) && /definitions?/.test(menuValue)) {
+      return "areas";
+    }
+    if (/^buildings?$/.test(value) && /groups?/.test(menuValue)) {
+      return "building";
+    }
+    return "";
+  }
+
+  function moduleLoreKind(item, menu) {
+    const module = item.module || {};
+    const titles = [
+      module.titleEn || module.title || "",
+      ...(module.headings || []),
+      ...(module.subsections || []).map(
+        (subsection) => subsection.titleEn || subsection.title || ""
+      )
+    ];
+    for (const title of titles) {
+      const kind = loreSectionKind(title, menu);
+      if (kind) return kind;
+    }
+    return "";
+  }
+
+  function loreRowValue(rows, kind) {
+    if (!rows || !rows.length) return 0;
+    const matches = (pattern) =>
+      rows.filter(
+        (row) =>
+          pattern.test(String(row.name || "")) || pattern.test(String(row.notes || ""))
+      );
+    let chosen = [];
+    if (kind === "areas") chosen = matches(/subarea|area|област/i);
+    else if (kind === "lore") chosen = matches(/\(lore\)|lore|лор/i);
+    else if (kind === "archon") chosen = matches(/archon quest|задани/i);
+    else if (kind === "event") chosen = matches(/event|событ/i);
+    else if (kind === "building") chosen = matches(/building|здан/i);
+    if (!chosen.length) {
+      const generic = rows.filter((row) => !/[()]/.test(String(row.name || "")));
+      chosen = generic.length ? generic : rows;
+    }
+    return chosen.reduce((sum, row) => sum + (Number(row.reward) || 0), 0);
+  }
+
   function checklistScope(rows) {
     if (!rows || !rows.length) return null;
     const first = rows[0];
@@ -588,21 +669,57 @@
     return countMentionRowsInElement(doc);
   }
 
-  function mediaEntriesInDoc(doc) {
+  // A media entry looks like: image or video, a date, a title/description and
+  // a HoYoLab (or YouTube) link — the link may be plain text.  Such entries
+  // often live inside another section, not in a standalone "Media" module.
+  const MEDIA_DATE =
+    /\b\d{1,2}[./-]\d{1,2}[./-]\d{2,4}\b|\b\d{1,2}\s+(января|февраля|марта|апреля|мая|июня|июля|августа|сентября|октября|ноября|декабря|january|february|march|april|may|june|july|august|september|october|november|december)\s+\d{4}\b/i;
+  const MEDIA_LINK =
+    /hoyolab\.com|youtube\.com|youtu\.be|bilibili|vimeo|twitch|\.mp4\b|https?:\/\//i;
+  const MEDIA_VIDEO = /youtube\.com|youtu\.be|bilibili|vimeo|twitch|\.mp4\b/i;
+
+  function mediaEntriesInElement(root) {
+    if (!root) return { rich: 0, link: 0 };
     let rich = 0;
     let link = 0;
-    for (const table of doc.querySelectorAll("table")) {
-      const text = (table.textContent || "").replace(/\s+/g, " ").trim();
-      const hasImage = Boolean(table.querySelector("custom-image, img"));
-      const hasLink = Boolean(table.querySelector("custom-post, a[href]")) || /https?:\/\//.test(text);
-      const title = (table.querySelector("h1, h3")?.textContent || "").trim();
-      const rest = title ? text.split(title).join(" ").trim() : text;
-      const hasDescription = rest.length > 25;
-      if (!hasImage && !hasLink) continue;
-      if (hasImage && (hasLink || hasDescription)) rich += 1;
-      else link += 1;
+    const counted = [];
+    const candidates = [
+      ...root.querySelectorAll(
+        "table, custom-post, figure, li, [class*='media'], [class*='video'], [class*='post']"
+      )
+    ];
+    for (const node of candidates) {
+      if (counted.some((item) => item.contains(node) || node.contains(item))) continue;
+      const text = (node.innerText || node.textContent || "")
+        .replace(/\s+/g, " ")
+        .trim();
+      const html = node.innerHTML || "";
+      const hasImage = Boolean(node.querySelector("img, custom-image, picture"));
+      const hasVideo =
+        Boolean(node.querySelector("iframe, video")) || MEDIA_VIDEO.test(`${text} ${html}`);
+      const hasLink = MEDIA_LINK.test(`${text} ${html}`) || /https?:\/\//.test(text);
+      const hasDate = MEDIA_DATE.test(text);
+      const hasText = text.length > 30;
+      if ((hasImage || hasVideo) && hasDate && (hasLink || hasText)) {
+        rich += 1;
+        counted.push(node);
+        continue;
+      }
+      if ((hasImage || hasVideo) && hasLink && hasText) {
+        rich += 1;
+        counted.push(node);
+        continue;
+      }
+      if (hasLink && !hasImage && !hasVideo) {
+        link += 1;
+        counted.push(node);
+      }
     }
     return { rich, link };
+  }
+
+  function mediaEntriesInDoc(doc) {
+    return mediaEntriesInElement(doc);
   }
 
   function countCharacterLoreBlocks(html) {
@@ -693,11 +810,37 @@
     return count;
   }
 
+  // Module names and the menu from the English version of the same entry.
+  // Rule sheets are English, so this makes the matching independent of the
+  // language the article is displayed in.
+  async function ensureEnglishReference(entryId, lang) {
+    if (!entryId) return;
+    if (/^en(?:-|$)/i.test(String(lang || ""))) return;
+    if (state.entryEnglish && state.entryEnglishKey === entryId) return;
+    try {
+      const data = await fetchApi(
+        `entry_page_v2?entry_page_id=${entryId}&lang=en-us`,
+        "en-us"
+      );
+      const page = data && data.page;
+      if (!page) return;
+      const names = {};
+      for (const module of page.modules || []) {
+        names[String(module.id || "")] = module.name || "";
+      }
+      state.entryEnglish = { page, names, menu: page.menu_name || "" };
+      state.entryEnglishKey = entryId;
+    } catch (_) {
+      /* the local language is still usable */
+    }
+  }
+
   async function loadEntryData(entryId) {
     if (!entryId) return null;
     const lang = pageLang();
     const key = `${entryId}|${lang}`;
     if (state.entryData && state.entryDataKey === key) return state.entryData;
+    await ensureEnglishReference(entryId, lang);
     try {
       const data = await fetchApi(
         `entry_page_v2?entry_page_id=${entryId}&lang=${encodeURIComponent(lang)}`,
@@ -743,11 +886,10 @@
               if (/mention|упоминан/.test(name)) {
                 entry.mentionRows = countMentionRowsInDoc(doc);
               }
-              if (/media|медиа/.test(name)) {
-                const media = mediaEntriesInDoc(doc);
-                entry.mediaRich = media.rich;
-                entry.mediaLink = media.link;
-              }
+              // Media can be a whole module or a section inside another one.
+              const media = mediaEntriesInDoc(doc);
+              entry.mediaRich = (entry.mediaRich || 0) + media.rich;
+              entry.mediaLink = (entry.mediaLink || 0) + media.link;
               if (/^(lore|лор)$/.test((module.name || "").trim().toLowerCase())) {
                 entry.characterLore = {
                   relationships: countCharacterLoreBlocks(payload.data),
@@ -975,6 +1117,7 @@
       key: (item.innerText || item.textContent || "").trim(),
       value: ""
     }));
+    const media = mediaEntriesInElement(root);
     Object.assign(content, {
       text,
       textLen: text.length,
@@ -986,6 +1129,8 @@
       videos,
       items: listItems,
       mentionRows: countMentionRowsInElement(root),
+      mediaRich: media.rich,
+      mediaLink: media.link,
       tables: root.querySelectorAll("table, .tableWrapper").length,
       rows: root.querySelectorAll("table tbody tr").length,
       rawLength: (root.innerHTML || "").length
@@ -999,7 +1144,12 @@
 
   function buildSubsections(contentRoot, moduleKey) {
     const headings = [...contentRoot.querySelectorAll("h1, h2, h3, h4")].filter(
-      (heading) => !heading.closest(".entry-common-module-title")
+      (heading) =>
+        !heading.closest(".entry-common-module-title") &&
+        // A title inside a media entry must not split the section.
+        !heading.closest(
+          "table, custom-post, figure, li, [class*='media'], [class*='video'], [class*='post']"
+        )
     );
     const result = [];
     for (const heading of headings) {
@@ -1016,13 +1166,16 @@
       for (const part of nodes) holder.appendChild(part.cloneNode(true));
       const counts = measureElement(holder);
       if (!counts.textLength && !counts.images && !counts.tables) continue;
+      const content = extractDomContent(holder);
       result.push({
         key: `${moduleKey}::${slug(title)}`,
         title,
         titleEn: translateModule(title),
         headings: [title],
         element: null,
-        content: extractDomContent(holder),
+        content,
+        mediaRich: content.mediaRich,
+        mediaLink: content.mediaLink,
         ...counts,
         sections: counts.textLength ? 1 : 0
       });
@@ -1033,6 +1186,42 @@
   // Abstract in the editor keeps the filter/tags outside the description
   // editor, so a tag-only change is invisible to the text diff.  Capture the
   // module markup (buttons/chrome stripped) so any change there counts.
+  // Filters and tags are interactive controls.  Their state often lives in
+  // properties (`checked`, `selectedIndex`) rather than attributes, so a clone
+  // of the markup does not see the change.  Read the live values instead.
+  function editorFilterSignature(element) {
+    if (!element) return "";
+    const parts = [];
+    const selector =
+      "input, select, textarea, [aria-pressed], [aria-selected], [class*='filter'], [class*='tag'], [class*='chip']";
+    let nodes = [...element.querySelectorAll(selector)];
+    if (!nodes.length && element.parentElement) {
+      // Some editor layouts keep the filter bar next to the module instead of
+      // inside it.
+      nodes = [...element.parentElement.querySelectorAll(selector)].filter(
+        (node) => !node.closest(".ed-module") || node.closest(".ed-module") === element
+      );
+    }
+    for (const node of nodes) {
+      if (node.closest(".ed-module-btn, button")) continue;
+      const bits = [node.tagName, String(node.className || "").replace(/\s+/g, " ").slice(0, 120)];
+      if ("type" in node) bits.push(String(node.type));
+      if ("checked" in node) bits.push(node.checked ? "1" : "0");
+      if ("value" in node && typeof node.value === "string" && node.value.length <= 80) {
+        bits.push(node.value);
+      }
+      if ("selectedIndex" in node) bits.push(String(node.selectedIndex));
+      for (const attr of ["aria-pressed", "aria-selected", "aria-checked", "data-value", "data-selected"]) {
+        const value = node.getAttribute(attr);
+        if (value != null) bits.push(`${attr}=${value}`);
+      }
+      const text = (node.innerText || "").replace(/\s+/g, " ").trim().slice(0, 80);
+      if (text) bits.push(text);
+      parts.push(bits.join("~"));
+    }
+    return parts.join("|");
+  }
+
   function editorModuleSignature(element) {
     if (!element) return "";
     const clone = element.cloneNode(true);
@@ -1076,9 +1265,19 @@
       element;
     const counts = measureElement(contentRoot);
     const moduleKey = moduleId || `module-${index}`;
-    const titleEn = translateModule(title);
+    const englishName =
+      moduleId &&
+      state.entryEnglish &&
+      state.entryEnglishKey === entryIdFromUrl()
+        ? state.entryEnglish.names[moduleId]
+        : "";
+    const titleEn = translateModule(englishName || title);
+    // ID 0 and the English title are language-independent; the first module
+    // of the editor is also the Abstract when a translated title is unknown.
     const isAbstractModule =
-      moduleId === "0" || /icons?\s*(&|and)\s*description|^abstract$/i.test(titleEn);
+      moduleId === "0" ||
+      /icons?\s*(&|and)\s*description|^abstract$/i.test(titleEn) ||
+      index === 0;
 
     return {
       key: moduleKey,
@@ -1088,7 +1287,11 @@
       title: title || `Модуль ${moduleId || index + 1}`,
       titleEn,
       content: extractDomContent(contentRoot),
-      signature: isAbstractModule ? editorModuleSignature(element) : "",
+      mediaRich: mediaEntriesInElement(contentRoot).rich,
+      mediaLink: mediaEntriesInElement(contentRoot).link,
+      signature: isAbstractModule
+        ? `${editorModuleSignature(element)}##${editorFilterSignature(element)}`
+        : "",
       ...counts,
       subsections: buildSubsections(contentRoot, moduleKey)
     };
@@ -1097,7 +1300,13 @@
   function analysePage() {
     const entryId = entryIdFromUrl();
     const capsEntry = entryId && state.data.caps.entries ? state.data.caps.entries[entryId] : null;
-    const detectedMenu = (capsEntry && capsEntry.menu) || translateMenu(menuFromBreadcrumb()) || "";
+    const englishRaw =
+      state.entryEnglish && state.entryEnglishKey === entryId
+        ? state.entryEnglish.menu
+        : "";
+    const englishMenu = englishRaw ? translateMenu(englishRaw) || englishRaw : "";
+    const detectedMenu =
+      (capsEntry && capsEntry.menu) || englishMenu || translateMenu(menuFromBreadcrumb()) || "";
     const menu = state.menuOverride || detectedMenu;
     const menuCaps = (state.data.caps.menu_sections || []).filter((row) => row[0] === menu);
     const edit = isEditMode();
@@ -1414,7 +1623,7 @@
 
   // A schema bump invalidates baselines captured by older versions (they could
   // be taken before the editor finished loading).
-  const EDITOR_BASELINE_SCHEMA = 4;
+  const EDITOR_BASELINE_SCHEMA = 5;
 
   function editorBaselineKey(entryId) {
     return `rewardEditorBaseline:${entryId}`;
@@ -1459,10 +1668,16 @@
           {
             content: module.content || emptyContent(),
             signature: module.signature || "",
+            mediaRich: module.mediaRich || 0,
+            mediaLink: module.mediaLink || 0,
             subsections: Object.fromEntries(
               (module.subsections || []).map((subsection) => [
                 subsection.key,
-                { content: subsection.content || emptyContent() }
+                {
+                  content: subsection.content || emptyContent(),
+                  mediaRich: subsection.mediaRich || 0,
+                  mediaLink: subsection.mediaLink || 0
+                }
               ])
             )
           }
@@ -1747,7 +1962,7 @@
     // No \b here: JavaScript word boundaries do not treat Cyrillic letters as
     // word characters, so "Отклонено" would never match.
     const labels =
-      /^(черновик|отклонен|отклонён|статья\s+отклонен|draft|rejected)/i;
+      /^(черновик|отклонен|отклонён|статья\s+отклонен|draft|rejected|entwurf|borrador|brouillon|bozza|草案|초안|ฉบับร่าง|bản nháp|taslak|чернетка|abgelehnt|rechazado|rejeté|rifiutato|已拒绝|거부|ถูกปฏิเสธ|bị từ chối|reddedildi|відхилено)/i;
     const classNodes = document.querySelectorAll(
       "[class*='draft'], [class*='reject'], [class*='unpublish'], [class*='status-badge'], [class*='state-badge'], .ed-status, .editor-status"
     );
@@ -1799,10 +2014,16 @@
       baseline: {
         content: module.content || emptyContent(),
         signature: module.signature || "",
+        mediaRich: module.mediaRich || 0,
+        mediaLink: module.mediaLink || 0,
         subsections: Object.fromEntries(
           (module.subsections || []).map((subsection) => [
             subsection.key,
-            { content: subsection.content || emptyContent() }
+            {
+              content: subsection.content || emptyContent(),
+              mediaRich: subsection.mediaRich || 0,
+              mediaLink: subsection.mediaLink || 0
+            }
           ])
         )
       }
@@ -1829,6 +2050,7 @@
     const candidates = candidatesFor(analysis.menu);
     const published = publishedEditorBaseline(analysis);
     const draftMode = state.draftMode || isDraftOrRejectedEditor();
+    const editorLoreChecklist = checklistScope(checklistFor(analysis.entryId));
     const modules = [];
     let totalMin = 0;
     let totalMax = 0;
@@ -1850,11 +2072,16 @@
       const domBase = baseline.modules[module.key] || null;
       const current = module.content || emptyContent();
       const kind = editorKind(module);
-      const fromEntry = (entry, signature) => ({
-        content: (entry && entry.content) || emptyContent(),
-        subsections: (entry && entry.subsections) || {},
-        signature
-      });
+      const fromEntry = (entry, signature) => {
+        const content = (entry && entry.content) || emptyContent();
+        return {
+          content,
+          subsections: (entry && entry.subsections) || {},
+          signature,
+          mediaRich: (entry && entry.mediaRich) || content.mediaRich || 0,
+          mediaLink: (entry && entry.mediaLink) || content.mediaLink || 0
+        };
+      };
       let base;
       if (editSession) {
         // Normal editing: measure only what changed between «Редактировать»
@@ -1900,12 +2127,26 @@
         );
         const rules = findRulesForModule(subsection, candidates, analysis.modules);
         for (const rule of rules) {
-          const units = editorAddedUnits(rule, subsectionDelta);
+          const media = isMediaRule(rule)
+            ? mediaAdded(subsection, {
+                mediaRich:
+                  (baseSubsection.content && baseSubsection.content.mediaRich) ||
+                  baseSubsection.mediaRich ||
+                  0,
+                mediaLink:
+                  (baseSubsection.content && baseSubsection.content.mediaLink) ||
+                  baseSubsection.mediaLink ||
+                  0
+              })
+            : null;
+          const units = media ? media.quantity : editorAddedUnits(rule, subsectionDelta);
           if (!units) continue;
           const key = `edit|${subsection.key}|${rule.id}`;
           const quantity = state.qty[key] != null ? state.qty[key] : units;
-          const reward = amountFor(rule, quantity, false, key);
-          const localization = localizationAmountFor(rule, quantity, key, subsection);
+          const reward = media ? media.reward : amountFor(rule, quantity, false, key);
+          const localization = media
+            ? media.localization
+            : localizationAmountFor(rule, quantity, key, subsection);
           subsectionRows.push({
             rule,
             key,
@@ -1944,12 +2185,20 @@
       } else {
         const rules = findRulesForModule(module, candidates, analysis.modules);
         for (const rule of rules) {
-          const units = editorAddedUnits(rule, moduleDelta);
+          const media = isMediaRule(rule)
+            ? mediaAdded(module, {
+                mediaRich: base.mediaRich || 0,
+                mediaLink: base.mediaLink || 0
+              })
+            : null;
+          const units = media ? media.quantity : editorAddedUnits(rule, moduleDelta);
           if (!units) continue;
           const key = `edit|${module.key}|${rule.id}`;
           const quantity = state.qty[key] != null ? state.qty[key] : units;
-          const reward = amountFor(rule, quantity, false, key);
-          const localization = localizationAmountFor(rule, quantity, key, module);
+          const reward = media ? media.reward : amountFor(rule, quantity, false, key);
+          const localization = media
+            ? media.localization
+            : localizationAmountFor(rule, quantity, key, module);
           rows.push({ rule, key, quantity, reward, localization, delta: moduleDelta });
         }
       }
@@ -1995,7 +2244,16 @@
         if (row) rows.push({ ...row, delta: moduleDelta });
       }
 
-      if (!rows.length) continue;
+      if (!rows.length) {
+        // Lore sections may have no 2.2 rule of their own; still keep the
+        // module so the check-list value can be assigned below.
+        const isLoreChange =
+          editorLoreChecklist &&
+          editorLoreChecklist.kind === "lore" &&
+          hasAnyDelta(moduleDelta) &&
+          moduleLoreKind({ module }, analysis.menu);
+        if (!isLoreChange) continue;
+      }
       let moduleMin = 0;
       let moduleMax = 0;
       let moduleLocMin = 0;
@@ -2028,13 +2286,7 @@
     const questChecklist = checklistScope(checklistFor(analysis.entryId));
     if (questChecklist && questChecklist.kind === "quest") {
       const dialogue = roundReward(checklistTotal(questChecklist.rows, "dialogue"));
-      const dialogueModules = dialogue
-        ? modules.filter((item) =>
-            /dialogue|диалог/i.test(
-              String(item.module.titleEn || item.module.title || "")
-            )
-          )
-        : [];
+      const dialogueModules = dialogue ? modules.filter(isDialogueComputed) : [];
       if (dialogueModules.length) {
         const weights = dialogueModules.map((item) => Math.max(1, item.max || 0));
         const weightSum = weights.reduce((sum, value) => sum + value, 0);
@@ -2053,7 +2305,7 @@
             {
               rule: {
                 id: `checklist-dialogue-${index}`,
-                sections: ["Диалоги (чек-лист)"],
+                sections: [t("checklist.dialogue", "Dialogue (check list)")],
                 reward: { variants: [{ unit: "flat", min: value, max: value }] },
                 localization: { variants: [{ unit: "flat", min: value, max: value }] }
               },
@@ -2073,6 +2325,49 @@
           localizationMin += value;
           localizationMax += value;
         });
+      }
+    }
+
+    // Lore sections are paid from the "Lore" sheet of the check list.
+    const loreChecklist = editorLoreChecklist;
+    if (loreChecklist && loreChecklist.kind === "lore") {
+      const loreRows = (loreChecklist.rows || []).filter(
+        (row) => !row.kind || row.kind === "lore"
+      );
+      const loreLabel = t("checklist.lore", "Lore (check list)");
+      for (const item of modules) {
+        if (item.module.virtual) continue;
+        const kind = moduleLoreKind(item, analysis.menu);
+        if (!kind) continue;
+        const value = roundReward(loreRowValue(loreRows, kind));
+        if (!value) continue;
+        totalMin -= item.min;
+        totalMax -= item.max;
+        localizationMin -= item.locMin;
+        localizationMax -= item.locMax;
+        item.rows = [
+          {
+            rule: {
+              id: `checklist-lore-${kind}`,
+              sections: [loreLabel],
+              reward: { variants: [{ unit: "flat", min: value, max: value }] },
+              localization: { variants: [{ unit: "flat", min: value, max: value }] }
+            },
+            key: "checklist-lore",
+            quantity: 1,
+            reward: { min: value, max: value },
+            localization: { min: value, max: value }
+          }
+        ];
+        item.min = value;
+        item.max = value;
+        item.locMin = value;
+        item.locMax = value;
+        item.checklist = true;
+        totalMin += value;
+        totalMax += value;
+        localizationMin += value;
+        localizationMax += value;
       }
     }
 
@@ -2211,8 +2506,11 @@
       .filter((element) => !element.querySelector("p, h1, h2, h3, h4, li, td, th, div"))
       .map((element) => (element.textContent || "").replace(/\s+/g, " ").trim())
       .filter(Boolean);
+    const media = mediaEntriesInElement(doc);
     return {
       text: (doc.body.textContent || "").replace(/\s+/g, " ").trim(),
+      mediaRich: media.rich,
+      mediaLink: media.link,
       blocks,
       images: [...doc.querySelectorAll("img")]
         .map((image) => image.getAttribute("src"))
@@ -2239,7 +2537,12 @@
 
   function htmlSections(html) {
     const doc = new DOMParser().parseFromString(html || "", "text/html");
-    const headings = [...doc.querySelectorAll("h1, h2, h3, h4")];
+    const headings = [...doc.querySelectorAll("h1, h2, h3, h4")].filter(
+      (heading) =>
+        !heading.closest(
+          "table, custom-post, figure, li, [class*='media'], [class*='video'], [class*='post']"
+        )
+    );
     const sections = [];
     const occurrences = new Map();
     for (const heading of headings) {
@@ -2285,6 +2588,8 @@
       rows: 0,
       mentionRows: 0,
       additionalEntries: 0,
+      mediaRich: 0,
+      mediaLink: 0,
       rawLength: 0
     };
   }
@@ -2355,6 +2660,8 @@
         content.sections.push(...htmlSections(payload.data));
         content.tables += units.tables;
         content.rows += units.rows;
+        content.mediaRich += units.mediaRich || 0;
+        content.mediaLink += units.mediaLink || 0;
         if (/mention|упоминан/i.test(module.name || "")) {
           content.mentionRows += units.mentionRows;
         }
@@ -2841,13 +3148,36 @@
         };
         const rules = findRulesForModule(pseudo, candidates, []);
         if (!rules.length) continue;
-        const sectionScore = suggestSectionScore(sectionDelta, rules, config);
+        let sectionScore = suggestSectionScore(sectionDelta, rules, config);
+        let sectionLocalization = 0;
+        // Media entries may sit inside another section (image + date + text +
+        // HoYoLab/YouTube link).  Count them by their format, not by the
+        // section name.
+        const isMediaSection =
+          rules.some(isMediaRule) || /^(media|медиа)$/i.test(sectionDelta.title || "");
+        if (isMediaSection) {
+          const oldSection = sectionDelta.oldSection || {};
+          const newSection = sectionDelta.newSection || {};
+          const rich = Math.max(
+            0,
+            (Number(newSection.mediaRich) || 0) - (Number(oldSection.mediaRich) || 0)
+          );
+          const link = Math.max(
+            0,
+            (Number(newSection.mediaLink) || 0) - (Number(oldSection.mediaLink) || 0)
+          );
+          if (rich || link) {
+            sectionScore = rich * 50 + link * 20;
+            sectionLocalization = rich * 40 + link * 10;
+          }
+        }
         if (sectionDelta.volume > 0 || sectionScore > 0) {
           sectionRows.push({
             title: sectionDelta.title,
             delta: sectionDelta,
             rules,
-            score: sectionScore
+            score: sectionScore,
+            localization: sectionLocalization
           });
         }
       }
@@ -2868,6 +3198,22 @@
         : [];
       const moduleRuleScore =
         moduleRules.length > 0 ? suggestSectionScore(delta, moduleRules, config) : 0;
+      let moduleMediaScore = 0;
+      let moduleMediaLocalization = 0;
+      if (moduleRules.some(isMediaRule)) {
+        const rich = Math.max(
+          0,
+          (Number(newContent.mediaRich) || 0) - (Number(oldContent.mediaRich) || 0)
+        );
+        const link = Math.max(
+          0,
+          (Number(newContent.mediaLink) || 0) - (Number(oldContent.mediaLink) || 0)
+        );
+        if (rich || link) {
+          moduleMediaScore = rich * 50 + link * 20;
+          moduleMediaLocalization = rich * 40 + link * 10;
+        }
+      }
 
       let type = state.auditTypes[id] || chooseAuditType(delta);
       let suggested = suggestAuditScore(type, delta, config);
@@ -2877,6 +3223,8 @@
         suggested = bounds
           ? Math.max(bounds.min, Math.min(bounds.max, raw))
           : raw;
+      } else if (moduleMediaScore > 0) {
+        suggested = moduleMediaScore;
       } else if (moduleRuleScore > 0) {
         // The section headings may not match the rule wording (for example
         // "Quick start" inside "Additional Information").  Fall back to the
@@ -2970,7 +3318,9 @@
       ) {
         suggested = 10;
       }
-      let localization = 0;
+      let localization =
+        sectionRows.reduce((sum, section) => sum + (section.localization || 0), 0) +
+        moduleMediaLocalization;
       let specialLoreWords = 0;
       const isLoreRow =
         String(id) === "68" || /^(lore|лор)$/i.test(String(moduleName || "").trim());
@@ -3049,7 +3399,7 @@
         const emptyDelta = diffContent(emptyContent(), emptyContent(), "custom");
         rows.push({
           id: "checklist-dialogue",
-          name: t("checklist.dialogue", "Диалоги (чек-лист)"),
+          name: t("checklist.dialogue", "Dialogue (check list)"),
           nameEn: "Dialogue",
           components: [],
           config: null,
@@ -3184,7 +3534,7 @@
         </div>
         <div class="hwgc-rw-counts">${escapeHtml(
           row.checklist
-            ? t("checklist.dialogue", "Диалоги (чек-лист)")
+            ? t("checklist.dialogue", "Dialogue (check list)")
             : auditDeltaText(row.delta)
         )}</div>
         ${
@@ -3408,8 +3758,31 @@
   }
 
   function mediaAmounts(module) {
-    const rich = Number(module.mediaRich) || 0;
-    const link = Number(module.mediaLink) || 0;
+    let rich = Number(module.mediaRich) || 0;
+    let link = Number(module.mediaLink) || 0;
+    if (!rich && !link && module.element) {
+      const detected = mediaEntriesInElement(module.element);
+      rich = detected.rich;
+      link = detected.link;
+    }
+    if (!rich && !link) return null;
+    return {
+      quantity: rich + link,
+      reward: { min: rich * 50 + link * 20, max: rich * 50 + link * 20 },
+      localization: { min: rich * 40 + link * 10, max: rich * 40 + link * 10 }
+    };
+  }
+
+  // Media entries added since the baseline (editor mode).
+  function mediaAdded(current, base) {
+    const rich = Math.max(
+      0,
+      (Number(current.mediaRich) || 0) - (Number(base.mediaRich) || 0)
+    );
+    const link = Math.max(
+      0,
+      (Number(current.mediaLink) || 0) - (Number(base.mediaLink) || 0)
+    );
     if (!rich && !link) return null;
     return {
       quantity: rich + link,
@@ -3937,14 +4310,21 @@
     const rows = [];
     for (const rule of rules) {
       const key = `${subsection.key}|${rule.id}`;
-      const quantity =
-        state.qty[key] != null ? state.qty[key] : suggestQuantity(rule, subsection, null);
+      const media = isMediaRule(rule) ? mediaAmounts(subsection) : null;
+      if (isMediaRule(rule) && !media) continue;
+      const quantity = media
+        ? media.quantity
+        : state.qty[key] != null
+          ? state.qty[key]
+          : suggestQuantity(rule, subsection, null);
       rows.push({
         rule,
         key,
         quantity,
-        reward: amountFor(rule, quantity, false, key),
-        localization: localizationAmountFor(rule, quantity, key, subsection)
+        reward: media ? media.reward : amountFor(rule, quantity, false, key),
+        localization: media
+          ? media.localization
+          : localizationAmountFor(rule, quantity, key, subsection)
       });
     }
     return rows;
@@ -4456,18 +4836,25 @@
                   continue;
                 }
                 const key = `${subsection.key}|${rule.id}`;
-                const recommendation = recommendationAmounts(rule, module);
-                let quantity = recommendation
-                  ? recommendation.quantity
-                  : state.qty[key] != null
-                    ? state.qty[key]
-                    : suggestQuantity(rule, subsection, null);
-                let reward = recommendation
-                  ? recommendation.reward
-                  : amountFor(rule, quantity, false, key);
-                let localization = recommendation
-                  ? recommendation.localization
-                  : localizationAmountFor(rule, quantity, key, module);
+                const media = isMediaRule(rule) ? mediaAmounts(subsection) : null;
+                const recommendation = media ? null : recommendationAmounts(rule, module);
+                let quantity = media
+                  ? media.quantity
+                  : recommendation
+                    ? recommendation.quantity
+                    : state.qty[key] != null
+                      ? state.qty[key]
+                      : suggestQuantity(rule, subsection, null);
+                let reward = media
+                  ? media.reward
+                  : recommendation
+                    ? recommendation.reward
+                    : amountFor(rule, quantity, false, key);
+                let localization = media
+                  ? media.localization
+                  : recommendation
+                    ? recommendation.localization
+                    : localizationAmountFor(rule, quantity, key, module);
                 if (isOverviewRule(rule)) {
                   const overview = overviewRow(module);
                   if (overview) {
@@ -4638,9 +5025,7 @@
       if (dialogue > 0) {
         // Replace the rule-based dialogue reward with the check-list value;
         // adding it on top would count dialogues twice.
-        const dialogueModules = modules.filter((row) =>
-          /dialogue|диалог/i.test(String(row.module.titleEn || row.module.title || ""))
-        );
+        const dialogueModules = modules.filter(isDialogueComputed);
         if (dialogueModules.length) {
           const weights = dialogueModules.map((row) => Math.max(1, row.max || 0));
           const weightSum = weights.reduce((sum, value) => sum + value, 0);
@@ -4659,7 +5044,7 @@
               {
                 rule: {
                   id: `checklist-dialogue-${index}`,
-                  sections: ["Диалоги (чек-лист)"],
+                  sections: [t("checklist.dialogue", "Dialogue (check list)")],
                   reward: { variants: [{ unit: "flat", min: value, max: value }] },
                   localization: {
                     variants: [{ unit: "flat", min: value, max: value }]
@@ -4684,7 +5069,7 @@
         } else {
           const rule = {
             id: "checklist-dialogue",
-            sections: ["Диалоги (чек-лист)"],
+            sections: [t("checklist.dialogue", "Dialogue (check list)")],
             reward: { variants: [{ unit: "flat", min: dialogue, max: dialogue }] },
             localization: { variants: [{ unit: "flat", min: dialogue, max: dialogue }] }
           };
@@ -4718,6 +5103,114 @@
           contentMax += dialogue;
           localizationMin += dialogue;
           localizationMax += dialogue;
+        }
+      }
+    }
+
+    // Sections paid as lore by the "Lore" sheet: Events (Definitions),
+    // Archon Quests (Definitions/Country), Areas (Definitions), Buildings
+    // (Groups) and the Lore module itself.
+    if (checklist && checklist.kind === "lore") {
+      const loreRows = checklistRows.filter((row) => !row.kind || row.kind === "lore");
+      if (loreRows.length) {
+        const loreLabel = t("checklist.lore", "Lore (check list)");
+        let applied = 0;
+        for (const item of modules) {
+          if (item.module.virtual || !item.included || !moduleHasContent(item.module)) {
+            continue;
+          }
+          const kind = moduleLoreKind(item, analysis.menu);
+          if (!kind) continue;
+          const value = roundReward(loreRowValue(loreRows, kind));
+          if (!value) continue;
+          contentMin -= item.min;
+          contentMax -= item.max;
+          localizationMin -= item.locMin;
+          localizationMax -= item.locMax;
+          item.rows = [
+            {
+              rule: {
+                id: `checklist-lore-${kind}`,
+                sections: [loreLabel],
+                reward: { variants: [{ unit: "flat", min: value, max: value }] },
+                localization: {
+                  variants: [{ unit: "flat", min: value, max: value }]
+                }
+              },
+              key: "checklist-lore",
+              quantity: 1,
+              reward: { min: value, max: value },
+              localization: { min: value, max: value }
+            }
+          ];
+          item.min = value;
+          item.max = value;
+          item.locMin = value;
+          item.locMax = value;
+          item.checklist = true;
+          contentMin += value;
+          contentMax += value;
+          localizationMin += value;
+          localizationMax += value;
+          applied += 1;
+        }
+        // A large text block with images is often lore even when no rule
+        // matched it; ask the writer to check the Lore sheet.
+        if (
+          modules.some(
+            (item) =>
+              !item.module.virtual &&
+              item.module.textLength > 1500 &&
+              (item.module.images || 0) >= 3 &&
+              !(item.rows || []).length
+          )
+        ) {
+          warnings.push(
+            t(
+              "warn.loreHeuristic",
+              "A large text block with images may be lore. Check its reward in the Lore sheet."
+            )
+          );
+        }
+        if (!applied) {
+          const total = roundReward(loreRowValue(loreRows, "lore"));
+          if (total > 0) {
+            const rule = {
+              id: "checklist-lore",
+              sections: [loreLabel],
+              reward: { variants: [{ unit: "flat", min: total, max: total }] },
+              localization: { variants: [{ unit: "flat", min: total, max: total }] }
+            };
+            modules.push({
+              module: {
+                key: "checklist-lore",
+                id: "",
+                virtual: true,
+                title: loreLabel,
+                titleEn: "Lore",
+                subsections: []
+              },
+              included: true,
+              rows: [
+                {
+                  rule,
+                  key: "checklist-lore",
+                  quantity: 1,
+                  reward: { min: total, max: total },
+                  localization: { min: total, max: total }
+                }
+              ],
+              min: total,
+              max: total,
+              locMin: total,
+              locMax: total,
+              checklist: true
+            });
+            contentMin += total;
+            contentMax += total;
+            localizationMin += total;
+            localizationMax += total;
+          }
         }
       }
     }
@@ -4766,46 +5259,6 @@
         contentMax += original;
         localizationMin += localization;
         localizationMax += localization;
-      }
-    } else if (checklist && checklist.kind === "lore") {
-      const loreTotal = roundReward(checklistTotal(checklistRows, "reward"));
-      if (loreTotal > 0) {
-        const rule = {
-          id: "checklist-lore",
-          sections: ["Лор (чек-лист)"],
-          reward: { variants: [{ unit: "flat", min: loreTotal, max: loreTotal }] },
-          localization: { variants: [{ unit: "flat", min: loreTotal, max: loreTotal }] }
-        };
-        const module = {
-          key: "checklist-lore",
-          id: "",
-          virtual: true,
-          title: "Лор (чек-лист)",
-          titleEn: "Lore",
-          subsections: []
-        };
-        modules.push({
-          module,
-          included: true,
-          rows: [
-            {
-              rule,
-              key: "checklist-lore",
-              quantity: 1,
-              reward: { min: loreTotal, max: loreTotal },
-              localization: { min: loreTotal, max: loreTotal }
-            }
-          ],
-          min: loreTotal,
-          max: loreTotal,
-          locMin: loreTotal,
-          locMax: loreTotal,
-          checklist: true
-        });
-        contentMin += loreTotal;
-        contentMax += loreTotal;
-        localizationMin += loreTotal;
-        localizationMax += loreTotal;
       }
     }
 
@@ -6007,15 +6460,19 @@
     }
   }
 
+  // Localised labels differ on all 15 wiki languages, so match the common
+  // words for "notification" and "load" instead of Russian only.
+  const NOTIFICATION_PANEL_TEXT =
+    /уведомлен|notification|benachrichtigung|notificaci|notifica|通知|お知らせ|알림|notificação|การแจ้งเตือน|thông báo|bildirim|ilmoitus/i;
+  const LOAD_ACTION_LABEL =
+    /^(загрузить|load|charger|laden|cargar|carica|caricare|加载|載入|불러오기|โหลด|tải|yükle|завантажити|indir)(\s|$)/i;
+
   function notificationPanelOpen(button) {
     let node = button;
     for (let depth = 0; depth < 8 && node; depth += 1) {
       if (node === document.body || node === document.documentElement) break;
       const text = node.innerText || "";
-      if (
-        text.length <= 3000 &&
-        /Уведомление о контенте|от сотрудников|content notification/i.test(text)
-      ) {
+      if (text.length <= 3000 && NOTIFICATION_PANEL_TEXT.test(text)) {
         return true;
       }
       node = node.parentElement;
@@ -6119,7 +6576,7 @@
     const text = `${dialog ? dialog.innerText || "" : ""} ${
       document.body ? document.body.innerText || "" : ""
     }`;
-    return /не прошла проверку|импортировать повторно|did not pass|import again|re-import/i.test(
+    return /не прошла проверку|импортировать повторно|did not pass|import again|re-import|nicht bestanden|no pasó|n'a pas passé|non ha superato|未通过|통과하지|ไม่ผ่าน|không vượt qua|geçmedi|не пройшла/i.test(
       text
     );
   }
@@ -6134,13 +6591,25 @@
       const own = (target.innerText || target.textContent || "")
         .replace(/\s+/g, " ")
         .trim();
-      if (!/^(использовать|use|import|import again)$/i.test(own)) return false;
+      if (
+        !/^(использовать|use|import|import again|verwenden|usar|utiliser|utilizza|使用|사용|ใช้|dùng|kullan|застосувати)$/i.test(
+          own
+        )
+      ) {
+        return false;
+      }
       button = target;
     }
     const label = (button.innerText || button.textContent || "")
       .replace(/\s+/g, " ")
       .trim();
-    if (!/^(использовать|use|import|import again)$/i.test(label)) return false;
+    if (
+      !/^(использовать|use|import|import again|verwenden|usar|utiliser|utilizza|使用|사용|ใช้|dùng|kullan|застосувати)$/i.test(
+        label
+      )
+    ) {
+      return false;
+    }
     if (!draftImportPromptOpen()) return false;
     state.draftMode = true;
     state.analysis = analysePage();

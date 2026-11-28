@@ -1887,8 +1887,8 @@
           <div class="hwgc-toolbar">
             <select class="hwgc-select" data-role="language" title="${escapeHtml(t("sub.check", "Grammar · spelling · terms"))}">
               <option value="auto">${escapeHtml(t("lang.auto", "Auto"))}</option>
-              <option value="ru">Русский</option>
-              <option value="en">English</option>
+              <option value="ru">${escapeHtml(t("lang.ru", "Russian"))}</option>
+              <option value="en">${escapeHtml(t("lang.en", "English"))}</option>
             </select>
             <button class="hwgc-primary" data-action="check">${escapeHtml(t("action.check", "Check article"))}</button>
             <button class="hwgc-secondary" data-role="clipboard" data-action="clipboard" title="${escapeHtml(t("action.check", "Check article"))}" hidden>📋</button>
@@ -1924,7 +1924,9 @@
   }
 
   function checkLabel() {
-    return state.pageKind === "gdocs" ? "Проверить документ" : "Проверить статью";
+    return state.pageKind === "gdocs"
+      ? t("action.checkDocs", "Check document")
+      : t("action.check", "Check article");
   }
 
   function syncPageKindToPanel() {

@@ -200,8 +200,10 @@ const additional = result.modules.find((module) => module.title === "Additional 
 assert.equal(additional?.rows[0]?.qty, "2", "дополнительно: 2 записи");
 assert.equal(number(additional?.rows[0]?.points), 60, "дополнительно: 2 × 30");
 
-const lore = result.modules.find((module) => module.title === "Лор (чек-лист)");
-assert.equal(number(lore?.rows[0]?.points), 900, "лор: 900 из чек-листа");
+const loreRow = result.modules
+  .flatMap((module) => module.rows)
+  .find((row) => /Лор \(чек-лист\)|Lore \(check list\)/i.test(row.name));
+assert.equal(number(loreRow?.points), 900, "лор: 900 из чек-листа");
 
 assert.deepEqual(pageErrors, [], `ошибки страницы: ${pageErrors.join("; ")}`);
 await context.close();

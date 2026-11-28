@@ -26,6 +26,11 @@
       "status.check": "LanguageTool · Hunspell · glossary",
       "status.reward": "Rewards 2.2 · check list",
       "lang.auto": "Auto",
+      "lang.ru": "Russian",
+      "lang.en": "English",
+      "action.checkDocs": "Check document",
+      "checklist.dialogue": "Dialogue (check list)",
+      "checklist.lore": "Lore (check list)",
       "res.original": "Original",
       "res.localization": "Localization",
       "res.modules": "Modules",
@@ -114,6 +119,12 @@
       "status.check": "LanguageTool · Hunspell · глоссарий",
       "status.reward": "Rewards 2.2 · чек-лист",
       "lang.auto": "Авто",
+      "lang.ru": "Русский",
+      "lang.en": "Английский",
+      "action.checkDocs": "Проверить документ",
+      "checklist.dialogue": "Диалоги (чек-лист)",
+      "checklist.lore": "Лор (чек-лист)",
+      "warn.loreHeuristic": "Большой блок текста с изображениями может быть лором. Проверьте награду в файле Lore.",
       "res.original": "Оригинал",
       "res.localization": "Локализация",
       "res.modules": "Модулей",
@@ -2188,12 +2199,46 @@
     return byPrimary || "";
   }
 
+  // The wiki stores the selected interface language in the mi18nLang cookie
+  // (e.g. "en-us").  <html lang> is empty, so without the cookie an English
+  // article would fall back to the browser language.
+  function cookieLanguage() {
+    if (typeof document === "undefined") return "";
+    const match = String(document.cookie || "").match(
+      /(?:^|;\s*)mi18nLang=([^;]+)/i
+    );
+    return match ? decodeURIComponent(match[1]) : "";
+  }
+
+  function switcherLanguage() {
+    if (typeof document === "undefined" || typeof document.querySelectorAll !== "function") {
+      return "";
+    }
+    for (const element of document.querySelectorAll(
+      "[class*='lang'], [class*='locale'], [class*='language']"
+    )) {
+      const text = (element.innerText || element.textContent || "").trim();
+      if (!text || text.length > 12) continue;
+      if (/^[A-Za-z]{2,3}(?:[-_][A-Za-z]{2,4})?$/.test(text)) return text;
+    }
+    return "";
+  }
+
   function detect() {
     const params = new URLSearchParams(location.search);
     const fromUrl = params.get("lang") || params.get("audit_lang") || "";
+    const fromCookie = cookieLanguage();
     const fromHtml = document.documentElement.lang || "";
+    const fromSwitcher = switcherLanguage();
     const fromBrowser = navigator.language || "";
-    return normalize(fromUrl) || normalize(fromHtml) || normalize(fromBrowser) || "en-us";
+    return (
+      normalize(fromUrl) ||
+      normalize(fromCookie) ||
+      normalize(fromHtml) ||
+      normalize(fromSwitcher) ||
+      normalize(fromBrowser) ||
+      "en-us"
+    );
   }
 
   const lang = detect();
