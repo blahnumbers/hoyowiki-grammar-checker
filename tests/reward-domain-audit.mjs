@@ -44,6 +44,11 @@ const cases = {
     oldPage: makePage("Подземелье воли", "1", ""),
     newPage: makePage("Подземелье воли", "2", "Победите всех врагов на арене."),
     expected: 150
+  },
+  masteryaudit1: {
+    oldPage: makePage("Подземелье мастерства", "1", ""),
+    newPage: makePage("Подземелье мастерства", "2", "Победите всех врагов на арене."),
+    expected: 150
   }
 };
 

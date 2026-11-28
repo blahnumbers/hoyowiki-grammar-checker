@@ -2501,14 +2501,16 @@
           suggested = Math.max(10, suggested || 0);
         }
       }
-      // Domains: Trials are 150 for Domains of Will and 80 for Domains of
-      // Blessing.  The shared rule table stores the Will rate.
+      // Domains: Trials are 150 for Domains of Will / Mastery and 80 for
+      // Domains of Blessing.  The shared rule table stores the Will rate.
       if (
         menu === "Domain" &&
         /^(trials?|испытания?)$/i.test(String(moduleName || "").trim()) &&
         hasAnyDelta(delta)
       ) {
-        suggested = domainKindForPage(newPage) === "blessing" ? 80 : 150;
+        const kind = domainKindForPage(newPage);
+        const rate = DOMAIN_TRIALS[kind] || DOMAIN_TRIALS.will;
+        suggested = rate.original;
       }
       let localization = 0;
       let specialLoreWords = 0;
@@ -3302,13 +3304,21 @@
     return row ? [row] : [];
   }
 
-  // The "Тип" field in Attributes tells the domain subtype:
-  // "Подземелье воли" vs "Подземелье благословения".  Only the Trials rate
-  // differs; everything else is shared.
+  // The "Тип" field in Attributes tells the domain subtype.  Only the Trials
+  // rate differs between kinds; everything else is shared.
+  const DOMAIN_TRIALS = {
+    will: { original: 150, localization: 80 },
+    blessing: { original: 80, localization: 40 },
+    mastery: { original: 150, localization: 80 }
+  };
+
   function domainKindFromText(value) {
     const text = String(value || "");
     if (/подземель[а-яё]*\s+благословения|domain of blessing/i.test(text)) {
       return "blessing";
+    }
+    if (/подземель[а-яё]*\s+мастерства|domain of mastery/i.test(text)) {
+      return "mastery";
     }
     if (/подземель[а-яё]*\s+воли|domain of will/i.test(text)) return "will";
     return "will";
@@ -3358,14 +3368,14 @@
       return row ? [row] : [];
     }
     if (test(/^(trials?|испытания?)$/i)) {
-      const blessing = kind === "blessing";
+      const rate = DOMAIN_TRIALS[kind] || DOMAIN_TRIALS.will;
       const row = flatRow(
         module,
         "domain-trials",
         "Trials",
         1,
-        blessing ? 80 : 150,
-        blessing ? 40 : 80
+        rate.original,
+        rate.localization
       );
       return row ? [row] : [];
     }
