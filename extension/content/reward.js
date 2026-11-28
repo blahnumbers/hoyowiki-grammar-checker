@@ -259,7 +259,8 @@
     articleAuthor: "",
     observer: null,
     refreshTimer: null,
-    lastHref: location.href
+    lastPageKey: "",
+    lastEntryId: ""
   };
 
   // ------------------------------------------------------------------ //
@@ -505,6 +506,17 @@
   function auditIdFromUrl() {
     const match = location.pathname.match(/\/audit\/([0-9a-z]+)/i);
     return match ? match[1] : "";
+  }
+
+  // The editor is an SPA: switching its internal pages changes the URL but
+  // not the article.  Key resets by article (entry/audit id), not by href, so
+  // the reward and the baseline survive those transitions.
+  function rewardPageKey() {
+    const entry = entryIdFromUrl();
+    if (entry) return `entry:${entry}`;
+    const audit = auditIdFromUrl();
+    if (audit) return `audit:${audit}`;
+    return `url:${location.pathname}${location.search}${location.hash}`;
   }
 
   function detectAudit() {
@@ -1524,6 +1536,9 @@
 
   async function ensureEditorBaseline(analysis) {
     if (!isEditorPage() || !analysis) return;
+    // During SPA navigation the editor briefly renders no modules.  Do not
+    // overwrite a good baseline with that empty state; wait for the modules.
+    if (!analysis.modules || !analysis.modules.length) return;
     const page = state.entryData && state.entryData.page;
     // For a new / still empty article every editor module is new content, so
     // the published (empty) version is the correct baseline.  For an existing
@@ -1722,6 +1737,32 @@
           localization: { min: 10, max: 10 },
           delta: moduleDelta
         });
+      }
+
+      // Defaults for categories without their own rates: Attributes 10 and
+      // Gallery 10 per added image.
+      if (
+        !rows.length &&
+        !(module.abstract || String(module.id) === "0") &&
+        (hasAnyDelta(moduleDelta) || signatureChanged)
+      ) {
+        const title = String(module.titleEn || module.title || "").trim();
+        if (isAttributesModule(module)) {
+          const row = flatRow(module, "edit-attributes-10", "Attributes", 1, 10, 10);
+          if (row) rows.push({ ...row, delta: moduleDelta });
+        } else if (/^gallery$/i.test(title)) {
+          const images = (moduleDelta.images && moduleDelta.images.added) || [];
+          const row = flatRow(
+            module,
+            "edit-gallery-10",
+            "Gallery",
+            images.length,
+            10,
+            10,
+            "image"
+          );
+          if (row) rows.push({ ...row, delta: moduleDelta });
+        }
       }
 
       if (!rows.length) continue;
@@ -2594,6 +2635,16 @@
           }
         }
         if (hasTutorials) suggested = raw;
+      }
+      // Categories without their own rate sheet still get the base rules:
+      // Abstract 10, Attributes 10, Gallery 10 per added image.
+      if (!candidates.length && hasAnyDelta(delta)) {
+        const moduleNameEn = String(translateModule(moduleName || "") || "").trim();
+        if (/^attributes$/i.test(moduleNameEn)) {
+          suggested = 10;
+        } else if (/^gallery$/i.test(moduleNameEn)) {
+          suggested = ((delta.images && delta.images.added) || []).length * 10;
+        }
       }
       let localization = 0;
       let specialLoreWords = 0;
@@ -4198,24 +4249,30 @@
         }
       }
 
-      // Abstract (icon + title + filter) and Attributes are always worth 10,
-      // even for categories whose rule sheet does not list them (quests,
-      // Traveler's Tales…).
-      if (
-        included &&
-        !staffZero &&
-        hasContent &&
-        !rows.length &&
-        (module.abstract || isAttributesModule(module))
-      ) {
-        const row = flatRow(
-          module,
-          "base-10",
-          module.abstract ? "Icons & Description" : "Attributes",
-          1,
-          10,
-          10
-        );
+      // Base content is worth points in every article, even when the rule
+      // sheet has no entry for the category: Abstract 10, Attributes 10,
+      // Gallery 10 per image.
+      if (included && !staffZero && hasContent && !rows.length) {
+        const title = String(module.titleEn || module.title || "").trim();
+        let label = "";
+        let quantity = 1;
+        let unit = "flat";
+        if (
+          module.abstract ||
+          String(module.id) === "0" ||
+          /^(icons?\s*(&|and)\s*description|abstract)$/i.test(title)
+        ) {
+          label = "Icons & Description";
+        } else if (isAttributesModule(module)) {
+          label = "Attributes";
+        } else if (/^gallery$/i.test(title)) {
+          label = "Gallery";
+          quantity = module.images || module.galleryItems || 0;
+          unit = "image";
+        }
+        const row = label
+          ? flatRow(module, "base-10", label, quantity, 10, 10, unit)
+          : null;
         if (row) {
           moduleMin += row.reward.min;
           moduleMax += row.reward.max;
@@ -5578,7 +5635,9 @@
     if (!isEditorPage()) return;
     const target = event.target;
     if (!(target instanceof Element)) return;
-    const button = target.closest(".ed-module-btn .et-button, .ed-module-top .et-button");
+    // Module and section ("child block") confirm buttons both live inside an
+    // .ed-module: recalculate as soon as any of them is pressed.
+    const button = target.closest(".ed-module .et-button");
     if (!button) return;
     const label = (button.innerText || "").replace(/\s+/g, " ").trim();
     if (
@@ -5589,8 +5648,9 @@
     }
     // The editor commits the module after the click handler; check twice so
     // both immediate and API-backed updates are picked up.
-    setTimeout(refreshEditorAfterConfirm, 350);
-    setTimeout(refreshEditorAfterConfirm, 1400);
+    setTimeout(refreshEditorAfterConfirm, 200);
+    setTimeout(refreshEditorAfterConfirm, 900);
+    setTimeout(refreshEditorAfterConfirm, 1600);
   }
 
   function resetQuantities() {
@@ -5627,11 +5687,16 @@
     state.observer.observe(document.documentElement, { childList: true, subtree: true });
     document.addEventListener("click", onEditorConfirmClick, true);
     setInterval(() => {
-      if (location.href === state.lastHref) return;
-      state.lastHref = location.href;
+      const pageKey = rewardPageKey();
+      if (pageKey === state.lastPageKey) return;
+      state.lastPageKey = pageKey;
+      const entry = entryIdFromUrl();
+      if (entry !== state.lastEntryId) {
+        state.lastEntryId = entry;
+        state.editorBaseline = null;
+        state.editorView = "delta";
+      }
       resetQuantities();
-      state.editorBaseline = null;
-      state.editorView = "delta";
       if (state.active) onShow();
     }, 900);
   }
@@ -5681,9 +5746,16 @@
   async function onShow() {
     if (!mount()) return;
     state.active = true;
-    if (state.lastHref !== location.href) {
+    const pageKey = rewardPageKey();
+    if (state.lastPageKey !== pageKey) {
+      const entry = entryIdFromUrl();
+      if (entry !== state.lastEntryId) {
+        state.lastEntryId = entry;
+        state.editorBaseline = null;
+        state.editorView = "delta";
+      }
+      state.lastPageKey = pageKey;
       resetQuantities();
-      state.lastHref = location.href;
     }
     if (!state.data) {
       state.host.querySelector("[data-rw='list']").innerHTML =
@@ -5809,6 +5881,11 @@
       refreshView(false);
     }
   };
+
+  // Remember the current article so SPA transitions within the same entry do
+  // not reset the reward or discard the baseline.
+  state.lastPageKey = rewardPageKey();
+  state.lastEntryId = entryIdFromUrl();
 
   // On an editor page, remember the initial article as the baseline before
   // the panel is opened.  The editor loads asynchronously, so wait for modules.
