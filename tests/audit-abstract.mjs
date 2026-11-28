@@ -97,7 +97,7 @@ await page.goto("https://wiki.hoyolab.com/pc/genshin/audit/abcdef123456?audit_la
 await page.waitForTimeout(1500);
 await page.evaluate(() => {
   const root = document.querySelector("#hwgc-root")?.shadowRoot;
-  root?.querySelector("[data-action=open]")?.click();
+  root?.querySelector("[data-action=open-floating]")?.click();
 });
 await page.waitForTimeout(300);
 await page.evaluate(() => {

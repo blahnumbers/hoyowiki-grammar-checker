@@ -138,7 +138,7 @@ page.on("pageerror", (error) => pageErrors.push(error.message));
 async function openReward() {
   await page.evaluate(() => {
     const root = document.querySelector("#hwgc-root")?.shadowRoot;
-    root?.querySelector("[data-action='open']")?.click();
+    root?.querySelector("[data-action='open-floating']")?.click();
   });
   await page.waitForTimeout(250);
   await page.evaluate(() => {

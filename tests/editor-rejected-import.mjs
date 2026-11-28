@@ -111,7 +111,7 @@ await page.waitForFunction(() => Boolean(document.querySelector(".ed-module")), 
 await page.waitForTimeout(2600);
 await page.evaluate(() => {
   const root = document.querySelector("#hwgc-root")?.shadowRoot;
-  root?.querySelector("[data-action='open']")?.click();
+  root?.querySelector("[data-action='open-floating']")?.click();
 });
 await page.waitForTimeout(250);
 await page.evaluate(() => {
@@ -148,7 +148,7 @@ await page.waitForFunction(() => Boolean(document.querySelector(".ed-module")), 
 await page.waitForTimeout(2600);
 await page.evaluate(() => {
   const root = document.querySelector("#hwgc-root")?.shadowRoot;
-  root?.querySelector("[data-action='open']")?.click();
+  root?.querySelector("[data-action='open-floating']")?.click();
 });
 await page.waitForTimeout(250);
 await page.evaluate(() => {

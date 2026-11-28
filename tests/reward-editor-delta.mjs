@@ -126,7 +126,7 @@ await page.waitForTimeout(1800);
 
 await page.evaluate(() => {
   const root = document.querySelector("#hwgc-root")?.shadowRoot;
-  root?.querySelector("[data-action='open']")?.click();
+  root?.querySelector("[data-action='open-floating']")?.click();
 });
 await page.waitForTimeout(300);
 await page.evaluate(() => {
@@ -202,7 +202,7 @@ await page.reload({ waitUntil: "domcontentloaded", timeout: 60000 });
 await page.waitForTimeout(1800);
 await page.evaluate(() => {
   const root = document.querySelector("#hwgc-root")?.shadowRoot;
-  root?.querySelector("[data-action='open']")?.click();
+  root?.querySelector("[data-action='open-floating']")?.click();
 });
 await page.waitForTimeout(300);
 await page.evaluate(() => {

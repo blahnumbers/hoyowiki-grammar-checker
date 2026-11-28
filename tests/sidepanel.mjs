@@ -87,14 +87,17 @@ const initial = await panel.evaluate(() => {
     title: document.title,
     titleText: shadow.querySelector(".hwgc-title")?.innerText || "",
     hasLogo: Boolean(shadow.querySelector(".hwgc-brand-logo")),
+    hasPopout: Boolean(shadow.querySelector(".side-popout")),
     views: [...shadow.querySelectorAll(".hwgc-view")].map((item) => item.innerText),
     position: style ? style.position : "",
     width: style ? parseFloat(style.width) : 0
   };
 });
+await panel.screenshot({ path: path.resolve(__dirname, "sidepanel.png") });
 console.log("INITIAL", JSON.stringify(initial));
 assert.ok(/HoYoWiki Reward/i.test(initial.title), `неверный заголовок: ${initial.title}`);
 assert.ok(initial.hasLogo, "в заголовке нет логотипа HoYoWiki");
+assert.ok(initial.hasPopout, "в боковой панели нет кнопки «открыть как окно»");
 assert.ok(/Reward|Награда/i.test(initial.titleText), `неверный текст вкладки: ${initial.titleText}`);
 assert.ok(initial.views.length >= 2, "в боковой панели нет вкладок");
 assert.equal(initial.views[0], "Reward", "кнопка награды должна быть первой");
@@ -146,6 +149,32 @@ assert.equal(
   highlights.panelHidden,
   true,
   "при открытой боковой панели плавающая панель не должна появляться"
+);
+
+// The small ⧉ button turns the docked panel into the in-page window.
+await panel.evaluate(() => {
+  const shadow = document.querySelector("#side-root").shadowRoot;
+  shadow.querySelector(".side-popout")?.click();
+});
+await page.waitForFunction(
+  () =>
+    document.querySelector("#hwgc-root")?.shadowRoot?.querySelector(".hwgc-panel")?.hidden ===
+    false,
+  { timeout: 8000 }
+);
+const popout = await page.evaluate(() => {
+  const root = document.querySelector("#hwgc-root")?.shadowRoot;
+  const fab = root?.querySelector(".hwgc-fab");
+  return {
+    panelHidden: root?.querySelector(".hwgc-panel")?.hidden,
+    fabImage: fab?.querySelector("img")?.getAttribute("src") || ""
+  };
+});
+console.log("POPOUT", JSON.stringify(popout));
+assert.equal(popout.panelHidden, false, "кнопка ⧉ не открыла плавающее окно");
+assert.ok(
+  /icons\/icon128\.png$/.test(popout.fabImage),
+  `кнопка-галочка должна быть картинкой: ${popout.fabImage}`
 );
 
 await context.close();

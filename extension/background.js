@@ -349,6 +349,44 @@ function ensureChecklistAlarm() {
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (!message || typeof message !== "object") return false;
 
+  // The floating ✓ button asks to open the docked side panel instead of the
+  // small in-page window.
+  if (message.type === "OPEN_SIDE_PANEL") {
+    const tabId = sender && sender.tab ? sender.tab.id : null;
+    if (!tabId || !chrome.sidePanel || !chrome.sidePanel.open) {
+      sendResponse({ ok: false });
+      return false;
+    }
+    chrome.sidePanel
+      .open({ tabId })
+      .then(() => sendResponse({ ok: true }))
+      .catch((error) => sendResponse({ ok: false, error: String(error) }));
+    return true;
+  }
+
+  // "Pop out" in the side panel: the content script shows the floating
+  // window, then the docked panel is closed (disable + re-enable for the tab).
+  if (message.type === "CLOSE_SIDE_PANEL") {
+    const tabId = message.tabId || (sender && sender.tab ? sender.tab.id : null);
+    if (!tabId || !chrome.sidePanel || !chrome.sidePanel.setOptions) {
+      sendResponse({ ok: false });
+      return false;
+    }
+    chrome.sidePanel
+      .setOptions({ tabId, enabled: false })
+      .then(() => new Promise((resolve) => setTimeout(resolve, 250)))
+      .then(() =>
+        chrome.sidePanel.setOptions({
+          tabId,
+          enabled: true,
+          path: "sidepanel/sidepanel.html"
+        })
+      )
+      .then(() => sendResponse({ ok: true }))
+      .catch((error) => sendResponse({ ok: false, error: String(error) }));
+    return true;
+  }
+
   if (message.type === "LT_CHECK") {
     settings()
       .then((store) =>

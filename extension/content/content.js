@@ -1845,12 +1845,12 @@
       .hwgc-link { appearance: none; border: 0; background: transparent; color: #6d82ed; cursor: pointer; font-size: 10px; }
       .hwgc-link:hover { text-decoration: underline; }
       .hwgc-fab {
-        position: fixed; right: 0; top: 42vh; width: 34px; height: 46px;
-        border: 1px solid rgba(109, 130, 237, 0.4); border-right: 0; border-radius: 9px 0 0 9px;
-        color: #1a2130; background: linear-gradient(135deg, #9db4ff, #6d82ed);
-        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35); cursor: pointer; z-index: 2147483646;
-        font-size: 17px; font-weight: 800;
+        position: fixed; right: 8px; top: 42vh; width: 40px; height: 40px;
+        border: 0; border-radius: 50%; padding: 0; overflow: hidden;
+        background: transparent;
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35); cursor: pointer; z-index: 2147483646;
       }
+      .hwgc-fab img { width: 100%; height: 100%; object-fit: contain; display: block; }
       .hwgc-fab:hover { filter: brightness(1.06); }
       .hwgc-fab[hidden] { display: none; }
       .hwgc-spinner {
@@ -1919,7 +1919,8 @@
           <button class="hwgc-link" data-action="options">${escapeHtml(t("action.settings", "Settings"))}</button>
         </footer>
       </section>
-      <button class="hwgc-fab" data-action="open" title="${escapeHtml(t("action.open", "Open HoYoWiki check"))}" hidden>✓</button>
+      <button class="hwgc-fab" data-action="open" title="${escapeHtml(t("action.open", "Open HoYoWiki check"))}" hidden><img src="${chrome.runtime.getURL("icons/icon128.png")}" alt=""></button>
+      <button data-action="open-floating" hidden></button>
     `;
   }
 
@@ -2129,9 +2130,26 @@
         return;
       }
       if (name === "close") hidePanel();
-      else if (name === "open") {
+      else if (name === "open-floating") {
         showPanel(true);
         if (state.view === "check" && !state.issues.length) runCheck();
+      } else if (name === "open") {
+        const openFloating = () => {
+          showPanel(true);
+          if (state.view === "check" && !state.issues.length) runCheck();
+        };
+        // The ✓ button opens the docked side panel; the small in-page window
+        // is only a fallback when the Side Panel API is unavailable.
+        try {
+          chrome.runtime
+            .sendMessage({ type: "OPEN_SIDE_PANEL" })
+            .then((response) => {
+              if (!response || !response.ok) openFloating();
+            })
+            .catch(openFloating);
+        } catch (_) {
+          openFloating();
+        }
       } else if (name === "check") {
         state.panelAction = runCheck();
         return;
@@ -3015,6 +3033,18 @@
         else if (view === "check" && !I18N.grammar) view = "reward";
         await setView(view);
         sendResponse({ ok: true, ...serializePanelPayload() });
+      })().catch((error) => sendResponse({ ok: false, error: String(error) }));
+      return true;
+    }
+    if (message.type === "SIDE_POPOUT") {
+      (async () => {
+        state.sidePanelMode = false;
+        clearTimeout(state.sidePanelTimer);
+        ensurePanel();
+        syncPageKindToPanel();
+        await setView(state.view);
+        showPanel(true);
+        sendResponse({ ok: true });
       })().catch((error) => sendResponse({ ok: false, error: String(error) }));
       return true;
     }

@@ -39,7 +39,7 @@ await page.waitForFunction(() => document.body.innerText.includes("Qiqi"), { tim
 
 await page.evaluate(() => {
   const root = document.querySelector("#hwgc-root")?.shadowRoot;
-  root?.querySelector("[data-action='open']")?.click();
+  root?.querySelector("[data-action='open-floating']")?.click();
 });
 await page.waitForTimeout(400);
 await page.evaluate(() => {

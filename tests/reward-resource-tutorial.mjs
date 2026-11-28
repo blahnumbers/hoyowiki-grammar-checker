@@ -108,7 +108,7 @@ await page.goto(`https://wiki.hoyolab.com/pc/genshin/entry/${entryId}?lang=ru-ru
 await page.waitForTimeout(1200);
 await page.evaluate(() => {
   const root = document.querySelector("#hwgc-root")?.shadowRoot;
-  root?.querySelector("[data-action='open']")?.click();
+  root?.querySelector("[data-action='open-floating']")?.click();
 });
 await page.waitForTimeout(300);
 await page.evaluate(() => {

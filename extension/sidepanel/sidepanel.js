@@ -30,11 +30,32 @@
       display: flex !important;
       flex-direction: column !important;
       overflow: hidden !important;
+      z-index: auto !important;
     }
     .hwgc-panel > .hwgc-head,
     .hwgc-panel > .hwgc-views,
     .hwgc-panel > .hwgc-foot { flex: 0 0 auto; }
     .hwgc-panel [data-action="close"] { display: none !important; }
+    .side-popout {
+      position: fixed;
+      top: 12px;
+      right: 32px;
+      z-index: 2147483647;
+      width: 20px;
+      height: 20px;
+      display: grid;
+      place-items: center;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      border-radius: 6px;
+      background: #6d82ed;
+      color: #fff;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+      cursor: pointer;
+      padding: 0;
+      line-height: 0;
+    }
+    .side-popout svg { display: block; margin: 0; }
+    .side-popout:hover { background: #8ea6ff; }
   `;
 
   const NOTICE_CSS = `
@@ -192,6 +213,31 @@
     }
   }
 
+  function addPopoutButton() {
+    if (shadow.querySelector(".side-popout")) return;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "side-popout";
+    button.innerHTML = `<svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2h5v5"/><path d="M14 2 8 8"/><path d="M13 9v4a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h4"/></svg>`;
+    button.title = isRussian ? "Открыть как окно" : "Open as a window";
+    button.addEventListener("click", async () => {
+      try {
+        await sendToTab({ type: "SIDE_POPOUT" });
+      } catch (_) {
+        /* the tab may be gone */
+      }
+      try {
+        await chrome.runtime.sendMessage({
+          type: "CLOSE_SIDE_PANEL",
+          tabId: activeTabId
+        });
+      } catch (_) {
+        /* no Side Panel API */
+      }
+    });
+    shadow.appendChild(button);
+  }
+
   function renderPanel(payload) {
     const previousPanel = shadow.querySelector(".hwgc-panel");
     const snapshot = previousPanel ? snapshotUi(previousPanel) : { scrolls: {}, details: [] };
@@ -205,6 +251,7 @@
     panel.removeAttribute("hidden");
     if (payload.view) currentView = payload.view;
     restoreUi(panel, snapshot);
+    addPopoutButton();
     const title = panel.querySelector(".hwgc-title");
     const label = title && (title.dataset.title || title.textContent);
     if (label) document.title = label;
