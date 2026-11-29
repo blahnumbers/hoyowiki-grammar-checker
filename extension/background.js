@@ -535,6 +535,60 @@ function setupSidePanel() {
 }
 setupSidePanel();
 
+// The panel is only useful on HoYoWiki and Google Docs.  Disable it per tab on
+// every other site, so switching tabs collapses the panel automatically;
+// Chrome brings it back (with the same side-panel page and the article state
+// preserved by the content script) when a supported tab becomes active again.
+const SIDE_PANEL_PATH = "sidepanel/sidepanel.html";
+function sidePanelTabSupported(url) {
+  return (
+    /^https:\/\/wiki\.hoyolab\.com\//.test(url || "") ||
+    /^https:\/\/docs\.google\.com\/document\//.test(url || "")
+  );
+}
+
+function syncSidePanelTab(tabId, url) {
+  if (!chrome.sidePanel || !chrome.sidePanel.setOptions) return;
+  if (tabId == null || tabId < 0) return;
+  chrome.sidePanel
+    .setOptions({
+      tabId,
+      path: SIDE_PANEL_PATH,
+      enabled: sidePanelTabSupported(url)
+    })
+    .catch(() => {
+      /* the tab may be gone or the API is unavailable */
+    });
+}
+
+function syncSidePanelAllTabs() {
+  if (!chrome.tabs || !chrome.tabs.query) return;
+  chrome.tabs
+    .query({})
+    .then((tabs) => {
+      for (const tab of tabs) syncSidePanelTab(tab.id, tab.url);
+    })
+    .catch(() => {});
+}
+
+if (chrome.tabs && chrome.tabs.onActivated) {
+  chrome.tabs.onActivated.addListener(({ tabId }) => {
+    chrome.tabs
+      .get(tabId)
+      .then((tab) => syncSidePanelTab(tabId, tab && tab.url))
+      .catch(() => syncSidePanelTab(tabId, ""));
+  });
+}
+
+if (chrome.tabs && chrome.tabs.onUpdated) {
+  chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
+    if (!changeInfo.url && changeInfo.status !== "complete") return;
+    syncSidePanelTab(tabId, (tab && tab.url) || changeInfo.url || "");
+  });
+}
+
+syncSidePanelAllTabs();
+
 // Fallback when openPanelOnActionClick is unavailable (or a policy resets it).
 if (chrome.action && chrome.action.onClicked) {
   chrome.action.onClicked.addListener((tab) => {

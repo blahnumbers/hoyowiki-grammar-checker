@@ -62,7 +62,9 @@ panel:
 - shows the same tabs, modules and totals as the floating panel;
 - synchronises input, toggles, modes and audit state with the page;
 - picks up the active HoYoWiki or Google Docs tab automatically;
-- shows a hint on unrelated tabs.
+- collapses automatically when you switch to any other site and comes back,
+  with the article state preserved, when a wiki or Google Docs tab is active
+  again.
 
 The page button (extension icon) and `Alt+Shift+G` open the **Chrome side
 panel**, not the small window. The **⤢** button in the side panel header turns

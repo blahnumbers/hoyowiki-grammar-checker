@@ -3,7 +3,7 @@
 Версия для загрузки: **1.11.13**.
 
 Файл: `dist/hoyowiki-grammar-checker-1.11.13-store.zip`
-SHA-256: `f50dbbd42ce86865206c0623c8bfed6e0c61ef56dcff7b4f46063123f3a93c99`
+SHA-256: `0b11b68cd632703662f0ce3dfea24c3329b8f149d7ce367ae61587a645ce5a9f`
 
 ---
 
