@@ -33,16 +33,17 @@
     maxChars: 120000
   };
 
+  // i18n keys; translated at render time, when I18N is already initialised.
   const SOURCE_LABEL = {
-    grammar: "Грамматика",
-    spelling: "Орфография",
-    term: "Термин"
+    grammar: "label.grammar",
+    spelling: "label.spelling",
+    term: "label.term"
   };
 
   const SEVERITY_LABEL = {
-    error: "Ошибка",
-    warning: "Предупреждение",
-    info: "Совет"
+    error: "severity.error",
+    warning: "severity.warning",
+    info: "severity.info"
   };
 
   const SEVERITY_ORDER = { error: 0, warning: 1, info: 2 };
@@ -79,6 +80,7 @@
     "hehe", "chirutya", "themoon", "genshinimpact", "hoyolab", "paimon",
     "yaemiko", "yaemikos", "sesshou", "sessho", "yakan", "kensin", "weibo",
     "wechat", "bilibili", "douyin", "qq", "vk", "telegram",
+    "rächer", "solnari", "moongate", "mikawa", "kamai", "hagoita",
     "сумерцев", "сумерец", "драконица", "драконицы", "предзаказ",
     "предзаказе", "предзаказа", "впечатлился", "впечатлилась",
     "впечатлиться", "разведсеть", "разведсети", "разведсетью",
@@ -88,6 +90,18 @@
   const EXTRA_SKIP_NORMALISED = new Set(
     [...EXTRA_SKIP_WORDS].map((word) => word.toLowerCase().replace(/ё/g, "е"))
   );
+
+  // The same allow-list also protects built-in names from the terminology
+  // checker: a word the editors added must not be reported as an untranslated
+  // English term or as wrong casing.
+  function isBuiltinAllowed(value) {
+    const lower = String(value || "")
+      .toLowerCase()
+      .replace(/ё/g, "е");
+    if (!lower) return false;
+    if (EXTRA_SKIP_NORMALISED.has(lower)) return true;
+    return lower.split(/\s+/).some((part) => EXTRA_SKIP_NORMALISED.has(part));
+  }
 
   // One-word UI/mechanics labels that are not proper names.  The corpus
   // contains thousands of short UI pairs; keeping those as "names" would make
@@ -158,6 +172,47 @@
     return value || fallback || key;
   }
 
+  // t() with {placeholder} substitution, used by issue messages.
+  function tf(key, fallback, vars) {
+    let value = t(key, fallback);
+    for (const [name, replacement] of Object.entries(vars || {})) {
+      value = value.split(`{${name}}`).join(String(replacement == null ? "" : replacement));
+    }
+    return value;
+  }
+
+  const LOCALE = I18N.locale || "en-us";
+
+  // Never surface a raw “Cannot read properties of null” message in the UI.
+  // A missing panel element is a transient state after a page or extension
+  // reload, not something the writer can act on.
+  function friendlyError(error) {
+    const message = error && error.message ? error.message : String(error || "");
+    if (/Cannot read properties of (null|undefined)/i.test(message)) {
+      return t(
+        "error.panelNotReady",
+        "The panel is not ready yet. Reload the page and try again."
+      );
+    }
+    return message || t("error.unknown", "Something went wrong. Reload the page and try again.");
+  }
+
+  // Russian needs three plural forms; English only two.  The interface follows
+  // the page language, so the status line stays grammatical in both.
+  function issueWord(count) {
+    const number = Number(count) || 0;
+    if (I18N.isRussian) {
+      const mod10 = number % 10;
+      const mod100 = number % 100;
+      if (mod10 === 1 && mod100 !== 11) return t("status.issueOne", "проблема");
+      if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) {
+        return t("status.issueFew", "проблемы");
+      }
+      return t("status.issues", "проблем");
+    }
+    return t(number === 1 ? "status.issueOne" : "status.issues", "issues");
+  }
+
   const state = {
     settings: { ...DEFAULT_SETTINGS },
     glossary: null,
@@ -182,6 +237,9 @@
     suppressPanel: false,
     sidePanelMode: false,
     sidePanelTimer: null,
+    panelPos: null,
+    panelDrag: null,
+    panelSize: null,
     panelAction: null,
     loadingDict: false,
     userDictionary: [],
@@ -253,7 +311,7 @@
     const re =
       kind === "ru"
         ? /[А-Яа-яЁё]+(?:[-'’][А-Яа-яЁё]+)*/g
-        : /[A-Za-z]+(?:[-'’][A-Za-z]+)*/g;
+        : /[A-Za-zÀ-ÖØ-öø-ÿ]+(?:[-'’][A-Za-zÀ-ÖØ-öø-ÿ]+)*/g;
     const tokens = [];
     let match;
     while ((match = re.exec(text))) {
@@ -607,11 +665,34 @@
     return { data, ruIndex, enIndex, skipWords, nameWords, terms, names, slang };
   }
 
+  // Reference data is split into parts below 5 MB: the Firefox add-on
+  // validator refuses to parse larger non-binary files.
+  async function fetchJsonParts(names) {
+    const parts = [];
+    for (const name of names) {
+      const response = await fetch(chrome.runtime.getURL(`data/${name}`));
+      if (!response.ok) {
+        throw new Error(
+          tf("error.glossaryLoad", `Could not load the glossary ({status}).`, {
+            status: response.status
+          })
+        );
+      }
+      parts.push(await response.json());
+    }
+    return parts;
+  }
+
   async function ensureGlossary() {
     if (state.glossary) return state.glossary;
-    const response = await fetch(chrome.runtime.getURL("data/glossary.json"));
-    if (!response.ok) throw new Error(`Не удалось загрузить глоссарий (${response.status})`);
-    state.glossary = buildGlossaryIndex(await response.json());
+    const parts = await fetchJsonParts(["glossary-1.json", "glossary-2.json"]);
+    const data = {
+      meta: (parts[0] && parts[0].meta) || {},
+      terms: parts.flatMap((part) => part.terms || []),
+      names: parts.flatMap((part) => part.names || []),
+      slang: parts.flatMap((part) => part.slang || [])
+    };
+    state.glossary = buildGlossaryIndex(data);
     return state.glossary;
   }
 
@@ -621,12 +702,12 @@
   async function ensureValidWords() {
     if (state.validWords) return state.validWords;
     try {
-      const response = await fetch(chrome.runtime.getURL("data/ru_words.json"));
-      if (!response.ok) throw new Error(String(response.status));
-      const data = await response.json();
+      const parts = await fetchJsonParts(["ru_words-1.json", "ru_words-2.json"]);
+      const all = parts.flatMap((part) => part.all || []);
+      const lowercase = parts.flatMap((part) => part.lowercase || []);
       state.validWords = {
-        all: new Set((data.all || []).map((word) => normaliseWord(word))),
-        lowercase: new Set((data.lowercase || []).map((word) => normaliseWord(word)))
+        all: new Set(all.map((word) => normaliseWord(word))),
+        lowercase: new Set(lowercase.map((word) => normaliseWord(word)))
       };
     } catch (_) {
       state.validWords = { all: new Set(), lowercase: new Set() };
@@ -786,7 +867,10 @@
     const documentId = googleDocId();
     if (!documentId) {
       throw new Error(
-        "Не удалось определить ID документа. Откройте именно документ Google Docs (адрес вида docs.google.com/document/d/…/edit)."
+        t(
+          "error.docsId",
+          "Could not detect the document ID. Open a Google Docs document (URL like docs.google.com/document/d/…/edit)."
+        )
       );
     }
     // Google Docs renders pages into canvas, so the DOM does not contain the
@@ -831,17 +915,24 @@
     });
     if (!response.ok) {
       throw new Error(
-        `Google Docs вернул HTTP ${response.status}. Проверьте доступ к документу или нажмите «✎» и вставьте текст вручную.`
+        tf(
+          "error.docsHttp",
+          `Google Docs returned HTTP {status}. Check access to the document or click “✎” and paste the text manually.`,
+          { status: response.status }
+        )
       );
     }
     const raw = await response.text();
     if (/^\s*<!doctype html/i.test(raw) || /<html[\s>]/i.test(raw.slice(0, 300))) {
       throw new Error(
-        "Google Docs не отдал текст документа. Войдите в аккаунт Google или нажмите «✎» и вставьте текст вручную."
+        t(
+          "error.docsNoText",
+          "Google Docs did not return the document text. Sign in to Google or click “✎” and paste the text manually."
+        )
       );
     }
     if (!raw.trim()) {
-      throw new Error("Документ Google Docs пуст или недоступен.");
+      throw new Error(t("error.docsEmpty", "The Google Docs document is empty or unavailable."));
     }
     return makeExtractionFromText(raw, "gdocs");
   }
@@ -1211,7 +1302,10 @@
           if (current === canonical) continue;
           if (isUserAllowed(current)) continue;
           issues.push(
-            makeIssue("term", "info", `Оформление термина: «${current}» → «${canonical}».`, start, end - start, {
+            makeIssue("term", "info", tf("term.casing", `Term styling: “{current}” → “{canonical}”.`, {
+              current,
+              canonical
+            }), start, end - start, {
               ruleId: "TERM_CASING",
               replacements: canonical ? [canonical] : [],
               term: entry.item
@@ -1240,12 +1334,17 @@
           if (nearbyTranslation(text, start, end, entry.item)) continue;
           const canonical = (entry.item.ru && entry.item.ru[0]) || "";
           const english = text.slice(start, end);
+          if (isBuiltinAllowed(english)) continue;
           if (isUserAllowed(english)) continue;
           issues.push(
             makeIssue(
               "term",
               entry.kind === "name" ? "info" : "warning",
-              `Английский термин «${english}» не переведён. Официально: «${canonical}».`,
+              tf(
+                "term.untranslated",
+                `English term “{english}” is not translated. Official: “{canonical}”.`,
+                { english, canonical }
+              ),
               start,
               end - start,
               { ruleId: "TERM_UNTRANSLATED", replacements: canonical ? [canonical] : [], term: entry.item }
@@ -1279,6 +1378,7 @@
           seen.add(key);
           const current = text.slice(start, end);
           if (current === current.toUpperCase() && current.length > 2) continue;
+          if (isBuiltinAllowed(current)) continue;
           if (isUserAllowed(current)) continue;
           const canonicalVariants = entry.item.en || [];
           if (canonicalVariants.some((variant) => variant === current)) continue;
@@ -1287,7 +1387,10 @@
           if (!canonical || current === canonical) continue;
           if (current.toLowerCase() === canonical.toLowerCase()) {
             issues.push(
-              makeIssue("term", "info", `Написание термина: «${current}» → «${canonical}».`, start, end - start, {
+              makeIssue("term", "info", tf("term.casingEn", `Term spelling: “{current}” → “{canonical}”.`, {
+                current,
+                canonical
+              }), start, end - start, {
                 ruleId: "TERM_CASING_EN",
                 replacements: [canonical],
                 term: entry.item
@@ -1313,7 +1416,10 @@
             makeIssue(
               "term",
               "info",
-              `Разговорное выражение «${match[0]}». ${slang.message}`,
+              tf("term.slang", `Colloquial expression “{word}”. {message}`, {
+                word: match[0],
+                message: slang.message
+              }),
               start,
               end - start,
               { ruleId: "TERM_SLANG", replacements: [slang.suggestion], term: { slang: true } }
@@ -1333,17 +1439,35 @@
   async function ensureSpell(language) {
     const dict = language === "ru" ? "ru_RU" : "en_US";
     if (state.spell[language]) return state.spell[language];
-    if (typeof globalThis.nspell !== "function") throw new Error("Модуль Hunspell не загрузился.");
+    if (typeof globalThis.nspell !== "function") {
+      throw new Error(t("error.spellModule", "The Hunspell module did not load."));
+    }
     state.loadingDict = true;
     try {
       const base = chrome.runtime.getURL(`data/dictionaries/${dict}`);
       const [aff, dic] = await Promise.all([
         fetch(`${base}.aff`).then((response) => {
-          if (!response.ok) throw new Error(`словарь ${dict}.aff: HTTP ${response.status}`);
+          if (!response.ok) {
+            throw new Error(
+              tf("error.dictionary", `dictionary {dict}.{ext}: HTTP {status}`, {
+                dict,
+                ext: "aff",
+                status: response.status
+              })
+            );
+          }
           return response.text();
         }),
         fetch(`${base}.dic`).then((response) => {
-          if (!response.ok) throw new Error(`словарь ${dict}.dic: HTTP ${response.status}`);
+          if (!response.ok) {
+            throw new Error(
+              tf("error.dictionary", `dictionary {dict}.{ext}: HTTP {status}`, {
+                dict,
+                ext: "dic",
+                status: response.status
+              })
+            );
+          }
           return response.text();
         })
       ]);
@@ -1428,7 +1552,12 @@
         makeIssue(
           "spelling",
           "warning",
-          `Возможно, опечатка: «${raw}»${suggestions.length ? ` → ${suggestions.join(", ")}` : ""}.`,
+          suggestions.length
+            ? tf("spell.typoSuggest", `Possible typo: “{word}” → {suggestions}.`, {
+                word: raw,
+                suggestions: suggestions.join(", ")
+              })
+            : tf("spell.typo", `Possible typo: “{word}”.`, { word: raw }),
           token.start,
           token.end - token.start,
           { ruleId: "HUNSPELL", replacements: suggestions }
@@ -1572,7 +1701,7 @@
         makeIssue(
           issueType === "misspelling" ? "spelling" : "grammar",
           severity,
-          match.message || "Замечание LanguageTool",
+          match.message || t("grammar.remark", "LanguageTool remark"),
           match.offset,
           match.length,
           { ruleId, shortMessage: match.shortMessage || "", replacements }
@@ -1680,8 +1809,11 @@
         top: 16px;
         right: 16px;
         width: 398px;
+        min-width: 300px;
+        min-height: 200px;
         max-width: calc(100vw - 24px);
         max-height: calc(100vh - 32px);
+        resize: both;
         display: flex;
         flex-direction: column;
         overflow: hidden;
@@ -1696,6 +1828,9 @@
         line-height: 1.45;
       }
       .hwgc-panel[hidden] { display: none; }
+      .hwgc-head { cursor: grab; user-select: none; touch-action: none; }
+      .hwgc-panel.hwgc-dragging .hwgc-head { cursor: grabbing; }
+      .hwgc-panel.hwgc-dragging { transition: none !important; }
       .hwgc-head {
         display: flex; align-items: center; justify-content: space-between; gap: 6px;
         padding: 6px 10px 5px;
@@ -1742,7 +1877,7 @@
         box-shadow: 0 3px 12px rgba(109, 130, 237, 0.18);
       }
       .hwgc-primary:hover { filter: brightness(1.05); }
-      .hwgc-primary:disabled { opacity: 0.55; cursor: progress; }
+      .hwgc-primary:disabled { opacity: 0.92; cursor: progress; }
       .hwgc-secondary {
         appearance: none; cursor: pointer; padding: 8px 10px; border-radius: 8px;
         color: #cfd8e8; background: rgba(255, 255, 255, 0.06);
@@ -1854,15 +1989,35 @@
       .hwgc-fab:hover { filter: brightness(1.06); }
       .hwgc-fab[hidden] { display: none; }
       .hwgc-spinner {
-        width: 16px; height: 16px; border-radius: 50%;
-        border: 2px solid rgba(255, 255, 255, 0.25); border-top-color: #6d82ed;
-        animation: hwgc-spin 0.8s linear infinite; display: inline-block; vertical-align: -3px; margin-right: 6px;
+        width: 14px; height: 14px; border-radius: 50%;
+        border: 2px solid rgba(26, 33, 48, 0.28); border-top-color: #1a2130;
+        animation: hwgc-spin 0.7s linear infinite; display: inline-block; vertical-align: -2px; margin-right: 6px;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .hwgc-spinner { animation-duration: 1.6s; }
       }
       @keyframes hwgc-spin { to { transform: rotate(360deg); } }
       @media (max-width: 520px) {
         .hwgc-panel { top: 8px; right: 8px; width: calc(100vw - 16px); max-height: calc(100vh - 16px); }
       }
     `;
+  }
+
+  // Chrome/Edge expose the Side Panel API and declare it in the manifest.
+  // Firefox/Opera/Yandex builds do not, so the "dock" button is not rendered
+  // there at all.
+  function sidePanelAvailable() {
+    try {
+      const manifest = chrome.runtime.getManifest();
+      if (manifest && manifest.side_panel) return true;
+    } catch (_) {
+      /* no manifest access */
+    }
+    return Boolean(
+      chrome.sidePanel &&
+        chrome.sidePanel.open &&
+        chrome.sidePanel.setOptions
+    );
   }
 
   function panelMarkup() {
@@ -1877,6 +2032,11 @@
               <div class="hwgc-sub" data-role="sub">${escapeHtml(t("sub.check", "Grammar · spelling · terms"))}</div>
             </div>
           </div>
+          ${
+            sidePanelAvailable()
+              ? `<button class="hwgc-icon-btn" data-action="dock" title="${escapeHtml(t("action.dock", "Open in side panel"))}">⇥</button>`
+              : ""
+          }
           <button class="hwgc-icon-btn" data-action="close" title="${escapeHtml(t("action.close", "Collapse"))}">×</button>
         </header>
         <div class="hwgc-views" data-role="views">
@@ -1890,9 +2050,9 @@
               <option value="ru">${escapeHtml(t("lang.ru", "Russian"))}</option>
               <option value="en">${escapeHtml(t("lang.en", "English"))}</option>
             </select>
-            <button class="hwgc-primary" data-action="check">${escapeHtml(t("action.check", "Check article"))}</button>
-            <button class="hwgc-secondary" data-role="clipboard" data-action="clipboard" title="${escapeHtml(t("action.check", "Check article"))}" hidden>📋</button>
-            <button class="hwgc-secondary" data-role="paste" data-action="paste" title="${escapeHtml(t("action.check", "Check article"))}" hidden>✎</button>
+            <button class="hwgc-primary" data-action="check">${escapeHtml(t("action.check", "Check Entry"))}</button>
+            <button class="hwgc-secondary" data-role="clipboard" data-action="clipboard" title="${escapeHtml(t("action.check", "Check Entry"))}" hidden>📋</button>
+            <button class="hwgc-secondary" data-role="paste" data-action="paste" title="${escapeHtml(t("action.check", "Check Entry"))}" hidden>✎</button>
           </div>
           <div class="hwgc-banner" data-role="banner" hidden></div>
           <div class="hwgc-summary" data-role="summary"></div>
@@ -1901,14 +2061,14 @@
             <div class="hwgc-empty">
               <div class="hwgc-big">✦</div>
               <strong>${escapeHtml(t("empty.ready", "Ready to check"))}</strong>
-              ${escapeHtml(t("empty.hint", "Click “Check article” or press Alt+Shift+G."))}
+              ${escapeHtml(t("empty.hint", "Click “Check Entry” or press Alt+Shift+G."))}
             </div>
           </div>
           <div class="hwgc-paste" data-role="paste-panel" hidden>
             <div class="hwgc-paste-title">${escapeHtml(t("empty.ready", "Ready to check"))}</div>
             <textarea class="hwgc-paste-text" data-role="paste-text" placeholder="${escapeHtml(t("empty.hint", "Paste the text here"))}"></textarea>
             <div class="hwgc-paste-actions">
-              <button class="hwgc-primary" data-action="paste-check">${escapeHtml(t("action.check", "Check article"))}</button>
+              <button class="hwgc-primary" data-action="paste-check">${escapeHtml(t("action.check", "Check Entry"))}</button>
               <button class="hwgc-secondary" data-action="paste-cancel">${escapeHtml(t("action.close", "Collapse"))}</button>
             </div>
           </div>
@@ -1927,7 +2087,7 @@
   function checkLabel() {
     return state.pageKind === "gdocs"
       ? t("action.checkDocs", "Check document")
-      : t("action.check", "Check article");
+      : t("action.check", "Check Entry");
   }
 
   function syncPageKindToPanel() {
@@ -1956,9 +2116,129 @@
     if (checkButton) checkButton.hidden = !I18N.grammar && !isDocs;
     if (rewardButton) rewardButton.hidden = isDocs;
     if (!I18N.grammar && !isDocs && state.view === "check") setView("reward");
-    const check = state.ui.panel.querySelector("[data-action='check']");
+    const check = state.ui.panel?.querySelector("[data-action='check']");
     if (check) check.textContent = checkLabel();
-    if (!state.ui.panel.hidden) updatePanelBounds();
+    if (state.ui.panel && !state.ui.panel.hidden) updatePanelBounds();
+  }
+
+  function clampPanelPosition(left, top, panel) {
+    const width = panel.offsetWidth || 398;
+    const height = panel.offsetHeight || 600;
+    return {
+      left: Math.max(0, Math.min(left, Math.max(0, window.innerWidth - width))),
+      top: Math.max(0, Math.min(top, Math.max(0, window.innerHeight - Math.min(height, 60))))
+    };
+  }
+
+  function applyPanelPosition() {
+    const panel = state.ui && state.ui.panel;
+    if (!panel || state.sidePanelMode || !state.panelPos) return;
+    const pos = clampPanelPosition(state.panelPos.left, state.panelPos.top, panel);
+    panel.style.left = `${pos.left}px`;
+    panel.style.top = `${pos.top}px`;
+    panel.style.right = "auto";
+  }
+
+  function applyPanelSize() {
+    const panel = state.ui && state.ui.panel;
+    if (!panel || state.sidePanelMode || !state.panelSize) return;
+    const width = Math.max(
+      300,
+      Math.min(state.panelSize.width || 398, window.innerWidth - 8)
+    );
+    const height = Math.max(
+      200,
+      Math.min(state.panelSize.height || 600, window.innerHeight - 8)
+    );
+    panel.style.width = `${width}px`;
+    panel.style.height = `${height}px`;
+    panel.style.maxWidth = "calc(100vw - 8px)";
+    panel.style.maxHeight = "calc(100vh - 8px)";
+  }
+
+  // Remember the size chosen with the native resize grip.
+  function setupPanelResize(panel) {
+    if (!panel || typeof ResizeObserver !== "function") return;
+    let timer = null;
+    const observer = new ResizeObserver((entries) => {
+      if (state.sidePanelMode || panel.hidden) return;
+      const entry = entries[0];
+      if (!entry) return;
+      const width = Math.round(entry.contentRect.width + 2);
+      const height = Math.round(entry.contentRect.height + 2);
+      if (width < 250 || height < 150) return;
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        state.panelSize = { width, height };
+        chrome.storage.local.set({ panelSize: state.panelSize }).catch(() => {});
+      }, 300);
+    });
+    observer.observe(panel);
+  }
+
+  // Drag the floating panel by its header.  The side panel is a static mirror
+  // and is not draggable.
+  function setupPanelDrag(panel) {
+    if (!panel) return;
+    const head = panel.querySelector(".hwgc-head");
+    if (!head) return;
+    const finish = (event) => {
+      if (!state.panelDrag) return;
+      const drag = state.panelDrag;
+      state.panelDrag = null;
+      panel.classList.remove("hwgc-dragging");
+      try {
+        head.releasePointerCapture(drag.pointerId);
+      } catch (_) {
+        /* capture may already be released */
+      }
+      if (drag.moved && state.panelPos) {
+        chrome.storage.local.set({ panelPosition: state.panelPos }).catch(() => {});
+      }
+    };
+    head.addEventListener("pointerdown", (event) => {
+      if (event.button !== 0) return;
+      if (
+        event.target.closest(
+          "button, a, input, select, textarea, [data-action], [data-role='title']"
+        )
+      ) {
+        return;
+      }
+      const rect = panel.getBoundingClientRect();
+      panel.style.left = `${rect.left}px`;
+      panel.style.top = `${rect.top}px`;
+      panel.style.right = "auto";
+      state.panelDrag = {
+        pointerId: event.pointerId,
+        dx: event.clientX - rect.left,
+        dy: event.clientY - rect.top,
+        moved: false
+      };
+      panel.classList.add("hwgc-dragging");
+      try {
+        head.setPointerCapture(event.pointerId);
+      } catch (_) {
+        /* older engines */
+      }
+      event.preventDefault();
+    });
+    head.addEventListener("pointermove", (event) => {
+      const drag = state.panelDrag;
+      if (!drag || drag.pointerId !== event.pointerId) return;
+      const pos = clampPanelPosition(
+        event.clientX - drag.dx,
+        event.clientY - drag.dy,
+        panel
+      );
+      drag.moved = true;
+      state.panelPos = pos;
+      panel.style.left = `${pos.left}px`;
+      panel.style.top = `${pos.top}px`;
+      panel.style.right = "auto";
+    });
+    head.addEventListener("pointerup", finish);
+    head.addEventListener("pointercancel", finish);
   }
 
   function ensurePanel() {
@@ -1998,7 +2278,16 @@
       status: shadow.querySelector("[data-role='status']")
     };
 
-    shadow.addEventListener("click", onPanelClick);
+    setupPanelDrag(state.ui.panel);
+    setupPanelResize(state.ui.panel);
+
+    shadow.addEventListener("click", (event) => {
+      Promise.resolve(onPanelClick(event)).catch((error) => {
+        // Keep a stale panel from producing an uncaught rejection in Chrome's
+        // extension error list; the UI already shows a readable message.
+        console.warn("[HoYoWiki Reward Check] panel click failed:", friendlyError(error));
+      });
+    });
     state.ui.language.addEventListener("change", async () => {
       state.settings.language = state.ui.language.value;
       await chrome.storage.sync.set({ language: state.settings.language });
@@ -2018,7 +2307,7 @@
   function setView(view) {
     state.view = view === "reward" ? "reward" : "check";
     if (state.ui.views) {
-      for (const button of state.ui.views.querySelectorAll("[data-action^='view-']")) {
+      for (const button of state.ui.views?.querySelectorAll("[data-action^='view-']") || []) {
         button.classList.toggle(
           "active",
           button.getAttribute("data-action") === `view-${state.view}`
@@ -2104,16 +2393,19 @@
     ensurePanel();
     syncPageKindToPanel();
     if (!force && (state.sidePanelMode || state.suppressPanel)) return;
+    if (!state.ui || !state.ui.panel) return;
     state.ui.panel.hidden = false;
-    state.ui.fab.hidden = true;
+    if (state.ui.fab) state.ui.fab.hidden = true;
+    applyPanelSize();
+    applyPanelPosition();
     updatePanelBounds();
     setView(state.view);
   }
 
   function hidePanel() {
-    if (!state.panel) return;
+    if (!state.ui || !state.ui.panel) return;
     state.ui.panel.hidden = true;
-    state.ui.fab.hidden = false;
+    if (state.ui.fab) state.ui.fab.hidden = false;
     window.__HWGC_REWARD__?.onHide();
   }
 
@@ -2130,7 +2422,20 @@
         return;
       }
       if (name === "close") hidePanel();
-      else if (name === "open-floating") {
+      else if (name === "dock") {
+        // Floating window → docked Chrome side panel.  Keep the window if the
+        // Side Panel API is unavailable or refuses to open.
+        try {
+          chrome.runtime
+            .sendMessage({ type: "OPEN_SIDE_PANEL" })
+            .then((response) => {
+              if (response && response.ok) hidePanel();
+            })
+            .catch(() => {});
+        } catch (_) {
+          /* no Side Panel API */
+        }
+      } else if (name === "open-floating") {
         showPanel(true);
         if (state.view === "check" && !state.issues.length) runCheck();
       } else if (name === "open") {
@@ -2160,7 +2465,9 @@
         const lang = action.getAttribute("data-lang") || state.lastLanguage || "any";
         action.disabled = true;
         const added = await addUserWord(word, lang);
-        action.textContent = added ? "Добавлено" : "Уже в словаре";
+        action.textContent = added
+          ? t("state.added", "Added")
+          : t("state.inDictionary", "Already in dictionary");
         if (added) {
           setTimeout(() => runCheck(), 450);
         } else {
@@ -2175,13 +2482,17 @@
             runCheck(text);
           } else {
             state.ui.banner.hidden = false;
-            state.ui.banner.textContent =
-              "Буфер обмена пуст. Скопируйте текст документа (Ctrl+A, Ctrl+C) и попробуйте снова.";
+            state.ui.banner.textContent = t(
+              "error.clipboardEmpty",
+              "The clipboard is empty. Copy the document text (Ctrl+A, Ctrl+C) and try again."
+            );
           }
         } catch (_) {
           state.ui.banner.hidden = false;
-          state.ui.banner.textContent =
-            "Не удалось прочитать буфер обмена. Разрешите доступ или вставьте текст вручную.";
+          state.ui.banner.textContent = t(
+            "error.clipboardDenied",
+            "Could not read the clipboard. Allow access or paste the text manually."
+          );
         }
       } else if (name === "paste") {
         if (state.ui.pastePanel) {
@@ -2195,7 +2506,7 @@
         const text = state.ui.pasteText ? state.ui.pasteText.value : "";
         if (!text.trim()) {
           state.ui.banner.hidden = false;
-          state.ui.banner.textContent = "Вставьте текст документа.";
+          state.ui.banner.textContent = t("hint.pasteText", "Paste the document text.");
         } else {
           if (state.ui.pastePanel) state.ui.pastePanel.hidden = true;
           runCheck(text);
@@ -2210,7 +2521,7 @@
       try {
         await navigator.clipboard.writeText(value);
         const original = suggestion.textContent;
-        suggestion.textContent = "Скопировано";
+        suggestion.textContent = t("state.copied", "Copied");
         setTimeout(() => {
           suggestion.textContent = original;
         }, 1100);
@@ -2253,15 +2564,21 @@
     const counts = countsBySource();
     const severity = countsBySeverity();
     state.ui.summary.innerHTML = `
-      <span class="hwgc-chip"><span class="hwgc-dot error"></span>Ошибки: ${severity.error}</span>
-      <span class="hwgc-chip"><span class="hwgc-dot warning"></span>Предупреждения: ${severity.warning}</span>
-      <span class="hwgc-chip"><span class="hwgc-dot info"></span>Советы: ${severity.info}</span>
+      <span class="hwgc-chip"><span class="hwgc-dot error"></span>${escapeHtml(
+        t("severity.error", "Errors")
+      )}: ${severity.error}</span>
+      <span class="hwgc-chip"><span class="hwgc-dot warning"></span>${escapeHtml(
+        t("severity.warning", "Warnings")
+      )}: ${severity.warning}</span>
+      <span class="hwgc-chip"><span class="hwgc-dot info"></span>${escapeHtml(
+        t("severity.info", "Suggestions")
+      )}: ${severity.info}</span>
     `;
     state.ui.tabs.innerHTML = [
-      ["all", "Все", counts.all],
-      ["grammar", "Грамматика", counts.grammar],
-      ["term", "Термины", counts.term],
-      ["spelling", "Орфография", counts.spelling]
+      ["all", t("filter.all", "All"), counts.all],
+      ["grammar", t("filter.grammar", "Grammar"), counts.grammar],
+      ["term", t("filter.term", "Terms"), counts.term],
+      ["spelling", t("filter.spelling", "Spelling"), counts.spelling]
     ]
       .map(
         ([value, label, count]) =>
@@ -2276,11 +2593,18 @@
       state.ui.banner.hidden = true;
     }
 
-    const elapsed = state.lastElapsed ? ` · ${(state.lastElapsed / 1000).toFixed(1)} с` : "";
+    const elapsed = state.lastElapsed
+      ? ` · ${(state.lastElapsed / 1000).toFixed(1)} ${t("status.seconds", "s")}`
+      : "";
     const langLabel = state.lastLanguage === "en" ? "EN" : "RU";
+    const charCount = (state.extraction ? state.extraction.text.length : 0).toLocaleString(
+      LOCALE
+    );
     state.ui.status.textContent = state.lastCheckAt
-      ? `${state.lastLanguage ? langLabel : ""} · ${state.issues.length} проблем · ${(state.extraction ? state.extraction.text.length : 0).toLocaleString("ru-RU")} симв.${elapsed}`
-      : "LanguageTool · Hunspell · глоссарий";
+      ? `${state.lastLanguage ? `${langLabel} · ` : ""}${state.issues.length} ${issueWord(
+          state.issues.length
+        )} · ${charCount} ${t("status.chars", "chars")}${elapsed}`
+      : t("status.check", "LanguageTool · Hunspell · glossary");
 
     renderIssues();
   }
@@ -2306,11 +2630,13 @@
       state.ui.issues.innerHTML = `
         <div class="hwgc-empty">
           <div class="hwgc-big">✓</div>
-          <strong>${state.lastCheckAt ? "Проблем не найдено" : "Готово к проверке"}</strong>
+          <strong>${escapeHtml(
+            state.lastCheckAt ? t("empty.none", "No issues found") : t("empty.ready", "Ready to check")
+          )}</strong>
           ${
             state.lastCheckAt
-              ? "Грамматика, орфография и термины в порядке."
-              : `Нажмите «${checkLabel()}» или Alt+Shift+G.`
+              ? escapeHtml(t("empty.ok", "Grammar, spelling and terms look good."))
+              : escapeHtml(t("empty.hint", `Click “${checkLabel()}” or press Alt+Shift+G.`))
           }
         </div>`;
       return;
@@ -2334,21 +2660,31 @@
             .trim();
           if (word && word.length <= 200) {
             const lang = /[A-Za-z]/.test(word) ? "en" : "ru";
-            addButton = `<button class="hwgc-add" data-action="add-word" data-word="${escapeAttr(word)}" data-lang="${lang}">＋ В словарь</button>`;
+            addButton = `<button class="hwgc-add" data-action="add-word" data-word="${escapeAttr(word)}" data-lang="${lang}">${escapeHtml(
+              t("action.addToDictionary", "＋ Add to dictionary")
+            )}</button>`;
           }
         }
 
         return `
-          <article class="hwgc-issue sev-${issue.severity}${state.activeId === issue.id ? " active" : ""}" data-id="${escapeAttr(issue.id)}" title="Перейти к фрагменту">
+          <article class="hwgc-issue sev-${issue.severity}${state.activeId === issue.id ? " active" : ""}" data-id="${escapeAttr(issue.id)}" title="${escapeAttr(
+            t("issue.goto", "Go to the fragment")
+          )}">
             <div class="hwgc-issue-top">
-              <span class="hwgc-badge">${SOURCE_LABEL[issue.source] || issue.source}</span>
-              <span class="hwgc-rule">${escapeHtml(issue.ruleId || SEVERITY_LABEL[issue.severity])}</span>
+              <span class="hwgc-badge">${escapeHtml(
+                t(SOURCE_LABEL[issue.source], issue.source)
+              )}</span>
+              <span class="hwgc-rule">${escapeHtml(
+                issue.ruleId || t(SEVERITY_LABEL[issue.severity], issue.severity)
+              )}</span>
             </div>
             <p class="hwgc-msg">${escapeHtml(issue.message)}</p>
             <p class="hwgc-ctx">${contextSnippet(issue)}</p>
             ${
               suggestions
-                ? `<div class="hwgc-sugg-row"><span class="hwgc-sugg-label">Замена:</span>${suggestions}</div>`
+                ? `<div class="hwgc-sugg-row"><span class="hwgc-sugg-label">${escapeHtml(
+                    t("label.replacement", "Replace:")
+                  )}</span>${suggestions}</div>`
                 : ""
             }
             ${addButton ? `<div class="hwgc-add-row">${addButton}</div>` : ""}
@@ -2651,7 +2987,7 @@
 
     state.activeId = id;
     if (state.ui.issues) {
-      for (const card of state.ui.issues.querySelectorAll(".hwgc-issue")) {
+      for (const card of state.ui.issues?.querySelectorAll(".hwgc-issue") || []) {
         card.classList.toggle("active", card.getAttribute("data-id") === id);
       }
     }
@@ -2665,8 +3001,12 @@
         if (state.ui.banner) {
           state.ui.banner.hidden = false;
           state.ui.banner.textContent = found
-            ? `Ищу в документе: «${snippet}».`
-            : `Найдите в документе фрагмент: «${snippet}» (Ctrl+F).`;
+            ? tf("docs.searching", `Searching the document for “{snippet}”.`, { snippet })
+            : tf(
+                "docs.find",
+                `Find the fragment in the document: “{snippet}” (Ctrl+F).`,
+                { snippet }
+              );
           setTimeout(() => {
             if (state.ui.banner) state.ui.banner.hidden = true;
           }, 4500);
@@ -2675,7 +3015,11 @@
           try {
             await navigator.clipboard.writeText(snippet);
             if (state.ui.banner) {
-              state.ui.banner.textContent = `Фрагмент «${snippet}» скопирован. Нажмите Ctrl+F в Google Docs и вставьте его.`;
+              state.ui.banner.textContent = tf(
+                "hint.snippetCopied",
+                `Fragment “{snippet}” copied. Press Ctrl+F in Google Docs and paste it.`,
+                { snippet }
+              );
             }
           } catch (_) {
             /* banner already explains what to do */
@@ -2782,7 +3126,9 @@
       await loadSettings();
       await loadUserDictionary();
       await ensureGlossary().catch((error) => {
-        state.lastError = `Глоссарий: ${error.message}`;
+        state.lastError = tf("error.glossary", "Glossary: {message}", {
+          message: friendlyError(error)
+        });
       });
       rebuildUserSets();
       const extraction =
@@ -2796,7 +3142,10 @@
       state.filter = "all";
 
       if (!extraction.text.trim()) {
-        state.lastError = "На странице не найден текст статьи. Откройте статью HoYoWiki и повторите проверку.";
+        state.lastError = t(
+          "error.noText",
+          "Article text was not found on the page. Open a HoYoWiki article and try again."
+        );
         state.lastCheckAt = Date.now();
         renderPanel();
         return;
@@ -2821,7 +3170,9 @@
       const spellingPromise = Promise.resolve()
         .then(() => checkSpelling(extraction.text, language))
         .catch((error) => {
-          state.lastError = `Орфография: ${error.message}`;
+          state.lastError = tf("error.spelling", "Spelling: {message}", {
+            message: error.message
+          });
           return [];
         });
       const grammarPromise = state.settings.grammar
@@ -2850,7 +3201,11 @@
         (issue) => !isIgnoredIssue(issue)
       );
       if (extraction.truncated) {
-        state.lastError = `${state.lastError ? `${state.lastError} ` : ""}Текст обрезан до ${maxChars.toLocaleString("ru-RU")} символов — проверьте статью по частям.`;
+        state.lastError = `${state.lastError ? `${state.lastError} ` : ""}${tf(
+          "error.truncated",
+          `Text truncated to {max} characters — check the article in parts.`,
+          { max: maxChars.toLocaleString(LOCALE) }
+        )}`;
       }
       state.lastCheckAt = Date.now();
       state.lastElapsed = performance.now() - started;
@@ -2864,8 +3219,14 @@
       if (seq === state.seq) {
         state.lastError =
           state.pageKind === "gdocs"
-            ? `Не удалось получить текст Google Docs: ${error.message} Нажмите «✎» и вставьте текст вручную.`
-            : `Не удалось выполнить проверку: ${error.message}`;
+            ? tf(
+                "error.docsText",
+                `Could not read the Google Docs text: {message} Click “✎” and paste the text manually.`,
+                { message: error.message }
+              )
+            : tf("error.check", `Could not run the check: {message}`, {
+                message: friendlyError(error)
+              });
         state.lastCheckAt = Date.now();
         renderPanel();
       }
@@ -2879,12 +3240,15 @@
 
   function setChecking(running) {
     if (!state.panel) return;
-    const button = state.ui.panel.querySelector("[data-action='check']");
+    const button = state.ui.panel?.querySelector("[data-action='check']");
     if (!button) return;
     button.disabled = running;
+    button.setAttribute("aria-busy", running ? "true" : "false");
     button.innerHTML = running
-      ? `<span class="hwgc-spinner"></span>Проверяю…`
-      : checkLabel();
+      ? `<span class="hwgc-spinner" role="status" aria-hidden="true"></span>${escapeHtml(
+          t("status.checking", "Checking…")
+        )}`
+      : escapeHtml(checkLabel());
   }
 
   function updateBadge() {
@@ -2961,7 +3325,7 @@
 
     // cloneNode copies attributes, not the live value/checked properties.
     // Sync them so the side panel always mirrors what the writer typed.
-    const sourceInputs = state.ui.panel.querySelectorAll("input");
+    const sourceInputs = state.ui.panel?.querySelectorAll("input") || [];
     clone.querySelectorAll("input").forEach((input, index) => {
       const source = sourceInputs[index];
       if (!source) return;
@@ -2972,12 +3336,12 @@
         input.setAttribute("value", source.value);
       }
     });
-    const sourceTextareas = state.ui.panel.querySelectorAll("textarea");
+    const sourceTextareas = state.ui.panel?.querySelectorAll("textarea") || [];
     clone.querySelectorAll("textarea").forEach((textarea, index) => {
       const source = sourceTextareas[index];
       if (source) textarea.textContent = source.value;
     });
-    const sourceSelects = state.ui.panel.querySelectorAll("select");
+    const sourceSelects = state.ui.panel?.querySelectorAll("select") || [];
     clone.querySelectorAll("select").forEach((select, index) => {
       const source = sourceSelects[index];
       if (!source) return;
@@ -3033,7 +3397,7 @@
         else if (view === "check" && !I18N.grammar) view = "reward";
         await setView(view);
         sendResponse({ ok: true, ...serializePanelPayload() });
-      })().catch((error) => sendResponse({ ok: false, error: String(error) }));
+      })().catch((error) => sendResponse({ ok: false, error: friendlyError(error) }));
       return true;
     }
     if (message.type === "SIDE_POPOUT") {
@@ -3045,7 +3409,7 @@
         await setView(state.view);
         showPanel(true);
         sendResponse({ ok: true });
-      })().catch((error) => sendResponse({ ok: false, error: String(error) }));
+      })().catch((error) => sendResponse({ ok: false, error: friendlyError(error) }));
       return true;
     }
     if (message.type === "SIDE_EVENT") {
@@ -3093,7 +3457,7 @@
           }
         }
         sendResponse({ ok: true, ...serializePanelPayload() });
-      })().catch((error) => sendResponse({ ok: false, error: String(error) }));
+      })().catch((error) => sendResponse({ ok: false, error: friendlyError(error) }));
       return true;
     }
     if (message.type === "RUN_CHECK") {
@@ -3183,6 +3547,24 @@
     await loadUserDictionary();
     state.pageKind = isGoogleDocsPage() ? "gdocs" : "wiki";
     ensurePanel();
+    try {
+      const stored = await chrome.storage.local.get(["panelPosition", "panelSize"]);
+      if (stored && stored.panelPosition) {
+        state.panelPos = stored.panelPosition;
+        applyPanelPosition();
+      }
+      if (stored && stored.panelSize) {
+        state.panelSize = stored.panelSize;
+        applyPanelSize();
+      }
+    } catch (_) {
+      /* first run */
+    }
+    window.addEventListener("resize", () => {
+      applyPanelSize();
+      applyPanelPosition();
+      updatePanelBounds();
+    });
     window.__HWGC_REWARD__?.mount();
     watchPage();
     if (state.settings.autoCheck && isEntryPage()) scheduleAutoCheck();

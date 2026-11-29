@@ -88,6 +88,7 @@ const initial = await panel.evaluate(() => {
     titleText: shadow.querySelector(".hwgc-title")?.innerText || "",
     hasLogo: Boolean(shadow.querySelector(".hwgc-brand-logo")),
     hasPopout: Boolean(shadow.querySelector(".side-popout")),
+    popoutTitle: shadow.querySelector(".side-popout")?.title || "",
     views: [...shadow.querySelectorAll(".hwgc-view")].map((item) => item.innerText),
     position: style ? style.position : "",
     width: style ? parseFloat(style.width) : 0
@@ -98,6 +99,11 @@ console.log("INITIAL", JSON.stringify(initial));
 assert.ok(/HoYoWiki Reward/i.test(initial.title), `неверный заголовок: ${initial.title}`);
 assert.ok(initial.hasLogo, "в заголовке нет логотипа HoYoWiki");
 assert.ok(initial.hasPopout, "в боковой панели нет кнопки «открыть как окно»");
+assert.equal(
+  initial.popoutTitle,
+  "Open as a window",
+  `на английской статье подсказка кнопки должна быть английской: ${initial.popoutTitle}`
+);
 assert.ok(/Reward|Награда/i.test(initial.titleText), `неверный текст вкладки: ${initial.titleText}`);
 assert.ok(initial.views.length >= 2, "в боковой панели нет вкладок");
 assert.equal(initial.views[0], "Reward", "кнопка награды должна быть первой");

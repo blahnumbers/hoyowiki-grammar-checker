@@ -16,7 +16,7 @@ const additionalHtml = `
 <h3>Аномалия артерий земли</h3>
 <p>Описание аномалии.</p>
 <h3>Описание испытания</h3>
-<p>Как проходит испытание.</p>`;
+<p>Как проходит испытание. По механике оно похоже на подземелье благословения, но это подземелье мастерства.</p>`;
 
 const monsterTable = `
 <table><tbody>
@@ -85,7 +85,7 @@ const apiPage = {
       { key: "3", img: "https://example.com/3.png", imgDesc: "" }
     ] }) }] },
     { id: "10181", name: "Трофеи", components: [{ component_id: "drop_material", data: JSON.stringify({ list: [] }) }] },
-    { id: "10185", name: "Дополнительно", components: [{ component_id: "textual_research", data: JSON.stringify({ list: [] }) }] }
+    { id: "10185", name: "Дополнительно", components: [{ component_id: "textual_research", data: JSON.stringify({ list: [{ title: "a" }, { title: "b" }, { title: "c" }] }) }] }
   ]
 };
 
@@ -157,7 +157,8 @@ const result = await page.evaluate(() => {
     rows: [...card.querySelectorAll(".hwgc-rw-rule")].map((row) => ({
       name: row.querySelector(".hwgc-rw-rule-name")?.innerText || "",
       qty: row.querySelector(".hwgc-rw-qty-static")?.innerText || "",
-      points: row.querySelector(".hwgc-rw-points")?.innerText || ""
+      points: row.querySelector(".hwgc-rw-points")?.innerText || "",
+      loc: row.querySelector(".hwgc-rw-loc")?.innerText || ""
     }))
   }));
   return { totals, modules };
@@ -169,15 +170,20 @@ const number = (text) => Number(String(text).replace(/[^\d]/g, "")) || 0;
 const moduleByName = (name) => result.modules.find((module) => module.title === name);
 const points = (name) => number(moduleByName(name)?.rows?.[0]?.points);
 
-assert.equal(number(result.totals[0]), 350, "оригинал должен быть 350");
-assert.equal(number(result.totals[1]), 220, "локализация должна быть 220");
+assert.equal(number(result.totals[0]), 370, "оригинал должен быть 370");
+assert.equal(number(result.totals[1]), 240, "локализация должна быть 240");
 
 assert.equal(points("Abstract"), 10, "Abstract должен быть 10");
 assert.equal(points("Характеристики"), 10, "Attributes должен быть 10");
 assert.equal(points("Галерея"), 30, "Галерея: 3 картинки × 10");
 assert.equal(points("Трофеи"), 20, "Трофеи: 20");
-assert.equal(points("Дополнительно"), 10, "Дополнительно: 10 за модуль");
-assert.equal(points("Испытания"), 150, "Испытания мастерства: 150");
+assert.equal(points("Дополнительно"), 30, "Дополнительно: 3 записи × 10");
+assert.equal(points("Испытания"), 150, "Испытания мастерства: 150, как у подземелья воли");
+assert.equal(
+  number(moduleByName("Испытания")?.rows?.[0]?.loc),
+  80,
+  "локализация испытаний мастерства: 80, как у подземелья воли"
+);
 assert.equal(points("Рекомендуемые элементы"), 20, "Рекомендуемые элементы: 20");
 assert.equal(points("Список монстров"), 80, "Список монстров: 4 строки × 20");
 assert.equal(points("Местоположение"), 20, "Местоположение: 20");

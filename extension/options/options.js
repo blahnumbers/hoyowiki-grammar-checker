@@ -207,9 +207,14 @@ async function load() {
   await loadDictionary();
 
   try {
-    const response = await fetch(chrome.runtime.getURL("data/glossary.json"));
-    const data = await response.json();
-    const meta = data.meta || {};
+    const parts = await Promise.all(
+      ["glossary-1.json", "glossary-2.json"].map(async (name) => {
+        const response = await fetch(chrome.runtime.getURL(`data/${name}`));
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        return response.json();
+      })
+    );
+    const meta = (parts[0] && parts[0].meta) || {};
     $("glossaryStats").innerHTML = `
       <span class="stat-chip">Терминов: <b>${meta.terms || 0}</b></span>
       <span class="stat-chip">Имён и названий: <b>${meta.names || 0}</b></span>

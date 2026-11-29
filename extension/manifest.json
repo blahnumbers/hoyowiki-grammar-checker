@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "HoYoWiki Reward Check",
-  "version": "1.11.12",
-  "description": "Проверка грамматики, орфографии и терминов, а также оценка наград Genshin Impact на HoYoWiki и в Google Docs.",
+  "version": "1.11.13",
+  "description": "Reward calculator and text checker for Genshin Impact articles on HoYoWiki and Google Docs.",
   "minimum_chrome_version": "114",
   "permissions": [
     "storage",
@@ -72,13 +72,15 @@
   "web_accessible_resources": [
     {
       "resources": [
-        "data/glossary.json",
+        "data/glossary-1.json",
+        "data/glossary-2.json",
         "data/dictionaries/*.aff",
         "data/dictionaries/*.dic",
         "data/rewards_rules_normalized.json",
         "data/reward_caps.json",
         "data/translation_checklist.json",
-        "data/ru_words.json",
+        "data/ru_words-1.json",
+        "data/ru_words-2.json",
         "icons/hoyowiki-logo.png",
         "icons/icon128.png"
       ],

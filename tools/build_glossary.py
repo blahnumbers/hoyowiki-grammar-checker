@@ -8,7 +8,9 @@ The source is the official parallel text dump `1.0-7.0 Texts EN-RU.xlsx`
 * Russian inflected forms generated with pymorphy3, so the extension can
   recognise terms in any grammatical case.
 
-Output: ../extension/data/glossary.json
+Output: ../data-src/glossary.json
+Then run `python tools/split_large_data.py`, which splits it into parts below
+5 MB for `extension/data/` (required by the Firefox add-on validator).
 """
 from __future__ import annotations
 
@@ -29,7 +31,7 @@ import pymorphy3
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_XLSX = Path(r"C:\Users\annia\Downloads\Telegram Desktop\1.0-7.0 Texts EN-RU.xlsx")
 XLSX = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(os.environ.get("HWGC_XLSX", DEFAULT_XLSX))
-OUT = ROOT / "extension" / "data" / "glossary.json"
+OUT = ROOT / "data-src" / "glossary.json"
 
 if not XLSX.exists():
     raise SystemExit(

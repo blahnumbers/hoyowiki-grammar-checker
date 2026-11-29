@@ -26,8 +26,8 @@ Clicking an issue scrolls the article to the exact fragment and highlights it:
   - recognises case forms through `pymorphy3`.
 - **Reward calculation** — the **Reward** tab of the panel. It scores an article
   with Rewards 2.2: per-module breakdown, first fill / content addition / error
-  correction / unpublished modes, localization, bonus articles, and checks
-  against observed HoYoWiki caps.
+  correction / unpublished modes, localization, and checks against observed
+  HoYoWiki caps.
 - **Personal dictionary** — if an article contains an unknown name, press
   **＋ Add to dictionary** in the check panel or add the word under “My
   dictionary” in the settings. It is remembered in the browser and is no longer
@@ -70,6 +70,10 @@ the panel into a floating window over the page and closes the side panel. While
 the side panel is open, the floating panel and the page button are hidden so
 that two panels never open at once.
 
+The floating window has a **⇥** button that docks it back into the Chrome side
+panel. It can be dragged by its header and resized from the bottom-right corner;
+both the position and the size are saved and restored on the next page load.
+
 ## Reward calculation
 
 ![Reward tab](docs/images/reward-panel.png)
@@ -91,11 +95,25 @@ What the calculator does:
    are automatic — the editor does not choose them.
 5. Applies the Rewards 2.2 rate and shows a range (`min–max`) when the rate
    depends on volume.
-6. Shows **two mutually exclusive totals**: original and localization. They are
-   not summed — the author receives one or the other.
-7. Lets you enable **bonus articles** (Article 3, Combat Mechanics).
-8. Warns when the reward selected on the site is more than 10% above the
-   calculated one.
+6. Always shows the **original** and the **full localization** totals. They are
+   mutually exclusive variants, not a sum. Each module also has a small
+   **“localization”** checkbox; when it is ticked, that module's reward switches
+   to its localization value automatically (shown in green). In that case a
+   third **“Сумма”/“Total”** is shown in addition — built from localization for
+   the ticked modules and the original for the rest. The word “hybrid” is never
+   used, and there is no manual reward input.
+7. Uses the same rules in all three modes: published article, moderator audit
+   and writer mode.
+8. Warns when the reward selected on the site is above the calculated one.
+
+Colours are fixed: the original reward is always **lilac**, the localization
+reward is always **green**.
+
+Table columns are checked in all three modes: the published article, the
+moderator audit and the writer's editor. If a table without merged cells has
+unequal column widths (a column was dragged), a warning with a red background
+says that the column widths were changed. Merged cells are ignored, the rest of
+the table is still checked.
 
 ### Current rates
 
@@ -138,8 +156,12 @@ What the calculator does:
 - **Books** — the whole book text = 60 / 60.
 - **Domains** — Abstract 10 / 10, Attributes 10 / 10. The subtype comes from the
   Type field in Attributes (`Domain of Forgery` = mastery/will,
-  `Trounce Domain` = punishment):
-  - Additional Information — 10 per module; Trial Features, Ley Line Anomaly
+  `Trounce Domain` = punishment). Inner sections of Properties are scored one by
+  one: Trials 150 / 80, Recommended Elements 20 / 10, Monster List 20 / 10 per
+  data row, Location 20 / 10, Rewards 20 / 10 per data row. A 4-row monster list
+  therefore gives 80 / 40, not one module-wide value:
+  - Additional Information — 10 per record in `textual_research` (localization
+    10), so three added records give 30; Trial Features, Ley Line Anomaly
     and Trial Description give 10 each when they are separate modules;
   - Gallery — 10 per image;
   - Loot — 20 / 20;
@@ -148,10 +170,14 @@ What the calculator does:
     story domains have no such module and receive no points;
   - Recommended Elements — 20 / 10; for a special domain, 20 per row with
     localization 10 in total;
-  - Rewards in Detail — for a special domain, 20 per row with localization 10 in
-    total;
+  - Rewards in Detail — 20 per row with localization 10 in total; applies to
+    every domain with a rewards table (will, mastery, blessing, punishment,
+    special), quest domains use the quest rules instead;
   - Trial Characters — 20 / 10 (story domain);
-  - Monster List — 20 per table row (localization 10), the header is skipped;
+  - Monster List — 20 per table row (localization 10). Only a real column-name
+    row is treated as a header: `<th>`, known column labels, or a plain label
+    row followed by rows with links/images/entries. A normal first data row is
+    paid;
     not scored for a story domain;
   - Location — 20 / 10; not scored for a story domain.
 - **Teyvat's Resources** — Acquisition, Ascension, Shop/Exchange, Related Items,
@@ -188,8 +214,10 @@ What the calculator does:
 - Rewards are **rounded to 10**; observed HoYoWiki caps are **not applied**.
 - Row, image and other unit counts are **calculated automatically**; the editor
   does not choose them.
-- If the reward selected on the site is more than **10%** above the expected
-  one, the panel warns that the estimate is too high.
+- If the reward selected on the site is above the expected one, the panel warns
+  that the estimate may be too high. The warning updates live while the writer
+  or moderator drags the slider in the site's “Самооценка редактора” dialog — no
+  refresh needed.
 - Two toggles remain in the panel:
   - **“content from another language”** on the Ascend section — the original
     becomes localization;
@@ -203,12 +231,33 @@ checking reads the text from that iframe: issues are highlighted inside it, and
 clicking one scrolls the article to the right fragment. The check language comes
 from `audit_lang`.
 
+The same rules are used in all three modes — the published article view, the
+moderator audit and the writer's editor. Domain rules (Loot, Trials, Rewards in
+Properties, etc.) are part of the shared rule table, so a domain is scored the
+same way everywhere.
+
 In the audit reward:
 
 - unchanged modules are hidden automatically;
 - quest dialogues come from the check list instead of a per-row rate;
 - Additional Information is scored at 20 per section even when section headings
   differ from the rule wording;
+- every module and every inner section shows both the original and the
+  localization reward; the live HoYoWiki limit is used only as a ceiling, so a
+  section sum of 270 is never raised to the limit minimum (380);
+- an unchanged article gives **0**: the check-list dialogue value is applied
+  only when the article actually changed;
+- column widths are read from `<colgroup><col>` and from the `colwidth`
+  attributes used by HoYoWiki, so an unequal table is reported in the audit
+  even when it is already present in the published version;
+- the default change type is **content addition** when the published article
+  already had modules — including an existing but empty “Blank” module;
+  “first fill” is used only when the published article had no modules at all;
+- modules whose content changed are never labelled “no changes”, even when they
+  only gained table rows or loot entries;
+- version labels use the real versions; when the API does not expose them, the
+  panel writes “published → under review” instead of “old 0 → new 0”;
+- internal Wiki module IDs are not shown to editors;
 - long change rows and the “What was added” block wrap instead of being clipped;
 - the panel moves above the editor/audit action bar automatically.
 
@@ -223,6 +272,8 @@ All tabs and modes are localized: check, reward, version audit and editor.
 Module labels, units, counters, hints, warnings and totals are translated. The
 language comes from `?lang=` / `audit_lang=`, the site cookie `mi18nLang`, the
 page language switcher, `<html lang>`, and only then from the browser language.
+Every dictionary contains the full set of keys, so no interface is left in
+English on a non-English page; `tests/i18n.mjs` enforces this.
 
 The **Check** tab is fully localized: issue and warning counters, filters, empty
 state, add-to-dictionary button, status line and error messages. On an English
@@ -272,6 +323,11 @@ By default the **Current edit** mode is active:
 - the baseline is the module state at the moment **Edit** was pressed, so only
   changes inside the editing session count; for confirmed modules the published
   version is compared as well;
+- an already filled section (for example Achievements inside an enemy or a
+  “Blank” module) is not paid as a whole section: only changed units are paid.
+  One new achievement gives 10 / 5, not the full 20 / section;
+- repeated **Edit → Confirm** of the same module does not reset its reward:
+  changes accumulate, and an already confirmed reward is never reduced;
 - **language loading is not a change**: when Chinese text is replaced by Russian
   (or another language) on load, it gives no points until **Edit** is pressed;
 - **quest dialogues** are paid from the Wiki Translation Check List, not by a
@@ -297,7 +353,9 @@ By default the **Current edit** mode is active:
 - **rejected article**: when the “Submitted article did not pass review” dialog
   appears, pressing **Use** remembers the editor before the import and
   recalculates the reward as the difference between the before and after
-  versions; “Do not use” gives nothing;
+  versions; “Do not use” gives nothing. This works for every article type and
+  for modules that did not exist before the import — the published API is not
+  used as the baseline, because it may already contain the rejected text;
 - if the rejected version was already loaded before the panel opened, the
   comparison falls back to the published version;
 - any change in **Abstract** gives 10, including a new filter or tag, even when
@@ -335,12 +393,11 @@ module it shows:
 - a breakdown by internal sections (Relationships, Related Quests, etc.).
 
 If only technical fields changed (for example, gallery images received new IDs),
-the module is marked “no changes” and gets 0: that is not new content. The total
-can always be adjusted manually.
+the module is marked “no changes” and gets 0: that is not new content. The
+reward is calculated automatically; the panel has no manual reward input.
 
 The calculator does not replace a moderator's decision: it does not judge text
-quality, data accuracy or the difficulty of the work. Disputed counts and
-bonuses remain manual.
+quality, data accuracy or the difficulty of the work.
 
 ## Installation
 

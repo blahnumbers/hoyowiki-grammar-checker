@@ -102,6 +102,50 @@ console.log("STATE", JSON.stringify(state));
 assert.equal(state.panelHidden, true, "плавающая панель должна быть скрыта при боковой панели");
 assert.equal(state.fabHidden, true, "кнопка-галочка должна быть скрыта при открытой боковой панели");
 
+// The popout button must live in the panel header next to the close button,
+// not float over the browser title bar.
+const sidepanelSource = fs.readFileSync(
+  new URL("../extension/sidepanel/sidepanel.js", import.meta.url),
+  "utf8"
+);
+assert.ok(
+  /head\.insertBefore\(button, close\)/.test(sidepanelSource),
+  "кнопка «открыть как окно» не вставляется в шапку панели рядом с закрытием"
+);
+assert.ok(
+  !/\.side-popout\s*\{[^}]*position:\s*fixed/s.test(sidepanelSource),
+  "кнопка «открыть как окно» всё ещё позиционируется поверх заголовка"
+);
+
+// The docked side panel mirrors the page panel.  A live site-score warning
+// must reach the mirror, otherwise the moderator never sees it.
+await page.evaluate(() => {
+  const holder = document.createElement("div");
+  holder.innerHTML = `
+    <div class="ed-scores-pop">
+      <div class="ed-scores-pop-bottom">
+        <div class="auditResult_apODm">
+          <div class="left_llqvP selfScore_xb5Mk"><span>Самооценка редактора</span> <span class="score_ybN6A">500</span></div>
+          <div class="right_lLzde">
+            <div class="auditScore_cHC4"><span>Оценка повторной проверки</span> <span class="score_ybN6A">500</span></div>
+          </div>
+        </div>
+      </div>
+    </div>`;
+  document.body.appendChild(holder.firstElementChild);
+});
+await page.waitForTimeout(1500);
+const mirrored = await worker.evaluate(
+  async (id) => chrome.tabs.sendMessage(id, { type: "SIDE_RENDER", view: "reward" }),
+  tabId
+);
+assert.ok(mirrored && mirrored.ok, "SIDE_RENDER не отрисовал панель повторно");
+assert.match(
+  mirrored.html || "",
+  /выше ожидаемой/,
+  "в зеркале боковой панели нет предупреждения о завышенной награде"
+);
+
 assert.deepEqual(pageErrors, [], `ошибки страницы: ${pageErrors.join("; ")}`);
 await context.close();
 console.log("sidepanel fab hidden OK");

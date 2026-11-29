@@ -166,6 +166,38 @@ assert.ok(
   "в награде нет строки Gallery за 1 добавленное изображение"
 );
 
+// A repeated Edit → Confirm on the same module must not reset its reward.
+await page.evaluate(() => {
+  document.querySelector(".ed-module-btn-edit")?.click();
+  document.querySelector(".ed-module-btn .et-button[level='1']")?.click();
+});
+await page.waitForTimeout(1800);
+const reConfirm = await read();
+console.log("AFTER RE-CONFIRM", JSON.stringify(reConfirm));
+assert.equal(
+  number(reConfirm.total),
+  10,
+  `повторное подтверждение без изменений сбросило награду: ${reConfirm.total}`
+);
+
+// A genuinely new image in a second edit session is added on top: 10 → 20.
+await page.evaluate(() => {
+  document.querySelector(".ed-module-btn-edit")?.click();
+  const image = document.createElement("img");
+  image.src = "https://example.com/5.png";
+  image.className = "gallery-item";
+  document.querySelector("#gallery-content").appendChild(image);
+  document.querySelector(".ed-module-btn .et-button[level='1']")?.click();
+});
+await page.waitForTimeout(1800);
+const afterSecond = await read();
+console.log("AFTER SECOND ADD", JSON.stringify(afterSecond));
+assert.equal(
+  number(afterSecond.total),
+  20,
+  `вторая правка того же модуля должна суммироваться: ${afterSecond.total}`
+);
+
 assert.deepEqual(pageErrors, [], `ошибки страницы: ${pageErrors.join("; ")}`);
 await context.close();
 console.log("editor gallery delta OK");

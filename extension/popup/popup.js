@@ -132,9 +132,10 @@ async function init() {
   const isDocs = /^https:\/\/docs\.google\.com\/document\/(?:u\/\d+\/)?d\//.test(url);
   supported = isWiki || isDocs;
 
-  document.querySelector(".head-text h1").textContent = isDocs
-    ? "Google Docs Проверка"
-    : "HoYoWiki Проверка";
+  const heading = document.querySelector(".head-text h1");
+  if (heading) {
+    heading.textContent = isDocs ? "Google Docs Проверка" : "HoYoWiki Проверка";
+  }
   $("checkBtn").textContent = isDocs ? "Проверить документ" : "Проверить статью";
   $("rewardBtn").hidden = !isWiki;
   const autoRow = $("autoCheck").closest(".switch-row");

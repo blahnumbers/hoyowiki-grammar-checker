@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Политика конфиденциальности — HoYoWiki Reward Check</title>
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: #f4f6fb;
+    color: #1f2733;
+    font: 15px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+  }
+  main {
+    max-width: 820px;
+    margin: 0 auto;
+    padding: 32px 20px 64px;
+  }
+  article {
+    background: #fff;
+    border: 1px solid #e2e7f0;
+    border-radius: 14px;
+    padding: 28px 32px;
+    box-shadow: 0 1px 2px rgba(24, 39, 75, .05);
+  }
+  h1 { margin: 0 0 6px; font-size: 26px; line-height: 1.25; }
+  h2 { margin: 30px 0 10px; font-size: 19px; }
+  h3 { margin: 22px 0 8px; font-size: 16px; }
+  p, li { color: #2c3646; }
+  ul { padding-left: 22px; }
+  li { margin: 4px 0; }
+  .meta { color: #7c8aa0; font-size: 13px; margin-bottom: 18px; }
+  .lead {
+    background: #eef2ff;
+    border: 1px solid #dfe6ff;
+    border-radius: 10px;
+    padding: 14px 16px;
+    margin: 18px 0 8px;
+  }
+  .lead ul { margin: 6px 0 0; }
+  table { border-collapse: collapse; width: 100%; margin: 12px 0 18px; font-size: 14px; }
+  th, td { border: 1px solid #e2e7f0; padding: 8px 10px; text-align: left; vertical-align: top; }
+  th { background: #f4f6fb; font-weight: 650; }
+  a { color: #3c56c9; }
+  code { background: #f4f6fb; border-radius: 5px; padding: 1px 5px; font-size: 13px; }
+  hr { border: 0; border-top: 1px solid #e2e7f0; margin: 34px 0; }
+  .foot { color: #7c8aa0; font-size: 13px; margin-top: 18px; }
+  @media (max-width: 560px) {
+    article { padding: 20px 18px; }
+    table { font-size: 13px; }
+  }
+</style>
+</head>
+<body>
+<main>
+<article>
+  <h1 id="ru">Политика конфиденциальности — HoYoWiki Reward Check</h1>
+  <div class="meta">Обновлено: 29 ноября 2026 г. · Версия расширения: 1.11.13</div>
+
+  <p>HoYoWiki Reward Check — неофициальный инструмент сообщества. Он не связан с HoYoverse, HoYoLAB или Google.</p>
+
+  <div class="lead">
+    <strong>Коротко</strong>
+    <ul>
+      <li>У расширения нет аккаунта, рекламы, аналитики и телеметрии.</li>
+      <li>Разработчик не собирает и не продаёт персональные данные.</li>
+      <li>Настройки, личный словарь и снимки статей хранятся в вашем браузере.</li>
+      <li>Текст статьи отправляется на LanguageTool только тогда, когда вы сами запускаете проверку грамматики.</li>
+    </ul>
+  </div>
+
+  <h2>Какие данные обрабатываются</h2>
+
+  <h3>1. Настройки расширения</h3>
+  <p>Включённые проверки (грамматика, орфография, термины), язык, лимит символов, адрес сервера LanguageTool, API-ключ (если вы его указали), игнорируемые слова. Хранятся в <code>chrome.storage.sync</code> и <code>chrome.storage.local</code>, чтобы расширение работало с вашими параметрами.</p>
+
+  <h3>2. Личный словарь</h3>
+  <p>Слова и термины, которые вы добавили вручную. Хранятся в <code>chrome.storage.sync</code> и <code>chrome.storage.local</code>; сохраняются при обновлении расширения.</p>
+
+  <h3>3. Снимки статей для расчёта награды</h3>
+  <p>Идентификатор статьи, названия модулей, текст и разметка модулей на момент начала редактирования, количество изображений, таблиц, строк и медиа, время снимка. Хранятся в <code>chrome.storage.local</code> только на вашем устройстве — чтобы считать награду по разнице между версией до и после правки.</p>
+
+  <h3>4. Кэш файла наград и чек-листа</h3>
+  <p>Копия публичной таблицы Wiki Translation Check List (награды, лимиты, строки чек-листа) и правил Rewards 2.2. Хранится в <code>chrome.storage.local</code>, чтобы расчёт работал без повторной загрузки таблицы.</p>
+
+  <h3>5. Текст статьи</h3>
+  <p>Текст и фрагменты разметки открытой статьи HoYoWiki или документа Google Docs обрабатываются локально в браузере. На сервер LanguageTool текст отправляется только при нажатии «Проверить» (или при включённой автопроверке) вместе с выбранным языком.</p>
+
+  <h3>6. Буфер обмена</h3>
+  <p>Читается только когда вы сами нажимаете кнопку вставки в Google Docs. Запись в буфер — только по явной кнопке копирования.</p>
+
+  <h2>Кому передаются данные</h2>
+  <table>
+    <thead>
+      <tr><th>Получатель</th><th>Что передаётся</th><th>Когда</th><th>Политика</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>LanguageTool, <code>api.languagetool.org</code></td>
+        <td>Текст статьи и код языка</td>
+        <td>Только при запуске проверки грамматики</td>
+        <td><a href="https://languagetool.org/legal/privacy" rel="noopener">languagetool.org/legal/privacy</a></td>
+      </tr>
+      <tr>
+        <td>Google Sheets, <code>docs.google.com</code></td>
+        <td>Ничего о вас; расширение только скачивает публичную таблицу чек-листа</td>
+        <td>Периодически и при обновлении</td>
+        <td><a href="https://policies.google.com/privacy" rel="noopener">policies.google.com/privacy</a></td>
+      </tr>
+      <tr>
+        <td>Публичный API HoYoLAB</td>
+        <td>ID статьи и язык для получения публичных данных статьи</td>
+        <td>При открытии статьи</td>
+        <td><a href="https://www.hoyolab.com/" rel="noopener">hoyolab.com</a></td>
+      </tr>
+      <tr>
+        <td>Ваш собственный сервер LanguageTool</td>
+        <td>Текст и язык</td>
+        <td>Только если вы сами указали другой адрес в настройках</td>
+        <td>Определяется вами</td>
+      </tr>
+    </tbody>
+  </table>
+  <p>Расширение не передаёт данные рекламным сетям, брокерам данных и аналитическим сервисам. Разработчик не получает копию ваших настроек, словаря, снимков статей или проверяемого текста.</p>
+
+  <h2>Разрешения и зачем они нужны</h2>
+  <ul>
+    <li><code>storage</code>, <code>unlimitedStorage</code> — настройки, словарь, кэш правил и словаря русского языка.</li>
+    <li><code>activeTab</code>, <code>scripting</code> — подключить панель к текущей вкладке HoYoWiki или Google Docs.</li>
+    <li><code>sidePanel</code> — показать интерфейс в боковой панели.</li>
+    <li><code>alarms</code> — периодически обновлять публичный чек-лист.</li>
+    <li><code>clipboardRead</code>, <code>clipboardWrite</code> — вставка и копирование текста по вашей команде в Google Docs.</li>
+    <li>Доступ к <code>wiki.hoyolab.com</code>, <code>docs.google.com</code>, <code>*.googleusercontent.com</code> — работа на страницах вики и в документах.</li>
+    <li>Доступ к <code>api.languagetool.org</code> — проверка текста.</li>
+    <li>Доступ к API HoYoLAB — публичные данные статьи по её ID.</li>
+    <li>Необязательный доступ к другим сайтам — только если вы сами укажете собственный сервер LanguageTool.</li>
+  </ul>
+
+  <h2>Срок хранения</h2>
+  <p>Локальные данные хранятся, пока вы не удалите расширение или не очистите его данные. Данные в <code>chrome.storage.sync</code> хранятся, пока вы не удалите их в настройках расширения или в аккаунте браузера.</p>
+
+  <h2>Безопасность</h2>
+  <p>Все сетевые запросы идут по HTTPS. Расширение не загружает и не исполняет удалённый код: все скрипты входят в пакет.</p>
+
+  <h2>Дети</h2>
+  <p>Расширение не предназначено для детей младше 13 лет и не собирает данные о них.</p>
+
+  <h2>Ваши права</h2>
+  <p>Вы можете в любой момент посмотреть, изменить или удалить сохранённые данные: удалить словарь и настройки в параметрах расширения либо удалить расширение целиком. Запросы по данным можно отправить через <a href="https://github.com/soulmatesneverdie/hoyowiki-grammar-checker/issues" rel="noopener">GitHub Issues</a>.</p>
+
+  <h2>Ограниченное использование (Chrome Web Store)</h2>
+  <p>Использование данных ограничено назначением расширения: расчёт награды за правки статей HoYoWiki и проверка текста. Данные не продаются, не используются для рекламы, не передаются третьим лицам, кроме перечисленных выше сервисов, и не используются для оценки кредитоспособности или целей, не связанных с работой расширения.</p>
+
+  <h2>Изменения</h2>
+  <p>Актуальная версия политики публикуется по этому же адресу. При существенных изменениях обновляется дата в начале документа.</p>
+
+  <h2>Контакты</h2>
+  <p><a href="https://github.com/soulmatesneverdie/hoyowiki-grammar-checker/issues" rel="noopener">github.com/soulmatesneverdie/hoyowiki-grammar-checker/issues</a></p>
+
+  <hr>
+
+  <h1 id="en">Privacy Policy — HoYoWiki Reward Check</h1>
+  <div class="meta">Last updated: 29 November 2026 · Extension version: 1.11.13</div>
+
+  <p>HoYoWiki Reward Check is an unofficial community tool. It is not affiliated with HoYoverse, HoYoLAB or Google.</p>
+
+  <div class="lead">
+    <strong>Summary</strong>
+    <ul>
+      <li>No account, ads, analytics or telemetry.</li>
+      <li>The developer does not collect or sell personal data.</li>
+      <li>Settings, the personal dictionary and article snapshots stay in your browser.</li>
+      <li>Article text is sent to LanguageTool only when you run a grammar check yourself.</li>
+    </ul>
+  </div>
+
+  <h2>Data the extension handles</h2>
+  <ol>
+    <li><strong>Settings</strong> — enabled checks, language, character limit, LanguageTool server and optional API key, ignored words. Stored in <code>chrome.storage.sync</code> and <code>chrome.storage.local</code>.</li>
+    <li><strong>Personal dictionary</strong> — words you add manually. Stored in <code>chrome.storage.sync</code> and <code>chrome.storage.local</code>; survives updates.</li>
+    <li><strong>Article snapshots</strong> — entry ID, module names, text and markup at the start of editing, counts of images, tables, rows and media, timestamp. Stored in <code>chrome.storage.local</code> only, so the reward is calculated from the difference before and after an edit.</li>
+    <li><strong>Rewards and check-list cache</strong> — a copy of the public Wiki Translation Check List spreadsheet and the Rewards 2.2 rules, stored locally.</li>
+    <li><strong>Article text</strong> — processed locally, sent to the LanguageTool server only when you press “Check” (or with auto-check enabled), together with the selected language.</li>
+    <li><strong>Clipboard</strong> — read only when you press the paste button in Google Docs; written only on an explicit copy button.</li>
+  </ol>
+
+  <h2>Recipients</h2>
+  <table>
+    <thead>
+      <tr><th>Recipient</th><th>Data</th><th>When</th><th>Policy</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>LanguageTool, <code>api.languagetool.org</code></td>
+        <td>Article text and language code</td>
+        <td>Only when a grammar check runs</td>
+        <td><a href="https://languagetool.org/legal/privacy" rel="noopener">languagetool.org/legal/privacy</a></td>
+      </tr>
+      <tr>
+        <td>Google Sheets, <code>docs.google.com</code></td>
+        <td>Nothing about you; the extension only downloads a public spreadsheet</td>
+        <td>Periodically and on refresh</td>
+        <td><a href="https://policies.google.com/privacy" rel="noopener">policies.google.com/privacy</a></td>
+      </tr>
+      <tr>
+        <td>Public HoYoLAB API</td>
+        <td>Entry ID and language for public article data</td>
+        <td>When an article is opened</td>
+        <td><a href="https://www.hoyolab.com/" rel="noopener">hoyolab.com</a></td>
+      </tr>
+      <tr>
+        <td>Your own LanguageTool server</td>
+        <td>Text and language</td>
+        <td>Only if you configure a custom server</td>
+        <td>Set by you</td>
+      </tr>
+    </tbody>
+  </table>
+  <p>No data is shared with ad networks, data brokers or analytics providers. The developer does not receive your settings, dictionary, snapshots or checked text.</p>
+
+  <h2>Permissions</h2>
+  <ul>
+    <li><code>storage</code>, <code>unlimitedStorage</code> — settings, dictionary, rules cache, Russian word list.</li>
+    <li><code>activeTab</code>, <code>scripting</code> — attach the panel to the current HoYoWiki or Google Docs tab.</li>
+    <li><code>sidePanel</code> — render the interface in the side panel.</li>
+    <li><code>alarms</code> — refresh the public check list periodically.</li>
+    <li><code>clipboardRead</code>, <code>clipboardWrite</code> — paste and copy text on your command in Google Docs.</li>
+    <li>Host access to <code>wiki.hoyolab.com</code>, <code>docs.google.com</code>, <code>*.googleusercontent.com</code> — work on wiki pages and documents.</li>
+    <li>Host access to <code>api.languagetool.org</code> — text checking.</li>
+    <li>Host access to the HoYoLAB API — public article data by ID.</li>
+    <li>Optional host access — only if you configure a custom LanguageTool server.</li>
+  </ul>
+
+  <h2>Retention</h2>
+  <p>Local data stays until you remove the extension or clear its data. Sync data stays until you delete it in the extension or in your browser account.</p>
+
+  <h2>Security</h2>
+  <p>All network requests use HTTPS. The extension does not load or execute remote code; every script is bundled.</p>
+
+  <h2>Children</h2>
+  <p>The extension is not directed to children under 13 and does not collect their data.</p>
+
+  <h2>Your rights</h2>
+  <p>You can view, change or delete stored data at any time in the extension settings, or by removing the extension. Data requests: <a href="https://github.com/soulmatesneverdie/hoyowiki-grammar-checker/issues" rel="noopener">GitHub Issues</a>.</p>
+
+  <h2>Chrome Web Store Limited Use</h2>
+  <p>Data use is limited to the extension's purpose: reward calculation for HoYoWiki edits and text checking. Data is not sold, not used for advertising, not transferred to third parties except the services listed above, and not used for creditworthiness or purposes unrelated to the extension.</p>
+
+  <h2>Changes</h2>
+  <p>The current version is always published at this address. Material changes update the date at the top.</p>
+
+  <h2>Contact</h2>
+  <p><a href="https://github.com/soulmatesneverdie/hoyowiki-grammar-checker/issues" rel="noopener">github.com/soulmatesneverdie/hoyowiki-grammar-checker/issues</a></p>
+
+  <p class="foot">HoYoWiki Reward Check 1.11.13 · неофициальный инструмент сообщества / unofficial community tool.</p>
+</article>
+</main>
+</body>
+</html>

@@ -141,7 +141,7 @@ const rows = await page.evaluate(() => {
   const root = document.querySelector("#hwgc-root").shadowRoot;
   return [...root.querySelectorAll(".hwgc-rw-mod.audit")].map((card) => ({
     title: card.querySelector(".hwgc-rw-mod-title")?.innerText || "",
-    score: card.querySelector("[data-rw-audit-score]")?.value || "",
+    score: card.querySelector(".hwgc-rw-audit-controls .hwgc-rw-points")?.innerText || "",
     counts: card.querySelector(".hwgc-rw-counts")?.innerText || "",
     sections: [...card.querySelectorAll(".hwgc-rw-audit-section")].map((item) => item.innerText)
   }));

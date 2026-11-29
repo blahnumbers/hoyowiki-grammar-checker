@@ -30,6 +30,11 @@ const editorHtml = `<!doctype html><html lang="ru"><body>
       </div>
     </div>
   </div></div>
+  <div class="ed-bottom"><div class="ed-bottom-btn">
+    <div class="et-button">Просмотреть</div>
+    <div class="et-button">Сохранить черновик</div>
+    <div class="et-button">Подать на проверку</div>
+  </div></div>
 </body></html>`;
 
 const context = await chromium.launchPersistentContext(userDataDir, {

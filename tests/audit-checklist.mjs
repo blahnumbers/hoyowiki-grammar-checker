@@ -208,7 +208,7 @@ async function readAudit(audit) {
       footerTop: footer ? footer.getBoundingClientRect().top : 0,
       modules: [...root.querySelectorAll(".hwgc-rw-mod.audit")].map((card) => ({
         title: card.querySelector(".hwgc-rw-mod-title")?.innerText || "",
-        score: card.querySelector("[data-rw-audit-score]")?.value || "",
+        score: card.querySelector(".hwgc-rw-audit-controls .hwgc-rw-points")?.innerText || "",
         delta: card.querySelector(".hwgc-rw-counts")?.innerText || ""
       }))
     };

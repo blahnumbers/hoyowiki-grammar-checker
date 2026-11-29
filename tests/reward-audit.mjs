@@ -172,7 +172,7 @@ const result = await page.evaluate(() => {
     modules: [...root.querySelectorAll(".hwgc-rw-mod.audit")].map((card) => ({
       title: card.querySelector(".hwgc-rw-mod-title")?.innerText || "",
       type: card.querySelector("[data-rw-audit-type]")?.value || "",
-      score: card.querySelector("[data-rw-audit-score]")?.value || "",
+      score: card.querySelector(".hwgc-rw-audit-controls .hwgc-rw-points")?.innerText || "",
       delta: card.querySelector(".hwgc-rw-counts")?.innerText || "",
       samples: card.querySelector(".hwgc-rw-audit-samples")?.innerText || "",
       sections: [...card.querySelectorAll(".hwgc-rw-audit-section")].map(

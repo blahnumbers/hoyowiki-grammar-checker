@@ -39,32 +39,38 @@ const cases = {
   blessaudit1: {
     oldPage: makePage("Подземелье благословения", "1", ""),
     newPage: makePage("Подземелье благословения", "2", "Победите всех врагов на арене."),
-    expected: 80
+    expected: 80,
+    loc: 40
   },
   willaudit1: {
     oldPage: makePage("Подземелье воли", "1", ""),
     newPage: makePage("Подземелье воли", "2", "Победите всех врагов на арене."),
-    expected: 150
+    expected: 150,
+    loc: 80
   },
   masteryaudit1: {
     oldPage: makePage("Подземелье мастерства", "1", ""),
     newPage: makePage("Подземелье мастерства", "2", "Победите всех врагов на арене."),
-    expected: 150
+    expected: 150,
+    loc: 80
   },
   punishmentaudit1: {
     oldPage: makePage("Подземелье наказания", "1", ""),
     newPage: makePage("Подземелье наказания", "2", "Победите всех врагов на арене."),
-    expected: 80
+    expected: 80,
+    loc: 40
   },
   trounceaudit1: {
     oldPage: makePage("Trounce Domain", "1", ""),
     newPage: makePage("Trounce Domain", "2", "Победите всех врагов на арене."),
-    expected: 80
+    expected: 80,
+    loc: 40
   },
   forgeryaudit1: {
     oldPage: makePage("Domain of Forgery", "1", ""),
     newPage: makePage("Domain of Forgery", "2", "Победите всех врагов на арене."),
-    expected: 150
+    expected: 150,
+    loc: 80
   },
   specialaudit1: {
     oldPage: makePage("Особое подземелье", "1", ""),
@@ -84,7 +90,139 @@ const cases = {
       { id: "20005", name: "Пробные персонажи", components: [{ component_id: "customize", data: trials("Путешественник, Эмбер, Кэйа.") }] }
     ]),
     target: "Пробные персонажи",
-    expected: 20
+    expected: 20,
+    loc: 10
+  },
+  lootaudit1: {
+    oldPage: makePage("Подземелье мастерства", "1", "", [
+      { id: "20002", name: "Трофеи", components: [{ component_id: "customize", data: trials("") }] }
+    ]),
+    newPage: makePage("Подземелье мастерства", "2", "", [
+      { id: "20002", name: "Трофеи", components: [{ component_id: "customize", data: trials("Новые трофеи подземелья.") }] }
+    ]),
+    target: "Трофеи",
+    expected: 20,
+    loc: 20
+  },
+  blanksaudit1: {
+    oldPage: makePage("Подземелье мастерства", "1", "", [
+      { id: "20006", name: "Blank", components: [{ component_id: "customize", data: trials("") }] }
+    ]),
+    newPage: makePage("Подземелье мастерства", "2", "", [
+      { id: "20006", name: "Blank", components: [{ component_id: "customize", data: trials("Новый текст пустого модуля.") }] }
+    ]),
+    target: "Blank",
+    expected: 10,
+    type: "AddNewContent"
+  },
+  additionalaudit1: {
+    oldPage: makePage("Подземелье мастерства", "1", "", [
+      {
+        id: "10185",
+        name: "Дополнительно",
+        components: [
+          { component_id: "textual_research", data: JSON.stringify({ list: [] }) }
+        ]
+      }
+    ]),
+    newPage: makePage("Подземелье мастерства", "2", "", [
+      {
+        id: "10185",
+        name: "Дополнительно",
+        components: [
+          {
+            component_id: "textual_research",
+            data: JSON.stringify({ list: [{ title: "a" }, { title: "b" }, { title: "c" }] })
+          }
+        ]
+      }
+    ]),
+    target: "Дополнительно",
+    expected: 30,
+    loc: 30,
+    type: "AddNewContent"
+  },
+  tableaudit1: {
+    oldPage: makePage("Подземелье мастерства", "1", "", [
+      {
+        id: "20007",
+        name: "Подробности",
+        components: [
+          {
+            component_id: "customize",
+            data: JSON.stringify({ data: "<p>Старый текст.</p>" })
+          }
+        ]
+      }
+    ]),
+    newPage: makePage("Подземелье мастерства", "2", "", [
+      {
+        id: "20007",
+        name: "Подробности",
+        components: [
+          {
+            component_id: "customize",
+            data: JSON.stringify({
+              data:
+                '<p>Новый текст.</p><table><colgroup><col style="width: 249px;"><col><col><col></colgroup><tbody><tr><td>a</td><td>b</td><td>c</td><td>d</td></tr><tr><td>e</td><td>f</td><td>g</td><td>h</td></tr></tbody></table>'
+            })
+          }
+        ]
+      }
+    ]),
+    target: "Подробности",
+    expected: 40,
+    loc: 10,
+    type: "AddNewContent",
+    warning: /Ширина колонок изменена/
+  },
+  sectionsaudit1: {
+    oldPage: makePage("Подземелье мастерства", "1", "", [
+      { id: "20004", name: "Подробности", components: [{ component_id: "customize", data: trials("") }] }
+    ]),
+    newPage: makePage("Подземелье мастерства", "2", "", [
+      {
+        id: "20004",
+        name: "Подробности",
+        components: [
+          {
+            component_id: "customize",
+            data: trials(
+              `<h3>Испытания</h3><p>Победите врагов.</p><h3>Рекомендуемые элементы</h3><p>Пиро, Гидро.</p><h3>Список монстров</h3><table><tbody><tr><th>Монстр</th><th>Уровень</th></tr><tr><td>Пиро хиличурл</td><td>38</td></tr><tr><td>Большой хиличурл</td><td>38</td></tr><tr><td>Пиро стрелок</td><td>54</td></tr><tr><td>Митачурл</td><td>71</td></tr></tbody></table><h3>Местоположение</h3><p>Мондштадт.</p>`
+            )
+          }
+        ]
+      }
+    ]),
+    target: "Подробности",
+    expected: 270,
+    loc: 140,
+    total: 270,
+    totalLoc: 140,
+    type: "AddNewContent"
+  },
+  propertiesaudit1: {
+    oldPage: makePage("Подземелье мастерства", "1", "", [
+      { id: "20003", name: "Подробности", components: [{ component_id: "customize", data: trials("") }] }
+    ]),
+    newPage: makePage("Подземелье мастерства", "2", "", [
+      {
+        id: "20003",
+        name: "Подробности",
+        components: [
+          {
+            component_id: "customize",
+            data: trials(
+              `<h3>Награды</h3><table><tbody><tr><th>Награда</th><th>Количество</th></tr><tr><td>Книга</td><td>3</td></tr><tr><td>Мора</td><td>1000</td></tr></tbody></table>`
+            )
+          }
+        ]
+      }
+    ]),
+    target: "Подробности",
+    expected: 40,
+    loc: 10,
+    type: "AddNewContent"
   }
 };
 
@@ -99,7 +237,13 @@ const scores = {
   scores: [
     { module_id: "10177", module_name: "Attributes", default_scores: defaults(10, 10) },
     { module_id: "20001", module_name: "Trials", default_scores: defaults(0, 200) },
-    { module_id: "20005", module_name: "Trial Characters", default_scores: defaults(0, 100) }
+    { module_id: "20005", module_name: "Trial Characters", default_scores: defaults(0, 100) },
+    { module_id: "20006", module_name: "Blank", default_scores: defaults(10, 100) },
+    { module_id: "20007", module_name: "Properties", default_scores: defaults(0, 400) },
+    { module_id: "10185", module_name: "Additional Information", default_scores: defaults(0, 100) },
+    { module_id: "20002", module_name: "Loot", default_scores: defaults(0, 100) },
+    { module_id: "20003", module_name: "Properties", default_scores: defaults(0, 200) },
+    { module_id: "20004", module_name: "Properties", default_scores: defaults(0, 400) }
   ]
 };
 
@@ -184,16 +328,35 @@ async function readAudit(auditId) {
   await page.waitForTimeout(400);
   return page.evaluate(() => {
     const root = document.querySelector("#hwgc-root").shadowRoot;
-    return [...root.querySelectorAll(".hwgc-rw-mod.audit")].map((card) => ({
-      title: card.querySelector(".hwgc-rw-mod-title")?.innerText || "",
-      score: card.querySelector("[data-rw-audit-score]")?.value || ""
-    }));
+    return {
+      rows: [...root.querySelectorAll(".hwgc-rw-mod.audit")].map((card) => ({
+        title: card.querySelector(".hwgc-rw-mod-title")?.innerText || "",
+        score:
+          card.querySelector(".hwgc-rw-audit-controls .hwgc-rw-points")?.innerText ||
+          "",
+        type: card.querySelector("[data-rw-audit-type]")?.value || "",
+        loc: card.querySelector(".hwgc-rw-audit-controls .hwgc-rw-loc")?.innerText || ""
+      })),
+      total:
+        root.querySelector("[data-rw='summary'] .hwgc-rw-total")?.innerText || "",
+      totalLoc:
+        root.querySelector("[data-rw='summary'] .hwgc-rw-total.loc")?.innerText ||
+        "",
+      warnings: root.querySelector("[data-rw='banner']")?.innerText || ""
+    };
   });
 }
 
 for (const [auditId, item] of Object.entries(cases)) {
-  const rows = await readAudit(auditId);
-  console.log(auditId, JSON.stringify(rows));
+  const result = await readAudit(auditId);
+  const rows = result.rows;
+  console.log(auditId, JSON.stringify(rows), "TOTAL", result.total);
+  if (item.target === "Подробности") {
+    const debug = await page.evaluate(
+      () => document.querySelector("#hwgc-root")?.shadowRoot?.querySelector("[data-role='reward-view']")?.dataset?.auditDebug || ""
+    );
+    if (debug) console.log("AUDIT DEBUG", debug);
+  }
   const target = item.target || "Испытания";
   const targetRow = rows.find((row) => row.title.includes(target));
   assert.ok(targetRow, `${auditId}: не найден модуль ${target}`);
@@ -202,6 +365,41 @@ for (const [auditId, item] of Object.entries(cases)) {
     item.expected,
     `${auditId}: ожидалось ${item.expected}, получено ${targetRow.score}`
   );
+  if (item.loc != null) {
+    assert.equal(
+      Number(String(targetRow.loc).replace(/\D/g, "")) || 0,
+      item.loc,
+      `${auditId}: локализация ${item.loc}, получено ${targetRow.loc}`
+    );
+  }
+  if (item.type) {
+    assert.equal(
+      targetRow.type,
+      item.type,
+      `${auditId}: тип ${item.type}, получено ${targetRow.type}`
+    );
+  }
+  if (item.total != null) {
+    assert.equal(
+      Number(String(result.total).replace(/\D/g, "")) || 0,
+      item.total,
+      `${auditId}: сумма ${item.total}, получено ${result.total}`
+    );
+  }
+  if (item.totalLoc != null) {
+    assert.equal(
+      Number(String(result.totalLoc).replace(/\D/g, "")) || 0,
+      item.totalLoc,
+      `${auditId}: сумма локализации ${item.totalLoc}, получено ${result.totalLoc}`
+    );
+  }
+  if (item.warning) {
+    assert.match(
+      result.warnings,
+      item.warning,
+      `${auditId}: нет предупреждения ${item.warning}: ${result.warnings}`
+    );
+  }
 }
 
 assert.deepEqual(pageErrors, [], `ошибки страницы: ${pageErrors.join("; ")}`);

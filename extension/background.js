@@ -368,21 +368,60 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   // window, then the docked panel is closed (disable + re-enable for the tab).
   if (message.type === "CLOSE_SIDE_PANEL") {
     const tabId = message.tabId || (sender && sender.tab ? sender.tab.id : null);
-    if (!tabId || !chrome.sidePanel || !chrome.sidePanel.setOptions) {
+    const windowId =
+      message.windowId || (sender && sender.tab ? sender.tab.windowId : null);
+    if (!chrome.sidePanel) {
       sendResponse({ ok: false });
       return false;
     }
-    chrome.sidePanel
-      .setOptions({ tabId, enabled: false })
-      .then(() => new Promise((resolve) => setTimeout(resolve, 250)))
-      .then(() =>
-        chrome.sidePanel.setOptions({
-          tabId,
-          enabled: true,
-          path: "sidepanel/sidepanel.html"
-        })
-      )
-      .then(() => sendResponse({ ok: true }))
+
+    // Chrome 141+ has sidePanel.close().  It closes the panel without
+    // disabling it, so the toolbar icon keeps working afterwards.
+    const closeWithApi = () => {
+      if (typeof chrome.sidePanel.close !== "function") {
+        return Promise.resolve(false);
+      }
+      // A tab-scoped panel closes with tabId.  A global panel may need the
+      // window id instead, so try both before falling back to setOptions.
+      const attempts = [];
+      if (tabId) attempts.push({ tabId });
+      if (windowId) attempts.push({ windowId });
+      if (!attempts.length) attempts.push({});
+      return attempts.reduce(
+        (chain, options) =>
+          chain.then((closed) =>
+            closed
+              ? true
+              : chrome.sidePanel
+                  .close(options)
+                  .then(() => true)
+                  .catch(() => false)
+          ),
+        Promise.resolve(false)
+      );
+    };
+
+    // Older Chrome: temporarily disable the panel, which closes it, then
+    // enable it again for the tab.
+    const closeLegacy = () => {
+      if (!tabId || !chrome.sidePanel.setOptions) return Promise.resolve(false);
+      return chrome.sidePanel
+        .setOptions({ tabId, enabled: false })
+        .then(() => new Promise((resolve) => setTimeout(resolve, 250)))
+        .then(() =>
+          chrome.sidePanel.setOptions({
+            tabId,
+            enabled: true,
+            path: "sidepanel/sidepanel.html"
+          })
+        )
+        .then(() => true)
+        .catch(() => false);
+    };
+
+    closeWithApi()
+      .then((closed) => (closed ? true : closeLegacy()))
+      .then((closed) => sendResponse({ ok: Boolean(closed) }))
       .catch((error) => sendResponse({ ok: false, error: String(error) }));
     return true;
   }

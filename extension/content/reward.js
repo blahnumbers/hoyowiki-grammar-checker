@@ -245,9 +245,11 @@
     editorSettlePromise: null,
     editorEdits: Object.create(null),
     editorConfirmed: Object.create(null),
+    confirmedRewards: Object.create(null),
     notificationModules: Object.create(null),
     notificationBaseline: null,
     draftMode: false,
+    draftPreImport: false,
     editorView: "delta",
     mode: "first",
     loc: false,
@@ -257,16 +259,21 @@
     tier: Object.create(null),
     include: Object.create(null),
     manual: Object.create(null),
-    bonusOn: Object.create(null),
-    bonusQty: Object.create(null),
-    bonusOpen: false,
     ascendReuse: Object.create(null),
     staffZero: Object.create(null),
+    translation: Object.create(null),
     specialLore: null,
     specialLoreAuto: null,
     currentUid: "",
     articleAuthor: "",
     observer: null,
+    tableObserver: null,
+    siteObserver: null,
+    siteExpected: 0,
+    lastEditReward: 0,
+    siteSignature: "",
+    siteWarningText: "",
+    siteCheckTimer: null,
     refreshTimer: null,
     lastPageKey: "",
     lastEntryId: ""
@@ -464,8 +471,14 @@
       version: rules.version,
       menus: rules.menus || {},
       rules: rules.rules || [],
-      bonus: (rules.rules || []).filter((rule) => rule.table === "bonus" || rule.table === "localized"),
-      content: (rules.rules || []).filter((rule) => rule.table === "basic" || rule.table === "featured"),
+      // Domain rules participate in the same lookup as basic/featured rules,
+      // so view, audit and writer mode use one rule table.
+      content: (rules.rules || []).filter(
+        (rule) =>
+          rule.table === "basic" ||
+          rule.table === "featured" ||
+          rule.table === "domain"
+      ),
       caps,
       checklist: checklist.by_entry || {},
       checklistMeta
@@ -979,25 +992,87 @@
     return false;
   }
 
-  // The first row of a wiki table is usually its header.  It must not be
-  // counted as content (quest rewards, achievements, offering levels…).
+  // Column labels that are safe to treat as a header even without <th>.
+  const HEADER_LABELS = new Set([
+    "монстр", "монстры", "враг", "враги", "уровень", "количество", "кол-во",
+    "награда", "награды", "предмет", "предметы", "название", "имя", "тип",
+    "описание", "стоимость", "цена", "задание", "цель", "достижение", "этап",
+    "статус", "локация", "местоположение", "регион", "элемент", "элементы",
+    "персонаж", "персонажи", "изображение", "ссылка", "дата", "время",
+    "товар", "товары", "обновление", "обновления", "эффект", "эффекты",
+    "monster", "monsters", "enemy", "enemies", "level", "amount", "quantity",
+    "reward", "rewards", "item", "items", "name", "type", "description",
+    "price", "cost", "quest", "objective", "achievement", "stage", "status",
+    "location", "region", "element", "elements", "character", "characters",
+    "image", "link", "date", "time", "product", "products", "goods", "update",
+    "effect", "effects"
+  ]);
+
+  // The first row is a header only when it really looks like column names:
+  // either it uses <th>, every cell is a known label, every cell is bold
+  // (HoYoWiki writes headers as <td><p><strong>…), or it is plain text while
+  // the data rows below contain links, images or entries.
   function rowLooksLikeHeader(row) {
     if (!row) return false;
     if (row.querySelector("th")) return true;
-    const text = (row.textContent || "").replace(/\s+/g, " ").trim().toLowerCase();
-    if (!text || text.length > 90) return false;
+    const cells = [...row.children];
+    if (!cells.length) return false;
+    const values = cells.map((cell) =>
+      (cell.textContent || "").replace(/\s+/g, " ").trim()
+    );
+    const nonEmpty = values.filter(Boolean);
+    if (!nonEmpty.length) return false;
     if (
-      /^(задание|награда|цель|достижение|уровень|предмет|стоимость|название|имя|тип|описание|кол-во|количество|этап|статус)\b/.test(
-        text
-      ) ||
-      /^(quest|reward|objective|achievement|level|item|price|name|type|description|amount|stage|status)\b/.test(
-        text
-      )
+      nonEmpty.length <= 6 &&
+      nonEmpty.every((value) => HEADER_LABELS.has(value.toLowerCase().replace(/:$/, "")))
     ) {
       return true;
     }
-    // Tables without <th> often have a short two-cell header row.
-    return row.children.length >= 2 && text.length < 32;
+
+    const next = row.nextElementSibling;
+    const nextCells = next ? [...next.children] : [];
+    // HoYoWiki's real table format: the header is a bold <strong> in every
+    // <td>, while the data rows below are not bold.  This does not depend on
+    // the language or on the exact column names.
+    const allBold = cells.every((cell) => Boolean(cell.querySelector("strong, b")));
+    const nextBold =
+      nextCells.length > 0 &&
+      nextCells.every((cell) => Boolean(cell.querySelector("strong, b")));
+    if (allBold && nextCells.length && !nextBold) return true;
+
+    const nextValues = nextCells
+      .map((cell) => (cell.textContent || "").replace(/\s+/g, " ").trim())
+      .filter(Boolean);
+    const nextIsLabels =
+      nextValues.length > 0 &&
+      nextValues.every((value) =>
+        HEADER_LABELS.has(value.toLowerCase().replace(/:$/, ""))
+      );
+    if (
+      nonEmpty.length <= 6 &&
+      nonEmpty.every((value) =>
+        HEADER_LABELS.has(value.toLowerCase().replace(/:$/, ""))
+      ) &&
+      nextValues.length &&
+      !nextIsLabels
+    ) {
+      return true;
+    }
+
+    const structured = (element) =>
+      Boolean(
+        element &&
+          [...element.children].some((cell) =>
+            cell.querySelector("img, a, custom-entry, .custom-entry-wrapper")
+          )
+      );
+    if (!next || !next.children.length) return false;
+    // If the first row is plain and the following rows are structured, the
+    // first row is a header.  Two plain rows are data.
+    if (structured(row) || !structured(next)) return false;
+    return nonEmpty.every(
+      (value) => value.length <= 40 && !/\d{2,}/.test(value)
+    );
   }
 
   function tableDataRows(root) {
@@ -1009,6 +1084,177 @@
       total += Math.max(0, rows.length - (rowLooksLikeHeader(rows[0]) ? 1 : 0));
     }
     return total;
+  }
+
+  // ------------------------------------------------------------------ //
+  // Table column widths
+  // ------------------------------------------------------------------ //
+  // HoYoWiki tables use table-layout: fixed.  With merged cells the widths
+  // are naturally different, so those tables are ignored.  A table without
+  // merges must have equal columns; an explicit <col style="width:…"> from a
+  // column drag makes them unequal.
+  function tableColumnWarnings(roots) {
+    const warnings = [];
+    let index = 0;
+    for (const root of roots || []) {
+      for (const table of root.querySelectorAll("table")) {
+        index += 1;
+        if (!table.isConnected) continue;
+        if (table.getBoundingClientRect().width < 60) continue;
+        // Ignore merged columns, but still check the rest of the table.  Use
+        // the first row that has at least two plain cells.
+        const rows = [...table.querySelectorAll("tr")];
+        const sample = rows
+          .map((row) =>
+            [...row.children].filter(
+              (cell) => cell.tagName === "TD" || cell.tagName === "TH"
+            )
+          )
+          .find(
+            (cells) =>
+              cells.filter(
+                (cell) => cell.colSpan === 1 && cell.rowSpan === 1
+              ).length >= 2
+          );
+        if (!sample) continue;
+        const plain = sample.filter(
+          (cell) => cell.colSpan === 1 && cell.rowSpan === 1
+        );
+        const widths = plain
+          .map((cell) => cell.getBoundingClientRect().width)
+          .filter((width) => width > 0);
+        if (widths.length < 2) continue;
+        const min = Math.min(...widths);
+        const max = Math.max(...widths);
+        if (max - min > 1) {
+          warnings.push({ index, columns: plain.length });
+        }
+      }
+    }
+    return warnings;
+  }
+
+  function currentTableColumnWarnings() {
+    if (auditIdFromUrl()) return [];
+    const roots = isEditorPage()
+      ? [...document.querySelectorAll(".ed-module")]
+      : [...document.querySelectorAll(".genshin-entry-child-page-module")];
+    return tableColumnWarnings(roots);
+  }
+
+  const tableWarningTexts = new Set();
+
+  function tableColumnsWarningText(items) {
+    const text = items
+      .map((item) =>
+        `${t("warn.tableColumns", "Ширина колонок изменена")} — ${t(
+          "warn.tableColumnsTable",
+          "таблица"
+        )} ${item.index}. ${t(
+          "warn.tableColumnsHint",
+          "Колонки неодинаковые: проверьте, не сдвинута ли колонка."
+        )}`
+      )
+      .join(" ");
+    if (text) tableWarningTexts.add(text);
+    return text;
+  }
+
+  function warningLineHtml(warning) {
+    // The audit prefixes the warning with the module name ("Прохождение: …"),
+    // so an exact Set lookup is not enough.  Match the translated phrase too.
+    const marker = t("warn.tableColumns", "Ширина колонок изменена");
+    const danger =
+      tableWarningTexts.has(warning) ||
+      (marker && String(warning).includes(marker))
+        ? " hwgc-rw-warning-danger"
+        : "";
+    return `<div class="hwgc-rw-warning${danger}">• ${escapeHtml(warning)}</div>`;
+  }
+
+  // Audit works with the API HTML, where widths are stored in <colgroup>.
+  function htmlTableSignatures(module) {
+    const signatures = [];
+    for (const component of (module && module.components) || []) {
+      const payload = parseComponentData(component);
+      if (!payload || typeof payload.data !== "string" || !payload.data) continue;
+      const doc = new DOMParser().parseFromString(payload.data, "text/html");
+      for (const table of doc.querySelectorAll("table")) {
+        const cols = [...table.querySelectorAll("colgroup > col")];
+        if (cols.length) {
+          if (cols.some((col) => Number(col.getAttribute("span") || 1) > 1)) {
+            signatures.push("span");
+            continue;
+          }
+          signatures.push(
+            cols
+              .map((col) => {
+                const match = String(col.getAttribute("style") || "").match(
+                  /width\s*:\s*([\d.]+)px/i
+                );
+                return match ? String(Math.round(Number(match[1]))) : "";
+              })
+              .join("|")
+          );
+          continue;
+        }
+        // HoYoWiki stores column widths on the cells as colwidth="492".
+        // A table with colspan/rowspan in its first row cannot be mapped to
+        // plain columns, so it is ignored.
+        const firstRow = table.querySelector("tr");
+        if (!firstRow) {
+          signatures.push("");
+          continue;
+        }
+        const cells = [...firstRow.children].filter(
+          (cell) => cell.tagName === "TD" || cell.tagName === "TH"
+        );
+        if (
+          !cells.length ||
+          cells.some((cell) => cell.colSpan > 1 || cell.rowSpan > 1)
+        ) {
+          signatures.push("span");
+          continue;
+        }
+        signatures.push(
+          cells
+            .map((cell) => {
+              const value = String(cell.getAttribute("colwidth") || "").trim();
+              return /^\d+(\.\d+)?$/.test(value)
+                ? String(Math.round(Number(value)))
+                : "";
+            })
+            .join("|")
+        );
+      }
+    }
+    return signatures;
+  }
+
+  function unequalTableSignature(signature) {
+    if (!signature || signature === "span") return false;
+    const widths = signature
+      .split("|")
+      .map((value) => (value === "" ? null : Number(value)));
+    const explicit = widths.filter((value) => value != null);
+    if (!explicit.length) return false;
+    const allExplicit = widths.every((value) => value != null);
+    const min = Math.min(...explicit);
+    const max = Math.max(...explicit);
+    return !allExplicit || max - min > 0.5;
+  }
+
+  function htmlTableColumnWarnings(newModule, oldModule) {
+    const next = htmlTableSignatures(newModule);
+    const items = [];
+    next.forEach((signature, index) => {
+      if (!unequalTableSignature(signature)) return;
+      items.push({
+        index: index + 1,
+        columns: signature.split("|").length
+      });
+    });
+    return items;
   }
 
   function tableMaxColumns(root) {
@@ -1133,6 +1379,7 @@
       mediaLink: media.link,
       tables: root.querySelectorAll("table, .tableWrapper").length,
       rows: root.querySelectorAll("table tbody tr").length,
+      dataRows: tableDataRows(root),
       rawLength: (root.innerHTML || "").length
     });
     return content;
@@ -1268,8 +1515,9 @@
     const englishName =
       moduleId &&
       state.entryEnglish &&
+      state.entryEnglish.names &&
       state.entryEnglishKey === entryIdFromUrl()
-        ? state.entryEnglish.names[moduleId]
+        ? state.entryEnglish.names[moduleId] || ""
         : "";
     const titleEn = translateModule(englishName || title);
     // ID 0 and the English title are language-independent; the first module
@@ -1299,7 +1547,11 @@
 
   function analysePage() {
     const entryId = entryIdFromUrl();
-    const capsEntry = entryId && state.data.caps.entries ? state.data.caps.entries[entryId] : null;
+    // The panel can be refreshed before the rule files finish loading (slow
+    // storage, an SPA switch, a retry after an error).  Treat missing data as
+    // empty instead of throwing a TypeError in the content script.
+    const caps = (state.data && state.data.caps) || {};
+    const capsEntry = entryId && caps.entries ? caps.entries[entryId] : null;
     const englishRaw =
       state.entryEnglish && state.entryEnglishKey === entryId
         ? state.entryEnglish.menu
@@ -1308,7 +1560,7 @@
     const detectedMenu =
       (capsEntry && capsEntry.menu) || englishMenu || translateMenu(menuFromBreadcrumb()) || "";
     const menu = state.menuOverride || detectedMenu;
-    const menuCaps = (state.data.caps.menu_sections || []).filter((row) => row[0] === menu);
+    const menuCaps = (caps.menu_sections || []).filter((row) => row[0] === menu);
     const edit = isEditMode();
 
     let moduleElements = uniqueElements([
@@ -1652,8 +1904,10 @@
 
   function snapshotEditorBaseline(analysis) {
     if (!analysis) return;
+    state.draftPreImport = false;
     state.editorEdits = Object.create(null);
     state.editorConfirmed = Object.create(null);
+    state.confirmedRewards = Object.create(null);
     state.notificationModules = Object.create(null);
     state.notificationBaseline = null;
     state.editorBaseline = {
@@ -1883,7 +2137,9 @@
       case "table":
         return delta.addedTables;
       case "row":
-        return delta.addedRows;
+        return delta.addedDataRows != null
+          ? delta.addedDataRows
+          : Math.max(0, delta.addedRows - (delta.addedTables || 0));
       case "gif":
         return delta.images.added.filter((src) => /\.gif(\?|$)/i.test(src)).length;
       case "link":
@@ -1967,7 +2223,13 @@
       "[class*='draft'], [class*='reject'], [class*='unpublish'], [class*='status-badge'], [class*='state-badge'], .ed-status, .editor-status"
     );
     for (const node of classNodes) {
-      if (node.closest("button, a")) continue;
+      if (
+        node.closest(
+          "button, a, [role='button'], .et-button, [class*='btn'], .ed-scores-pop, [class*='scores-pop'], .modals-container"
+        )
+      ) {
+        continue;
+      }
       const value = (node.innerText || node.textContent || "").trim();
       if (value.length <= 40 && labels.test(value)) return true;
     }
@@ -1983,7 +2245,12 @@
       const text = (walker.currentNode.nodeValue || "").trim();
       if (!text || text.length > 40 || !labels.test(text)) continue;
       const parent = walker.currentNode.parentElement;
-      if (!parent || parent.closest("button, a, select, option, script, style")) {
+      if (
+        !parent ||
+        parent.closest(
+          "button, a, select, option, script, style, [role='button'], .et-button, [class*='btn'], .ed-bottom-btn, .ed-scores-pop, [class*='scores-pop'], .modals-container"
+        )
+      ) {
         continue;
       }
       const style = window.getComputedStyle(parent);
@@ -2009,9 +2276,22 @@
     state.analysis = analysePage();
     const module = editorModuleForElement(moduleElement);
     if (!module) return;
+    // Keep the first Edit baseline for this module.  Pressing «Редактировать»
+    // again after a confirmation must not reset the reward: the second edit is
+    // cumulative with the first one.  Only Cancel or a baseline reset clears it.
+    if (state.editorEdits[module.key]) return;
+    // After a reload the in-memory edit session is gone, but the module may
+    // already be confirmed.  Reuse the original saved baseline instead of the
+    // current (already edited) DOM, otherwise the reward drops to zero.
+    const savedBaseline =
+      state.editorConfirmed[module.key] === true &&
+      state.editorBaseline &&
+      state.editorBaseline.modules
+        ? state.editorBaseline.modules[module.key] || null
+        : null;
     state.editorEdits[module.key] = {
       startedAt: Date.now(),
-      baseline: {
+      baseline: savedBaseline || {
         content: module.content || emptyContent(),
         signature: module.signature || "",
         mediaRich: module.mediaRich || 0,
@@ -2048,6 +2328,8 @@
     const baseline = state.editorBaseline;
     if (!analysis || !baseline) return null;
     const candidates = candidatesFor(analysis.menu);
+    const domainKind =
+      analysis.menu === "Domain" ? domainKindForAnalysis(analysis) : "";
     const published = publishedEditorBaseline(analysis);
     const draftMode = state.draftMode || isDraftOrRejectedEditor();
     const editorLoreChecklist = checklistScope(checklistFor(analysis.entryId));
@@ -2057,6 +2339,10 @@
     let localizationMin = 0;
     let localizationMax = 0;
     const warnings = [];
+    const tableWarnings = currentTableColumnWarnings();
+    if (tableWarnings.length) {
+      warnings.push(tableColumnsWarningText(tableWarnings));
+    }
 
     for (const module of analysis.modules) {
       // Only modules the writer actually edited and confirmed are rewarded.
@@ -2088,17 +2374,22 @@
         // and «Подтвердить».
         base = fromEntry(editSession.baseline, editSession.baseline.signature || "");
       } else if (draftMode) {
-        // A draft / rejected version is loaded into the editor on top of the
-        // version that was there before.  Compare with that pre-load snapshot
-        // first; the published API is only a fallback (it can already contain
-        // the rejected text, or be formatted differently).
-        const domDelta = domBase ? diffUnits(domBase.content, current, kind) : null;
-        if (domBase && hasAnyDelta(domDelta)) {
-          base = fromEntry(domBase, domBase.signature || "");
-        } else if (publishedModule) {
-          base = fromEntry(publishedModule, null);
-        } else {
+        // A draft / rejected version was loaded on top of the version that was
+        // there before.  When the pre-import snapshot exists, always compare
+        // against it — including modules that did not exist before the import
+        // (their base is empty).  The published API is not used here: it can
+        // already contain the rejected text and would produce 0.
+        if (state.draftPreImport) {
           base = fromEntry(domBase, domBase ? domBase.signature || "" : null);
+        } else {
+          const domDelta = domBase ? diffUnits(domBase.content, current, kind) : null;
+          if (domBase && hasAnyDelta(domDelta)) {
+            base = fromEntry(domBase, domBase.signature || "");
+          } else if (publishedModule) {
+            base = fromEntry(publishedModule, null);
+          } else {
+            base = fromEntry(domBase, domBase ? domBase.signature || "" : null);
+          }
         }
       } else if (publishedModule) {
         base = fromEntry(publishedModule, null);
@@ -2125,7 +2416,52 @@
           subsection.content || emptyContent(),
           "custom"
         );
+        // A section that was already filled is not paid as a new whole
+        // section.  For Achievements (e.g. inside an enemy/Blank module) pay
+        // only for the changed achievements: 10 / 5 each.
+        const existingSection = contentHasData(baseSubsection.content);
+        const achievementSection = /achievement|достижени/i.test(
+          subsection.titleEn || subsection.title || ""
+        );
         const rules = findRulesForModule(subsection, candidates, analysis.modules);
+        if (existingSection && achievementSection) {
+          const added = sectionChangeUnits(subsectionDelta);
+          if (added > 0) {
+            const rule = existingAchievementRule(subsection);
+            const firstFill = sectionFirstFillAmounts(
+              rules,
+              baseSubsection.content
+            );
+            // A change to an already filled section cannot exceed the reward
+            // for filling that section from scratch.  Cap the paid units too,
+            // so the row does not show "7 × 10 = 10".
+            const maxUnits =
+              firstFill.original > 0
+                ? Math.max(1, Math.floor(firstFill.original / 10))
+                : added;
+            const paidUnits = Math.min(added, maxUnits);
+            const key = `edit|${subsection.key}|existing-achievements`;
+            const quantity =
+              state.qty[key] != null ? state.qty[key] : paidUnits;
+            const reward = amountFor(rule, quantity, false, key);
+            const localization = localizationAmountFor(
+              rule,
+              quantity,
+              key,
+              subsection
+            );
+            subsectionRows.push({
+              rule,
+              key,
+              quantity,
+              reward,
+              localization,
+              subsection,
+              delta: subsectionDelta
+            });
+          }
+          continue;
+        }
         for (const rule of rules) {
           const media = isMediaRule(rule)
             ? mediaAdded(subsection, {
@@ -2139,7 +2475,7 @@
                   0
               })
             : null;
-          const units = media ? media.quantity : editorAddedUnits(rule, subsectionDelta);
+          let units = media ? media.quantity : editorAddedUnits(rule, subsectionDelta);
           if (!units) continue;
           const key = `edit|${subsection.key}|${rule.id}`;
           const quantity = state.qty[key] != null ? state.qty[key] : units;
@@ -2182,6 +2518,8 @@
           50
         );
         if (row) rows.push({ ...row, delta: moduleDelta });
+      } else if (analysis.menu === "Domain") {
+        rows.push(...editorDomainRows(module, domainKind, base, moduleDelta));
       } else {
         const rules = findRulesForModule(module, candidates, analysis.modules);
         for (const rule of rules) {
@@ -2245,6 +2583,25 @@
       }
 
       if (!rows.length) {
+        // The same module was already confirmed and rewarded.  Re-opening
+        // «Редактировать» without new changes must not drop its reward.
+        const cached = confirmed ? state.confirmedRewards[module.key] : null;
+        if (cached) {
+          totalMin += cached.min;
+          totalMax += cached.max;
+          localizationMin += cached.locMin;
+          localizationMax += cached.locMax;
+          modules.push({
+            module,
+            rows: cached.rows || [],
+            delta: moduleDelta,
+            min: cached.min,
+            max: cached.max,
+            locMin: cached.locMin,
+            locMax: cached.locMax
+          });
+          continue;
+        }
         // Lore sections may have no 2.2 rule of their own; still keep the
         // module so the check-list value can be assigned below.
         const isLoreChange =
@@ -2263,6 +2620,25 @@
         moduleMax += row.reward.max;
         moduleLocMin += row.localization.min;
         moduleLocMax += row.localization.max;
+      }
+      // Never reduce an already confirmed module on a repeated edit.
+      const cachedReward = confirmed
+        ? state.confirmedRewards[module.key]
+        : null;
+      if (cachedReward) {
+        moduleMin = Math.max(moduleMin, cachedReward.min);
+        moduleMax = Math.max(moduleMax, cachedReward.max);
+        moduleLocMin = Math.max(moduleLocMin, cachedReward.locMin);
+        moduleLocMax = Math.max(moduleLocMax, cachedReward.locMax);
+      }
+      if (confirmed) {
+        state.confirmedRewards[module.key] = {
+          min: moduleMin,
+          max: moduleMax,
+          locMin: moduleLocMin,
+          locMax: moduleLocMax,
+          rows: rows.slice()
+        };
       }
       totalMin += moduleMin;
       totalMax += moduleMax;
@@ -2371,6 +2747,16 @@
       }
     }
 
+    let mixedMin = 0;
+    let mixedMax = 0;
+    let anyTranslation = false;
+    for (const item of modules) {
+      const translation = state.translation[item.module.key] === true;
+      if (translation) anyTranslation = true;
+      mixedMin += translation ? item.locMin : item.min;
+      mixedMax += translation ? item.locMax : item.max;
+    }
+
     return {
       analysis,
       modules,
@@ -2378,13 +2764,17 @@
       totalMax: roundReward(totalMax),
       localizationMin: roundReward(localizationMin),
       localizationMax: roundReward(localizationMax),
+      mixedMin: roundReward(mixedMin),
+      mixedMax: roundReward(mixedMax),
+      anyTranslation,
       warnings,
       baselineAt: baseline.at
     };
   }
 
   function candidatesFor(menu) {
-    const list = state.data.menus[translateMenu(menu)] || [];
+    const menus = (state.data && state.data.menus) || {};
+    const list = menus[translateMenu(menu)] || [];
     return list.map(([category, subcategory]) => ({
       category: normalise(category),
       subcategory: normalise(subcategory)
@@ -2413,7 +2803,8 @@
     const moduleTitle = module.titleEn || module.title;
     const otherTitles = (allModules || []).filter((item) => item.key !== module.key);
 
-    for (const rule of state.data.content) {
+    const rules = (state.data && state.data.content) || [];
+    for (const rule of rules) {
       if (!ruleMatchesMenu(rule, candidates)) continue;
       if (textMatchesSection(moduleTitle, rule.sections)) {
         titleMatches.push(rule);
@@ -2531,6 +2922,7 @@
         .filter(Boolean),
       tables: doc.querySelectorAll("table").length,
       rows: doc.querySelectorAll("tr").length,
+      dataRows: tableDataRows(doc),
       mentionRows: countMentionRowsInDoc(doc)
     };
   }
@@ -2586,6 +2978,7 @@
       sections: [],
       tables: 0,
       rows: 0,
+      dataRows: 0,
       mentionRows: 0,
       additionalEntries: 0,
       mediaRich: 0,
@@ -2660,6 +3053,7 @@
         content.sections.push(...htmlSections(payload.data));
         content.tables += units.tables;
         content.rows += units.rows;
+        content.dataRows += units.dataRows || 0;
         content.mediaRich += units.mediaRich || 0;
         content.mediaLink += units.mediaLink || 0;
         if (/mention|упоминан/i.test(module.name || "")) {
@@ -2721,6 +3115,13 @@
     const removedTextChars = removedSentences.reduce((sum, block) => sum + String(block).length, 0);
     const addedRows = Math.max(0, newContent.rows - oldContent.rows);
     const addedTables = Math.max(0, newContent.tables - oldContent.tables);
+    // Data rows exclude table headers exactly when the header is recognised.
+    const addedDataRows = Math.max(
+      0,
+      (newContent.dataRows != null && oldContent.dataRows != null
+        ? newContent.dataRows - oldContent.dataRows
+        : addedRows - addedTables)
+    );
     const addedVideos = keyedDiff(oldContent.videos || [], newContent.videos || [], (value) => value).added.length;
 
     const oldEmpty =
@@ -2792,6 +3193,7 @@
       addedTextChars,
       removedTextChars,
       addedRows,
+      addedDataRows,
       addedTables,
       addedVideos,
       oldEmpty,
@@ -2896,10 +3298,28 @@
     };
   }
 
-  function chooseAuditType(delta) {
+  function chooseAuditType(delta, context) {
+    const firstFill = Boolean(context && context.firstFill);
     if (delta.newEmpty) return "Non";
-    if (delta.oldEmpty && delta.volume > 0) return "FirstTimeEditing";
-    if (delta.volume > 0.01 || delta.addedTextChars > 0) return "AddNewContent";
+    const addedSomething =
+      delta.volume > 0.01 ||
+      delta.addedTextChars > 0 ||
+      delta.addedRows > 0 ||
+      delta.addedTables > 0 ||
+      delta.addedVideos > 0 ||
+      (delta.images && delta.images.added.length) ||
+      (delta.entries && delta.entries.added.length) ||
+      (delta.items && delta.items.added.length) ||
+      (delta.headings && delta.headings.added.length) ||
+      (delta.blocks && delta.blocks.added.length);
+    if (addedSomething) {
+      // "First fill" only when the published article had no modules at all.
+      // Adding content to an existing article — including an existing blank
+      // module — is "content addition", not a first fill.
+      return firstFill ? "FirstTimeEditing" : "AddNewContent";
+    }
+    // A module can gain rows/items while its text volume stays 0 (Loot,
+    // Trophies).  Such changes are content additions, not "no changes".
     if (delta.removedVolume > 0.01 || delta.changedText) return "ErrorCorrection";
     if (delta.technicalOnly) return "Non";
     return "Non";
@@ -2989,8 +3409,7 @@
     return delta.volume > 0 ? 1 : 0;
   }
 
-  function sectionAddedUnits(delta, unit) {
-    switch (unit) {
+  function sectionAddedUnits(delta, unit) {    switch (unit) {
       case "image":
         return delta.images.added.length;
       case "video":
@@ -2998,7 +3417,11 @@
       case "table":
         return delta.addedTables;
       case "row":
-        return delta.addedRows;
+        // Header rows are not paid, and only rows that look like column names
+        // are treated as headers (see rowLooksLikeHeader).
+        return delta.addedDataRows != null
+          ? delta.addedDataRows
+          : Math.max(0, delta.addedRows - (delta.addedTables || 0));
       case "gif":
         return 0;
       case "section":
@@ -3037,6 +3460,79 @@
     }
   }
 
+  // The number of changed units inside an existing section (achievements,
+  // rows, entries, images…).  Used instead of a flat "whole section" rate.
+  function sectionChangeUnits(delta) {
+    if (!delta) return 0;
+    const addedRows =
+      delta.addedDataRows != null ? delta.addedDataRows : delta.addedRows || 0;
+    const units = Math.max(
+      addedRows,
+      (delta.entries && delta.entries.added.length) || 0,
+      (delta.items && delta.items.added.length) || 0,
+      (delta.images && delta.images.added.length) || 0,
+      delta.addedTables || 0
+    );
+    if (units > 0) return units;
+    return delta.volume > 0.01 || delta.addedTextChars > 0 ? 1 : 0;
+  }
+
+  function existingAchievementRule(subsection) {
+    return {
+      id: `existing-achievements-${subsection.key}`,
+      sections: ["Achievements"],
+      reward: { variants: [{ unit: "achievement", min: 10, max: 10 }] },
+      localization: { variants: [{ unit: "achievement", min: 5, max: 5 }] }
+    };
+  }
+
+  function contentUnitCount(content) {
+    if (!content) return 0;
+    const structural = Math.max(
+      content.dataRows || 0,
+      (content.entries || []).length,
+      (content.items || []).length
+    );
+    if (structural > 0) return structural;
+    return Math.max(
+      content.rows || 0,
+      (content.images || []).length,
+      (content.blocks || []).length
+    );
+  }
+
+  // Reward for filling the whole section from scratch.  A change to an
+  // already filled section cannot exceed this amount.
+  function sectionFirstFillAmounts(rules, baseContent) {
+    const content = baseContent || emptyContent();
+    const delta = diffUnits(emptyContent(), content, "custom");
+    let original = 0;
+    let localization = 0;
+    for (const rule of rules || []) {
+      const variant = ((rule.reward || {}).variants || [])[0];
+      if (!variant) continue;
+      let units = sectionAddedUnits(delta, variant.unit);
+      if (
+        !units &&
+        /^(achievement|item|quest|relationship|character|section|flat|module)$/i.test(
+          variant.unit
+        )
+      ) {
+        units = contentUnitCount(content) || 1;
+      }
+      if (!units) continue;
+      original += variant.min * units;
+      const locVariant = ((rule.localization || {}).variants || [])[0];
+      localization += (locVariant ? locVariant.min : variant.min) * units;
+    }
+    if (!original) {
+      const units = contentUnitCount(content);
+      original = units * 10;
+      localization = units * 5;
+    }
+    return { original, localization };
+  }
+
   function suggestSectionScore(delta, rules, config) {
     if (delta.volume <= 0 && !delta.addedTextChars) return 0;
     let total = 0;
@@ -3054,9 +3550,47 @@
       }
     }
     if (!total) {
-      const min = moduleScoreConfig(config, "AddNewContent");
-      total = min ? min.min : 10;
+      // A section that has no explicit rate is worth a flat 10.  Using the
+      // module limit minimum here would inflate one small section to 380.
+      total = 10;
     }
+    return total;
+  }
+
+  // Localization for one section, computed from the localization column of the
+  // same rules.  A flat localization rate is paid once per section and is not
+  // multiplied by rows.  Rules without a localization column mirror the
+  // original reward, so localization is always visible.
+  function suggestSectionLocalization(delta, rules, score) {
+    if (delta.volume <= 0 && !delta.addedTextChars) return 0;
+    let total = 0;
+    for (const rule of rules) {
+      const reward = rule.reward || {};
+      const variant = (reward.variants || [])[0];
+      const unit = variant ? variant.unit : "flat";
+      const units = sectionAddedUnits(delta, unit);
+      if (!units) continue;
+      const loc = rule.localization;
+      if (!loc) {
+        // No localization rate: localization equals the original for the rule.
+        if (reward.tiers && reward.tiers.length) {
+          const index = Math.min(units - 1, reward.tiers.length - 1);
+          total += reward.tiers[Math.max(0, index)];
+        } else if (variant) {
+          total += variant.min * units;
+        }
+        continue;
+      }
+      const locVariant = (loc.variants || [])[0];
+      if (loc.tiers && loc.tiers.length) {
+        const index = Math.min(units - 1, loc.tiers.length - 1);
+        total += loc.tiers[Math.max(0, index)];
+      } else if (locVariant) {
+        total += (locVariant.unit === "flat" ? 1 : units) * locVariant.min;
+      }
+    }
+    // The section was paid by the module minimum, not by a rate: mirror it.
+    if (!total && score > 0) return score;
     return total;
   }
 
@@ -3066,7 +3600,7 @@
       (config && config.module_name) ||
       (module && module.id === "0"
         ? "Abstract"
-        : `${t("audit.module", "Модуль")} ${module ? module.id : "?"}`)
+        : t("audit.module", "Модуль"))
     );
   }
 
@@ -3089,6 +3623,13 @@
 
     const rows = [];
     const warnings = [];
+    for (const [id, newModule] of newModules) {
+      const items = htmlTableColumnWarnings(newModule, oldModules.get(id));
+      if (!items.length) continue;
+      const label = newModule && newModule.name ? `${newModule.name}: ` : "";
+      warnings.push(label + tableColumnsWarningText(items));
+    }
+    const firstFill = !oldPage.modules || !oldPage.modules.length;
     const checklist = checklistScope(checklistFor(data.entryId));
     const questDialogue =
       checklist && checklist.kind === "quest"
@@ -3146,10 +3687,42 @@
           rows: sectionDelta.newContent.rows,
           listItems: sectionDelta.newContent.items.length
         };
+        const existingSection = contentHasData(sectionDelta.oldSection);
+        const achievementSection = /achievement|достижени/i.test(
+          sectionDelta.titleEn || sectionDelta.title || ""
+        );
         const rules = findRulesForModule(pseudo, candidates, []);
+        if (existingSection && achievementSection) {
+          const added = sectionChangeUnits(sectionDelta);
+          if (added > 0) {
+            const rule = existingAchievementRule({
+              key: normalise(sectionDelta.title || "")
+            });
+            const firstFillAmounts = sectionFirstFillAmounts(
+              rules,
+              sectionDelta.oldSection
+            );
+            const maxUnits = firstFillAmounts.original
+              ? Math.max(1, Math.floor(firstFillAmounts.original / 10))
+              : added;
+            const paidUnits = Math.min(added, maxUnits);
+            sectionRows.push({
+              title: sectionDelta.title,
+              delta: sectionDelta,
+              rules: [rule],
+              score: paidUnits * 10,
+              localization: paidUnits * 5
+            });
+          }
+          continue;
+        }
         if (!rules.length) continue;
         let sectionScore = suggestSectionScore(sectionDelta, rules, config);
-        let sectionLocalization = 0;
+        let sectionLocalization = suggestSectionLocalization(
+          sectionDelta,
+          rules,
+          sectionScore
+        );
         // Media entries may sit inside another section (image + date + text +
         // HoYoLab/YouTube link).  Count them by their format, not by the
         // section name.
@@ -3171,7 +3744,7 @@
             sectionLocalization = rich * 40 + link * 10;
           }
         }
-        if (sectionDelta.volume > 0 || sectionScore > 0) {
+        if (sectionDelta.volume > 0 || sectionScore > 0 || sectionLocalization > 0) {
           sectionRows.push({
             title: sectionDelta.title,
             delta: sectionDelta,
@@ -3198,6 +3771,10 @@
         : [];
       const moduleRuleScore =
         moduleRules.length > 0 ? suggestSectionScore(delta, moduleRules, config) : 0;
+      const moduleRuleLocalization =
+        moduleRules.length > 0
+          ? suggestSectionLocalization(delta, moduleRules, moduleRuleScore)
+          : 0;
       let moduleMediaScore = 0;
       let moduleMediaLocalization = 0;
       if (moduleRules.some(isMediaRule)) {
@@ -3215,14 +3792,24 @@
         }
       }
 
-      let type = state.auditTypes[id] || chooseAuditType(delta);
+      let type = state.auditTypes[id] || chooseAuditType(delta, { firstFill });
       let suggested = suggestAuditScore(type, delta, config);
       if (sectionRows.length) {
-        const bounds = moduleScoreConfig(config, type);
         const raw = sectionRows.reduce((sum, section) => sum + section.score, 0);
-        suggested = bounds
-          ? Math.max(bounds.min, Math.min(bounds.max, raw))
-          : raw;
+        let bounds = moduleScoreConfig(config, type);
+        // A section-based edit can have module volume 0 (headings/tables only)
+        // and be classified as "Non".  Do not zero a real section reward.
+        if (!bounds || (raw > 0 && bounds.max <= 0)) {
+          bounds = moduleScoreConfig(config, "AddNewContent");
+        }
+        // The live limit is a ceiling, never a floor.  Raising 150+20+80+20
+        // to the limit minimum produced 380 instead of 270.
+        let value = raw;
+        if (bounds) {
+          if (bounds.max > 0) value = Math.min(value, bounds.max);
+          if (raw <= 0 && bounds.min > 0) value = bounds.min;
+        }
+        suggested = value;
       } else if (moduleMediaScore > 0) {
         suggested = moduleMediaScore;
       } else if (moduleRuleScore > 0) {
@@ -3252,35 +3839,50 @@
       // Domains: module rates depend on the subtype from the Attributes
       // "Type" field.  Trials exist only in Will / Mastery / Blessing /
       // Punishment domains.
+      let domainLocalization = null;
       if (menu === "Domain" && hasAnyDelta(delta)) {
         const domainKind = domainKindForPage(newPage);
         const moduleNameEn = String(translateModule(moduleName || "") || "").trim();
         if (/^(trials?|испытания?)$/i.test(moduleNameEn)) {
           if (domainKind === "special" || domainKind === "quest") {
             suggested = 0;
+            domainLocalization = 0;
           } else {
             const rate = DOMAIN_TRIALS[domainKind] || DOMAIN_TRIALS.will;
             suggested = rate.original;
+            domainLocalization = rate.localization;
           }
         } else if (
           domainKind === "special" &&
           /^recommended elements?$/i.test(moduleNameEn)
         ) {
           suggested = (delta.addedRows || 0) * 20;
+          domainLocalization = (delta.addedRows || 0) * 10;
         } else if (/^trial characters?$/i.test(moduleNameEn)) {
           suggested = 20;
-        } else if (
-          domainKind === "special" &&
-          /^(properties|details)$/i.test(moduleNameEn)
-        ) {
-          const rewardsSections = (sectionRows || []).filter((row) =>
-            /^(rewards?|награды?)$/i.test(String(row.title || "").trim())
-          );
-          if (rewardsSections.length) {
-            suggested = rewardsSections.reduce((sum, row) => sum + row.score, 0);
+          domainLocalization = 10;
+        } else if (/^(properties|details)$/i.test(moduleNameEn)) {
+          // Inner sections are already scored one by one above.  Only when a
+          // Properties module has no headings (a bare rewards table) fall back
+          // to 20 per data row.
+          if (domainKind === "quest") {
+            suggested = 0;
+            domainLocalization = 0;
+          } else if (!sectionRows.length) {
+            const added =
+              delta.addedDataRows != null
+                ? delta.addedDataRows
+                : Math.max(0, (delta.addedRows || 0) - (delta.addedTables || 0));
+            suggested = added * 20;
+            domainLocalization = added ? 10 : 0;
           }
         } else if (domainKind === "special" && /^(rewards?)$/i.test(moduleNameEn)) {
-          suggested = (delta.addedRows || 0) * 20;
+          const added =
+            delta.addedDataRows != null
+              ? delta.addedDataRows
+              : Math.max(0, (delta.addedRows || 0) - (delta.addedTables || 0));
+          suggested = added * 20;
+          domainLocalization = added ? 10 : 0;
         }
       }
       // Teyvat's Resources: the Tutorials section is 10 per table row.
@@ -3321,6 +3923,16 @@
       let localization =
         sectionRows.reduce((sum, section) => sum + (section.localization || 0), 0) +
         moduleMediaLocalization;
+      if (!localization && moduleRuleLocalization) {
+        localization = moduleRuleLocalization;
+      }
+      if (domainLocalization != null) {
+        localization = domainLocalization;
+      }
+      // Categories without their own rate sheet mirror the original.
+      if (!localization && !candidates.length && suggested > 0) {
+        localization = suggested;
+      }
       let specialLoreWords = 0;
       const isLoreRow =
         String(id) === "68" || /^(lore|лор)$/i.test(String(moduleName || "").trim());
@@ -3357,10 +3969,16 @@
 
     // A quest's dialogue reward comes from the check list, not from the
     // per-row 2.2 rate.  Assign that value to the dialogue module(s) so the
-    // audit shows the same number as the reward panel.
-    if (questDialogue > 0) {
-      let dialogueRows = rows.filter((row) =>
-        /dialogue|диалог/i.test(String(row.name || ""))
+    // audit shows the same number as the reward panel.  An unchanged article
+    // must not receive any dialogue reward at all.
+    const hasAnyAuditChange = rows.some(
+      (row) => hasAnyDelta(row.delta) || row.type !== "Non"
+    );
+    if (questDialogue > 0 && hasAnyAuditChange) {
+      let dialogueRows = rows.filter(
+        (row) =>
+          /dialogue|диалог/i.test(String(row.name || "")) &&
+          hasAnyDelta(row.delta)
       );
       if (!dialogueRows.length) {
         // Some quests keep dialogue in unnamed custom modules.  Pick the
@@ -3448,10 +4066,17 @@
     }
     const count = state.host.querySelector("[data-rw='summary'] [data-rw='audit-changed']");
     if (count) count.textContent = String(computed.rows.filter((row) => row.score > 0 || row.type !== "Non").length);
+    const locTotal = state.host.querySelector("[data-rw='summary'] .hwgc-rw-total.loc");
+    if (locTotal) {
+      locTotal.innerHTML = `${fmt(
+        computed.rows.reduce((sum, row) => sum + (row.localization || 0), 0)
+      )}<small>${escapeHtml(t("res.localization", "локализация"))}</small>`;
+    }
     const banner = state.host.querySelector("[data-rw='banner']");
     if (banner) {
       const warnings = [...computed.warnings];
       const suggestedTotal = computed.rows.reduce((sum, row) => sum + (row.suggested || 0), 0);
+      state.siteExpected = suggestedTotal || Number(computed.total) || 0;
       if (suggestedTotal > 0 && computed.total > suggestedTotal * 1.1 + 0.001) {
         warnings.push(
           t(
@@ -3461,7 +4086,8 @@
         );
       }
       banner.hidden = !warnings.length;
-      banner.innerHTML = warnings.map((warning) => `<div>• ${escapeHtml(warning)}</div>`).join("");
+      banner.innerHTML = warnings.map((warning) => warningLineHtml(warning)).join("");
+      updateSiteWarning();
     }
     for (const row of computed.rows) {
       const card = state.host.querySelector(`[data-rw-audit="${CSS.escape(row.id)}"]`);
@@ -3480,8 +4106,12 @@
     };
     pair(t("delta.images", "изобр."), delta.oldContent.images.length, delta.newContent.images.length, delta.images.added.length);
     pair(t("delta.entries", "записи"), delta.oldContent.entries.length, delta.newContent.entries.length, delta.entries.added.length);
+    pair(t("delta.items", "элементы"), delta.oldContent.items.length, delta.newContent.items.length, delta.items.added.length);
     pair(t("delta.tables", "таблицы"), delta.oldContent.tables, delta.newContent.tables, delta.addedTables);
     pair(t("delta.rows", "строки"), delta.oldContent.rows, delta.newContent.rows, delta.addedRows);
+    if (delta.headings.added.length) {
+      parts.push(`${t("delta.sections", "разделы")} +${delta.headings.added.length}`);
+    }
     if (delta.oldContent.textLen || delta.newContent.textLen) {
       parts.push(
         `${t("delta.text", "текст")} ${delta.oldContent.textLen || 0}→${delta.newContent.textLen || 0}`
@@ -3527,10 +4157,9 @@
         <div class="hwgc-rw-mod-head">
           <span class="hwgc-rw-audit-type">${escapeHtml(status)}</span>
           <span class="hwgc-rw-mod-title">${escapeHtml(
-            row.name || `${t("audit.module", "Модуль")} ${row.id}`
+            row.name || t("audit.module", "Модуль")
           )}</span>
           ${config ? `<span class="hwgc-rw-cap">${escapeHtml(AUDIT_TYPES[row.type] || row.type)}</span>` : ""}
-          <span class="hwgc-rw-mod-id">#${escapeHtml(row.id)}</span>
         </div>
         <div class="hwgc-rw-counts">${escapeHtml(
           row.checklist
@@ -3542,7 +4171,7 @@
             ? `<div class="hwgc-rw-audit-sections">${row.sectionRows
                 .map(
                   (section) =>
-                    `<div class="hwgc-rw-audit-section"><span>${escapeHtml(section.title)}</span><span class="hwgc-rw-rate">${escapeHtml(auditDeltaText(section.delta))}</span><b>${fmt(section.score)}</b></div>`
+                    `<div class="hwgc-rw-audit-section"><span>${escapeHtml(section.title)}</span><span class="hwgc-rw-rate">${escapeHtml(auditDeltaText(section.delta))}</span>${section.localization ? `<span class="hwgc-rw-loc">${fmt(section.localization)} loc</span>` : ""}<b>${fmt(section.score)}</b></div>`
                 )
                 .join("")}</div>`
             : ""
@@ -3565,12 +4194,6 @@
               )
               .join("")}
           </select>
-          <input class="hwgc-rw-qty" type="number" min="${bounds.min}" max="${Math.max(
-            bounds.max,
-            row.score
-          )}" step="1"
-            value="${row.score}" data-rw-audit-score="${escapeAttr(row.id)}"
-            title="${escapeAttr(t("audit.pointsTitle", "Баллы"))}: ${bounds.min}–${Math.max(bounds.max, row.score)}">
           <span class="hwgc-rw-points">${fmt(row.score)}</span>
           ${
             row.localization
@@ -3588,7 +4211,6 @@
     const summary = host.querySelector("[data-rw='summary']");
     const banner = host.querySelector("[data-rw='banner']");
     const list = host.querySelector("[data-rw='list']");
-    const bonus = host.querySelector("[data-rw='bonus']");
     const sub = host.querySelector("[data-rw='sub']");
     const note = host.querySelector("[data-rw='note-text']");
     const modes = host.querySelector("[data-rw='modes']");
@@ -3602,7 +4224,6 @@
     }
     if (menu) menu.hidden = true;
     if (locLabel) locLabel.hidden = true;
-    if (bonus) bonus.innerHTML = "";
     const status = state.shadow?.querySelector("[data-role='status']");
     if (status) {
       status.textContent = `${t("audit.compare", "Сравнение версий")} · ${t(
@@ -3619,12 +4240,23 @@
       return;
     }
 
+    const oldVersion = String(computed.oldPage.version || "").trim();
+    const newVersion = String(computed.newPage.version || "").trim();
+    const hasVersion =
+      (oldVersion && oldVersion !== "0") || (newVersion && newVersion !== "0");
+    const versionText = hasVersion
+      ? `${t("audit.old", "стар.")} ${
+          oldVersion && oldVersion !== "0" ? oldVersion : "—"
+        } → ${t("audit.new", "новая")} ${
+          newVersion && newVersion !== "0" ? newVersion : "—"
+        }`
+      : `${t("audit.published", "опубликованная")} → ${t(
+          "audit.reviewed",
+          "проверяемая"
+        )}`;
     sub.textContent = [
       computed.entryName || `entry ${computed.entryId}`,
-      `${t("audit.old", "стар.")} ${computed.oldPage.version || "0"} → ${t(
-        "audit.new",
-        "новая"
-      )} ${computed.newPage.version || "?"}`,
+      versionText,
       state.audit ? state.audit.lang : ""
     ]
       .filter(Boolean)
@@ -3658,6 +4290,7 @@
 
     const warnings = [...computed.warnings];
     const suggestedTotal = computed.rows.reduce((sum, row) => sum + (row.suggested || 0), 0);
+    state.siteExpected = suggestedTotal || Number(computed.total) || 0;
     if (suggestedTotal > 0 && computed.total > suggestedTotal * 1.1 + 0.001) {
       warnings.push(
         t(
@@ -3667,7 +4300,8 @@
       );
     }
     banner.hidden = !warnings.length;
-    banner.innerHTML = warnings.map((warning) => `<div>• ${escapeHtml(warning)}</div>`).join("");
+    banner.innerHTML = warnings.map((warning) => warningLineHtml(warning)).join("");
+    updateSiteWarning();
 
     const visibleRows = computed.rows.filter((row) => !isUnchangedAuditRow(row));
     list.innerHTML = computed.rows.length
@@ -3712,7 +4346,17 @@
       return { min: 20 * quantity, max: 20 * quantity };
     }
     // If a rule has no localization column, localization equals the original.
-    if (rule.localization) return amountFor(rule, quantity, true, key);
+    if (rule.localization) {
+      const payload = rule.localization;
+      const variants = payload.variants || [];
+      const variant = variants[state.variant[key] || 0] || variants[0] || null;
+      // A flat localization rate is one amount for the block and must not be
+      // multiplied by the number of rows/sections.
+      if (variant && variant.unit === "flat" && !(payload.tiers || []).length) {
+        return { min: variant.min, max: variant.max };
+      }
+      return amountFor(rule, quantity, true, key);
+    }
     return amountFor(rule, quantity, false, key);
   }
 
@@ -3806,7 +4450,9 @@
         // one-cell table; the table itself is the unit.
         return module.tables || 1;
       case "row":
-        return module.rows;
+        // Header rows are not paid; measureElement already exposes the data
+        // row count separately from the raw <tr> count.
+        return module.dataRows != null ? module.dataRows : module.rows;
       case "gif":
         return module.gifs;
       case "skill":
@@ -4133,12 +4779,35 @@
   // The "Тип" field in Attributes tells the domain subtype.  The English wiki
   // uses different names than the Russian one (Forgery = воля, Trounce =
   // наказание), so both vocabularies are recognised.
+  // Domains of Mastery are paid exactly like Domains of Will.  Mastery reuses
+  // the Will object instead of a copy, so the two rates can never diverge.
   const DOMAIN_TRIALS = {
     will: { original: 150, localization: 80 },
-    mastery: { original: 150, localization: 80 },
     blessing: { original: 80, localization: 40 },
     punishment: { original: 80, localization: 40 }
   };
+  DOMAIN_TRIALS.mastery = DOMAIN_TRIALS.will;
+
+  // Explicit subtype names only; returns "" when the text does not name one.
+  // Used on the Attributes module, whose Type field is authoritative.
+  function explicitDomainKind(value) {
+    const text = String(value || "");
+    if (/подземель[а-яё]*\s+мастерства|domain of mastery/i.test(text)) {
+      return "mastery";
+    }
+    if (/подземель[а-яё]*\s+благословения|domain of blessing/i.test(text)) {
+      return "blessing";
+    }
+    if (
+      /подземель[а-яё]*\s+наказания|trounce domain|domain of punishment/i.test(text)
+    ) {
+      return "punishment";
+    }
+    if (/подземель[а-яё]*\s+воли|domain of will|domain of forgery/i.test(text)) {
+      return "will";
+    }
+    return "";
+  }
 
   function domainKindFromText(value) {
     const text = String(value || "");
@@ -4165,7 +4834,21 @@
   }
 
   function domainKindForAnalysis(analysis) {
-    const parts = (analysis && analysis.modules ? analysis.modules : []).map(
+    const modules = (analysis && analysis.modules) || [];
+    // Read the Type field in Attributes first: other modules may mention
+    // another domain subtype (“looks like a Domain of Blessing”), and that
+    // must not change the rate of a Domain of Mastery.
+    const attributesText = modules
+      .filter((module) =>
+        /^(attributes|характеристики|атрибуты)$/i.test(
+          String(module.titleEn || module.title || "").trim()
+        )
+      )
+      .map((module) => (module.content && module.content.text) || "")
+      .join("\n");
+    const fromAttributes = explicitDomainKind(attributesText);
+    if (fromAttributes) return fromAttributes;
+    const parts = modules.map(
       (module) =>
         `${module.title || ""} ${module.titleEn || ""} ${
           (module.content && module.content.text) || ""
@@ -4175,12 +4858,25 @@
   }
 
   function domainKindForPage(page) {
+    // Use the Attributes "Type" field when available, then fall back to the
+    // whole page JSON.  This keeps the audit in sync with the view/editor.
+    const modules = (page && page.modules) || [];
+    const attributesText = modules
+      .filter((module) =>
+        /^(attributes|характеристики|атрибуты)$/i.test(
+          String(module.name || "").trim()
+        )
+      )
+      .map((module) => extractContent(module).text || "")
+      .join("\n");
+    const fromAttributes = explicitDomainKind(attributesText);
+    if (fromAttributes) return fromAttributes;
     return domainKindFromText(JSON.stringify(page || {}));
   }
 
   // Domains (Подземелья): fixed rates from the Domains sheet.
   // Handling them here keeps a module at a single rate even when it contains
-  // sub-headings, and lets "Additional Information" stay 10 for the module.
+  // sub-headings, and lets "Additional Information" be paid per record.
   // The same values are also in the rule table so audit suggestions match.
   function domainRows(module, kind = "will") {
     const title = String(module.titleEn || module.title || "").trim();
@@ -4197,7 +4893,22 @@
       return row ? [row] : [];
     }
     if (test(/^additional information$/i)) {
-      const row = flatRow(module, "domain-additional", "Additional Information", 1, 10, 10);
+      // Each record in Additional Information is a separate module: 10 per
+      // record, not one flat 10 for the whole block.
+      const entries =
+        module.additionalEntries != null
+          ? module.additionalEntries
+          : module.content && module.content.additionalEntries != null
+            ? module.content.additionalEntries
+            : 1;
+      const row = flatRow(
+        module,
+        "domain-additional",
+        "Additional Information",
+        Math.max(1, entries),
+        10,
+        10
+      );
       return row ? [row] : [];
     }
     if (test(/^gallery$/i)) {
@@ -4272,9 +4983,15 @@
       return row ? [row] : [];
     }
     // "Rewards" inside the Properties/Details module: 20 per table row,
-    // localization 10 for the whole block (special domains only).
+    // localization 10 for the whole block.  Every domain with a rewards table
+    // is paid (will, mastery, blessing, punishment, special); quest domains
+    // use the quest rules instead.
     if (test(/^(properties|details)$/i)) {
-      if (!isSpecial) return null;
+      if (isQuest) return null;
+      // With inner sections, every heading is scored by its own rule
+      // (Trials, Recommended Elements, Monster List, Location, Rewards…),
+      // not as one module-wide "Rewards" row.
+      if ((module.subsections || []).length) return null;
       const rewardsSubsections = (module.subsections || []).filter((subsection) =>
         /^(rewards?|награды?)$/i.test(
           String(subsection.titleEn || subsection.title || "").trim()
@@ -4301,6 +5018,91 @@
       return [row];
     }
     return null;
+  }
+
+  // Editor mode for Domains.  The Domain sheet is not part of the generic
+  // 2.2 content table, so the view-side domainRows() was never used when a
+  // writer edited a domain module.  Score only the added units here.
+  function editorDomainRows(module, kind, base, moduleDelta) {
+    const rows = [];
+    const title = String(module.titleEn || module.title || "").trim();
+
+    // Properties/Details of a domain: the "Rewards" table is paid 20 per row
+    // (localization 10 for the block).  Only rows inside that table count, not
+    // the other tables the writer may have pasted at the same time.
+    if (/^(properties|details)$/i.test(title)) {
+      // Inner sections are scored one by one in the subsection loop.
+      if ((module.subsections || []).length) return rows;
+      const rewardsSubsection = (module.subsections || []).find((subsection) =>
+        /^(rewards?|награды?)$/i.test(
+          String(subsection.titleEn || subsection.title || "").trim()
+        )
+      );
+      let addedRows = 0;
+      if (rewardsSubsection) {
+        const baseContent =
+          (base.subsections[rewardsSubsection.key] &&
+            base.subsections[rewardsSubsection.key].content) ||
+          emptyContent();
+        const subsectionDelta = diffUnits(
+          baseContent,
+          rewardsSubsection.content || emptyContent(),
+          "custom"
+        );
+        // Table headers are not paid; addedDataRows already excludes a row
+        // only when it really looks like a header.
+        addedRows =
+          subsectionDelta.addedDataRows != null
+            ? subsectionDelta.addedDataRows
+            : Math.max(
+                0,
+                (subsectionDelta.addedRows || 0) -
+                  (subsectionDelta.addedTables || 0)
+              );
+      } else {
+        addedRows =
+          moduleDelta.addedDataRows != null
+            ? moduleDelta.addedDataRows
+            : Math.max(
+                0,
+                (moduleDelta.addedRows || 0) - (moduleDelta.addedTables || 0)
+              );
+      }
+      if (!addedRows) return rows;
+      const rule = {
+        id: "domain-property-rewards",
+        sections: ["Rewards"],
+        reward: { variants: [{ unit: "row", min: 20, max: 20 }] },
+        localization: { variants: [{ unit: "flat", min: 10, max: 10 }] }
+      };
+      rows.push({
+        rule,
+        key: `edit|${module.key}|domain-property-rewards`,
+        quantity: addedRows,
+        reward: { min: addedRows * 20, max: addedRows * 20 },
+        localization: { min: 10, max: 10 },
+        delta: moduleDelta
+      });
+      return rows;
+    }
+
+    const fixed = domainRows(module, kind);
+    if (Array.isArray(fixed) && fixed.length) {
+      for (const row of fixed) {
+        const units = editorAddedUnits(row.rule, moduleDelta);
+        if (!units) continue;
+        const key = `edit|${module.key}|${row.key}`;
+        rows.push({
+          ...row,
+          key,
+          quantity: units,
+          reward: amountFor(row.rule, units, false, key),
+          localization: localizationAmountFor(row.rule, units, key, module),
+          delta: moduleDelta
+        });
+      }
+    }
+    return rows;
   }
 
   // Fallback for a subsection that has no dedicated handler: use the 2.2
@@ -4564,9 +5366,11 @@
     let contentMax = 0;
     let localizationMin = 0;
     let localizationMax = 0;
-    let bonusLocMin = 0;
-    let bonusLocMax = 0;
     const warnings = [];
+    const tableWarnings = currentTableColumnWarnings();
+    if (tableWarnings.length) {
+      warnings.push(tableColumnsWarningText(tableWarnings));
+    }
 
     if (!candidates.length) {
       warnings.push(
@@ -4624,13 +5428,13 @@
         mode,
         candidates,
         modules,
-        bonusRows: [],
         contentMin: total,
         contentMax: total,
         localizationMin: total,
         localizationMax: total,
-        bonusMin: 0,
-        bonusMax: 0,
+        mixedMin: total,
+        mixedMax: total,
+        anyTranslation: false,
         totalMin: total,
         totalMax: total,
         originalMin: total,
@@ -5262,44 +6066,32 @@
       }
     }
 
-    let bonusMin = 0;
-    let bonusMax = 0;
-    const bonusRows = [];
-    if (mode.useRules) {
-      for (const rule of state.data.bonus) {
-        const enabled = state.bonusOn[rule.id] === true;
-        const quantity = state.bonusQty[rule.id] != null ? state.bonusQty[rule.id] : 1;
-        if (!enabled) {
-          bonusRows.push({ rule, quantity, enabled, reward: { min: 0, max: 0 } });
-          continue;
-        }
-        const reward = amountFor(rule, quantity, false, `bonus|${rule.id}`);
-        const localization = localizationAmountFor(rule, quantity, `bonus|${rule.id}`, null);
-        bonusMin += reward.min;
-        bonusMax += reward.max;
-        bonusLocMin += localization.min;
-        bonusLocMax += localization.max;
-        bonusRows.push({ rule, quantity, enabled, reward, localization });
-      }
+    // Per-module translation checkbox: modules marked as localization contribute
+    // their localization value, the rest keep the original one.  The result is
+    // one "Сумма", not a third exclusive variant.
+    let mixedMin = 0;
+    let mixedMax = 0;
+    let anyTranslation = false;
+    for (const item of modules) {
+      if (!item.included) continue;
+      const translation = state.translation[item.module.key] === true;
+      if (translation) anyTranslation = true;
+      mixedMin += translation ? item.locMin : item.min;
+      mixedMax += translation ? item.locMax : item.max;
     }
-
-    contentMin += bonusMin;
-    contentMax += bonusMax;
-    localizationMin += bonusLocMin;
-    localizationMax += bonusLocMax;
 
     return {
       analysis,
       mode,
       candidates,
       modules,
-      bonusRows,
       contentMin,
       contentMax,
       localizationMin: roundReward(localizationMin),
       localizationMax: roundReward(localizationMax),
-      bonusMin,
-      bonusMax,
+      mixedMin: roundReward(mixedMin),
+      mixedMax: roundReward(mixedMax),
+      anyTranslation,
       totalMin: roundReward(contentMin),
       totalMax: roundReward(contentMax),
       originalMin: roundReward(contentMin),
@@ -5327,14 +6119,16 @@
       .hwgc-rw-toggle { display:inline-flex; align-items:center; gap:4px; color:#aab7cc; font-size:10px; cursor:pointer; user-select:none; }
       .hwgc-rw-toggle[hidden] { display:none; }
       .hwgc-rw-toggle input { accent-color:#6d82ed; }
-      .hwgc-rw-summary { display:grid; grid-template-columns:1fr 1fr; gap:2px 8px; margin:0 10px 4px; padding:5px 8px; border-radius:8px; background:linear-gradient(135deg,rgba(109,130,237,.16),rgba(109,130,237,.04)); border:1px solid rgba(109,130,237,.28); }
+      .hwgc-rw-summary { display:grid; grid-template-columns:repeat(auto-fit, minmax(90px, 1fr)); gap:2px 8px; margin:0 10px 4px; padding:5px 8px; border-radius:8px; background:linear-gradient(135deg,rgba(109,130,237,.16),rgba(109,130,237,.04)); border:1px solid rgba(109,130,237,.28); }
       @media (max-width: 360px) { .hwgc-rw-summary { grid-template-columns:1fr; } }
-      .hwgc-rw-total { font-size:16px; font-weight:800; color:#a9beff; line-height:1.1; }
-      .hwgc-rw-total.loc { color:#8fd7a8; }
+      .hwgc-rw-total { font-size:16px; font-weight:800; color:#c7a9ff; line-height:1.1; }
+      .hwgc-rw-total.sum { color:#e9eef8; }
+      .hwgc-rw-total.loc { color:#9fe0b4; }
       .hwgc-rw-total small { font-size:9px; font-weight:500; color:#aab7cc; margin-left:3px; }
       .hwgc-rw-break { display:flex; flex-wrap:wrap; gap:3px 8px; margin-top:3px; font-size:9px; color:#aab7cc; grid-column:1 / -1; }
       .hwgc-rw-break b { color:#e9eef8; font-weight:700; }
       .hwgc-rw-banner { margin:0 12px 5px; padding:5px 8px; border-radius:7px; color:#c3d1ff; background:rgba(125,147,245,.12); border:1px solid rgba(125,147,245,.26); font-size:10px; }
+      .hwgc-rw-banner .hwgc-rw-warning-danger { margin:2px -2px; padding:4px 6px; border-radius:6px; color:#ffdede; background:rgba(232,72,72,.28); border:1px solid rgba(255,96,96,.62); }
       .hwgc-rw-banner[hidden] { display:none; }
       .hwgc-rw-list { flex:1; min-height:80px; overflow-y:auto; padding:0 10px 8px; overscroll-behavior:contain; }
       .hwgc-rw-list::-webkit-scrollbar { width:8px; }
@@ -5345,7 +6139,7 @@
       .hwgc-rw-mod.virtual .hwgc-rw-counts { color:#c7a9ff; }
       .hwgc-rw-mod-head { display:flex; align-items:center; gap:6px; padding:4px 7px; background:rgba(255,255,255,.035); border-bottom:1px solid rgba(255,255,255,.06); }
       .hwgc-rw-mod-title { font-size:11.5px; font-weight:700; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-      .hwgc-rw-mod-id { font-size:9px; color:#7886a0; margin-left:auto; white-space:nowrap; }
+      .hwgc-rw-mod-id { display:none; font-size:9px; color:#7886a0; margin-left:auto; white-space:nowrap; }
       .hwgc-rw-cap { font-size:9px; padding:1px 5px; border-radius:4px; color:#b9c8ff; background:rgba(109,130,237,.12); border:1px solid rgba(109,130,237,.25); white-space:nowrap; }
       .hwgc-rw-counts { padding:3px 8px; font-size:9px; color:#7f8ca3; border-bottom:1px solid rgba(255,255,255,.05); white-space:normal; overflow-wrap:anywhere; }
       .hwgc-rw-empty { padding:18px 14px; text-align:center; color:#8e9bb2; font-size:10.5px; }
@@ -5361,18 +6155,17 @@
       .hwgc-rw-tier { display:inline-block; margin-left:4px; color:#b9c8ff; }
       .hwgc-rw-qty { width:50px; padding:3px 4px; border-radius:5px; color:#e9eef8; background:#1b2539; border:1px solid rgba(255,255,255,.13); font-size:10px; text-align:right; }
 .hwgc-rw-qty-static { min-width:22px; text-align:right; color:#c7d3ea; font-size:10px; font-variant-numeric:tabular-nums; }
-      .hwgc-rw-points { width:80px; text-align:right; font-size:11px; font-weight:700; color:#9fe0b4; white-space:nowrap; }
-      .hwgc-rw-loc { font-size:9px; color:#c7a9ff; white-space:nowrap; }
+      .hwgc-rw-points { width:80px; text-align:right; font-size:11px; font-weight:700; color:#c7a9ff; white-space:nowrap; }
+      .hwgc-rw-points.loc { color:#9fe0b4; }
+      .hwgc-rw-translation { font-size:9px; }
+      .hwgc-rw-translation input { width:12px; height:12px; margin:0 3px 0 0; vertical-align:-2px; accent-color:#6d82ed; }
+      .hwgc-rw-loc { font-size:9px; color:#9fe0b4; white-space:nowrap; }
       .hwgc-rw-empty-row { padding:6px 8px; font-size:10px; color:#8e9bb2; }
-      .hwgc-rw-flags { display:flex; flex-wrap:wrap; gap:8px; padding:1px 8px 4px; }
+      .hwgc-rw-flags { display:flex; flex-wrap:wrap; gap:8px; padding:8px 10px 6px; }
       .hwgc-rw-flags .hwgc-rw-toggle { font-size:9px; color:#9fb0c8; }
       .hwgc-rw-manual { display:flex; align-items:center; gap:5px; padding:4px 8px; font-size:9.5px; color:#aab7cc; }
       .hwgc-rw-manual input { width:58px; }
-      .hwgc-rw-bonus { margin:0 10px 8px; border-radius:8px; border:1px solid rgba(255,255,255,.07); background:rgba(255,255,255,.025); }
-      .hwgc-rw-bonus-head { display:flex; align-items:center; gap:6px; padding:6px 8px; cursor:pointer; font-size:10.5px; font-weight:700; }
-      .hwgc-rw-bonus-body[hidden] { display:none; }
-      .hwgc-rw-bonus-row { display:flex; align-items:center; gap:5px; padding:4px 8px; border-top:1px solid rgba(255,255,255,.045); font-size:9.5px; color:#aab7cc; }
-      .hwgc-rw-bonus-row .hwgc-rw-rule-main { flex:1; }
+
       .hwgc-rw-foot { display:flex; gap:6px; align-items:center; justify-content:flex-end; padding:4px 12px; border-top:1px solid rgba(255,255,255,.07); }
       .hwgc-rw-foot .hwgc-rw-toggle { flex:1; }
       .hwgc-rw-btn { appearance:none; border:0; cursor:pointer; padding:4px 7px; border-radius:6px; color:#1a2130; background:linear-gradient(135deg,#9db4ff,#6d82ed); font-weight:700; font-size:10px; }
@@ -5393,7 +6186,8 @@
       .hwgc-rw-audit-section { display:flex; align-items:flex-start; gap:6px; padding:2px 0; font-size:9.5px; color:#b9c6da; }
       .hwgc-rw-audit-section > span:first-child { min-width:90px; color:#dbe4f2; white-space:normal; overflow-wrap:anywhere; }
       .hwgc-rw-audit-section .hwgc-rw-rate { flex:1; white-space:normal; overflow-wrap:anywhere; line-height:1.4; }
-      .hwgc-rw-audit-section b { color:#9fe0b4; }
+      .hwgc-rw-audit-section b { color:#c7a9ff; }
+.hwgc-rw-audit-section .hwgc-rw-loc { margin-left:auto; }
       .hwgc-rw-audit-controls { display:flex; align-items:center; gap:5px; padding:5px 8px; border-top:1px solid rgba(255,255,255,.05); }
       .hwgc-rw-audit-controls .hwgc-rw-select { flex:1; max-width:none; }
       .hwgc-rw-audit-controls .hwgc-rw-qty { width:64px; }
@@ -5419,7 +6213,6 @@
         <div class="hwgc-rw-summary" data-rw="summary"></div>
         <div class="hwgc-rw-banner" data-rw="banner" hidden></div>
         <div class="hwgc-rw-list" data-rw="list"></div>
-        <div data-rw="bonus"></div>
         <details class="hwgc-rw-note" data-rw="note">
           <summary>${escapeHtml(t("rules.label", "правила"))}</summary>
           <div class="hwgc-rw-note-text" data-rw="note-text"></div>
@@ -5503,11 +6296,15 @@
     const payload = rule.reward;
     const tiers = (payload && payload.tiers) || [];
     const hasThresholds = ((payload && payload.thresholds) || []).length > 0;
-    const points = computed.reward;
+    const translated = state.translation[module && module.key] === true;
+    // A module marked as a translation is paid by its localization value
+    // automatically; the writer never edits the reward by hand.
+    const points =
+      translated && computed.localization ? computed.localization : computed.reward;
     const loc = computed.localization || { min: 0, max: 0 };
     const locText =
-      loc.min || loc.max
-        ? `<span class="hwgc-rw-loc" data-rw-loc="${escapeAttr(key)}" title="Локализационная награда">${fmtRange(
+      !translated && (loc.min || loc.max)
+        ? `<span class="hwgc-rw-loc" data-rw-loc="${escapeAttr(key)}" title="${escapeAttr(t("res.localization", "Локализация"))}">${fmtRange(
             loc.min,
             loc.max
           )} loc</span>`
@@ -5528,7 +6325,7 @@
         </div>
         ${selectedVariantControl(rule, key)}
         ${control}
-        <span class="hwgc-rw-points" data-rw-points="${escapeAttr(key)}">${fmtRange(points.min, points.max)}</span>
+        <span class="hwgc-rw-points${translated ? " loc" : ""}" data-rw-points="${escapeAttr(key)}">${fmtRange(points.min, points.max)}</span>
         ${locText}
       </div>`;
   }
@@ -5616,9 +6413,9 @@
         <div class="hwgc-rw-mod-head">
           <label class="hwgc-rw-toggle"><input type="checkbox" data-rw-kind="include" data-rw-key="${escapeAttr(module.key)}"${included ? " checked" : ""}></label>
           <span class="hwgc-rw-mod-title">${escapeHtml(module.title)}</span>
-          <span class="hwgc-rw-mod-id">${module.id ? `#${escapeHtml(module.id)}` : escapeHtml(t("module.label", "модуль"))}</span>
         </div>
         <div class="hwgc-rw-flags">
+          <label class="hwgc-rw-toggle hwgc-rw-translation" title="${escapeAttr(t("toggle.translationHint", "Использован перевод: награда модуля считается локализационной"))}"><input type="checkbox" data-rw-kind="translation" data-rw-key="${escapeAttr(module.key)}"${state.translation[module.key] === true ? " checked" : ""}> ${escapeHtml(t("toggle.translationShort", "перевод"))}</label>
           ${
             isAscendModule(module)
               ? `<label class="hwgc-rw-toggle"><input type="checkbox" data-rw-kind="ascend-reuse" data-rw-key="${escapeAttr(module.key)}"${ascendReuse ? " checked" : ""}> ${escapeHtml(t("toggle.ascend", "контент с другого языка"))}</label>`
@@ -5637,38 +6434,6 @@
         ${body}
         ${manual}
       </article>`;
-  }
-
-  function bonusCard(bonusRows) {
-    if (!bonusRows.length) return "";
-    const total = bonusRows.reduce(
-      (sum, row) => ({ min: sum.min + row.reward.min, max: sum.max + row.reward.max }),
-      { min: 0, max: 0 }
-    );
-    return `
-      <section class="hwgc-rw-bonus">
-        <div class="hwgc-rw-bonus-head" data-rw-action="toggle-bonus">
-          <span>${escapeHtml(t("bonus.title", "Бонусные статьи (Article 3 и локализация)"))}</span>
-          <span class="hwgc-rw-cap" data-rw-bonus-total>${fmtRange(total.min, total.max)}</span>
-        </div>
-        <div class="hwgc-rw-bonus-body" data-rw="bonus-body"${state.bonusOpen ? "" : " hidden"}>
-          ${bonusRows
-            .map((row) => {
-              const key = `bonus|${row.rule.id}`;
-              const rate = rateLabel(row.rule, key);
-              return `<div class="hwgc-rw-bonus-row">
-                <input type="checkbox" data-rw-kind="bonus-on" data-rw-key="${escapeAttr(row.rule.id)}"${row.enabled ? " checked" : ""}>
-                <span class="hwgc-rw-rule-main">
-                  <span class="hwgc-rw-rule-name">${escapeHtml((row.rule.sections || []).join(" / "))}</span>
-                  <span class="hwgc-rw-rate">${escapeHtml(rate)}</span>
-                </span>
-                <input class="hwgc-rw-qty" type="number" min="0" step="1" value="${row.quantity}" data-rw-kind="bonus-qty" data-rw-key="${escapeAttr(row.rule.id)}">
-                <span class="hwgc-rw-points" data-rw-bonus-points="${escapeAttr(row.rule.id)}">${fmtRange(row.reward.min, row.reward.max)}</span>
-              </div>`;
-            })
-            .join("")}
-        </div>
-      </section>`;
   }
 
   function editorDeltaSummary(delta) {
@@ -5694,6 +6459,7 @@
 
   function editorModuleCard(moduleComputed) {
     const module = moduleComputed.module;
+    const translation = state.translation[module.key] === true;
     let lastSubsection = null;
     const rows = moduleComputed.rows
       .map((row) => {
@@ -5710,7 +6476,9 @@
         <div class="hwgc-rw-mod-head">
           <span class="hwgc-rw-delta-badge">${escapeHtml(editorDeltaSummary(moduleComputed.delta))}</span>
           <span class="hwgc-rw-mod-title">${escapeHtml(module.title)}</span>
-          ${module.id ? `<span class="hwgc-rw-mod-id">#${escapeHtml(module.id)}</span>` : ""}
+        </div>
+        <div class="hwgc-rw-flags">
+          <label class="hwgc-rw-toggle hwgc-rw-translation" title="${escapeAttr(t("toggle.translationHint", "Использован перевод: награда модуля считается локализационной"))}"><input type="checkbox" data-rw-kind="translation" data-rw-key="${escapeAttr(module.key)}"${translation ? " checked" : ""}> ${escapeHtml(t("toggle.translationShort", "перевод"))}</label>
         </div>
         <div class="hwgc-rw-counts">${escapeHtml(editorDeltaSummary(moduleComputed.delta))}</div>
         ${rows}
@@ -5724,7 +6492,6 @@
     const summary = host.querySelector("[data-rw='summary']");
     const banner = host.querySelector("[data-rw='banner']");
     const list = host.querySelector("[data-rw='list']");
-    const bonus = host.querySelector("[data-rw='bonus']");
     const sub = host.querySelector("[data-rw='sub']");
     const note = host.querySelector("[data-rw='note-text']");
     const modes = host.querySelector("[data-rw='modes']");
@@ -5746,7 +6513,6 @@
     if (locLabel) locLabel.hidden = true;
     state.loc = true;
     if (baselineButton) baselineButton.hidden = false;
-    if (bonus) bonus.innerHTML = "";
     if (status) status.textContent = t("editor.status", "Редактор · награда за правку");
 
     if (!computed) {
@@ -5768,24 +6534,39 @@
       .filter(Boolean)
       .join(" · ");
 
+    const summaryTotal = computed.anyTranslation
+      ? `<div class="hwgc-rw-total sum">${fmtRange(
+          computed.mixedMin,
+          computed.mixedMax
+        )}<small>${escapeHtml(t("res.sum", "Сумма"))}</small></div>`
+      : "";
     summary.innerHTML = `
-      <div class="hwgc-rw-total">${fmtRange(computed.totalMin, computed.totalMax)}<small>${escapeHtml(
-        t("editor.points", "баллов за правку")
-      )}</small></div>
+      ${summaryTotal}
+      <div class="hwgc-rw-total orig">${fmtRange(
+        computed.totalMin,
+        computed.totalMax
+      )}<small>${escapeHtml(t("res.original", "Оригинал"))}</small></div>
+      <div class="hwgc-rw-total loc">${fmtRange(
+        computed.localizationMin,
+        computed.localizationMax
+      )}<small>${escapeHtml(t("res.localization", "Локализация"))}</small></div>
       <div class="hwgc-rw-break">
         <span>${escapeHtml(t("editor.modules", "Модулей с добавлениями"))}: <b>${computed.modules.length}</b></span>
-        <span>${escapeHtml(t("res.localization", "Локализация"))}: <b>${fmtRange(computed.localizationMin, computed.localizationMax)}</b></span>
-        <span>${escapeHtml(t("editor.baseline", "База"))}: <b>${escapeHtml(baselineText)}</b></span>
+        <span>${escapeHtml(t("editor.baseline", "База"))}: <b>${escapeHtml(
+          baselineText
+        )}</b></span>
       </div>`;
 
+    // The site's "Самооценка редактора" dialog scores the current submission.
+    // Compare it with the reward for the current edit: computeEditorDelta
+    // stores the edit total in totalMin, not originalMin.
+    const editReward = Number(computed.totalMin) || 0;
+    state.lastEditReward = editReward;
+    state.siteExpected = editReward;
     const warnings = [...computed.warnings];
-    // The editor's own "Самооценка" dialog: warn when the reward chosen there
-    // is much higher than the whole article calculated by the extension.
-    const fullComputed = computeAnalysis();
-    const siteWarning = fullComputed ? siteAboveWarning(fullComputed.originalMin) : "";
-    if (siteWarning) warnings.push(siteWarning);
     banner.hidden = !warnings.length;
-    banner.innerHTML = warnings.map((warning) => `<div>• ${escapeHtml(warning)}</div>`).join("");
+    banner.innerHTML = warnings.map((warning) => warningLineHtml(warning)).join("");
+    updateSiteWarning();
 
     list.innerHTML = computed.modules.length
       ? computed.modules.map(editorModuleCard).join("")
@@ -5821,32 +6602,189 @@
 
   // The site has its own "Самооценка редактора" dialog where the editor or
   // moderator types the final reward.  Read its total so the panel can warn
-  // when the chosen reward is much higher than the calculated one.
-  function siteAssessmentTotal() {
-    const dialogs = document.querySelectorAll(
-      "[class*='dialog'], [class*='modal'], [role='dialog']"
+  // as soon as the chosen reward becomes much higher than the calculated one.
+  // The site has its own score dialog: "Самооценка редактора" in the writer's
+  // editor and "Оценка повторной проверки" in the moderator's audit.  HoYoWiki
+  // renders it as `.ed-scores-pop`, whose class names contain neither "dialog"
+  // nor "modal", so the popup must be matched explicitly.
+  const SITE_SCORE_LABELS =
+    /Самооценка редактора|Оценка повторной проверки|Итоговый результат|Мой результат|итоговый балл|self[- ]?assessment|re-?check score|audit score|my result|final result|total score/i;
+  const SITE_TOTAL_LABELS = [
+    /Итоговый результат\s*:?\s*([\d][\d\s.,]*)/i,
+    /Итоговый балл\s*:?\s*([\d][\d\s.,]*)/i,
+    /Оценка повторной проверки\s*:?\s*([\d][\d\s.,]*)/i,
+    /Оценка проверки\s*:?\s*([\d][\d\s.,]*)/i,
+    /Final result\s*:?\s*([\d][\d\s.,]*)/i,
+    /Re-?check score\s*:?\s*([\d][\d\s.,]*)/i,
+    /Audit score\s*:?\s*([\d][\d\s.,]*)/i,
+    /Total score\s*:?\s*([\d][\d\s.,]*)/i,
+    /Total result\s*:?\s*([\d][\d\s.,]*)/i,
+    /My result\s*:?\s*([\d][\d\s.,]*)/i,
+    /Мой результат\s*:?\s*([\d][\d\s.,]*)/i
+  ];
+
+  function siteDialogs() {
+    const nodes = new Set([
+      ...document.querySelectorAll(".ed-scores-pop"),
+      ...document.querySelectorAll(
+        "[class*='dialog'], [class*='modal'], [role='dialog'], [class*='assessment']"
+      )
+    ]);
+    // The writer's popup does not always use the same class names as the
+    // audit one.  Find its container from the score slider: the topmost
+    // ancestor that still contains a score label is the dialog.
+    for (const input of document.querySelectorAll(
+      "input.ed-number-input-inner, .ed-number-input input"
+    )) {
+      let node = input;
+      let best = null;
+      for (let depth = 0; depth < 12 && node && node !== document.body; depth += 1) {
+        if (SITE_SCORE_LABELS.test(node.innerText || "")) best = node;
+        node = node.parentElement;
+      }
+      if (best) nodes.add(best);
+    }
+    return [...nodes];
+  }
+
+  function siteDialogVisible(element) {
+    if (!element || !element.isConnected) return false;
+    const rect = element.getBoundingClientRect();
+    if (rect.width < 80 || rect.height < 10) return false;
+    const style = getComputedStyle(element);
+    return (
+      style.display !== "none" &&
+      style.visibility !== "hidden" &&
+      style.opacity !== "0"
     );
-    for (const dialog of dialogs) {
+  }
+
+  function siteAssessmentTotal() {
+    for (const dialog of siteDialogs()) {
+      if (!siteDialogVisible(dialog)) continue;
       const text = dialog.innerText || "";
-      if (!/Самооценка редактора|Мой результат/i.test(text)) continue;
-      const match = text.match(/Итоговый результат\s*([\d\s.,]+)/i);
-      if (!match) continue;
-      const value = Number(String(match[1]).replace(/[^\d]/g, ""));
-      if (Number.isFinite(value) && value > 0) return value;
+      if (!SITE_SCORE_LABELS.test(text)) continue;
+      for (const pattern of SITE_TOTAL_LABELS) {
+        const regex = new RegExp(pattern.source, "gi");
+        let match;
+        let found = false;
+        let value = 0;
+        // The dialog title repeats the label ("Оценка повторной проверки") and
+        // has no number after it; the real total is further down.  Keep the
+        // last number for the label; an explicit 0 is a real value.
+        while ((match = regex.exec(text))) {
+          const digits = Number(String(match[1]).replace(/[^\d]/g, ""));
+          if (!Number.isFinite(digits)) continue;
+          found = true;
+          if (digits > 0) value = digits;
+        }
+        if (found) return value;
+      }
+      // The writer's dialog can keep the total only in the slider input, so
+      // read the number fields as a last resort.
+      let inputValue = 0;
+      for (const input of dialog.querySelectorAll("input")) {
+        const value = Number(String(input.value || "").replace(/[^\d]/g, ""));
+        if (Number.isFinite(value) && value > inputValue) inputValue = value;
+      }
+      if (inputValue) return inputValue;
     }
     return 0;
   }
 
+  // Cheap change detector for the live check: the dialog text changes when the
+  // slider moves, and number inputs change without text mutations.
+  function siteAssessmentSignature() {
+    const parts = [];
+    for (const dialog of siteDialogs()) {
+      if (!siteDialogVisible(dialog)) continue;
+      const text = dialog.innerText || "";
+      if (!SITE_SCORE_LABELS.test(text)) continue;
+      parts.push(text.replace(/\s+/g, " ").slice(0, 400));
+      for (const input of dialog.querySelectorAll("input")) {
+        parts.push(String(input.value));
+      }
+    }
+    return parts.join("|");
+  }
+
+  function siteDialogIsOpen() {
+    for (const dialog of siteDialogs()) {
+      if (!siteDialogVisible(dialog)) continue;
+      if (SITE_SCORE_LABELS.test(dialog.innerText || "")) return true;
+    }
+    return false;
+  }
+
   function siteAboveWarning(expected) {
     const site = siteAssessmentTotal();
-    if (!site || !(expected > 0)) return "";
-    if (site <= expected * 1.1 + 0.001) return "";
-    return t(
-      "warn.siteAbove",
-      `На сайте выбрана награда ${fmt(site)}, это более чем на 10% выше ожидаемой (${fmt(
-        expected
-      )}). Проверьте, не завышена ли оценка.`
-    );
+    if (!site) return "";
+    const exp = Math.max(0, Number(expected) || 0);
+    // A positive score with nothing to pay for is also "above the expected".
+    if (exp > 0 && site <= exp * 1.1 + 0.001) return "";
+    return String(
+      t(
+        "warn.siteAbove",
+        "На сайте выбрана награда {site}, это выше ожидаемой награды. Проверьте, не завышена ли оценка."
+      )
+    ).replace("{site}", fmt(site));
+  }
+
+  // Patch only the site warning inside the banner, so the panel is not rebuilt
+  // while the writer drags the slider in the site dialog.
+  function updateSiteWarning() {
+    if (!state.active || !state.mounted || !state.host) return;
+    const banner = state.host.querySelector("[data-rw='banner']");
+    if (!banner) return;
+    const expected =
+      isEditorPage() && state.editorView === "delta"
+        ? Number(state.lastEditReward) || 0
+        : Number(state.siteExpected) || 0;
+    const warning = siteDialogIsOpen() ? siteAboveWarning(expected) : "";
+    // The docked side panel mirrors the page panel, so a change must be pushed
+    // to it.  Compare against the last value, not the DOM: each re-render
+    // rebuilds the banner, and notifying from the DOM would loop forever.
+    const changed = warning !== state.siteWarningText;
+    state.siteWarningText = warning;
+    let node = banner.querySelector("[data-rw-site-warning]");
+    if (!warning) {
+      if (node) node.remove();
+      if (!banner.querySelector(".hwgc-rw-warning")) banner.hidden = true;
+      if (changed) notifyPanelUpdated();
+      return;
+    }
+    if (!node) {
+      node = document.createElement("div");
+      node.setAttribute("data-rw-site-warning", "1");
+      banner.appendChild(node);
+    }
+    node.className = "hwgc-rw-warning hwgc-rw-warning-site hwgc-rw-warning-danger";
+    if (node.dataset.text !== warning) {
+      node.textContent = `• ${warning}`;
+      node.dataset.text = warning;
+    }
+    banner.hidden = false;
+    if (changed) notifyPanelUpdated();
+  }
+
+  function notifyPanelUpdated() {
+    state.rewardRevision += 1;
+    try {
+      chrome.runtime
+        .sendMessage({ type: "HWGC_REWARD_UPDATED" })
+        .catch(() => {});
+    } catch (_) {
+      /* extension context invalidated */
+    }
+  }
+
+  function scheduleSiteWarningCheck() {
+    clearTimeout(state.siteCheckTimer);
+    state.siteCheckTimer = setTimeout(() => {
+      if (!state.active || !state.mounted) return;
+      state.siteSignature = siteAssessmentSignature();
+      updateSiteWarning();
+    }, 120);
   }
 
   function warningList(computed) {
@@ -5874,8 +6812,6 @@
           "Режим редактирования: количества берутся из редактора, проверьте спорные разделы вручную."
         )
       );
-      const siteWarning = siteAboveWarning(computed.originalMin);
-      if (siteWarning) warnings.push(siteWarning);
     }
     if (!computed.wholeArticle) {
       const expected = computeExpected();
@@ -5901,7 +6837,6 @@
     const summary = host.querySelector("[data-rw='summary']");
     const banner = host.querySelector("[data-rw='banner']");
     const list = host.querySelector("[data-rw='list']");
-    const bonus = host.querySelector("[data-rw='bonus']");
     const sub = host.querySelector("[data-rw='sub']");
     const note = host.querySelector("[data-rw='note-text']");
     const menuSelect = host.querySelector("[data-rw='menu']");
@@ -5909,7 +6844,6 @@
     if (!computed) {
       summary.innerHTML = `<div class="hwgc-rw-note">${escapeHtml(t("reward.noData", "Нет данных для расчёта."))}</div>`;
       list.innerHTML = "";
-      bonus.innerHTML = "";
       return;
     }
 
@@ -5949,8 +6883,19 @@
           <span>${escapeHtml(t("res.modules", "Модулей"))}: <b>${computed.modules.filter((row) => row.included).length}</b></span>
         </div>`;
     } else {
+      // The original and the full localization totals are always visible.
+      // When modules are marked as localization, the mixed "Сумма" is shown in
+      // addition, but it never replaces the localization total.
       summary.innerHTML = `
-        <div class="hwgc-rw-total">${fmtRange(
+        ${
+          computed.anyTranslation
+            ? `<div class="hwgc-rw-total sum">${fmtRange(
+                computed.mixedMin,
+                computed.mixedMax
+              )}<small>${escapeHtml(t("res.sum", "Сумма"))}</small></div>`
+            : ""
+        }
+        <div class="hwgc-rw-total orig">${fmtRange(
           computed.originalMin,
           computed.originalMax
         )}<small>${escapeHtml(t("res.original", "оригинал"))}</small></div>
@@ -5961,8 +6906,10 @@
     }
 
     const warnings = warningList(computed);
+    state.siteExpected = Number(computed.originalMin) || 0;
     banner.hidden = !warnings.length;
-    banner.innerHTML = warnings.map((warning) => `<div>• ${escapeHtml(warning)}</div>`).join("");
+    banner.innerHTML = warnings.map((warning) => warningLineHtml(warning)).join("");
+    updateSiteWarning();
 
     list.innerHTML = computed.modules.length
       ? computed.modules.map(moduleCard).join("")
@@ -5972,7 +6919,6 @@
             "Модули статьи не найдены. Откройте статью HoYoWiki (entry/…) и нажмите «Обновить»."
           )
         )}</div>`;
-    bonus.innerHTML = bonusCard(computed.bonusRows);
 
     const updated =
       state.data.checklistMeta && state.data.checklistMeta.generated_at
@@ -6032,24 +6978,47 @@
   function refreshEditorComputed() {
     const computed = computeEditorDelta();
     if (!computed || !state.host) return computed;
-    const summary = state.host.querySelector("[data-rw='summary'] .hwgc-rw-total");
+    const summary = state.host.querySelector("[data-rw='summary']");
     if (summary) {
-      summary.innerHTML = `${fmtRange(computed.totalMin, computed.totalMax)}<small>${escapeHtml(
-        t("editor.points", "баллов за правку")
-      )}</small>`;
+      const orig = summary.querySelector(".hwgc-rw-total.orig");
+      if (orig) {
+        orig.innerHTML = `${fmtRange(
+          computed.totalMin,
+          computed.totalMax
+        )}<small>${escapeHtml(t("res.original", "Оригинал"))}</small>`;
+      }
+      const loc = summary.querySelector(".hwgc-rw-total.loc");
+      if (loc) {
+        loc.innerHTML = `${fmtRange(
+          computed.localizationMin,
+          computed.localizationMax
+        )}<small>${escapeHtml(t("res.localization", "Локализация"))}</small>`;
+      }
+      const sum = summary.querySelector(".hwgc-rw-total.sum");
+      if (sum) {
+        sum.innerHTML = `${fmtRange(
+          computed.mixedMin,
+          computed.mixedMax
+        )}<small>${escapeHtml(t("res.sum", "Сумма"))}</small>`;
+      }
     }
     const list = state.host.querySelector("[data-rw='list']");
     for (const moduleComputed of computed.modules) {
+      const translated = state.translation[moduleComputed.module.key] === true;
       for (const row of moduleComputed.rows) {
         const points = list?.querySelector(`[data-rw-points="${CSS.escape(row.key)}"]`);
-        if (points) points.textContent = fmtRange(row.reward.min, row.reward.max);
+        if (!points) continue;
+        const value =
+          translated && row.localization ? row.localization : row.reward;
+        points.textContent = fmtRange(value.min, value.max);
+        points.classList.toggle("loc", translated);
       }
     }
     const banner = state.host.querySelector("[data-rw='banner']");
     if (banner) {
       banner.hidden = !computed.warnings.length;
       banner.innerHTML = computed.warnings
-        .map((warning) => `<div>• ${escapeHtml(warning)}</div>`)
+        .map((warning) => warningLineHtml(warning))
         .join("");
     }
     return computed;
@@ -6061,38 +7030,47 @@
     // Update the totals and each row without rebuilding the inputs.
     const summary = state.host.querySelector("[data-rw='summary']");
     const list = state.host.querySelector("[data-rw='list']");
-    const bonus = state.host.querySelector("[data-rw='bonus']");
     if (!summary || !list) return computed;
 
     // Re-render only values, keeping focus on the active input.
-    const totals = summary.querySelectorAll(".hwgc-rw-total");
-    if (totals.length) {
-      totals[0].innerHTML = computed.checklistOnly
-        ? `${fmtRange(computed.localizationMin, computed.localizationMax)}<small>${escapeHtml(t("res.localization", "локализация"))}</small>`
-        : `${fmtRange(computed.originalMin, computed.originalMax)}<small>${escapeHtml(t("res.original", "оригинал"))}</small>`;
+    const origTotal = summary.querySelector(".hwgc-rw-total.orig");
+    if (origTotal) {
+      origTotal.innerHTML = `${fmtRange(
+        computed.originalMin,
+        computed.originalMax
+      )}<small>${escapeHtml(t("res.original", "оригинал"))}</small>`;
     }
-    if (totals.length > 1) {
-      totals[1].innerHTML = `${fmtRange(
+    const locTotal = summary.querySelector(".hwgc-rw-total.loc");
+    if (locTotal) {
+      locTotal.innerHTML = `${fmtRange(
         computed.localizationMin,
         computed.localizationMax
       )}<small>${escapeHtml(t("res.localization", "локализация"))}</small>`;
     }
-    const breaks = summary.querySelectorAll(".hwgc-rw-break b");
-    if (breaks.length >= 3) {
-      breaks[0].textContent = fmtRange(computed.originalMin, computed.originalMax);
-      breaks[1].textContent = fmtRange(computed.localizationMin, computed.localizationMax);
+    const sumTotal = summary.querySelector(".hwgc-rw-total.sum");
+    if (sumTotal) {
+      sumTotal.innerHTML = `${fmtRange(
+        computed.mixedMin,
+        computed.mixedMax
+      )}<small>${escapeHtml(t("res.sum", "Сумма"))}</small>`;
     }
     const banner = state.host.querySelector("[data-rw='banner']");
     if (banner) {
       const warnings = warningList(computed);
       banner.hidden = !warnings.length;
-      banner.innerHTML = warnings.map((warning) => `<div>• ${escapeHtml(warning)}</div>`).join("");
+      banner.innerHTML = warnings.map((warning) => warningLineHtml(warning)).join("");
     }
 
     for (const moduleComputed of computed.modules) {
+      const translated = state.translation[moduleComputed.module.key] === true;
       for (const row of moduleComputed.rows) {
         const points = list.querySelector(`[data-rw-points="${CSS.escape(row.key)}"]`);
-        if (points) points.textContent = fmtRange(row.reward.min, row.reward.max);
+        if (points) {
+          const value =
+            translated && row.localization ? row.localization : row.reward;
+          points.textContent = fmtRange(value.min, value.max);
+          points.classList.toggle("loc", translated);
+        }
         const rate = list.querySelector(`[data-rw-rate="${CSS.escape(row.key)}"]`);
         if (rate) {
           rate.innerHTML = `${escapeHtml(rateLabel(row.rule, row.key))}${tierControl(row.rule, row.key, row.quantity)}`;
@@ -6107,14 +7085,6 @@
       }
     }
 
-    const bonusTotal = bonus.querySelector("[data-rw-bonus-total]");
-    if (bonusTotal) {
-      bonusTotal.textContent = fmtRange(computed.bonusMin, computed.bonusMax);
-    }
-    for (const row of computed.bonusRows) {
-      const points = bonus.querySelector(`[data-rw-bonus-points="${CSS.escape(row.rule.id)}"]`);
-      if (points) points.textContent = fmtRange(row.reward.min, row.reward.max);
-    }
     return computed;
   }
 
@@ -6133,12 +7103,6 @@
       renderAudit();
       return;
     }
-    const auditScore = target.getAttribute("data-rw-audit-score");
-    if (auditScore) {
-      state.auditScores[auditScore] = clampQuantity(target.value);
-      updateAuditTotal();
-      return;
-    }
 
     const kind = target.getAttribute("data-rw-kind");
     const key = target.getAttribute("data-rw-key") || "";
@@ -6148,13 +7112,8 @@
       state.qty[key] = clampQuantity(target.value);
     } else if (kind === "manual") {
       state.manual[key] = Math.max(0, Number(target.value) || 0);
-    } else if (kind === "bonus-qty") {
-      state.bonusQty[key] = clampQuantity(target.value);
     } else if (kind === "include") {
       state.include[key] = target.checked;
-      return;
-    } else if (kind === "bonus-on") {
-      state.bonusOn[key] = target.checked;
       return;
     } else if (kind === "variant") {
       state.variant[key] = Number(target.value) || 0;
@@ -6189,12 +7148,18 @@
       render();
       return;
     }
+    if (kind === "translation") {
+      state.translation[key] = target.checked;
+      if (isEditorPage() && state.editorView === "delta") renderEditorDelta();
+      else render();
+      return;
+    }
     if (kind === "special-lore") {
       state.specialLore = target.checked;
       render();
       return;
     }
-    if (kind === "include" || kind === "bonus-on") {
+    if (kind === "include") {
       onInput(event);
       render();
     } else if (target.matches("[data-rw='loc']")) {
@@ -6255,10 +7220,6 @@
           state.analysis = analysePage();
           render();
         }
-      } else if (name === "toggle-bonus") {
-        state.bonusOpen = !state.bonusOpen;
-        const body = state.host.querySelector("[data-rw='bonus-body']");
-        if (body) body.hidden = !state.bonusOpen;
       }
       return;
     }
@@ -6390,14 +7351,6 @@
         lines.push(`  вручную: ${fmt(moduleComputed.manual)}`);
       }
     }
-    if (computed.bonusRows.some((row) => row.enabled)) {
-      lines.push("");
-      lines.push("Бонусные статьи:");
-      for (const row of computed.bonusRows) {
-        if (!row.enabled) continue;
-        lines.push(`  ${(row.rule.sections || []).join(" / ")}: ${fmtRange(row.reward.min, row.reward.max)}`);
-      }
-    }
     if (computed.warnings.length) {
       lines.push("");
       lines.push("Предупреждения:");
@@ -6429,15 +7382,23 @@
       // Audit data comes from the API and does not change while the moderator
       // edits scores; re-rendering would only steal focus from the inputs.
       if (state.audit) return;
+      // The site's score dialog is an overlay, not article content.  Analysing
+      // the page while it is open can count its text as an edit and produce a
+      // phantom reward, so let the dedicated live check handle it.
+      if (siteDialogIsOpen()) return;
       await loadEntryData(entryIdFromUrl());
       await loadAuthorIds();
       state.analysis = analysePage();
       if (isEditorPage() && state.editorView === "delta") {
         await ensureEditorBaseline(state.analysis);
         renderEditorDelta();
-        return;
+      } else {
+        render();
       }
-      render();
+      state.rewardRevision += 1;
+      chrome.runtime
+        .sendMessage({ type: "HWGC_REWARD_UPDATED" })
+        .catch(() => {});
     }, 700);
   }
 
@@ -6616,6 +7577,10 @@
     if (state.analysis.modules && state.analysis.modules.length) {
       snapshotEditorBaseline(state.analysis);
     }
+    // Mark the current state as the pre-import version.  Every module loaded
+    // by the draft is compared with it, not with the published API — even when
+    // the module did not exist before the import.
+    state.draftPreImport = true;
     setTimeout(refreshEditorAfterConfirm, 400);
     setTimeout(refreshEditorAfterConfirm, 1200);
     setTimeout(refreshEditorAfterConfirm, 2400);
@@ -6626,6 +7591,9 @@
     if (!isEditorPage()) return;
     const target = event.target;
     if (!(target instanceof Element)) return;
+    // The site's own score dialog has a "Подтвердить" button too; it must not
+    // confirm the writer's module.
+    if (target.closest(".ed-scores-pop, [class*='scores-pop']")) return;
     if (handleNotificationLoadClick(target)) return;
     if (handleDraftImportClick(target)) return;
     // The pencil starts an edit session: remember the module as it is now.
@@ -6668,11 +7636,9 @@
     state.tier = Object.create(null);
     state.include = Object.create(null);
     state.manual = Object.create(null);
-    state.bonusOn = Object.create(null);
-    state.bonusQty = Object.create(null);
-    state.bonusOpen = false;
     state.ascendReuse = Object.create(null);
     state.staffZero = Object.create(null);
+    state.translation = Object.create(null);
     state.specialLore = null;
     state.menuOverride = "";
     state.audit = null;
@@ -6694,8 +7660,86 @@
       if (relevant) scheduleRefresh();
     });
     state.observer.observe(document.documentElement, { childList: true, subtree: true });
+    // Column dragging changes <col style="width:…"> without adding nodes.
+    // Re-render so the table-column warning appears immediately.
+    if (!state.tableObserver) {
+      let tableTimer = null;
+      state.tableObserver = new MutationObserver((mutations) => {
+        if (!state.active) return;
+        const changed = mutations.some((mutation) => {
+          const target = mutation.target;
+          if (!(target instanceof Element)) return false;
+          if (target.closest && target.closest("#hwgc-root")) return false;
+          const tag = target.tagName;
+          return (
+            tag === "COL" ||
+            tag === "COLGROUP" ||
+            tag === "TABLE" ||
+            tag === "TD" ||
+            tag === "TH" ||
+            (target.closest && Boolean(target.closest("table")))
+          );
+        });
+        if (!changed) return;
+        clearTimeout(tableTimer);
+        tableTimer = setTimeout(() => {
+          if (!state.active || !state.mounted || state.audit) return;
+          if (siteDialogIsOpen()) return;
+          state.analysis = analysePage();
+          if (isEditorPage() && state.editorView === "delta") {
+            renderEditorDelta();
+          } else {
+            render();
+          }
+          state.rewardRevision += 1;
+          chrome.runtime
+            .sendMessage({ type: "HWGC_REWARD_UPDATED" })
+            .catch(() => {});
+        }, 250);
+      });
+      state.tableObserver.observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ["style"],
+        subtree: true
+      });
+    }
     document.addEventListener("click", onEditorConfirmClick, true);
+    // The site's "Самооценка редактора" dialog opens after "Подать на проверку".
+    // Its slider changes a value, not the DOM structure, so the panel must be
+    // told to re-read it: otherwise the over-score warning appears only on the
+    // next full refresh.
+    document.addEventListener("input", scheduleSiteWarningCheck, true);
+    document.addEventListener("change", scheduleSiteWarningCheck, true);
+    document.addEventListener("click", scheduleSiteWarningCheck, true);
+    document.addEventListener("keyup", scheduleSiteWarningCheck, true);
+    if (!state.siteObserver) {
+      state.siteObserver = new MutationObserver((mutations) => {
+        if (!state.active) return;
+        const relevant = mutations.some((mutation) => {
+          const target = mutation.target;
+          return !(
+            target &&
+            target.nodeType === 1 &&
+            target.closest &&
+            target.closest("#hwgc-root")
+          );
+        });
+        if (relevant) scheduleSiteWarningCheck();
+      });
+      state.siteObserver.observe(document.documentElement, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ["style", "class", "aria-valuenow", "value"]
+      });
+    }
     setInterval(() => {
+      // Safety net for sliders that only repaint (no DOM mutation/event).
+      const siteSignature = siteAssessmentSignature();
+      if (siteSignature !== state.siteSignature) {
+        state.siteSignature = siteSignature;
+        updateSiteWarning();
+      }
       const pageKey = rewardPageKey();
       if (pageKey === state.lastPageKey) return;
       state.lastPageKey = pageKey;
@@ -6706,10 +7750,12 @@
         state.editorSettled = false;
         state.editorEdits = Object.create(null);
         state.editorConfirmed = Object.create(null);
+    state.confirmedRewards = Object.create(null);
         state.notificationModules = Object.create(null);
         state.notificationBaseline = null;
         state.draftMode = false;
         state.editorView = "delta";
+        state.siteWarningText = "";
       }
       resetQuantities();
       if (state.active) onShow();
@@ -6775,10 +7821,12 @@
         state.editorSettled = false;
         state.editorEdits = Object.create(null);
         state.editorConfirmed = Object.create(null);
+    state.confirmedRewards = Object.create(null);
         state.notificationModules = Object.create(null);
         state.notificationBaseline = null;
         state.draftMode = false;
         state.editorView = "delta";
+        state.siteWarningText = "";
       }
       state.lastPageKey = pageKey;
       resetQuantities();
@@ -6837,6 +7885,13 @@
 
     state.audit = null;
     if (isEditorPage()) {
+      // While the site's own score dialog is open, keep the frozen analysis:
+      // its text must not be counted as writer edits.
+      if (siteDialogIsOpen() && state.analysis) {
+        if (state.editorView === "delta") renderEditorDelta();
+        else render();
+        return;
+      }
       state.analysis = analysePage();
       await ensureEditorBaseline(state.analysis);
       if (state.editorView === "delta") {

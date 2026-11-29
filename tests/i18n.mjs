@@ -11,6 +11,7 @@ const instrumented = source.replace(
     ["audit", AUDIT_KEYS, AUDIT_EXTRA],
     ["editor", EDITOR_KEYS, EDITOR_EXTRA]
   ];
+  globalThis.__I18N_DICTS = DICTS;
   const SUPPORTED = Object.keys(DICTS);`
 );
 
@@ -31,10 +32,30 @@ function load(lang) {
   sandbox.globalThis = sandbox;
   vm.createContext(sandbox);
   vm.runInContext(instrumented, sandbox);
-  return { api: sandbox.window.__HWGC_I18N__, sets: sandbox.__I18N_SETS };
+  return {
+    api: sandbox.window.__HWGC_I18N__,
+    sets: sandbox.__I18N_SETS,
+    dicts: sandbox.__I18N_DICTS
+  };
 }
 
-const english = load("en-us").api;
+const english = load("en-us");
+const englishKeys = Object.keys(english.dicts["en-us"]).filter(
+  (key) => typeof english.dicts["en-us"][key] === "string"
+);
+for (const lang of LANGS) {
+  const loaded = load(lang);
+  const dictionary = loaded.dicts[lang];
+  assert.ok(dictionary, `нет словаря для ${lang}`);
+  const missing = englishKeys.filter(
+    (key) => typeof dictionary[key] !== "string" || !dictionary[key].trim()
+  );
+  assert.deepEqual(
+    missing,
+    [],
+    `не переведено на ${lang}: ${missing.join(", ")}`
+  );
+}
 for (const lang of LANGS) {
   const { api, sets } = load(lang);
   assert.equal(api.lang, lang, `язык определён неверно: ${lang} → ${api.lang}`);
@@ -56,7 +77,7 @@ for (const lang of LANGS) {
     const translated = new Set();
     for (const [, keys] of sets) {
       for (const key of keys) {
-        if (api.t(key) !== english.t(key)) translated.add(key);
+        if (api.t(key) !== english.api.t(key)) translated.add(key);
       }
     }
     assert.ok(
