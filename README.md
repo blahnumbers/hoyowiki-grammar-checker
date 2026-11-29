@@ -1,708 +1,577 @@
 # HoYoWiki Reward Check
 
-Расширение для Chrome и Edge, которое проверяет статьи Genshin Impact на HoYoWiki:
-грамматику, орфографию, пунктуацию и официальные игровые термины.
+A Chrome and Edge extension for Genshin Impact articles on HoYoWiki: it checks
+grammar, spelling, punctuation and official game terminology, and calculates the
+reward for an article or an edit using the community Rewards 2.2 rules.
 
-![Панель проверки](docs/images/e2e-panel.png)
+![Check panel](docs/images/e2e-panel.png)
 
-При клике по карточке ошибки статья прокручивается к нужному фрагменту и
-подсвечивает его:
+Clicking an issue scrolls the article to the exact fragment and highlights it:
 
-![Переход к ошибке](docs/images/e2e-focus.png)
+![Jump to an issue](docs/images/e2e-focus.png)
 
-## Что умеет
+## What it does
 
-- **Грамматика и пунктуация** — русский и английский через LanguageTool.
-- **Орфография** — словари Hunspell `ru_RU` и `en_US`, загружаемые локально.
-- **Термины Genshin Impact** — глоссарий, собранный из файла
-  `1.0-7.0 Texts EN-RU.xlsx` (845 420 пар EN/RU):
-  - 131 базовый термин и **20 000 имён, названий, предметов и фраз**;
-  - находит английские термины в русском тексте (`Primogem` → «Камень Истока»);
-  - проверяет оформление официальных названий (`Ранг Приключений` → «Ранг приключений»);
-  - подсказывает официальные названия вместо разговорных (`примогемы`, `резина`, `ульта`);
-  - распознаёт падежные формы благодаря `pymorphy3`.
-- **Оценка награды** — вкладка **«Награда»** в панели расширения. Считает баллы
-  по правилам Rewards 2.2: разбивка по модулям статьи, режимы «Первичное
-  заполнение / Добавление / Исправление / Неопубликованное», локализация,
-  бонусные статьи и сверка с наблюдаемыми потолками HoYoWiki.
-- **Личный словарь** — если в статье встретилось неизвестное имя или название,
-  нажмите **«＋ В словарь»** в панели проверки или добавьте слово в разделе
-  «Мой словарь» настроек. Слово запоминается в браузере и больше не считается ошибкой.
-- **Google Docs** — текст документа получается через экспорт Google Docs,
-  проверяется теми же правилами. Заголовки, ссылки и надстрочный/ruby-текст
-  не считаются ошибками.
-- **Подсветка прямо в статье** через CSS Custom Highlight API — DOM статьи не изменяется.
-  В Google Docs текст рисуется в canvas, поэтому по клику на ошибку расширение
-  автоматически открывает поиск Google Docs и подставляет в него фрагмент.
-  Если поиск открыть не удалось, фрагмент копируется в буфер — его можно найти
-  через `Ctrl+F`.
-- **Панель результатов**: фильтры «Все / Грамматика / Термины / Орфография», контекст,
-  варианты замены, переход к фрагменту, копирование отчёта.
-- **Горячая клавиша** `Alt+Shift+G`.
-- **Боковая панель Chrome** — иконка расширения открывает
-  `chrome.sidePanel`. Панель закрепляется сбоку и не перекрывает нижнюю панель
-  кнопок редактора/аудита. Внутри — те же вкладки «Проверка» и «Награда», что
-  и в плавающей панели.
-- **Настройки**: язык, таблицы, только авторский текст, игнорируемые слова,
-  свой сервер LanguageTool, уровень проверки.
+- **Grammar and punctuation** — Russian and English through LanguageTool.
+- **Spelling** — local Hunspell dictionaries (`ru_RU`, `en_US`).
+- **Genshin Impact terminology** — a glossary built from the official
+  `1.0-7.0 Texts EN-RU.xlsx` dump (845,420 EN/RU pairs):
+  - 131 core terms and **20,000 names, titles, items and phrases**;
+  - finds English terms left in Russian text and suggests the official Russian
+    name (`Primogem` receives its official translation);
+  - checks the casing of official names (`Adventure Rank` keeps the exact
+    capitalisation used by the game);
+  - suggests official names instead of community slang (`primogems`, `resin`,
+    `ult`);
+  - recognises case forms through `pymorphy3`.
+- **Reward calculation** — the **Reward** tab of the panel. It scores an article
+  with Rewards 2.2: per-module breakdown, first fill / content addition / error
+  correction / unpublished modes, localization, bonus articles, and checks
+  against observed HoYoWiki caps.
+- **Personal dictionary** — if an article contains an unknown name, press
+  **＋ Add to dictionary** in the check panel or add the word under “My
+  dictionary” in the settings. It is remembered in the browser and is no longer
+  reported as an error.
+- **Google Docs** — the document text is read through the Google Docs export and
+  checked with the same rules. Headings, links and ruby text are skipped.
+- **Highlights inside the article** through the CSS Custom Highlight API — the
+  article DOM is not modified. Google Docs renders text into a canvas, so
+  clicking an issue opens the Docs find bar with the fragment pre-filled; if the
+  find bar cannot be opened, the fragment is copied to the clipboard for
+  `Ctrl+F`.
+- **Results panel** — filters (All / Grammar / Terms / Spelling), context,
+  replacement suggestions, jump to fragment, copy report.
+- **Keyboard shortcut** `Alt+Shift+G`.
+- **Chrome side panel** — the toolbar icon opens `chrome.sidePanel`. The panel is
+  docked to the side and does not cover the editor/audit action bar. It contains
+  the same **Check** and **Reward** tabs as the floating panel.
+- **Settings** — language, tables, author text only, ignored words, custom
+  LanguageTool server, check level.
 
-> По просьбе пользователя **все** ошибки русского языка, связанные с тире и
-> дефисом, игнорируются (включая `TIRE`, `Tire_and_spaces` и подобные правила).
-> Ошибки вида **«... вместо …»** также не показываются.
+> Russian dash and hyphen issues are intentionally ignored (`TIRE`,
+> `Tire_and_spaces` and similar rules), as requested by the editors. Suggestions
+> of the form “... instead of …” are hidden as well.
 
-## Боковая панель Chrome
+## Chrome side panel
 
-Нажмите иконку расширения — откроется **Chrome Side Panel** (Chrome 114+).
-Панель:
+Click the extension icon to open the **Chrome Side Panel** (Chrome 114+). The
+panel:
 
-- закреплена сбоку и не закрывает нижнюю панель кнопок редактора/аудита;
-- при открытии сразу показывает вкладку **«Награда»**, «Проверка» идёт второй;
-- показывает те же вкладки, модули и суммы, что и плавающая панель;
-- синхронизирует ввод, переключатели, режимы и аудит со страницей;
-- автоматически подхватывает активную вкладку HoYoWiki или Google Docs;
-- на посторонней вкладке показывает подсказку открыть статью.
+- is docked to the side and does not cover the editor/audit action bar;
+- opens on the **Reward** tab, with **Check** as the second tab;
+- shows the same tabs, modules and totals as the floating panel;
+- synchronises input, toggles, modes and audit state with the page;
+- picks up the active HoYoWiki or Google Docs tab automatically;
+- shows a hint on unrelated tabs.
 
-Кнопка на странице (иконка расширения) и `Alt+Shift+G` открывают **боковую
-панель Chrome**, а не маленькое окно. В заголовке боковой панели есть маленькая
-кнопка **⧉** — она превращает панель в плавающее окно поверх страницы и
-закрывает боковую панель. Пока боковая панель открыта, плавающая панель и
-кнопка-иконка скрываются, чтобы не открывались два окна одновременно.
+The page button (extension icon) and `Alt+Shift+G` open the **Chrome side
+panel**, not the small window. The **⤢** button in the side panel header turns
+the panel into a floating window over the page and closes the side panel. While
+the side panel is open, the floating panel and the page button are hidden so
+that two panels never open at once.
 
-## Оценка награды
+## Reward calculation
 
-![Вкладка «Награда»](docs/images/reward-panel.png)
+![Reward tab](docs/images/reward-panel.png)
 
-Откройте статью HoYoWiki и переключитесь на вкладку **«Награда»** в боковой
-панели или в плавающей панели на странице (`Alt+Shift+G` / кнопка **✓**).
+Open a HoYoWiki article and switch to the **Reward** tab in the side panel or in
+the floating panel on the page (`Alt+Shift+G` / the page button).
 
-Что делает калькулятор:
+What the calculator does:
 
-1. Определяет категорию статьи по `entry_page_id` и хлебным крошкам
-   (`Character Archive`, `Weapons`, `Quests`, `Domain` и т. п.).
-2. Находит модули `.genshin-entry-child-page-module` (просмотр) или
-   `.ed-module` (редактор); их ID (`67_customize`, `10055_video_collection`)
-   совпадают с `module_id` в базе HoYoWiki.
-3. Внутри одного модуля ищет **ключевые заголовки**: «Связи», «Связанные
-   задания», «Связанные предметы», «Упоминания», «Магазин», «Диалог» и т. п.
-   Каждый такой раздел считается отдельной строкой, а не частью общего
-   «Подробностей».
-4. Подсчитывает контент: разделы, изображения, видео, таблицы, строки, gif,
-   ссылки. Количество считается автоматически — редактор его не выбирает.
-5. Подставляет ставку из правил Rewards 2.2 и показывает диапазон
-   (`min–max`), если ставка зависит от объёма.
-6. Показывает **два взаимоисключающих итога**: оригинал и локализацию. Это не
-   сумма: человек получает либо один, либо другой.
-7. Позволяет включить **бонусные статьи** (Article 3, Combat Mechanics).
-8. Если выбранная на сайте награда заметно выше расчётной, показывает
-   предупреждение о завышении.
+1. Detects the article category from `entry_page_id` and breadcrumbs
+   (`Character Archive`, `Weapons`, `Quests`, `Domain`, etc.).
+2. Finds modules: `.genshin-entry-child-page-module` (view) or `.ed-module`
+   (editor). Their IDs (`67_customize`, `10055_video_collection`) match
+   `module_id` in the HoYoWiki database.
+3. Looks for **key headings inside a module**: Relationships, Related Quests,
+   Related Items, Mentions, Shop, Dialogue, etc. Each such section is a separate
+   row, not part of a generic “Properties” block.
+4. Counts content: sections, images, videos, tables, rows, GIFs, links. Counts
+   are automatic — the editor does not choose them.
+5. Applies the Rewards 2.2 rate and shows a range (`min–max`) when the rate
+   depends on volume.
+6. Shows **two mutually exclusive totals**: original and localization. They are
+   not summed — the author receives one or the other.
+7. Lets you enable **bonus articles** (Article 3, Combat Mechanics).
+8. Warns when the reward selected on the site is more than 10% above the
+   calculated one.
 
-### Текущие правила расчёта
+### Current rates
 
-- **Abstract** — 10 / 10 всегда: иконка статьи, название и фильтр входят в него.
-  Любое изменение в Abstract (даже добавленный тег) считается одним
-  дополнением за 10 баллов; в аудите учитывается и self-score автора по
-  модулю Abstract, если API не показывает разницу.
+- **Abstract** — 10 / 10 always: the article icon, title and filter are part of
+  it. Any change in Abstract (even an added tag) counts as one addition worth
+  10; the audit also uses the author's self-score for Abstract when the API does
+  not expose the difference.
 - **Attributes** — 10 / 10.
-- **Базовые правила для всех статей** — даже если категории нет в таблице
-  наград: Abstract 10, Attributes 10, Галерея 10 за изображение.
-- **Связи** — 30 за связь (локализация 20). У организаций участники из
-  «Известных…» тоже считаются связями.
-- **Связанные задания / Связанные предметы** — 20 за раздел (локализация 10).
-- **Упоминания** — количество строк в таблицах **минус строка-ссылка на
-  персонажа**; 40 за упоминание (локализация 30).
-- **Дополнительно** — количество записей в `textual_research`; 30 за запись
-  (локализация 20).
-- **Лор** — фиксированная награда из листа `Lore` чек-листа; она идёт и в
-  оригинал, и в локализацию.
-  - Исключение: автор с ID **237301566** пишет лор до появления строки в
-    таблице. Для него лор считается по словам: `слова × 0,8` (оригинал) и
-    `слова × 0,8 × 0,7` (локализация). Переключатель есть в карточке модуля
-    «Лор».
-- **Game Mechanics** — сумма строк чек-листа за всю статью; значение
-  дублируется в оба итога.
-- **Квесты** — из чек-листа берётся только раздел **«Диалоги»**, значение
-  дублируется в оба итога. Остальные разделы считаются отдельно:
-  - «Информация о задании» = 50 / 30 (одна таблица);
-  - «Начальная точка» = 20 / 10;
-  - «Цели задания» = 50 / 50;
-  - «Награды» = 10 / 5 за квест, «Достижения» = 10 / 5 за достижение — только
-    если это **отдельные** таблицы, иначе они входят в «Информацию о задании»;
-  - «Связанные …» = 20 / 10 за таблицу.
-  - Первая строка таблицы — заголовок, она не считается.
-- **Истории путешествий** — «Запись в путевом дневнике» = 10 / 10.
-- **Подношение** — таблица подношения: 5–10 строк (≤3 колонок) = 100,
-  10–15 строк = 150, >15 строк или >3 колонок при >10 строках = 200;
-  локализация 70 / 100 / 140. «Задания мира» = 10 / 5 за задание,
-  «Хроники места встречи» = 20 / 10.
-- **Книги** — весь текст книги = 60 / 60.
-- **Подземелья** — Abstract 10 / 10, Attributes 10 / 10. Подтип берётся из
-  поля «Тип» в Attributes (`Domain of Forgery` = воля, `Trounce Domain` =
-  наказание):
-  - «Дополнительно» — 10 за модуль; «Особенности испытания», «Аномалия артерий
-    земли» и «Описание испытания» дают по 10, если вынесены отдельными модулями;
-  - «Галерея» — 10 за изображение;
-  - «Трофеи» — 20 / 20;
-  - «Испытания» — 150 / 80 для **Подземелья воли** и **Подземелья мастерства**,
-    80 / 40 для **Подземелья благословения** и **Подземелья наказания**; у
-    особого и сюжетного подземелий этого модуля нет и баллы не начисляются;
-  - «Рекомендуемые элементы» — 20 / 10; у особого подземелья — 20 за строку,
-    локализация 10 в целом;
-  - «Награды в подробностях» — у особого подземелья 20 за строку, локализация
-    10 в целом;
-  - «Пробные персонажи» — 20 / 10 (сюжетное подземелье);
-  - «Список монстров» — 20 за строку таблицы (локализация 10), шапка не
-    считается; у сюжетного подземелья не начисляется;
-  - «Местоположение» — 20 / 10; у сюжетного подземелья не начисляется.
-- **Ресурсы Тейвата** — «Получение», «Возвышение», «Магазин/Обмен»,
-  «Связанные предметы» и т. п. = 20 / 10 за раздел;
-  «События» = 100 / 70; «Приготовление/Алхимия/Ковка» = 50 / 40;
-  «Обучение» = 10 за строку таблицы (4 строки = 40), локализация 10 за раздел.
-- **Костюмы** — каждая таблица в «Подробностях» (событие, магазин) = Shop
-  20 / 10; «Описание» = 100 / 100.
-- **Эхо** — «Подробности» = Challenge Information 50 / 50.
-- **Временная шкала** — 100 / 60.
-- **Медиа** — 50 за запись с изображением и ссылкой/описанием (локализация 40),
-  20 за одну ссылку (локализация 10).
-- **Медиа внутри другого раздела** определяется по формату: изображение или
-  видео, дата, текст и ссылка на HoYoLab/YouTube (ссылка может быть обычным
-  текстом). Заголовок «Медиа» тоже учитывается. Заголовки внутри медиа-записей
-  не разбивают раздел. Такой же формат считается в аудите.
-- **Галерея** — карточка персонажа/оружия тоже считается изображением:
-  количество из API = список изображений + карточка.
-- **Лор игровых персонажей** — Relationship + Quest Description:
-  - Relationship: 40 за блок взаимодействия (локализация 30);
-  - Quest Description: 80 за вступление (локализация 60).
-- **Firearm Customization («Сборка оружия»)** — 50 оригинал / 40 локализация
-  за модуль.
-- **Рекомендации** — количество оружия, полных сетов, комбинаций 2/2, отрядов,
-  персонажей и Talent Overview берётся из содержимого модуля.
-- **Character Cards** — Friendly Fracas и Serious Showdown вместе 150
-  (локализация 100), а не по отдельности.
-- **Overview** — 100–200 (локализация 70–140) в зависимости от размера;
-  крупные модули (10+ разделов) получают максимум.
-- Если отдельной ставки локализации нет, **локализация равна оригиналу**
-  (Abstract, Attributes, Gallery, Video и т. п.).
-- **Маленькая правка** — до 2 добавленных ссылок/строк в существующую таблицу
-  без новых таблиц, изображений, видео и разделов — стоит **10** независимо от
-  размера таблицы. Правило действует и в редакторе, и в аудите.
-- Награда **округляется до 10**; наблюдаемые потолки HoYoWiki **не
-  применяются**.
-- Количества строк, изображений и прочих единиц **рассчитываются
-  автоматически**, редактор их не выбирает.
-- Если выбранная на сайте награда превышает ожидаемую более чем на **10%**,
-  панель показывает предупреждение, что оценка завышена.
-- В панели остались переключатели:
-  - **«контент с другого языка»** у раздела «Возвысить» — оригинал становится
-    локализацией;
-  - **«лор ID 237301566 (по словам)»** у модуля «Лор» — включает расчёт по
-    словам.
+- **Base rules for every article** — even when the category is missing from the
+  rewards sheet: Abstract 10, Attributes 10, Gallery 10 per image.
+- **Relationships** — 30 per relationship (localization 20). For affiliations,
+  members from “Known…” also count as relationships.
+- **Related Quests / Related Items** — 20 per section (localization 10).
+- **Mentions** — table rows **minus the character link row**; 40 per mention
+  (localization 30).
+- **Additional Information** — records in `textual_research`; 30 per record
+  (localization 20).
+- **Lore** — a fixed reward from the `Lore` sheet of the check list; it applies
+  to both original and localization.
+  - Exception: author ID **237301566** writes lore before it appears in the
+    sheet. For that author lore is paid by words: `words × 0.8` (original) and
+    `words × 0.8 × 0.7` (localization). A toggle is available in the Lore module
+    card.
+- **Game Mechanics** — the sum of check-list rows for the whole article; the
+  value is copied to both totals.
+- **Quests** — only the **Dialogue** section comes from the check list and is
+  copied to both totals. The other sections are scored separately:
+  - Quest Information = 50 / 30 (one table);
+  - Starting Point = 20 / 10;
+  - Quest Objectives = 50 / 50;
+  - Rewards = 10 / 5 per quest, Achievements = 10 / 5 per achievement — only
+    when they are **separate** tables, otherwise they are part of Quest
+    Information;
+  - Related … = 20 / 10 per table;
+  - the first table row is a header and is not counted.
+- **Travelers' Tales** — Travel Diary Entry = 10 / 10.
+- **Offering** — offering table: 5–10 rows (≤3 columns) = 100, 10–15 rows = 150,
+  >15 rows or >3 columns with >10 rows = 200; localization 70 / 100 / 140.
+  World Quests = 10 / 5 per quest, Meeting Point Chronicles = 20 / 10.
+- **Books** — the whole book text = 60 / 60.
+- **Domains** — Abstract 10 / 10, Attributes 10 / 10. The subtype comes from the
+  Type field in Attributes (`Domain of Forgery` = mastery/will,
+  `Trounce Domain` = punishment):
+  - Additional Information — 10 per module; Trial Features, Ley Line Anomaly
+    and Trial Description give 10 each when they are separate modules;
+  - Gallery — 10 per image;
+  - Loot — 20 / 20;
+  - Challenges — 150 / 80 for **Domain of Will** and **Domain of Mastery**,
+    80 / 40 for **Domain of Blessing** and **Domain of Punishment**; special and
+    story domains have no such module and receive no points;
+  - Recommended Elements — 20 / 10; for a special domain, 20 per row with
+    localization 10 in total;
+  - Rewards in Detail — for a special domain, 20 per row with localization 10 in
+    total;
+  - Trial Characters — 20 / 10 (story domain);
+  - Monster List — 20 per table row (localization 10), the header is skipped;
+    not scored for a story domain;
+  - Location — 20 / 10; not scored for a story domain.
+- **Teyvat's Resources** — Acquisition, Ascension, Shop/Exchange, Related Items,
+  etc. = 20 / 10 per section; Events = 100 / 70; Cooking/Alchemy/Forging =
+  50 / 40; Tutorial = 10 per table row (4 rows = 40), localization 10 per
+  section.
+- **Costumes** — each table in Properties (event, shop) = Shop 20 / 10;
+  Description = 100 / 100.
+- **Echoes** — Properties = Challenge Information 50 / 50.
+- **Timeline** — 100 / 60.
+- **Media** — 50 per entry with an image and a link/description (localization
+  40), 20 for a link only (localization 10).
+- **Media inside another section** is detected by format: image or video, date,
+  text and a HoYoLab/YouTube link (the link may be plain text). A “Media”
+  heading is also recognised. Headings inside media entries do not split the
+  section. The audit uses the same format.
+- **Gallery** — the character/weapon card also counts as an image: the API count
+  = image list + card.
+- **Character lore** — Relationship + Quest Description:
+  - Relationship: 40 per interaction block (localization 30);
+  - Quest Description: 80 per introduction (localization 60).
+- **Firearm Customization** — 50 original / 40 localization per module.
+- **Recommendations** — the number of weapons, full sets, 2/2 combinations,
+  teams, characters and Talent Overview is taken from the module content.
+- **Character Cards** — Friendly Fracas and Serious Showdown together cost 150
+  (localization 100), not separately.
+- **Overview** — 100–200 (localization 70–140) depending on size; large modules
+  (10+ sections) receive the maximum.
+- When a separate localization rate is missing, **localization equals the
+  original** (Abstract, Attributes, Gallery, Video, etc.).
+- **Small edit** — up to 2 added links/rows in an existing table without new
+  tables, images, videos or sections costs **10** regardless of table size. The
+  rule applies in both the editor and the audit.
+- Rewards are **rounded to 10**; observed HoYoWiki caps are **not applied**.
+- Row, image and other unit counts are **calculated automatically**; the editor
+  does not choose them.
+- If the reward selected on the site is more than **10%** above the expected
+  one, the panel warns that the estimate is too high.
+- Two toggles remain in the panel:
+  - **“content from another language”** on the Ascend section — the original
+    becomes localization;
+  - **“lore ID 237301566 (by words)”** on the Lore module — switches to the
+    per-word calculation.
 
-### Режим аудита
+### Audit mode
 
-На странице `/pc/genshin/audit/...` статья открывается во вложенном iframe.
-Проверка грамматики автоматически читает текст из этого iframe: ошибки
-подсвечиваются внутри него, а клик по ошибке прокручивает статью к нужному
-месту. Язык проверки берётся из `audit_lang`.
+On `/pc/genshin/audit/...` the article is opened inside an iframe. Grammar
+checking reads the text from that iframe: issues are highlighted inside it, and
+clicking one scrolls the article to the right fragment. The check language comes
+from `audit_lang`.
 
-В оценке аудита:
+In the audit reward:
 
-- модули без изменений скрываются автоматически и не показываются в списке;
-- диалоги квестов берутся из чек-листа, а не считаются по ставке за строку;
-- «Дополнительная информация» считается по 20 за раздел, даже если заголовки
-  разделов не совпадают с формулировкой правила;
-- длинные строки изменений и блок «Что добавлено» переносятся на новую строку,
-  а не обрезаются;
-- панель автоматически поднимается над нижней панелью кнопок редактора/аудита.
+- unchanged modules are hidden automatically;
+- quest dialogues come from the check list instead of a per-row rate;
+- Additional Information is scored at 20 per section even when section headings
+  differ from the rule wording;
+- long change rows and the “What was added” block wrap instead of being clipped;
+- the panel moves above the editor/audit action bar automatically.
 
-### Языки
+### Languages
 
-Интерфейс панели определяется языком текущей страницы HoYoWiki и поддерживает
-все **15 языков** вики: английский, русский, упрощённый и традиционный
-китайский, немецкий, испанский, французский, индонезийский, японский, корейский,
-португальский, тайский, вьетнамский, турецкий и итальянский.
+The panel follows the language of the current HoYoWiki page and supports all
+**15 wiki languages**: English, Russian, Simplified and Traditional Chinese,
+German, Spanish, French, Indonesian, Japanese, Korean, Portuguese, Thai,
+Vietnamese, Turkish and Italian.
 
-Локализованы все вкладки и режимы: проверка, оценка награды, аудит версий и
-редактор. Переведены подписи модулей, единицы измерения, счётчики, подсказки,
-предупреждения и итоговые блоки. Язык берётся из `?lang=` / `audit_lang=`,
-затем из `<html lang>`, иначе — из языка браузера.
+All tabs and modes are localized: check, reward, version audit and editor.
+Module labels, units, counters, hints, warnings and totals are translated. The
+language comes from `?lang=` / `audit_lang=`, the site cookie `mi18nLang`, the
+page language switcher, `<html lang>`, and only then from the browser language.
 
-Грамматика, орфография и термины работают только для **русского и английского**.
-На остальных языках вкладка «Проверка» скрывается автоматически, а панель
-открывается сразу на вкладке «Награда».
+The **Check** tab is fully localized: issue and warning counters, filters, empty
+state, add-to-dictionary button, status line and error messages. On an English
+article there is not a single Russian word in it — verified by
+`tests/ui-language.mjs`.
 
-Определение модулей и категории не зависит от языка страницы: названия модулей
-и меню берутся из **английской версии API по ID статьи**. Поэтому правила
-Rewards 2.2 одинаково работают на всех 15 языках, а не только по русским или
-английским словам. Фильтры Abstract определяются структурно (чекбоксы, теги,
-их состояние), а диалоги — по совпавшему правилу Dialogue.
+Grammar, spelling and terms support **Russian and English** only. On other
+languages the Check tab is hidden automatically and the panel opens on the
+Reward tab.
 
-Язык интерфейса берётся из `?lang=`, cookie сайта `mi18nLang`, переключателя
-языка на странице, `<html lang>` и только потом из языка браузера. На
-английской статье весь интерфейс расширения — английский, без русских слов.
+Module and category detection does not depend on the page language: module names
+and the menu come from the **English version of the API by article ID**. Rewards
+2.2 rules therefore work the same on all 15 languages. Abstract filters are
+detected structurally (checkboxes, tags and their state), and dialogue modules
+are detected by the matched Dialogue rule.
 
-Режимы:
+Modes:
 
-| Режим | Что считает |
+| Mode | What it scores |
 |---|---|
-| Первичное заполнение | ставки правил |
-| Добавление контента | ставки правил |
-| Исправление ошибок | фиксированные 10 баллов за модуль |
+| First fill | rule rates |
+| Content addition | rule rates |
+| Error correction | flat 10 points per module |
 
-Модули, которые есть в базе HoYoWiki, но не отрисованы в текущем
-представлении (вкладки, дочерние страницы), показываются пунктирной карточкой:
-их можно исключить или учесть вручную. Это важно для режима исправлений, где
-баллы начисляются за каждый модуль.
+Modules present in the HoYoWiki database but not rendered in the current view
+(tabs, child pages) are shown as dashed cards: they can be excluded or scored
+manually. This matters in correction mode, where every module earns points.
 
-Проверка терминов использует официальный дамп текстов **1.0–7.0 EN-RU**
-(845 тысяч строк): если слово встречается в нём, оно считается верным. Поэтому
-обычные слова больше не «исправляются» на похожие термины («в снежном лесу» не
-превращается в «Снежная»). Для терминов автоматически генерируются падежные
-формы (альв, альва, альву, альвом, альве, альвы, альвов, альвам и т. д.), они
-не считаются ошибками.
+Term checking uses the official **1.0–7.0 EN-RU** text dump (845k lines): a word
+found there is considered correct. Common words are therefore no longer
+“corrected” into similar terms (a common phrase is not replaced with a
+similar-looking place name).
+Case forms are generated for terms automatically and are not reported as
+errors.
 
-### Редактор
+### Editor
 
-Страница `/pc/genshin/editor/<id>` распознаётся отдельно: модули берутся из
-`.ed-module`, а дочерние блоки «Описание», «Дополнительно» и «Озвучивание»
-внутри «Абстракта» показываются как самостоятельные разделы со своими
-потолками.
+`/pc/genshin/editor/<id>` is detected separately: modules come from
+`.ed-module`, and the Description, Additional Information and Voice-Over blocks
+inside Abstract are shown as separate sections with their own caps.
 
-По умолчанию открывается режим **«Текущая правка»**:
+By default the **Current edit** mode is active:
 
-- **награда начисляется только за подтверждённые правки**: модуль считается
-  изменённым, если писатель нажал **«Редактировать»**, изменил содержимое и
-  нажал **«Подтвердить»**; модули без подтверждения дают **0**;
-- база правки — состояние модуля в момент нажатия **«Редактировать»**, поэтому
-  учитываются только изменения внутри сессии редактирования; для
-  подтверждённых модулей дополнительно сравнивается опубликованная версия;
-- **подгрузка языка не считается изменением**: если при загрузке китайский
-  текст заменяется русским (или другим языком), это не даёт баллов, пока не
-  нажата кнопка «Редактировать»;
-- **диалоги квестов** оплачиваются по файлу Wiki Translation Check List, а не
-  по ставке за строку; в «Текущей правке» и в «Всей статье» показывается
-  значение из чек-листа;
-- **лор-разделы** оплачиваются по листу Lore того же файла: Events
-  (Definitions), Archon Quests (Definitions или Country), Areas/Locations
-  (Definitions), Buildings (Groups) и сам модуль Lore. Для Archon Quests
-  награды нескольких заданий суммируются; в Hiisi Island отдельно берутся
-  Subareas 3000 и Lore 3100. Награда применяется к оригиналу и локализации;
+- **points are given only for confirmed edits**: a module counts as changed when
+  the writer pressed **Edit**, changed the content and pressed **Confirm**;
+  modules without confirmation give **0**;
+- the baseline is the module state at the moment **Edit** was pressed, so only
+  changes inside the editing session count; for confirmed modules the published
+  version is compared as well;
+- **language loading is not a change**: when Chinese text is replaced by Russian
+  (or another language) on load, it gives no points until **Edit** is pressed;
+- **quest dialogues** are paid from the Wiki Translation Check List, not by a
+  per-row rate; both Current edit and Whole article show the check-list value;
+- **lore sections** are paid from the Lore sheet of the same file: Events
+  (Definitions), Archon Quests (Definitions or Country), Areas/Locations
+  (Definitions), Buildings (Groups) and the Lore module itself. For Archon
+  Quests the rewards of several quests are summed; Hiisi Island uses Subareas
+  3000 and Lore 3100 separately. The reward applies to original and
+  localization;
 
-  если в статье есть большой блок текста с изображениями без правила, панель
-  предупреждает, что это может быть лор, и просит проверить лист Lore;
-- **контент из уведомления**: нажатие **«Загрузить»** в панели
-  «Уведомление о контенте (от сотрудников)» помечает загруженные модули как
-  контент из уведомления — их награда становится **0**; если писатель затем
-  сам отредактирует модуль через «Редактировать» → «Подтвердить», считается
-  только его правка;
-- база статьи сохраняется по `entry_id` и переживает переключение страниц и
-  перезагрузку, поэтому возврат на статью не засчитывает всё заново;
-- начальная награда — **0**;
-- **исключение — черновик или отклонённая статья**: модули считаются без
-  нажатия «Редактировать»;
-- **отклонённая статья**: когда появляется окно «Поданная статья не прошла
-  проверку», нажатие **«Использовать»** запоминает редактор до импорта и
-  пересчитывает награду как разницу между версией до и после загрузки;
-  «Не использовать» ничего не начисляет;
-- если отклонённая версия уже была загружена до открытия панели, сравнение
-  идёт с опубликованной версией (резервный вариант);
-- любое изменение **Abstract** даёт 10, включая добавление фильтра или тега,
-  даже если описание не менялось;
-- нажатие **«Подтвердить»** у модуля или раздела сразу пересчитывает награду;
-- переключение страниц внутри редактора не сбрасывает награду и базу;
-- галерея сравнивается с опубликованным количеством изображений, поэтому
-  ленивая загрузка картинок не даёт ложных баллов;
-- «Подробности» в Эхо считаются как Challenge Information — 50;
-- кнопка **«База»** заново фиксирует текущее состояние и обнуляет награду за
-  правку;
-- кнопка **«Вся статья»** открывает обычный расчёт полной награды статьи
-  (режимы первичного заполнения / добавления / исправлений).
+  if an article has a large text block with images and no matching rule, the
+  panel warns that it may be lore and asks to check the Lore sheet;
+- **content from a notification**: pressing **Load** in the “Content
+  notification (from staff)” panel marks the loaded modules as notification
+  content — their reward becomes **0**; if the writer then edits a module with
+  Edit → Confirm, only that edit is scored;
+- the article baseline is stored by `entry_id` and survives page switches and
+  reloads, so returning to the article does not score everything again;
+- the initial reward is **0**;
+- **draft or rejected article** is the exception: modules count without pressing
+  Edit;
+- **rejected article**: when the “Submitted article did not pass review” dialog
+  appears, pressing **Use** remembers the editor before the import and
+  recalculates the reward as the difference between the before and after
+  versions; “Do not use” gives nothing;
+- if the rejected version was already loaded before the panel opened, the
+  comparison falls back to the published version;
+- any change in **Abstract** gives 10, including a new filter or tag, even when
+  the description did not change;
+- pressing **Confirm** on a module or section recalculates the reward
+  immediately;
+- switching pages inside the editor does not reset the reward or the baseline;
+- the gallery is compared with the published image count, so lazy image loading
+  gives no false points;
+- Echo Properties count as Challenge Information — 50;
+- the **Baseline** button captures the current state again and resets the edit
+  reward;
+- the **Whole article** button opens the regular full-article calculation
+  (first fill / content addition / error correction modes).
 
-### Аудит: сравнение версий
+### Audit: comparing versions
 
-![Сравнение версий](docs/images/reward-audit.png)
+![Version comparison](docs/images/reward-audit.png)
 
-На странице `/pc/genshin/audit/<id>` расширение запрашивает три ответа тех же
-API, что использует сайт:
+On `/pc/genshin/audit/<id>` the extension requests the same three API responses
+the site uses:
 
-- `get_audit_content` — проверяемая версия;
-- `entry_page_v2?lang=…` — опубликованная версия;
-- `score/default_module_score` — живые лимиты баллов по модулям.
+- `get_audit_content` — the version under review;
+- `entry_page_v2?lang=…` — the published version;
+- `score/default_module_score` — live per-module score limits.
 
-Затем оно сравнивает старую и новую версии по модулям **и по заголовкам внутри
-модулей**: добавленные изображения, записи наград, строки таблиц, текст и
-разделы. Для каждого модуля показывается:
+It then compares the old and new versions by module **and by headings inside
+modules**: added images, reward records, table rows, text and sections. For each
+module it shows:
 
-- что было и что стало (`2→3`, `+1`);
-- тип изменения: первичное, добавление, исправление, неопубликованное или
-  «без изменений»;
-- предложенные баллы в пределах живых лимитов HoYoWiki;
-- разбивка по внутренним разделам («Связи», «Связанные задания» и т. п.).
+- what it was and what it became (`2→3`, `+1`);
+- the change type: first edit, addition, correction, unpublished or
+  “no changes”;
+- suggested points within the live HoYoWiki limits;
+- a breakdown by internal sections (Relationships, Related Quests, etc.).
 
-Если изменились только технические поля (например, к изображениям галереи
-добавили ID), модуль получает «без изменений» и 0 баллов: это не новый
-контент. Итог всегда можно поправить вручную.
+If only technical fields changed (for example, gallery images received new IDs),
+the module is marked “no changes” and gets 0: that is not new content. The total
+can always be adjusted manually.
 
-Калькулятор не заменяет решение модератора: он не оценивает качество текста,
-актуальность данных и сложность работы. Спорные количества и бонусы остаются
-ручными.
+The calculator does not replace a moderator's decision: it does not judge text
+quality, data accuracy or the difficulty of the work. Disputed counts and
+bonuses remain manual.
 
-## Установка
+## Installation
 
-### Из Git-репозитория
-
-Если репозиторий уже создан:
+### From the repository
 
 ```powershell
-git clone <URL-репозитория> hoyowiki-grammar-checker
+git clone <repository URL> hoyowiki-grammar-checker
 ```
 
-Дальше загрузите в Chrome папку:
+Then load this folder in Chrome:
 
 ```text
 hoyowiki-grammar-checker/extension
 ```
 
-Важно: нужна именно папка `extension`, а не корень репозитория — в ней лежит
+Use the `extension` folder itself, not the repository root — it contains
 `manifest.json`.
 
-Обновление:
+Update:
 
 ```powershell
 cd hoyowiki-grammar-checker
 git pull
 ```
 
-После `git pull` откройте `chrome://extensions`, нажмите **⟳ Обновить** на
-карточке расширения и обновите вкладку HoYoWiki (`F5`).
+After `git pull`, open `chrome://extensions`, press **⟳ Reload** on the extension
+card and refresh the HoYoWiki tab (`F5`).
 
-Если Git не установлен, на странице репозитория нажмите **Code → Download ZIP**,
-распакуйте и загрузите папку `extension` как распакованное расширение.
+Without Git, press **Code → Download ZIP**, unpack it and load the `extension`
+folder as an unpacked extension.
 
-Краткая инструкция для редакторов: [`docs/EDITORS.md`](docs/EDITORS.md).
-
-#### Автоматический push
-
-В этом клоне включён автоматический push после каждого коммита в `main`.
-Используется hook [`.githooks/post-commit`](.githooks/post-commit):
-
-```powershell
-git config --local core.hooksPath .githooks
-git config --local hwgc.autopush true
-```
-
-После `git commit` изменения сразу отправляются в `origin/main`.
-
-Отключить авто-push:
-
-```powershell
-git config --local hwgc.autopush false
-```
-
-Включить в другом клоне:
-
-```powershell
-git config --local core.hooksPath .githooks
-git config --local hwgc.autopush true
-```
-
-Если push не удался (нет сети, истекла авторизация), коммит остаётся локальным:
-выполните `git push` вручную, когда доступ восстановится.
-
-Релизы при этом не создаются автоматически: ZIP и GitHub Release публикуются
-отдельно при смене версии.
+A short guide for editors is available in [`docs/EDITORS.md`](docs/EDITORS.md).
 
 ### Chrome
 
-1. Скачайте/распакуйте папку проекта.
-2. Откройте `chrome://extensions`.
-3. Включите **Режим разработчика**.
-4. Нажмите **Загрузить распакованное расширение** и выберите папку
-   `hoyowiki-grammar-checker/extension`.
-5. Откройте любую статью HoYoWiki, например
-   `https://wiki.hoyolab.com/pc/genshin/entry/7?lang=ru-ru`.
-6. Нажмите иконку расширения → **Проверить статью** (или `Alt+Shift+G`).
+1. Download or clone the project.
+2. Open `chrome://extensions`.
+3. Enable **Developer mode**.
+4. Press **Load unpacked** and choose `hoyowiki-grammar-checker/extension`.
+5. Open any HoYoWiki article, for example
+   `https://wiki.hoyolab.com/pc/genshin/entry/7?lang=en-us`.
+6. Click the extension icon → **Check Entry** (or press `Alt+Shift+G`).
 
 ### Edge
 
-1. Откройте `edge://extensions`.
-2. Включите **Режим разработчика**.
-3. **Загрузить распакованное расширение** → папка `extension`.
-4. Дальше так же, как в Chrome.
+1. Open `edge://extensions`.
+2. Enable **Developer mode**.
+3. **Load unpacked** → the `extension` folder.
+4. The rest is the same as in Chrome.
 
 ### Google Docs
 
-1. Откройте документ в Google Docs.
-2. Нажмите иконку расширения → **Проверить документ**.
-3. Текст загружается через экспорт Google Docs. Если экспорт недоступен
-   (корпоративные ограничения, нет доступа), нажмите **📋** в панели, чтобы
-   проверить текст из буфера обмена.
-4. По клику на ошибку расширение открывает поиск Google Docs и автоматически
-   подставляет фрагмент. Если поиск не открылся, фрагмент копируется в буфер —
-   найдите его через `Ctrl+F`.
+1. Open a document in Google Docs.
+2. Click the extension icon → **Check document**.
+3. The text is loaded through the Google Docs export. If the export is blocked
+   (corporate policy, no access), press **📋** in the panel to check the
+   clipboard text.
+4. Clicking an issue opens the Docs find bar with the fragment pre-filled. If the
+   find bar cannot be opened, the fragment is copied to the clipboard for
+   `Ctrl+F`.
 
-> В Chrome 137+ флаг `--load-extension` отключён в обычных сборках, но ручная
-> загрузка через `chrome://extensions` работает. Для автотестов используется
-> Chrome for Testing / Chromium.
+> Chrome 137+ disabled the `--load-extension` flag in regular builds, but manual
+> loading through `chrome://extensions` still works. Automated tests use Chrome
+> for Testing / Chromium.
 
-## Как это работает
+## How it works
 
 ```
-страница HoYoWiki
+HoYoWiki page
       │
-      ├─ content script: собирает видимый текст статьи и карту DOM-смещений
+      ├─ content script: collects visible article text and a DOM offset map
       │
-      ├─ LanguageTool (грамматика)  ── background service worker ── API
-      ├─ Hunspell ru_RU / en_US     ── локально в content script
-      └─ glossary.json              ── локально в content script
+      ├─ LanguageTool (grammar)  ── background service worker ── API
+      ├─ Hunspell ru_RU / en_US  ── locally in the content script
+      └─ glossary-1/2.json       ── locally in the content script
       │
-      └─ панель + CSS Custom Highlight API
+      └─ panel + CSS Custom Highlight API
 ```
 
-- Текст статьи нормализуется (пробелы/переносы), но для каждого символа
-  сохраняется обратное смещение в DOM, поэтому подсветка и переход к ошибке
-  работают точно.
-- LanguageTool вызывается из service worker: так обходятся CORS и лимиты
-  страницы, а API-ключ не попадает в контекст статьи.
-- Длинные статьи режутся на куски до 18 000 символов, запросы throttled,
-  ответы кешируются, при HTTP 429 выполняется повтор.
-- Если LanguageTool недоступен, орфография и термины всё равно проверяются.
+- Article text is normalised (whitespace and line breaks), but a reverse offset
+  is kept for every character, so highlighting and jump-to-issue stay exact.
+- LanguageTool is called from the service worker: this avoids page CORS and
+  limits, and keeps the API key out of the article context.
+- Long articles are split into chunks of up to 18,000 characters; requests are
+  throttled, responses cached, and HTTP 429 is retried.
+- If LanguageTool is unavailable, spelling and terms are still checked.
 
-## Приватность
+## Privacy
 
-По умолчанию текст статьи отправляется на публичный сервер
-`https://api.languagetool.org` для грамматической проверки. Орфография и
-термины проверяются локально.
+By default the article text is sent to the public
+`https://api.languagetool.org` server for grammar checking. Spelling and
+terminology are checked locally.
 
-Если это важно, запустите LanguageTool локально:
+If this matters, run LanguageTool locally:
 
 ```powershell
-# пример: скачайте LanguageTool и запустите сервер
 java -cp languagetool-server.jar org.languagetool.server.HTTPServer --port 8081
 ```
 
-Затем в настройках расширения укажите:
+Then set this address in the extension settings:
 
 ```
 http://localhost:8081/v2/check
 ```
 
-Расширение запросит разрешение на доступ к этому адресу.
+The extension will request permission for that address.
 
-## Глоссарий
+Full policy:
+**https://soulmatesneverdie.github.io/hoyowiki-grammar-checker/privacy.html**
 
-Источник: `C:\Users\annia\Downloads\Telegram Desktop\1.0-7.0 Texts EN-RU.xlsx`
-(845 420 строк, колонки EN / RU).
+## Personal dictionary
 
-Сборка:
+The personal dictionary is stored in `chrome.storage.local` and duplicated in
+`chrome.storage.sync`, so replacing extension files with a new downloaded
+version does not lose it. Both copies are merged on load.
 
-```powershell
-python -m venv .venv
-.venv\Scripts\pip install openpyxl pymorphy3
-.venv\Scripts\python tools\build_glossary.py
-```
+Add a word in two ways:
 
-Скрипт:
+1. In the check panel, press **＋ Add to dictionary** next to a spelling or
+   terminology issue.
+2. In the extension settings, open **My dictionary**, enter a word or name,
+   choose the language and press **Add**.
 
-1. отбирает все короткие пары «название → перевод» с высокой точностью;
-2. добавляет 131 базовый игровой термин (валюты, характеристики, реакции,
-   регионы, механики, элементы);
-3. собирает **20 000 имён, названий, предметов и фраз** из корпуса;
-4. генерирует падежные формы русских названий через `pymorphy3`;
-5. сохраняет `extension/data/glossary.json` (~5,3 МБ) и статистику.
+Words from the personal dictionary:
 
-Глоссарий можно править вручную в `tools/build_glossary.py` (список `CORE`)
-или дополнять личным словарём.
+- are not highlighted as spelling errors;
+- are not reported as untranslated terms;
+- are not checked for casing;
+- survive browser restarts.
 
-## Личный словарь
-
-Личный словарь хранится в `chrome.storage.local`, а также дублируется в
-`chrome.storage.sync`: при замене файлов расширения на новую скачанную версию
-словарь не теряется. При загрузке обе копии объединяются.
-
-Добавить слово можно двумя способами:
-
-1. В панели проверки у орфографической или терминологической ошибки нажмите
-   **«＋ В словарь»**.
-2. В настройках расширения откройте раздел **«Мой словарь»**, введите слово или
-   название, выберите язык и нажмите **«Добавить»**.
-
-Слова из личного словаря:
-
-- не подсвечиваются как орфографические ошибки;
-- не считаются непереведёнными терминами;
-- не проверяются на оформление (регистр);
-- сохраняются между перезапусками браузера.
-
-
-## Структура проекта
+## Project structure
 
 ```
 extension/
   manifest.json              Manifest V3
-  background.js              LanguageTool proxy, кеш, badge, hotkey
+  background.js              LanguageTool proxy, cache, badge, hotkey
   content/
-    content.js               извлечение текста, проверки, панель
-    i18n.js                  локализация панели на 15 языков вики
-    reward.js                калькулятор наград (вкладка «Награда»)
-    content.css              стили ::highlight
-  sidepanel/                 Chrome Side Panel (боковая панель)
-  popup/                     popup расширения (запасной интерфейс)
-  options/                   страница настроек
+    content.js               text extraction, checks, panel
+    i18n.js                  panel localisation for 15 wiki languages
+    reward.js                reward calculator (Reward tab)
+    content.css              ::highlight styles
+  sidepanel/                 Chrome Side Panel
+  popup/                     fallback popup
+  options/                   settings page
   data/
-    glossary.json            глоссарий EN→RU
-    rewards_rules_normalized.json  правила Rewards 2.2 для калькулятора
-    reward_caps.json         module_id и наблюдаемые максимумы
-    translation_checklist.json  фиксированные награды Lore/Game Mechanics/квестов
+    glossary-1/2.json        EN→RU glossary (parts below 5 MB)
+    ru_words-1/2.json        official EN-RU dump words (parts)
+    rewards_rules_normalized.json  Rewards 2.2 rules
+    reward_caps.json         module IDs and observed caps
+    translation_checklist.json  fixed Lore/Game Mechanics/quest rewards
     dictionaries/            Hunspell ru_RU / en_US
   vendor/
-    nspell.bundle.js         сборка nspell (Hunspell для JS)
-data/rewards/                исходные правила и max_scores
-tools/
-  build_glossary.py          сборка глоссария из Excel
-  normalize_rewards.py       нормализация правил Rewards 2.2
-  build_reward_caps.py       компактные потолки для расширения
-  parse_translation_checklist.py  разбор Wiki Translation Check List
-  make_icons.py              иконки
-  explore_corpus.py          разведка корпуса (dev)
-tests/
-  e2e.mjs                    e2e на живых статьях RU/EN
-  gdocs.mjs                  тест Google Docs-адаптера
-  reward.mjs                 e2e вкладки «Награда» на живой статье
-  reward-audit.mjs           сравнение старой/новой версии (мок API)
-  reward-editor.mjs          страница редактора и вложенные разделы (мок)
-  reward-editor-delta.mjs    база редактора и награда только за добавленное
-  editor-confirm.mjs         пересчёт награды по кнопке «Подтвердить»
-  editor-abstract-filter.mjs добавление фильтра в Abstract = 10
-  editor-page-switch.mjs     переключение страниц редактора не сбрасывает награду
-  editor-section-confirm.mjs подтверждение раздела пересчитывает награду
-  editor-gallery-delta.mjs   галерея: ленивая загрузка не даёт баллы
-  editor-echo-details.mjs    «Подробности» в Эхо = 50
-  editor-small-links.mjs     маленькая правка (2 ссылки) = 10
-  editor-return-baseline.mjs возврат на статью сохраняет базу и считает добавления
-  editor-edit-sessions.mjs   без «Редактировать» правка = 0, с подтверждением = 60
-  editor-draft-mode.mjs      черновик сравнивается с опубликованной версией
-  editor-draft-load.mjs      загрузка отклонённой версии: разница до/после
-  editor-rejected-import.mjs окно «Не прошла проверку» → «Использовать»
-  editor-notification-load.mjs «Загрузить» из уведомления обнуляет награду
-  reward-over-warning.mjs    предупреждение о завышенной награде
-  reward-media-inline.mjs    медиа внутри другого раздела по формату
-  reward-lore-sections.mjs   лор: Events, Archon Quests, Locations, Lore
-  editor-lore-sections.mjs   лор-раздел в «Текущей правке»
-  ui-language.mjs            английская статья — английский интерфейс
-  reward-defaults.mjs        базовые правила для категорий без ставок
-  reward-rules.mjs           упоминания, «Дополнительно», лор и два итога (мок)
-  reward-resource-tutorial.mjs обучение Ресурсов Тейвата: 10 за строку (мок)
-  reward-resource-tutorial-audit.mjs обучение в аудите: 10 за добавленную строку (мок)
-  reward-new-rules.mjs       галерея+карточка, лор персонажей, Firearm, Ascend (мок)
-  audit-grammar.mjs          проверка грамматики в режиме аудита (iframe)
-  audit-abstract.mjs         изменение тега в Abstract = 10 в аудите
-  audit-checklist.mjs        диалоги из чек-листа и 20/раздел в аудите
-  sentence-whitespace.mjs    перенос строки не считается пропущенным пробелом
-  i18n.mjs                   полнота переводов панели на всех 15 языках
-  sidepanel.mjs              боковая панель, проверка и подсветка через неё
-  ui.mjs                     smoke-тест настроек и popup
+    nspell.bundle.js         nspell build (Hunspell for JS)
+tools/                       data builders and helpers
+tests/                       automated tests
+variants/                    Firefox, Opera and Yandex build notes
 ```
 
-## Разработка и тесты
+## Build and test
 
 ```powershell
-# зависимости для тестов и сборки vendor-бандла
-npm install
-npx playwright install chromium
+npm test
+npm run test:reward
 
-# e2e: headless Chromium (channel chromium) с загруженным расширением,
-# проверяет RU/EN статьи и панель
-node tests/e2e.mjs
-
-# боковая панель: проверка статьи и подсветка через Side Panel
-node tests/sidepanel.mjs
-
-# Google Docs adapter (мок экспорта документа)
-node tests/gdocs.mjs
-
-# smoke-тест options/popup
-node tests/ui.mjs
-
-# e2e вкладки «Награда» на статье Qiqi
-node tests/reward.mjs
-
-# сравнение версий на странице аудита (мок API)
-node tests/reward-audit.mjs
-
-# страница редактора и разделы внутри модуля (мок)
-node tests/reward-editor.mjs
-
-# редактор: база = 0, награда только за добавленное
-node tests/reward-editor-delta.mjs
-
-# текущие правила: упоминания, «Дополнительно», лор, два итога
-node tests/reward-rules.mjs
-
-# новые правила: карточка в галерее, лор персонажей, Firearm, Ascend
-node tests/reward-new-rules.mjs
-
-# пересобрать данные наград из data/rewards
+# rebuild rewards data
 python tools/normalize_rewards.py
 python tools/build_reward_caps.py
 
-# пересобрать nspell bundle (если меняли vendor entry)
+# rebuild the nspell bundle
 cd extension
 npm install
 npm run build:vendor
 ```
 
-## Если Google Docs не запускается
+Store and browser packages (Windows PowerShell):
 
-1. Обновите расширение на `chrome://extensions` / `edge://extensions` и
-   подтвердите новые разрешения (`docs.google.com`, буфер обмена).
-2. Полностью перезагрузите вкладку документа (`F5`).
-3. Убедитесь, что открыт сам документ (`docs.google.com/document/d/.../edit`),
-   а не список файлов Google Docs.
-4. Нажмите иконку расширения → **«Проверить документ»**.
-5. Если появилось сообщение, что экспорт недоступен, нажмите **✎** в панели,
-   вставьте текст документа и нажмите **«Проверить»**.
-6. Если панель вообще не открылась, обновите страницу ещё раз: расширение
-   теперь умеет само внедрять content script в уже открытую вкладку.
+```powershell
+.\_build_store.ps1        # Chrome Web Store / Edge Add-ons ZIP
+.\_build_variants.ps1     # Firefox, Opera, Yandex ZIPs
+```
 
-## Ограничения
+The Firefox package is checked with `npx web-ext lint` (0 errors).
 
-- Публичный LanguageTool имеет лимит запросов (примерно 20/мин). Для больших
-  статей проверка может занять несколько секунд.
-- В Google Docs текст получается через серверный экспорт. Если администратор
-  домена запретил экспорт или у аккаунта нет доступа, используйте кнопку
-  **📋** и буфер обмена.
-- В Google Docs нельзя нарисовать подсветку поверх canvas: по клику на ошибку
-  открывается встроенный поиск Docs с подставленным фрагментом. Автопоиск
-  зависит от версии интерфейса Google Docs; если он не сработал, фрагмент
-  копируется в буфер для `Ctrl+F`.
-- Глоссарий автоматический: он хорошо покрывает валюты, механику, регионы и
-  частые имена, но редкие предметы/квесты могут отсутствовать.
-- В корпусе встречаются старые варианты локализации (например, разные названия
-  смолы). Они не считаются ошибкой, если входят в официальные варианты.
-- Таблицы по умолчанию проверяются; при большом количестве числовых данных
-  их можно отключить в настройках.
-- Правила оформления (тире/дефис, кавычки-ёлочки, многоточие) намеренно
-  отфильтрованы, чтобы не засорять отчёт.
-- Оценка награды ориентировочная: она не учитывает качество текста, сложность
-  поиска данных и решение модератора. Спорные количества и бонусы проверяйте
-  вручную.
-- Потолки в `reward_caps.json` — срез живой HoYoWiki на дату `generated_at`.
-  После крупных обновлений вики данные нужно пересобрать.
-- В режиме редактирования структура DOM может отличаться от просмотра. Если
-  модули не распознались, калькулятор показывает предупреждение и общую
-  оценку по странице.
-- Для страницы аудита нужна активная сессия HoYoLab: расширение запрашивает
-  проверяемую и опубликованную версии через те же API, что и сайт. Без входа
-  панель покажет ошибку загрузки.
-- База редактора хранится в `chrome.storage.local` по `entry_id` и переживает
-  перезагрузку страницы. Если нужно начать отсчёт с другого момента, нажмите
-  «База» — она перезапишет сохранённую базу.
+## Troubleshooting
 
-## Лицензии
+### The side panel button is not visible
 
-- Код расширения — MIT (`LICENSE`).
-- `nspell` — MIT, https://github.com/wooorm/nspell.
-- `ru_RU` — BSD-3-Clause, https://github.com/wooorm/dictionaries/tree/main/dictionaries/ru.
-- `en_US` — MIT AND BSD, https://github.com/wooorm/dictionaries/tree/main/dictionaries/en.
-- LanguageTool используется как внешний сервис; у него собственная лицензия.
+1. Open `chrome://extensions` → **HoYoWiki Reward Check** → **⟳ Reload**.
+2. Close and reopen the side panel: the panel page is cached.
+3. Make sure you are looking at the side panel, not the floating window.
 
+### Google Docs does not start
+
+1. Update the extension and confirm the new permissions (`docs.google.com`,
+   clipboard).
+2. Reload the document tab (`F5`).
+3. Make sure a document is open (`docs.google.com/document/d/.../edit`), not the
+   Docs file list.
+4. Click the extension icon → **Check document**.
+5. If the export is unavailable, press **✎** in the panel, paste the text and
+   press **Check**.
+6. If the panel did not open at all, reload the page once: the extension can
+   inject its content script into an already open tab.
+
+### An unknown name is flagged
+
+Add it with **＋ Add to dictionary** or in the settings. Built-in terminology
+already covers the official 1.0–7.0 dump and the glossary.
+
+## Limitations
+
+- The public LanguageTool has a request limit (about 20/min). Large articles may
+  take a few seconds.
+- Google Docs text is obtained through the server-side export. If the domain
+  blocks export or the account has no access, use the **📋** clipboard button.
+- Google Docs renders text into a canvas, so the extension cannot highlight it
+  directly; it opens the Docs find bar instead. If that fails, the fragment is
+  copied for `Ctrl+F`.
+- Reward calculation is an estimate, not a moderator decision.
+
+## Disclaimer
+
+This is an unofficial community tool. It is not affiliated with HoYoverse,
+HoYoLAB or Google. Genshin Impact and related names are trademarks of their
+respective owners.
+
+## Links
+
+- Privacy policy:
+  https://soulmatesneverdie.github.io/hoyowiki-grammar-checker/privacy.html
+- Issues and suggestions:
+  https://github.com/soulmatesneverdie/hoyowiki-grammar-checker/issues
+- Releases:
+  https://github.com/soulmatesneverdie/hoyowiki-grammar-checker/releases
