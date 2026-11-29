@@ -524,6 +524,8 @@ chrome.commands.onCommand.addListener(async (command) => {
 // race with a value set immediately after startup.
 
 // Clicking the toolbar icon opens the docked side panel instead of a popup.
+// The panel is opened per tab (not per window), which is what lets Chrome hide
+// it on unrelated sites and restore it on HoYoWiki / Google Docs.
 function setupSidePanel() {
   if (chrome.sidePanel && chrome.sidePanel.setPanelBehavior) {
     chrome.sidePanel
@@ -535,10 +537,6 @@ function setupSidePanel() {
 }
 setupSidePanel();
 
-// The panel is only useful on HoYoWiki and Google Docs.  Disable it per tab on
-// every other site, so switching tabs collapses the panel automatically;
-// Chrome brings it back (with the same side-panel page and the article state
-// preserved by the content script) when a supported tab becomes active again.
 const SIDE_PANEL_PATH = "sidepanel/sidepanel.html";
 function sidePanelTabSupported(url) {
   return (
@@ -550,11 +548,32 @@ function sidePanelTabSupported(url) {
 function syncSidePanelTab(tabId, url) {
   if (!chrome.sidePanel || !chrome.sidePanel.setOptions) return;
   if (tabId == null || tabId < 0) return;
+  const supported = sidePanelTabSupported(url);
   chrome.sidePanel
     .setOptions({
       tabId,
       path: SIDE_PANEL_PATH,
-      enabled: sidePanelTabSupported(url)
+      enabled: supported
+    })
+    .then(() => {
+      if (supported) return undefined;
+      // Disabling hides a tab-scoped panel.  A panel opened globally (older
+      // builds, open({windowId})) is not affected by per-tab options, so close
+      // it explicitly when the active tab is not supported.
+      if (typeof chrome.sidePanel.close !== "function") return undefined;
+      return chrome.tabs
+        .get(tabId)
+        .then((tab) => {
+          if (!tab || !tab.active) return undefined;
+          return Promise.resolve(chrome.sidePanel.close({ tabId }))
+            .catch(() => {})
+            .then(() =>
+              Promise.resolve(
+                chrome.sidePanel.close({ windowId: tab.windowId })
+              ).catch(() => {})
+            );
+        })
+        .catch(() => undefined);
     })
     .catch(() => {
       /* the tab may be gone or the API is unavailable */
@@ -590,11 +609,22 @@ if (chrome.tabs && chrome.tabs.onUpdated) {
 syncSidePanelAllTabs();
 
 // Fallback when openPanelOnActionClick is unavailable (or a policy resets it).
+// The panel is opened for the tab, so Chrome can hide it on other sites.
 if (chrome.action && chrome.action.onClicked) {
   chrome.action.onClicked.addListener((tab) => {
-    if (chrome.sidePanel && chrome.sidePanel.open) {
-      chrome.sidePanel.open({ windowId: tab.windowId }).catch(() => {});
-    }
+    if (!chrome.sidePanel || !chrome.sidePanel.open) return;
+    if (!sidePanelTabSupported(tab && tab.url)) return;
+    const tabId = tab && tab.id;
+    if (tabId == null) return;
+    Promise.resolve(
+      chrome.sidePanel.setOptions({
+        tabId,
+        path: SIDE_PANEL_PATH,
+        enabled: true
+      })
+    )
+      .then(() => chrome.sidePanel.open({ tabId }))
+      .catch(() => {});
   });
 }
 
