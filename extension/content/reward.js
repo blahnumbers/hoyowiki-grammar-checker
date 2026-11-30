@@ -402,6 +402,23 @@
     };
   }
 
+  // Content-script callbacks must never throw: an uncaught exception is shown
+  // in chrome://extensions as an extension error.
+  function guard(label, fn) {
+    return (...args) => {
+      try {
+        const result = fn(...args);
+        if (result && typeof result.catch === "function") {
+          result.catch((error) => console.warn("HWGC " + label, error));
+        }
+        return result;
+      } catch (error) {
+        console.warn("HWGC " + label, error);
+        return undefined;
+      }
+    };
+  }
+
   function translateMenu(value) {
     return MENU_RU[String(value || "").trim()] || value;
   }
@@ -1490,6 +1507,7 @@
   }
 
   function analyseModule(element, index) {
+    if (!element || typeof element.querySelector !== "function") return null;
     const idMatch = (element.id || "").match(/^(\d+)_/);
     const moduleId = idMatch ? idMatch[1] : "";
     const titleElement =
@@ -1585,12 +1603,21 @@
       }
     }
 
-    const modules = moduleElements.map((element, index) => {
-      const module = analyseModule(element, index);
-      if (fallback) {
-        module.title = module.title || "Статья";
-        module.fallback = true;
-      }
+    const modules = moduleElements
+      .map((element, index) => {
+        try {
+          return analyseModule(element, index);
+        } catch (error) {
+          console.warn("HWGC: module skipped", error);
+          return null;
+        }
+      })
+      .filter(Boolean)
+      .map((module) => {
+        if (fallback) {
+          module.title = module.title || "Статья";
+          module.fallback = true;
+        }
       const entryCapRow =
         capsEntry && capsEntry.modules
           ? capsEntry.modules.find((row) => String(row[0]) === String(module.id))
@@ -3774,7 +3801,8 @@
       for (const sectionDelta of delta.sections || []) {
         const pseudo = {
           title: sectionDelta.title,
-          titleEn: sectionDelta.titleEn,
+          titleEn:
+            sectionDelta.titleEn || translateModule(sectionDelta.title || ""),
           headings: [sectionDelta.title],
           images: sectionDelta.newContent.images.length,
           tables: sectionDelta.newContent.tables,
@@ -3808,6 +3836,37 @@
               localization: paidUnits * 5
             });
           }
+          continue;
+        }
+        const oldSectionContent = sectionDelta.oldSection || {};
+        const structuredBase =
+          (oldSectionContent.rows || 0) > 0 ||
+          (oldSectionContent.tables || 0) > 0 ||
+          (oldSectionContent.dataRows || 0) > 0;
+        if (
+          existingSection &&
+          structuredBase &&
+          hasAnyDelta(sectionDelta) &&
+          !deltaAddsNewStructure(sectionDelta)
+        ) {
+          // Text added inside an existing row is a content edit: 10, like in
+          // the writer's editor.  Only new rows/tables/sections are new content.
+          const firstFillAmounts = sectionFirstFillAmounts(
+            rules,
+            oldSectionContent
+          );
+          const score = Math.min(10, firstFillAmounts.original || 10);
+          const localization = Math.max(
+            0,
+            Math.min(score, firstFillAmounts.localization || score)
+          );
+          sectionRows.push({
+            title: sectionDelta.title,
+            delta: sectionDelta,
+            rules,
+            score,
+            localization
+          });
           continue;
         }
         if (!rules.length) continue;
@@ -3850,6 +3909,12 @@
       }
 
       const moduleName = auditModuleName(newModule || oldModule, config);
+      // Localization never pays more than the original for the same section.
+      for (const section of sectionRows) {
+        const score = Number(section.score) || 0;
+        const localization = Number(section.localization) || 0;
+        section.localization = score > 0 ? Math.min(localization, score) : 0;
+      }
       const moduleRules = !sectionRows.length
         ? findRulesForModule(
             {
@@ -4010,6 +4075,7 @@
       if (
         state.auditScores[id] == null &&
         type !== "Non" &&
+        !sectionRows.length &&
         isSmallEditDelta(delta, oldContent)
       ) {
         suggested = 10;
@@ -4037,6 +4103,12 @@
           suggested = roundReward(words * 0.8);
           localization = roundReward(words * 0.8 * 0.7);
         }
+      }
+      // Localization is a variant of the same reward: never above the original.
+      if (suggested > 0) {
+        localization = Math.min(localization, suggested);
+      } else {
+        localization = 0;
       }
       let score = state.auditScores[id] != null ? Number(state.auditScores[id]) : suggested;
       if (isSpecialLoreAuthor() && isLoreRow && state.auditScores[id] == null) {
@@ -4797,18 +4869,19 @@
 
   function flatRow(module, id, label, quantity, origRate, locRate, unit = "flat") {
     if (!quantity) return null;
+    const safeLocRate = Math.min(Number(locRate) || 0, Number(origRate) || 0);
     const rule = {
       id,
       sections: [label],
       reward: { variants: [{ unit, min: origRate, max: origRate }] },
-      localization: { variants: [{ unit, min: locRate, max: locRate }] }
+      localization: { variants: [{ unit, min: safeLocRate, max: safeLocRate }] }
     };
     return {
       rule,
       key: `${module.key}|${id}`,
       quantity,
       reward: { min: quantity * origRate, max: quantity * origRate },
-      localization: { min: quantity * locRate, max: quantity * locRate }
+      localization: { min: quantity * safeLocRate, max: quantity * safeLocRate }
     };
   }
 
@@ -6870,11 +6943,14 @@
 
   function scheduleSiteWarningCheck() {
     clearTimeout(state.siteCheckTimer);
-    state.siteCheckTimer = setTimeout(() => {
-      if (!state.active || !state.mounted) return;
-      state.siteSignature = siteAssessmentSignature();
-      updateSiteWarning();
-    }, 120);
+    state.siteCheckTimer = setTimeout(
+      guard("site-warning", () => {
+        if (!state.active || !state.mounted) return;
+        state.siteSignature = siteAssessmentSignature();
+        updateSiteWarning();
+      }),
+      120
+    );
   }
 
   function warningList(computed) {
@@ -7467,7 +7543,7 @@
 
   function scheduleRefresh() {
     clearTimeout(state.refreshTimer);
-    state.refreshTimer = setTimeout(async () => {
+    state.refreshTimer = setTimeout(guard("refresh", async () => {
       if (!state.active || !state.mounted) return;
       // Audit data comes from the API and does not change while the moderator
       // edits scores; re-rendering would only steal focus from the inputs.
@@ -7489,25 +7565,33 @@
       chrome.runtime
         .sendMessage({ type: "HWGC_REWARD_UPDATED" })
         .catch(() => {});
-    }, 700);
+    }), 700);
   }
 
   function refreshEditorAfterConfirm() {
-    if (!isEditorPage() || !state.active || !state.mounted) return;
-    state.analysis = analysePage();
-    if (state.editorView === "delta") {
-      ensureEditorBaseline(state.analysis).then(() => {
-        if (!state.active) return;
-        renderEditorDelta();
+    try {
+      if (!isEditorPage() || !state.active || !state.mounted) return;
+      state.analysis = analysePage();
+      if (state.editorView === "delta") {
+        ensureEditorBaseline(state.analysis)
+          .then(() => {
+            if (!state.active) return;
+            renderEditorDelta();
+            state.rewardRevision += 1;
+            chrome.runtime
+              .sendMessage({ type: "HWGC_REWARD_UPDATED" })
+              .catch(() => {});
+          })
+          .catch((error) => console.warn("HWGC editor refresh", error));
+      } else {
+        render();
         state.rewardRevision += 1;
         chrome.runtime
           .sendMessage({ type: "HWGC_REWARD_UPDATED" })
           .catch(() => {});
-      });
-    } else {
-      render();
-      state.rewardRevision += 1;
-      chrome.runtime.sendMessage({ type: "HWGC_REWARD_UPDATED" }).catch(() => {});
+      }
+    } catch (error) {
+      console.warn("HWGC editor refresh", error);
     }
   }
 
@@ -7772,20 +7856,23 @@
         });
         if (!changed) return;
         clearTimeout(tableTimer);
-        tableTimer = setTimeout(() => {
-          if (!state.active || !state.mounted || state.audit) return;
-          if (siteDialogIsOpen()) return;
-          state.analysis = analysePage();
-          if (isEditorPage() && state.editorView === "delta") {
-            renderEditorDelta();
-          } else {
-            render();
-          }
-          state.rewardRevision += 1;
-          chrome.runtime
-            .sendMessage({ type: "HWGC_REWARD_UPDATED" })
-            .catch(() => {});
-        }, 250);
+        tableTimer = setTimeout(
+          guard("table-columns", () => {
+            if (!state.active || !state.mounted || state.audit) return;
+            if (siteDialogIsOpen()) return;
+            state.analysis = analysePage();
+            if (isEditorPage() && state.editorView === "delta") {
+              renderEditorDelta();
+            } else {
+              render();
+            }
+            state.rewardRevision += 1;
+            chrome.runtime
+              .sendMessage({ type: "HWGC_REWARD_UPDATED" })
+              .catch(() => {});
+          }),
+          250
+        );
       });
       state.tableObserver.observe(document.documentElement, {
         attributes: true,
@@ -7823,33 +7910,36 @@
         attributeFilter: ["style", "class", "aria-valuenow", "value"]
       });
     }
-    setInterval(() => {
-      // Safety net for sliders that only repaint (no DOM mutation/event).
-      const siteSignature = siteAssessmentSignature();
-      if (siteSignature !== state.siteSignature) {
-        state.siteSignature = siteSignature;
-        updateSiteWarning();
-      }
-      const pageKey = rewardPageKey();
-      if (pageKey === state.lastPageKey) return;
-      state.lastPageKey = pageKey;
-      const entry = entryIdFromUrl();
-      if (entry !== state.lastEntryId) {
-        state.lastEntryId = entry;
-        state.editorBaseline = null;
-        state.editorSettled = false;
-        state.editorEdits = Object.create(null);
-        state.editorConfirmed = Object.create(null);
-    state.confirmedRewards = Object.create(null);
-        state.notificationModules = Object.create(null);
-        state.notificationBaseline = null;
-        state.draftMode = false;
-        state.editorView = "delta";
-        state.siteWarningText = "";
-      }
-      resetQuantities();
-      if (state.active) onShow();
-    }, 900);
+    setInterval(
+      guard("tick", () => {
+        // Safety net for sliders that only repaint (no DOM mutation/event).
+        const siteSignature = siteAssessmentSignature();
+        if (siteSignature !== state.siteSignature) {
+          state.siteSignature = siteSignature;
+          updateSiteWarning();
+        }
+        const pageKey = rewardPageKey();
+        if (pageKey === state.lastPageKey) return;
+        state.lastPageKey = pageKey;
+        const entry = entryIdFromUrl();
+        if (entry !== state.lastEntryId) {
+          state.lastEntryId = entry;
+          state.editorBaseline = null;
+          state.editorSettled = false;
+          state.editorEdits = Object.create(null);
+          state.editorConfirmed = Object.create(null);
+          state.confirmedRewards = Object.create(null);
+          state.notificationModules = Object.create(null);
+          state.notificationBaseline = null;
+          state.draftMode = false;
+          state.editorView = "delta";
+          state.siteWarningText = "";
+        }
+        resetQuantities();
+        if (state.active) onShow();
+      }),
+      900
+    );
   }
 
   function mount() {
@@ -8044,13 +8134,13 @@
 
   window.__HWGC_REWARD__ = {
     mount,
-    onShow,
-    onHide,
+    onShow: guard("show", onShow),
+    onHide: guard("hide", onHide),
     revision: () => state.rewardRevision,
-    refresh: () => {
+    refresh: guard("view", () => {
       if (!state.active) return;
-      refreshView(false);
-    }
+      return refreshView(false);
+    })
   };
 
   // Remember the current article so SPA transitions within the same entry do
