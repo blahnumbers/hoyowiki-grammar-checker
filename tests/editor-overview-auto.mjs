@@ -135,7 +135,7 @@ await page.evaluate(() => {
     const heading = document.createElement("h3");
     heading.textContent = `Раздел ${i}`;
     const table = document.createElement("table");
-    table.innerHTML = `<tbody><tr><td><div class="custom-entry-wrapper" data-epid="${i}">Запись ${i}</div></td></tr></tbody>`;
+    table.innerHTML = `<tbody><tr><td>Заголовок ${i}</td></tr><tr><td><div class="custom-entry-wrapper" data-epid="${i}">Запись ${i}</div></td></tr></tbody>`;
     content.appendChild(heading);
     content.appendChild(table);
   }
@@ -164,17 +164,17 @@ const result = await read();
 console.log("OVERVIEW AUTO", JSON.stringify(result));
 assert.equal(
   result.original,
-  60,
-  `три таблички должны дать 60: ${result.original}`
+  80,
+  `три записи и карта должны дать 80: ${result.original}`
 );
 assert.equal(
   result.localization,
-  30,
-  `локализация трёх табличек должна быть 30: ${result.localization}`
+  40,
+  `локализация четырёх строк должна быть 40: ${result.localization}`
 );
 assert.ok(
-  result.rows.some((row) => /Overview/i.test(row.name) && row.qty === "3"),
-  `нет строки Overview с количеством 3: ${JSON.stringify(result.rows)}`
+  result.rows.some((row) => /Overview/i.test(row.name) && row.qty === "4"),
+  `нет строки Overview с количеством 4: ${JSON.stringify(result.rows)}`
 );
 assert.deepEqual(errors, [], `ошибки страницы: ${errors.join("; ")}`);
 

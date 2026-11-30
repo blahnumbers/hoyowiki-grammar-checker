@@ -16,10 +16,16 @@ const detailsHtml = (tables) =>
     { length: tables },
     (_, index) => `
       <h3>Раздел ${index + 1}</h3>
-      <table><tbody><tr><td><custom-entry name="Запись ${index + 1}" epid="${
-        index + 1
-      }" amount="0"></custom-entry></td></tr></tbody></table>`
-  ).join("");
+      <table><tbody>
+        <tr><td>Заголовок ${index + 1}</td></tr>
+        <tr><td><custom-entry name="Запись ${index + 1}" epid="${
+          index + 1
+        }" amount="0"></custom-entry></td></tr>
+      </tbody></table>`
+  ).join("") +
+  `
+    <h3>Карта</h3>
+    <table><tbody><tr><td><custom-map url="https://act.hoyolab.com/ys/app/interactive-map/index.html"></custom-map></td></tr></tbody></table>`;
 
 const page = (version, tables) => ({
   id: entryId,
@@ -171,8 +177,16 @@ const result = await pageTab.evaluate(() => {
 
 console.log("AUDIT LOCATION", JSON.stringify(result));
 assert.equal(result.card?.title, "Подробности", "нет карточки Подробности");
-assert.equal(result.card?.points, 40, `2 таблицы должны стоить 40: ${result.card?.points}`);
-assert.equal(result.card?.loc, 20, `локализация 2 таблиц должна быть 20: ${result.card?.loc}`);
+assert.equal(
+  result.card?.points,
+  60,
+  `2 записи и карта должны стоить 60: ${result.card?.points}`
+);
+assert.equal(
+  result.card?.loc,
+  30,
+  `локализация 3 строк должна быть 30: ${result.card?.loc}`
+);
 assert.deepEqual(errors, [], `ошибки страницы аудита: ${errors.join("; ")}`);
 
 await context.close();

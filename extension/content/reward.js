@@ -171,7 +171,7 @@
     image: "изображение",
     video: "видео",
     table: "таблица",
-    tableRow: "табличка",
+    tableRow: "строка таблицы",
     row: "строка",
     gif: "gif",
     weapon: "оружие",
@@ -1319,11 +1319,67 @@
     if (table.querySelector("custom-entry, [data-epid], [data-entry-id]")) {
       return true;
     }
-    return [...table.querySelectorAll(".custom-entry-wrapper")].some((wrapper) =>
-      Boolean(
-        wrapper.querySelector("article, img, a[href], [data-epid], [data-entry-id]")
-      )
+    return [...table.querySelectorAll(".custom-entry-wrapper")].some(
+      (wrapper) =>
+        wrapper.matches("[data-epid], [data-entry-id]") ||
+        Boolean(
+          wrapper.querySelector("article, img, a[href], [data-epid], [data-entry-id]")
+        )
     );
+  }
+
+  // A functional Overview row is a table row that actually links somewhere.
+  // A row with only words (a section title or column labels) is a header and is
+  // not paid, even when the table itself contains entries in another row.
+  function rowHasLink(tr) {
+    if (!tr) return false;
+    const table = tr.closest("table");
+    const belongs = (element) => !table || element.closest("table") === table;
+    const entries = [
+      ...tr.querySelectorAll(
+        "custom-entry, [data-epid], [data-entry-id], .custom-entry-wrapper"
+      )
+    ].filter(belongs);
+    if (entries.some((entry) => !entry.matches(".custom-entry-wrapper"))) {
+      return true;
+    }
+    if (
+      entries.some(
+        (wrapper) =>
+          wrapper.matches(".custom-entry-wrapper") &&
+          (wrapper.matches("[data-epid], [data-entry-id]") ||
+            Boolean(
+              wrapper.querySelector(
+                "article, img, a[href], [data-epid], [data-entry-id]"
+              )
+            ))
+      )
+    ) {
+      return true;
+    }
+    const anchors = [...tr.querySelectorAll("a[href]")].filter(belongs);
+    if (
+      anchors.some((anchor) => isNavigationalHref(anchor.getAttribute("href")))
+    ) {
+      return true;
+    }
+    // The site renders the Location Map button as <custom-map url="..."> in
+    // the API HTML and as .custom-map-wrapper in the page; both are links.
+    if (
+      [...tr.querySelectorAll("custom-map, .custom-map-wrapper")].some(belongs)
+    ) {
+      return true;
+    }
+    return /https?:\/\//.test(tr.textContent || "");
+  }
+
+  function linkedRowCount(root) {
+    if (!root) return 0;
+    let count = 0;
+    for (const row of root.querySelectorAll("table tr")) {
+      if (rowHasLink(row)) count += 1;
+    }
+    return count;
   }
 
   // A functional Overview plate is a table that actually links somewhere:
@@ -1396,6 +1452,7 @@
       videos,
       tables,
       linkedTables: linkedTableCount(root),
+      linkedRows: linkedRowCount(root),
       rows,
       dataRows: tableDataRows(root),
       maxColumns: tableMaxColumns(root),
@@ -1499,6 +1556,7 @@
       mediaLink: media.link,
       tables: tableElements(root).length,
       linkedTables: linkedTableCount(root),
+      linkedRows: linkedRowCount(root),
       rows: root.querySelectorAll("table tbody tr").length,
       dataRows: tableDataRows(root),
       rawLength: (root.innerHTML || "").length
@@ -2303,8 +2361,9 @@
       case "table":
         return delta.addedTables;
       case "tableRow":
-        // Only tables that actually link somewhere are functional plates; a
-        // heading-only table is a formatting quirk and is not paid.
+        // Only rows that actually link somewhere are functional; a row with
+        // only words is a section title or column header and is not paid.
+        if (delta.addedLinkedRows != null) return delta.addedLinkedRows;
         if (delta.addedLinkedTables != null) return delta.addedLinkedTables;
         return Math.max(delta.addedTables || 0, addedTableRows(delta));
       case "row":
@@ -3124,6 +3183,18 @@
       seen.add(rule.id);
       result.push(rule);
     }
+    // A place Overview is one module-level unit.  Returning the per-section
+    // "Related Items" rule together with it would pay the same rows twice.
+    const definitionCandidates = (candidates || []).some(
+      (candidate) => candidate.category === "teyvat dictionary"
+    );
+    if (
+      definitionCandidates &&
+      Array.isArray(module.subsections) &&
+      usesLocationOverviewRate(module)
+    ) {
+      return [locationOverviewRule()];
+    }
     return result.map((rule) =>
       rule.id === "2.2-r104" && usesLocationOverviewRate(module)
         ? locationOverviewRule()
@@ -3223,6 +3294,7 @@
         .filter(Boolean),
       tables: doc.querySelectorAll("table").length,
       linkedTables: linkedTableCount(doc),
+      linkedRows: linkedRowCount(doc),
       rows: doc.querySelectorAll("tr").length,
       dataRows: tableDataRows(doc),
       mentionRows: countMentionRowsInDoc(doc)
@@ -3282,6 +3354,7 @@
       sections: [],
       tables: 0,
       linkedTables: 0,
+      linkedRows: 0,
       rows: 0,
       dataRows: 0,
       mentionRows: 0,
@@ -3358,6 +3431,7 @@
         content.sections.push(...htmlSections(payload.data));
         content.tables += units.tables;
         content.linkedTables += units.linkedTables || 0;
+        content.linkedRows += units.linkedRows || 0;
         content.rows += units.rows;
         content.dataRows += units.dataRows || 0;
         content.mediaRich += units.mediaRich || 0;
@@ -3436,6 +3510,11 @@
       0,
       (newContent.linkedTables != null ? Number(newContent.linkedTables) : 0) -
         (oldContent.linkedTables != null ? Number(oldContent.linkedTables) : 0)
+    );
+    const addedLinkedRows = Math.max(
+      0,
+      (newContent.linkedRows != null ? Number(newContent.linkedRows) : 0) -
+        (oldContent.linkedRows != null ? Number(oldContent.linkedRows) : 0)
     );
     // Data rows exclude table headers exactly when the header is recognised.
     const addedDataRows = Math.max(
@@ -3525,6 +3604,7 @@
       addedDataRows,
       addedTables,
       addedLinkedTables,
+      addedLinkedRows,
       addedVideos,
       oldEmpty,
       newEmpty,
@@ -3749,8 +3829,9 @@
       case "table":
         return delta.addedTables;
       case "tableRow":
-        // Only tables that actually link somewhere are functional plates; a
-        // heading-only table is a formatting quirk and is not paid.
+        // Only rows that actually link somewhere are functional; words-only
+        // header rows are not paid.
+        if (delta.addedLinkedRows != null) return delta.addedLinkedRows;
         if (delta.addedLinkedTables != null) return delta.addedLinkedTables;
         return Math.max(delta.addedTables || 0, addedTableRows(delta));
       case "row":
@@ -4129,8 +4210,37 @@
       newContent.textLen = newContent.text.length;
 
       const delta = diffContent(oldContent, newContent, id === "0" ? "list" : kind);
+      const moduleName = auditModuleName(newModule || oldModule, config);
+      const overviewPseudo = {
+        key: `audit-${id}`,
+        title: moduleName,
+        titleEn: translateModule(moduleName),
+        headings: newContent.headings || [],
+        headingCount: (newContent.headings || []).length,
+        tables: newContent.tables,
+        linkedTables: newContent.linkedTables,
+        linkedRows: newContent.linkedRows,
+        textLength: newContent.textLen,
+        mediaRich: newContent.mediaRich,
+        mediaLink: newContent.mediaLink,
+        dataRows: newContent.dataRows,
+        rows: newContent.rows,
+        subsections: (delta.sections || []).map((section) => ({
+          title: section.title,
+          titleEn: section.titleEn,
+          tables: (section.newContent && section.newContent.tables) || 0,
+          linkedTables: (section.newContent && section.newContent.linkedTables) || 0,
+          linkedRows: (section.newContent && section.newContent.linkedRows) || 0
+        }))
+      };
+      // A place Overview is paid per functional row for the whole module, not
+      // per section heading: do not build section rows for it.
+      const placeOverview =
+        isOverviewLikeModule(overviewPseudo, menu) &&
+        usesLocationOverviewRate(overviewPseudo, menu);
       const sectionRows = [];
       for (const sectionDelta of delta.sections || []) {
+        if (placeOverview) break;
         const pseudo = {
           title: sectionDelta.title,
           titleEn:
@@ -4223,51 +4333,26 @@
         }
       }
 
-      const moduleName = auditModuleName(newModule || oldModule, config);
       // Localization never pays more than the original for the same section.
       for (const section of sectionRows) {
         const score = Number(section.score) || 0;
         const localization = Number(section.localization) || 0;
         section.localization = score > 0 ? Math.min(localization, score) : 0;
       }
-      const moduleRules = !sectionRows.length
-        ? findRulesForModule(
-            {
-              key: `audit-${id}`,
-              title: moduleName,
-              titleEn: translateModule(moduleName),
-              headings: [],
-              subsections: []
-            },
-            candidates,
-            []
-          )
+      if (placeOverview) sectionRows.length = 0;
+      let moduleRules = !sectionRows.length
+        ? findRulesForModule(overviewPseudo, candidates, [])
         : [];
+      // The Overview is one module-level unit: do not add per-section rules
+      // ("Related Items", 20/Section) on top of the functional-row rate.
+      if (placeOverview) moduleRules = [locationOverviewRule()];
       // Definitions → Locations lists its Overview module as "Подробности"
       // ("Properties"), which does not match the "Overview" rule by name.  The
-      // module is detected by structure (a list of tables), so a localised or
-      // renamed title works too.  A place definition is paid 20 per table
-      // (10 localization); other definitions use the size-based rate.
+      // module is detected by structure (functional table rows), so a localised
+      // or renamed title works too.  A place definition is paid 20 per
+      // functional row (10 localization); other definitions use the size-based
+      // rate.
       if (!moduleRules.length && isDefinitionsMenu(menu)) {
-        const overviewPseudo = {
-          title: moduleName,
-          titleEn: translateModule(moduleName),
-          tables: newContent.tables,
-          linkedTables: newContent.linkedTables,
-          headings: newContent.headings || [],
-          headingCount: (newContent.headings || []).length,
-          textLength: newContent.textLen,
-          mediaRich: newContent.mediaRich,
-          mediaLink: newContent.mediaLink,
-          dataRows: newContent.dataRows,
-          rows: newContent.rows,
-          subsections: (delta.sections || []).map((section) => ({
-            title: section.title,
-            titleEn: section.titleEn,
-            tables: (section.newContent && section.newContent.tables) || 0,
-            linkedTables: (section.newContent && section.newContent.linkedTables) || 0
-          }))
-        };
         if (isOverviewLikeModule(overviewPseudo, menu)) {
           moduleRules.push(
             usesLocationOverviewRate(overviewPseudo, menu)
@@ -4971,7 +5056,10 @@
         // one-cell table; the table itself is the unit.
         return module.tables || 1;
       case "tableRow":
-        return Math.max(Number(module.linkedTables) || 0, 1);
+        return Math.max(
+          Number(module.linkedRows != null ? module.linkedRows : module.linkedTables) || 0,
+          1
+        );
       case "row":
         // Header rows are not paid; measureElement already exposes the data
         // row count separately from the raw <tr> count.
@@ -5878,7 +5966,8 @@
   }
 
   // Teyvat Dictionary → Definitions → Locations (filter "Название места"):
-  // the Overview/Details module is paid 20 per table (10 for localization).
+  // the Overview/Details module is paid 20 per functional row (10 for
+  // localization).
   // Other definitions keep the 100–200 size-based rate.
   const PLACE_NAME_FILTERS = new Set([
     "название места",
@@ -5929,22 +6018,48 @@
     return false;
   }
 
+  function pageHasOtherFilter(page) {
+    const filters = page && page.filter_values;
+    if (!filters) return false;
+    for (const group of Object.values(filters)) {
+      for (const type of (group && group.value_types) || []) {
+        if (!type) continue;
+        const key = String(type.mi18n_key || "").trim();
+        const value = String(type.value || "").trim();
+        if (!key && !value) continue;
+        if (key === "filter_3022") continue;
+        if (PLACE_NAME_FILTERS.has(value.toLowerCase())) continue;
+        return true;
+      }
+    }
+    return false;
+  }
+
   function placeNameFilterState() {
     const pages = [];
     if (state.auditData && state.auditData.newPage) pages.push(state.auditData.newPage);
     if (state.entryData && state.entryData.page) pages.push(state.entryData.page);
     if (state.entryEnglish && state.entryEnglish.page) pages.push(state.entryEnglish.page);
     let known = false;
+    let other = false;
     for (const page of pages) {
       if (!page || !page.filter_values) continue;
       known = true;
       if (pageHasPlaceNameFilter(page)) return "yes";
+      if (pageHasOtherFilter(page)) other = true;
     }
-    // The editor's published data may not carry the draft filters, so an empty
-    // filter list there is not proof that the article is not a place: fall back
-    // to the structure and to the Preview iframe.
-    if (known && !isEditorPage()) return "no";
+    // The article header is authoritative: the API often returns empty filters
+    // for the English version of a place article, while the page still shows
+    // the "Locations" tag.
     if (domShowsPlaceNameFilter()) return "yes";
+    // A known non-place filter never uses the place rate.  In the editor the
+    // empty published filters are not proof (the draft filter is hidden), so
+    // there the structure decides.
+    if (known && other) return "no";
+    // In the audit and the editor the filters can be empty while the article is
+    // still a place (the English audit page only has the tag inside its entry
+    // iframe, which may not be ready yet), so the structure decides there.
+    if (known && !isEditorPage() && !auditIdFromUrl()) return "no";
     return "unknown";
   }
 
@@ -5962,11 +6077,19 @@
     );
   }
 
+  // The Overview unit is a functional table row, not a whole table: a table
+  // may hold a words-only title row plus several rows with entries.
   function overviewPlateCount(module) {
+    if (module.linkedRows != null) return Number(module.linkedRows) || 0;
+    // Older stored baselines only have the table count.
     const direct = Number(module.linkedTables);
     if (Number.isFinite(direct) && direct > 0) return direct;
     return (module.subsections || []).reduce(
-      (sum, item) => sum + (Number(item.linkedTables) || 0),
+      (sum, item) =>
+        sum +
+        (item.linkedRows != null
+          ? Number(item.linkedRows) || 0
+          : Number(item.linkedTables) || 0),
       0
     );
   }
@@ -6065,13 +6188,13 @@
       id: "2.2-r104-location",
       sections: ["Overview"],
       reward: {
-        raw: "20 per table",
+        raw: "20 per functional row",
         variants: [{ unit: "tableRow", min: 20, max: 20, note: "" }],
         tiers: [],
         thresholds: []
       },
       localization: {
-        raw: "10 per table",
+        raw: "10 per functional row",
         variants: [{ unit: "tableRow", min: 10, max: 10, note: "" }],
         tiers: [],
         thresholds: []

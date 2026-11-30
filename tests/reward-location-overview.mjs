@@ -20,11 +20,16 @@ const plateHtml = (index) => `
 const placeHtml = (tables) =>
   Array.from({ length: tables }, (_, index) => plateHtml(index + 1)).join("");
 
-// Two real plates, an empty editor placeholder inside a table wrapper and the
-// "View Details" map button.  Only the two plates are functional.
+// One table with a words-only title row and two entry rows, an empty editor
+// placeholder inside a table wrapper and the "View Details" map button.  Only
+// the two entry rows are functional.
 const placeholderContent = `
-  ${plateHtml(1)}
-  ${plateHtml(2)}
+  <h3>Раздел 1</h3>
+  <table><tbody>
+    <tr><td>Заголовок</td></tr>
+    <tr><td><custom-entry name="Запись 1" epid="1" amount="0"></custom-entry></td></tr>
+    <tr><td><custom-entry name="Запись 2" epid="2" amount="0"></custom-entry></td></tr>
+  </tbody></table>
   <h3>Пустой раздел</h3>
   <div class="tableWrapper"><table><tbody><tr><td><div class="custom-entry-wrapper"><div class="et-mce">Добавить запись</div></div></td></tr></tbody></table></div>
   <h3>Карта</h3>
@@ -229,8 +234,8 @@ async function read(page) {
   await page.close();
 }
 
-// Empty editor placeholders and the map button are not plates: two real
-// plates inside .tableWrapper tables still cost 40 / 20.
+// A words-only row is a header; empty editor placeholders are ignored, while
+// the Location Map button is a link and counts.  Two entry rows + the map = 3.
 {
   const { page, errors } = await openReward(placeholderId);
   const result = await read(page);
@@ -238,17 +243,17 @@ async function read(page) {
   assert.ok(result?.details, "нет модуля Подробности");
   assert.equal(
     result.details.points,
-    40,
-    `две настоящие таблички должны стоить 40: ${result.details.points}`
+    60,
+    `две записи и карта должны стоить 60: ${result.details.points}`
   );
   assert.equal(
     result.details.loc,
-    20,
-    `локализация двух табличек должна быть 20: ${result.details.loc}`
+    30,
+    `локализация трёх строк должна быть 30: ${result.details.loc}`
   );
   assert.ok(
-    result.details.rows.some((row) => /Overview/i.test(row.name) && row.qty === "2"),
-    `нет строки Overview с количеством 2: ${JSON.stringify(result.details.rows)}`
+    result.details.rows.some((row) => /Overview/i.test(row.name) && row.qty === "3"),
+    `нет строки Overview с количеством 3: ${JSON.stringify(result.details.rows)}`
   );
   assert.deepEqual(errors, [], `ошибки страницы: ${errors.join("; ")}`);
   await page.close();

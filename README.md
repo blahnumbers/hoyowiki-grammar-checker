@@ -213,20 +213,20 @@ the table is still checked.
 - **Overview** — 100–200 (localization 70–140) depending on size; large modules
   (10+ sections) receive the maximum. For a **place-name definition**
   (`Definitions` with the «Название места» filter) the module is paid
-  **20 per functional table (10 localization)** instead of the size-based rate,
-  in the article view, the audit and the editor. Only tables that actually link
-  somewhere count — a wiki entry (`custom-entry`), a plain link or an `http(s)`
-  URL. A table that only holds a heading, a title or the map button is a
-  formatting quirk and is not paid; an empty editor placeholder is not an entry,
-  and a `.tableWrapper` never doubles a table. The open article «Крылатый пик»
-  has 16 tables, of which 15 are functional plates (the 16th is the “View
-  Details” map button), so the module is **300 / 150**. The section is detected
-  by its structure — a set of linked tables — so a renamed or non-English
-  module title works too, and the writer's draft does not need the filter to be
-  readable.
-  When the filter is known (the audit payload, the article tags, or the editor's
-  same-origin Preview iframe), any linked table in the module is treated as a
-  plate.
+  **20 per functional table row (10 localization)** instead of the size-based
+  rate, in the article view, the audit and the editor. A functional row is a
+  `<tr>` that links somewhere: a wiki entry (`custom-entry`, `.custom-entry-wrapper`,
+  `.et-mce`), a real link or an `http(s)` URL. A row with only words is a section
+  title or a column header and is not paid, and an empty editor placeholder is
+  not an entry. The Location Map button is a link and counts as a row. A table
+  may therefore cost more than one unit: the English Overview of «Крылатый пик»
+  has 20 rows, of which 14 link (13 entry rows + the map), so it is
+  **280 / 140**; the Russian version has 16 functional rows (**320 / 160**). The
+  section is detected by its structure — a set of functional rows — so a renamed
+  or non-English module title works too, and the writer's draft does not need
+  the filter to be readable. When the filter is known (the audit payload, the
+  article tags, or the editor's same-origin Preview iframe), any functional row
+  in the module is treated as a unit.
 - When a separate localization rate is missing, **localization equals the
   original** (Abstract, Attributes, Gallery, Video, etc.).
 - **Table rows are compared by count.** If a table gained rows, the addition is
