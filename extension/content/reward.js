@@ -1507,7 +1507,22 @@
   }
 
   function analyseModule(element, index) {
-    if (!element || typeof element.querySelector !== "function") return null;
+    try {
+      return analyseModuleUnsafe(element, index);
+    } catch (error) {
+      console.warn("HWGC module", error);
+      return null;
+    }
+  }
+
+  function analyseModuleUnsafe(element, index) {
+    if (
+      !element ||
+      element.nodeType !== 1 ||
+      typeof element.querySelector !== "function"
+    ) {
+      return null;
+    }
     const idMatch = (element.id || "").match(/^(\d+)_/);
     const moduleId = idMatch ? idMatch[1] : "";
     const titleElement =
@@ -1564,6 +1579,23 @@
   }
 
   function analysePage() {
+    try {
+      return analysePageUnsafe();
+    } catch (error) {
+      console.warn("HWGC page analysis", error);
+      return {
+        entryId: entryIdFromUrl(),
+        title: document.title || "",
+        menu: "",
+        edit: false,
+        modules: [],
+        fallback: true,
+        error: true
+      };
+    }
+  }
+
+  function analysePageUnsafe() {
     const entryId = entryIdFromUrl();
     // The panel can be refreshed before the rule files finish loading (slow
     // storage, an SPA switch, a retry after an error).  Treat missing data as
@@ -2489,43 +2521,6 @@
           }
           continue;
         }
-        const structuredBase =
-          (baseSubsection.content.rows || 0) > 0 ||
-          (baseSubsection.content.tables || 0) > 0 ||
-          (baseSubsection.content.dataRows || 0) > 0;
-        if (
-          existingSection &&
-          structuredBase &&
-          hasAnyDelta(subsectionDelta) &&
-          !deltaAddsNewStructure(subsectionDelta)
-        ) {
-          // A sentence added inside an existing row is a content edit: 10.
-          // Only a new row/table/section is paid as new content.
-          const firstFill = sectionFirstFillAmounts(rules, baseSubsection.content);
-          const original = Math.min(10, firstFill.original || 10);
-          const localization = Math.max(
-            0,
-            Math.min(original, firstFill.localization || original)
-          );
-          const key = `edit|${subsection.key}|text-edit`;
-          subsectionRows.push({
-            rule: {
-              id: "existing-text-edit",
-              sections: [subsection.titleEn || subsection.title || "Edit"],
-              reward: { variants: [{ unit: "flat", min: original, max: original }] },
-              localization: {
-                variants: [{ unit: "flat", min: localization, max: localization }]
-              }
-            },
-            key,
-            quantity: 1,
-            reward: { min: original, max: original },
-            localization: { min: localization, max: localization },
-            subsection,
-            delta: subsectionDelta
-          });
-          continue;
-        }
         for (const rule of rules) {
           const media = isMediaRule(rule)
             ? mediaAdded(subsection, {
@@ -2586,43 +2581,7 @@
         rows.push(...editorDomainRows(module, domainKind, base, moduleDelta));
       } else {
         const rules = findRulesForModule(module, candidates, analysis.modules);
-        const additionalRules = rules.filter(isAdditionalRule);
-        const addedEntries =
-          (moduleDelta.newContent.additionalEntries || 0) -
-          (moduleDelta.oldContent.additionalEntries || 0);
-        if (
-          additionalRules.length &&
-          contentHasData(base.content) &&
-          hasAnyDelta(moduleDelta) &&
-          !deltaAddsNewStructure(moduleDelta) &&
-          addedEntries <= 0
-        ) {
-          // Text added inside an existing Additional Information record is a
-          // content edit: 10.  A new record is paid as new content below.
-          const firstFill = sectionFirstFillAmounts(additionalRules, base.content);
-          const original = Math.min(10, firstFill.original || 10);
-          const localization = Math.max(
-            0,
-            Math.min(original, firstFill.localization || original)
-          );
-          const key = `edit|${module.key}|text-edit`;
-          rows.push({
-            rule: {
-              id: "existing-text-edit",
-              sections: ["Additional Information"],
-              reward: { variants: [{ unit: "flat", min: original, max: original }] },
-              localization: {
-                variants: [{ unit: "flat", min: localization, max: localization }]
-              }
-            },
-            key,
-            quantity: 1,
-            reward: { min: original, max: original },
-            localization: { min: localization, max: localization },
-            delta: moduleDelta
-          });
-        } else {
-          for (const rule of rules) {
+        for (const rule of rules) {
           const media = isMediaRule(rule)
             ? mediaAdded(module, {
                 mediaRich: base.mediaRich || 0,
@@ -2638,7 +2597,6 @@
             ? media.localization
             : localizationAmountFor(rule, quantity, key, module);
           rows.push({ rule, key, quantity, reward, localization, delta: moduleDelta });
-          }
         }
       }
 
@@ -3561,17 +3519,6 @@
     }
   }
 
-  // A new table, row, image or video is new content.  Text added inside an
-  // existing row or entry is a content edit, not a new section.
-  function deltaAddsNewStructure(delta) {
-    if (!delta) return false;
-    if ((delta.addedDataRows || 0) > 0) return true;
-    if ((delta.addedTables || 0) > 0) return true;
-    if ((delta.addedVideos || 0) > 0) return true;
-    if (((delta.images && delta.images.added) || []).length > 0) return true;
-    return false;
-  }
-
   // Localization never pays more than the original reward for the same row.
   function clampLocalization(localization, reward) {
     if (!localization || !reward) return localization;
@@ -3836,37 +3783,6 @@
               localization: paidUnits * 5
             });
           }
-          continue;
-        }
-        const oldSectionContent = sectionDelta.oldSection || {};
-        const structuredBase =
-          (oldSectionContent.rows || 0) > 0 ||
-          (oldSectionContent.tables || 0) > 0 ||
-          (oldSectionContent.dataRows || 0) > 0;
-        if (
-          existingSection &&
-          structuredBase &&
-          hasAnyDelta(sectionDelta) &&
-          !deltaAddsNewStructure(sectionDelta)
-        ) {
-          // Text added inside an existing row is a content edit: 10, like in
-          // the writer's editor.  Only new rows/tables/sections are new content.
-          const firstFillAmounts = sectionFirstFillAmounts(
-            rules,
-            oldSectionContent
-          );
-          const score = Math.min(10, firstFillAmounts.original || 10);
-          const localization = Math.max(
-            0,
-            Math.min(score, firstFillAmounts.localization || score)
-          );
-          sectionRows.push({
-            title: sectionDelta.title,
-            delta: sectionDelta,
-            rules,
-            score,
-            localization
-          });
           continue;
         }
         if (!rules.length) continue;
