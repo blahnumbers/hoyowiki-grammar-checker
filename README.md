@@ -207,7 +207,10 @@ the table is still checked.
 - **Character Cards** — Friendly Fracas and Serious Showdown together cost 150
   (localization 100), not separately.
 - **Overview** — 100–200 (localization 70–140) depending on size; large modules
-  (10+ sections) receive the maximum.
+  (10+ sections) receive the maximum. For a **place-name definition**
+  (`Definitions` with the «Название места» filter) the module is paid
+  **20 per table (10 localization)** instead of the size-based rate, in the
+  article view, the audit and the editor.
 - When a separate localization rate is missing, **localization equals the
   original** (Abstract, Attributes, Gallery, Video, etc.).
 - **Table rows are compared by count.** If a table gained rows, the addition is

@@ -2633,6 +2633,14 @@
         rows.push(...editorDomainRows(module, domainKind, base, moduleDelta));
       } else if (!correctionsOnly) {
         const rules = findRulesForModule(module, candidates, analysis.modules);
+        if (
+          !rules.length &&
+          analysis.menu === "Definitions" &&
+          isLocationDefinitionArticle() &&
+          /^(properties|details|overview)$/i.test(moduleTitle)
+        ) {
+          rules.push(locationOverviewRule());
+        }
         const rowsBefore = rows.length;
         for (const rule of rules) {
           const media = isMediaRule(rule)
@@ -2982,7 +2990,11 @@
       seen.add(rule.id);
       result.push(rule);
     }
-    return result;
+    return result.map((rule) =>
+      rule.id === "2.2-r104" && isLocationDefinitionArticle()
+        ? locationOverviewRule()
+        : rule
+    );
   }
 
   // ------------------------------------------------------------------ //
@@ -4061,6 +4073,19 @@
             []
           )
         : [];
+      // Definitions → Locations lists its Overview module as "Подробности"
+      // ("Properties"), which does not match the "Overview" rule by name.  A
+      // place-name article is paid 20 per table (10 localization).
+      if (
+        !moduleRules.length &&
+        menu === "Definitions" &&
+        isLocationDefinitionArticle() &&
+        /^(properties|details|overview)$/i.test(
+          String(translateModule(moduleName) || "").trim()
+        )
+      ) {
+        moduleRules.push(locationOverviewRule());
+      }
       const moduleRuleScore =
         moduleRules.length > 0 ? suggestSectionScore(delta, moduleRules, config) : 0;
       const moduleRuleLocalization =
@@ -5660,6 +5685,96 @@
     return flatRow(module, "overview", "Overview", 1, big ? 200 : 100, big ? 140 : 70);
   }
 
+  // Teyvat Dictionary → Definitions → Locations (filter "Название места"):
+  // the Overview/Details module is paid 20 per table (10 for localization).
+  // Other definitions keep the 100–200 size-based rate.
+  const PLACE_NAME_FILTERS = new Set([
+    "название места",
+    "place name",
+    "place names",
+    "location",
+    "locations"
+  ]);
+
+  function pageHasPlaceNameFilter(page) {
+    const filters = page && page.filter_values;
+    if (!filters) return false;
+    for (const group of Object.values(filters)) {
+      for (const type of (group && group.value_types) || []) {
+        if (!type) continue;
+        if (String(type.mi18n_key || "") === "filter_3022") return true;
+        if (PLACE_NAME_FILTERS.has(String(type.value || "").trim().toLowerCase())) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  function domShowsPlaceNameFilter() {
+    const nodes = document.querySelectorAll(
+      ".detail-header-common-tag .c-entry-tag-item, .c-entry-tag-item, [class*='entry-tag-item']"
+    );
+    for (const node of nodes) {
+      if (PLACE_NAME_FILTERS.has((node.textContent || "").trim().toLowerCase())) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function isLocationDefinitionArticle() {
+    const pages = [];
+    if (state.auditData && state.auditData.newPage) pages.push(state.auditData.newPage);
+    if (state.entryData && state.entryData.page) pages.push(state.entryData.page);
+    if (state.entryEnglish && state.entryEnglish.page) pages.push(state.entryEnglish.page);
+    if (pages.some(pageHasPlaceNameFilter)) return true;
+    return domShowsPlaceNameFilter();
+  }
+
+  function isDefinitionsDetailsModule(module, menu) {
+    if (!/^(definitions|teyvats dictionary)$/i.test(String(menu || "").trim())) {
+      return false;
+    }
+    const title = String(module.titleEn || module.title || "").trim();
+    if (!/^(properties|details|overview|подробности|обзор)$/i.test(title)) return false;
+    const subsections = module.subsections || [];
+    const hasRelations = subsections.some((subsection) =>
+      /relationships|related items|связи|связанные предметы/i.test(
+        subsection.titleEn || subsection.title || ""
+      )
+    );
+    return !hasRelations;
+  }
+
+  function locationOverviewRule() {
+    return {
+      id: "2.2-r104-location",
+      sections: ["Overview"],
+      reward: {
+        raw: "20 per table",
+        variants: [{ unit: "table", min: 20, max: 20, note: "" }],
+        tiers: [],
+        thresholds: []
+      },
+      localization: {
+        raw: "10 per table",
+        variants: [{ unit: "table", min: 10, max: 10, note: "" }],
+        tiers: [],
+        thresholds: []
+      }
+    };
+  }
+
+  function locationOverviewRow(module) {
+    const fromSections = (module.subsections || []).reduce(
+      (sum, item) => sum + (Number(item.tables) || 0),
+      0
+    );
+    const tables = Math.max(1, Number(module.tables) || fromSections || 1);
+    return flatRow(module, "overview", "Overview", tables, 20, 10, "table");
+  }
+
   function computeAnalysis() {
     const analysis = state.analysis;
     if (!analysis) return null;
@@ -5849,8 +5964,16 @@
             special = [flatRow(module, "voice-over-full", "Voice-Over", 1, 300, 300)];
           } else if (analysis.menu === "Firearm") {
             special = firearmRows(module);
-          } else if (isOverviewModule(module, analysis.menu)) {
-            special = [overviewRow(module)].filter(Boolean);
+          } else if (
+            isOverviewModule(module, analysis.menu) ||
+            (isLocationDefinitionArticle() &&
+              isDefinitionsDetailsModule(module, analysis.menu))
+          ) {
+            special = [
+              isLocationDefinitionArticle()
+                ? locationOverviewRow(module)
+                : overviewRow(module)
+            ].filter(Boolean);
           }
 
           if (special === false) {
@@ -5967,9 +6090,11 @@
                     ? recommendation.localization
                     : localizationAmountFor(rule, quantity, key, module);
                 if (isOverviewRule(rule)) {
-                  const overview = overviewRow(module);
+                  const overview = isLocationDefinitionArticle()
+                    ? locationOverviewRow(module)
+                    : overviewRow(module);
                   if (overview) {
-                    quantity = 1;
+                    quantity = overview.quantity;
                     reward = overview.reward;
                     localization = overview.localization;
                   }
@@ -6035,9 +6160,11 @@
                     ? media.localization
                     : localizationAmountFor(rule, quantity, key, module);
                 if (isOverviewRule(rule)) {
-                  const overview = overviewRow(module);
+                  const overview = isLocationDefinitionArticle()
+                    ? locationOverviewRow(module)
+                    : overviewRow(module);
                   if (overview) {
-                    quantity = 1;
+                    quantity = overview.quantity;
                     reward = overview.reward;
                     localization = overview.localization;
                   }
