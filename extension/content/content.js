@@ -1048,6 +1048,16 @@
   function shouldSkipElement(element, includeTables) {
     if (!element || element.nodeType !== 1) return true;
     if (element.closest("#hwgc-root")) return true;
+    // Hoyolab post cards are external link forms.  Their title, preview,
+    // likes and comments are not article prose, so the checkers must not
+    // inspect the text inside them.
+    if (
+      element.closest(
+        "custom-post, .custom-post-wrapper, .custom-post-list, .custom-post-item, [class*='custom-post']"
+      )
+    ) {
+      return true;
+    }
     if (SKIP_TAGS.has(element.tagName)) return true;
     if (element.hasAttribute("hidden") || element.getAttribute("aria-hidden") === "true") return true;
     if (element.hasAttribute("inert")) return true;
@@ -1082,6 +1092,7 @@
     const segments = [];
     const ignoredRanges = [];
     let length = 0;
+    let lastTextNode = null;
     const appendRaw = (text) => {
       if (!text) return;
       rawParts.push(text);
@@ -1100,12 +1111,27 @@
         /[A-Za-zА-Яа-яЁё0-9]/.test(previousChar) &&
         /[A-Za-zА-Яа-яЁё0-9]/.test(firstChar)
       ) {
-        appendRaw(" ");
+        // The site often splits one word across inline spans
+        // ("Оружие з<span>начительно…</span>").  Only add a separator when the
+        // DOM really has whitespace between the two text nodes.
+        let hasGap = true;
+        if (lastTextNode && lastTextNode !== node) {
+          try {
+            const range = node.ownerDocument.createRange();
+            range.setStartAfter(lastTextNode);
+            range.setEndBefore(node);
+            hasGap = /\s/.test(range.toString());
+          } catch (_) {
+            hasGap = true;
+          }
+        }
+        if (hasGap) appendRaw(" ");
       }
       const start = length;
       appendRaw(value);
       segments.push({ node, start, end: length });
       if (ignored) ignoredRanges.push({ start, end: length });
+      lastTextNode = node;
     };
 
     const walk = (node, ignored = false) => {

@@ -172,7 +172,7 @@ const cases = {
     ]),
     target: "Подробности",
     expected: 40,
-    loc: 10,
+    loc: 20,
     type: "AddNewContent",
     warning: /Ширина колонок изменена/
   },
@@ -221,7 +221,7 @@ const cases = {
     ]),
     target: "Подробности",
     expected: 40,
-    loc: 10,
+    loc: 20,
     type: "AddNewContent"
   }
 };

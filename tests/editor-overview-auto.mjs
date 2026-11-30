@@ -178,5 +178,20 @@ assert.ok(
 );
 assert.deepEqual(errors, [], `ошибки страницы: ${errors.join("; ")}`);
 
+const header = await page.evaluate(() => {
+  const root = document.querySelector("#hwgc-root")?.shadowRoot;
+  const card = root?.querySelector(".hwgc-rw-mod");
+  return {
+    head: (card?.querySelector(".hwgc-rw-mod-head")?.innerText || "").trim(),
+    counts: (card?.querySelector(".hwgc-rw-counts")?.innerText || "").trim()
+  };
+});
+assert.equal(
+  header.head,
+  "Сведения",
+  `в заголовке модуля не должно быть изменений: ${header.head}`
+);
+assert.ok(header.counts, "строка изменений под заголовком пропала");
+
 await context.close();
 console.log("editor overview auto OK");

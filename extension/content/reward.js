@@ -36,6 +36,7 @@
   const MENU_RU = {
     "Подношение": "Offering System",
     "Персонажи": "Character Archive",
+    "Галерея персонажей": "Character Archive",
     "Архив NPC": "NPC Archive",
     "NPC": "NPC Archive",
     "Оружие": "Weapons",
@@ -328,6 +329,14 @@
       .replace(/ё/g, "е")
       .replace(/&/g, " and ")
       .replace(/[^a-zа-я0-9+/ ]+/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  function plainText(value) {
+    return String(value == null ? "" : value)
+      .replace(/<[^>]*>/g, " ")
+      .replace(/&nbsp;/gi, " ")
       .replace(/\s+/g, " ")
       .trim();
   }
@@ -1416,11 +1425,7 @@
     ]);
     const images = wrappers.length ? wrappers.length : Math.max(contentImages.length, galleryItems.length);
 
-    const videos = uniqueElements([
-      ...root.querySelectorAll(
-        "iframe[src*='youtube'], iframe[src*='youtu.be'], iframe[src*='bilibili'], video, [class*='video-section']"
-      )
-    ]).length;
+    const videos = videoUnitCount(root);
 
     const tables = tableElements(root).length;
     const rows = [...root.querySelectorAll("table tbody tr")].length;
@@ -1497,6 +1502,24 @@
 
   function videoUnitCount(root) {
     if (!root) return 0;
+    // Videos can be iframes, cards, links or rows of the editor's Excel
+    // preview.  Count unique video ids from the whole markup so a section with
+    // several videos gives several units.
+    const html = root.innerHTML || "";
+    const ids = new Set();
+    const patterns = [
+      [
+        "yt",
+        /(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/g
+      ],
+      ["bili", /bilibili\.com\/video\/(BV[A-Za-z0-9]+)/g],
+      ["vimeo", /vimeo\.com\/(\d+)/g]
+    ];
+    for (const [name, pattern] of patterns) {
+      let match;
+      while ((match = pattern.exec(html))) ids.add(`${name}:${match[1]}`);
+    }
+    if (ids.size) return ids.size;
     return uniqueElements([
       ...root.querySelectorAll(
         "iframe[src*='youtube'], iframe[src*='youtu.be'], iframe[src*='bilibili'], iframe[src*='vimeo'], video, custom-video, [class*='video-section'], [class*='video-item'], [class*='video-card'], [class*='videoCollection'] [class*='item']"
@@ -1929,6 +1952,18 @@
       for (const module of modules) {
         const remote = state.entryData.modules[String(module.id)];
         if (!remote) continue;
+        // The editor sometimes shows the placeholder name "Blank" while the
+        // module is known as "Медиа"/"Media" in the API.  Use the API name so
+        // the module is classified (and titled) correctly.
+        const rawTitle = String(module.title || "").trim();
+        if (remote.name && (!rawTitle || /^(blank|модуль \d+|module \d+)$/i.test(rawTitle))) {
+          module.title = remote.name;
+          const english =
+            state.entryEnglish &&
+            state.entryEnglish.names &&
+            state.entryEnglish.names[String(module.id)];
+          module.titleEn = translateModule(english || remote.name);
+        }
         // The editor draft is the source of truth for counts; the public API
         // only enriches the viewer.
         if (!edit) {
@@ -2666,8 +2701,9 @@
       );
       const rows = [];
 
+      const mediaModule = isMediaModule(module);
       const subsectionRows = [];
-      for (const subsection of module.subsections || []) {
+      if (!mediaModule) for (const subsection of module.subsections || []) {
         const baseSubsection = base.subsections[subsection.key] || { content: emptyContent() };
         const subsectionDelta = diffUnits(
           baseSubsection.content,
@@ -2828,8 +2864,10 @@
       } else if (analysis.menu === "Domain" && !correctionsOnly) {
         rows.push(...editorDomainRows(module, domainKind, base, moduleDelta));
       } else if (!correctionsOnly) {
-        const rules = findRulesForModule(module, candidates, analysis.modules);
-        if (!rules.length && isOverviewLikeModule(module, analysis.menu)) {
+        let rules = findRulesForModule(module, candidates, analysis.modules);
+        if (mediaModule) {
+          rules = [mediaModuleRule()];
+        } else if (!rules.length && isOverviewLikeModule(module, analysis.menu)) {
           rules.push(
             usesLocationOverviewRate(module, analysis.menu)
               ? locationOverviewRule()
@@ -2838,11 +2876,15 @@
         }
         const rowsBefore = rows.length;
         for (const rule of rules) {
+          const baseMedia = {
+            mediaRich: base.mediaRich || 0,
+            mediaLink: base.mediaLink || 0,
+            tables: (base.content && base.content.tables) || 0
+          };
           const media = isMediaRule(rule)
-            ? mediaAdded(module, {
-                mediaRich: base.mediaRich || 0,
-                mediaLink: base.mediaLink || 0
-              })
+            ? mediaModule
+              ? mediaModuleAdded(module, baseMedia)
+              : mediaAdded(module, baseMedia)
             : null;
           const units = media ? media.quantity : editorAddedUnits(rule, moduleDelta);
           if (!units) continue;
@@ -3391,7 +3433,7 @@
           const entry = {
             key: item.key || "",
             img: item.img || "",
-            desc: (item.imgDesc || "").replace(/\s+/g, " ").trim()
+            desc: plainText(item.imgDesc)
           };
           content.items.push(entry);
           if (entry.img) content.images.push(entry.img);
@@ -3417,6 +3459,19 @@
           if (valueText) {
             textParts.push(valueText);
             content.blocks.push(valueText);
+          }
+        }
+        continue;
+      }
+
+      if (component.component_id === "video_collection") {
+        // The video module stores one group per section (Cameo, Animation, …)
+        // and several videos inside each group.  Count every video URL, not
+        // the group and not only the iframes the page happens to render.
+        for (const group of (payload.list || [])) {
+          for (const video of (group && group.videos) || []) {
+            const url = String((video && (video.url || video.src)) || "").trim();
+            if (url) content.videos.push(url);
           }
         }
         continue;
@@ -3448,6 +3503,19 @@
       if (Array.isArray(payload.list)) {
         if (component.component_id === "textual_research") {
           content.additionalEntries = payload.list.length;
+          // Compare visible text only: re-uploaded images and <p>/<br>
+          // formatting are not content changes.
+          for (const item of payload.list) {
+            const title = plainText(item.title || item.name || "");
+            const desc = plainText(item.desc || item.text || item.content || "");
+            content.items.push({ key: title, value: desc });
+            if (title) textParts.push(title);
+            if (desc) {
+              textParts.push(desc);
+              content.blocks.push(desc);
+            }
+          }
+          continue;
         }
         for (const item of payload.list) {
           content.items.push({ key: item.key || "", value: JSON.stringify(item) });
@@ -3480,26 +3548,42 @@
   function diffUnits(oldContent, newContent, kind) {
     if (!oldContent) oldContent = emptyContent();
     if (!newContent) newContent = emptyContent();
-    const images = keyedDiff(oldContent.images || [], newContent.images || [], (value) => value);
+    const images =
+      kind === "gallery"
+        ? { added: [], removed: [] }
+        : keyedDiff(oldContent.images || [], newContent.images || [], (value) => value);
     const optionCount = (content, key) =>
       content && content[key] != null ? Number(content[key]) : 0;
-    const addedImages = Math.max(
-      images.added.length,
-      Math.max(
-        0,
-        optionCount(newContent, "imageCount") - optionCount(oldContent, "imageCount")
-      )
-    );
+    const addedImages =
+      kind === "gallery"
+        ? Math.max(
+            0,
+            optionCount(newContent, "imageCount") - optionCount(oldContent, "imageCount")
+          )
+        : Math.max(
+            images.added.length,
+            Math.max(
+              0,
+              optionCount(newContent, "imageCount") - optionCount(oldContent, "imageCount")
+            )
+          );
     const entries = keyedDiff(
       oldContent.entries || [],
       newContent.entries || [],
       (entry) => `${entry.name}|${entry.epid}`
     );
-    const items = keyedDiff(
-      oldContent.items || [],
-      newContent.items || [],
-      (item) => `${item.key}|${item.img || ""}|${item.value || ""}`
-    );
+    const items =
+      kind === "gallery"
+        ? keyedDiff(
+            oldContent.items || [],
+            newContent.items || [],
+            (item) => `${item.key}|${item.desc || ""}`
+          )
+        : keyedDiff(
+            oldContent.items || [],
+            newContent.items || [],
+            (item) => `${item.key}|${item.img || ""}|${item.value || ""}`
+          );
     const headings = keyedDiff(oldContent.headings || [], newContent.headings || [], (value) => value);
     const blocks = keyedDiff(oldContent.blocks || [], newContent.blocks || [], (value) => value);
     const addedSentences = blocks.added;
@@ -3538,13 +3622,15 @@
       !(oldContent.images || []).length &&
       !(oldContent.entries || []).length &&
       !(oldContent.items || []).length &&
-      !(oldContent.headings || []).length;
+      !(oldContent.headings || []).length &&
+      !(oldContent.videos || []).length;
     const newEmpty =
       !newContent.text &&
       !(newContent.images || []).length &&
       !(newContent.entries || []).length &&
       !(newContent.items || []).length &&
-      !(newContent.headings || []).length;
+      !(newContent.headings || []).length &&
+      !(newContent.videos || []).length;
 
     const numericRemoved = (oldContent.blocks || []).filter((block) =>
       /^\d+([.,]\d+)?$/.test(String(block).trim())
@@ -3562,12 +3648,14 @@
       volume =
         netEntries +
         images.added.length +
+        addedVideos +
         addedTables +
         addedRows * 0.2 +
         addedTextChars / 200 +
         headings.added.length * 0.5;
     } else {
-      volume = items.added.length + addedTextChars / 200 + headings.added.length;
+      volume =
+        items.added.length + addedVideos + addedTextChars / 200 + headings.added.length;
     }
 
     const removedVolume =
@@ -4165,7 +4253,7 @@
       const label = newModule && newModule.name ? `${newModule.name}: ` : "";
       warnings.push(label + tableColumnsWarningText(items));
     }
-    const firstFill = !oldPage.modules || !oldPage.modules.length;
+    const firstFill = !oldPage.modules || !oldPage.modules.length || String(oldPage.version) === "0";
     const checklist = checklistScope(checklistFor(data.entryId));
     const questDialogue =
       checklist && checklist.kind === "quest"
@@ -4194,13 +4282,15 @@
       const config = scoreConfig.find((item) => String(item.module_id) === id) || null;
       const kind = moduleKind(newModule || oldModule || { components: [] });
 
-      const oldContent = id === "0"
-        ? {
-            ...emptyContent(),
-            text: String(oldPage.desc || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim(),
-            rawLength: String(oldPage.desc || "").length
-          }
-        : extractContent(oldModule);
+      const oldContent = firstFill
+        ? emptyContent()
+        : id === "0"
+          ? {
+              ...emptyContent(),
+              text: String(oldPage.desc || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim(),
+              rawLength: String(oldPage.desc || "").length
+            }
+          : extractContent(oldModule);
       const newContent = id === "0"
         ? {
             ...emptyContent(),
@@ -4282,6 +4372,51 @@
           }
           continue;
         }
+        if (menu === "Domain") {
+          const title = String(sectionDelta.title || "");
+          const titleEn = String(
+            sectionDelta.titleEn || translateModule(title) || ""
+          );
+          const newSection = sectionDelta.newSection || {};
+          const rows =
+            Number(newSection.dataRows) || Number(newSection.rows) || 0;
+          let score = null;
+          let localization = null;
+          // Pay per data row only when the section really has a table.  A
+          // heading with text only (Recommended Elements, Trial Features)
+          // keeps its flat rule amount instead of becoming 0.
+          if (rows > 0 && (/^rewards?$/i.test(titleEn) || /^награды$/i.test(title))) {
+            score = rows * 20;
+            localization = rows * 10;
+          } else if (
+            rows > 0 &&
+            (/^(trial features|trial description|monster list|trial characters|recommended elements?)$/i.test(
+              titleEn
+            ) ||
+              /подробности испытани|список монстров|пробные персонажи|рекомендованные элементы/i.test(
+                title
+              ))
+          ) {
+            score = rows * 20;
+            localization = rows * 10;
+          } else if (
+            /^(location|locations)$/i.test(titleEn) ||
+            /^местоположение$/i.test(title)
+          ) {
+            score = 20;
+            localization = 10;
+          }
+          if (score != null) {
+            sectionRows.push({
+              title,
+              delta: sectionDelta,
+              rules,
+              score,
+              localization
+            });
+            continue;
+          }
+        }
         if (!rules.length) continue;
         let sectionScore = suggestSectionScore(sectionDelta, rules, config);
         let sectionLocalization = suggestSectionLocalization(
@@ -4342,12 +4477,26 @@
         section.localization = score > 0 ? Math.min(localization, score) : 0;
       }
       if (placeOverview) sectionRows.length = 0;
+      // Domain "Properties" often keeps "Trial Features"/"Trial Description"
+      // headings inside table cells.  htmlSections skips those (to avoid media
+      // card titles), but the Domain rules pay them 10 each.
+      if (menu === "Domain" && /^(properties|details)$/i.test(translateModule(moduleName || ""))) {
+        const trialPattern =
+          /trial features|challenge features|trial description|challenge description|особенности испытани|описание испытани|подробности испытани/i;
+        for (const heading of delta.headings.added || []) {
+          const title = String(heading || "").trim();
+          if (!title || !trialPattern.test(title)) continue;
+          if (sectionRows.some((row) => normalise(row.title) === normalise(title))) continue;
+          sectionRows.push({ title, delta, rules: [], score: 10, localization: 10 });
+        }
+      }
       let moduleRules = !sectionRows.length
         ? findRulesForModule(overviewPseudo, candidates, [])
         : [];
       // The Overview is one module-level unit: do not add per-section rules
       // ("Related Items", 20/Section) on top of the functional-row rate.
       if (placeOverview) moduleRules = [locationOverviewRule()];
+      if (isMediaModule(overviewPseudo)) moduleRules = [mediaModuleRule()];
       // Definitions → Locations lists its Overview module as "Подробности"
       // ("Properties"), which does not match the "Overview" rule by name.  The
       // module is detected by structure (functional table rows), so a localised
@@ -4385,6 +4534,15 @@
           moduleMediaLocalization = rich * 40 + link * 10;
         }
       }
+      // A module explicitly named "Media" is media even when the entries are
+      // not recognised individually: each new table is one media block.
+      if (!moduleMediaScore && isMediaModule(overviewPseudo)) {
+        const tables = Math.max(0, newContent.tables - oldContent.tables);
+        if (tables) {
+          moduleMediaScore = tables * 50;
+          moduleMediaLocalization = tables * 40;
+        }
+      }
 
       let type = state.auditTypes[id] || chooseAuditType(delta, { firstFill });
       let suggested = suggestAuditScore(type, delta, config);
@@ -4395,6 +4553,12 @@
         // and be classified as "Non".  Do not zero a real section reward.
         if (!bounds || (raw > 0 && bounds.max <= 0)) {
           bounds = moduleScoreConfig(config, "AddNewContent");
+        } else if (raw > bounds.max) {
+          // Several table sections can exceed the first-fill limit of the
+          // module; use the content-addition limit instead of truncating the
+          // sum of the sections.
+          const added = moduleScoreConfig(config, "AddNewContent");
+          if (added && added.max >= raw) bounds = added;
         }
         // The live limit is a ceiling, never a floor.  Raising 150+20+80+20
         // to the limit minimum produced 380 instead of 270.
@@ -4437,7 +4601,18 @@
       if (menu === "Domain" && hasAnyDelta(delta)) {
         const domainKind = domainKindForPage(newPage);
         const moduleNameEn = String(translateModule(moduleName || "") || "").trim();
-        if (/^(trials?|испытания?)$/i.test(moduleNameEn)) {
+        if (/^additional information$/i.test(moduleNameEn)) {
+          // Each record is a separate 10-point module (the Domain sheet says
+          // 10/Module).  First fill counts all records; an edit counts only
+          // the records added since the baseline.
+          const entries =
+            (firstFill ? Number(newContent.additionalEntries) || 0 : 0) ||
+            (delta.items && delta.items.added ? delta.items.added.length : 0);
+          if (entries) {
+            suggested = entries * 10;
+            domainLocalization = entries * 10;
+          }
+        } else if (/^(trials?|испытания?)$/i.test(moduleNameEn)) {
           if (domainKind === "special" || domainKind === "quest") {
             suggested = 0;
             domainLocalization = 0;
@@ -4458,17 +4633,21 @@
         } else if (/^(properties|details)$/i.test(moduleNameEn)) {
           // Inner sections are already scored one by one above.  Only when a
           // Properties module has no headings (a bare rewards table) fall back
-          // to 20 per data row.
-          if (domainKind === "quest") {
-            suggested = 0;
-            domainLocalization = 0;
-          } else if (!sectionRows.length) {
-            const added =
-              delta.addedDataRows != null
-                ? delta.addedDataRows
-                : Math.max(0, (delta.addedRows || 0) - (delta.addedTables || 0));
-            suggested = added * 20;
-            domainLocalization = added ? 10 : 0;
+          // to 20 per data row.  A quest-domain Properties module with sections
+          // keeps the section score; it must not be zeroed after it was added
+          // to the total.
+          if (!sectionRows.length) {
+            if (domainKind === "quest") {
+              suggested = 0;
+              domainLocalization = 0;
+            } else {
+              const added =
+                delta.addedDataRows != null
+                  ? delta.addedDataRows
+                  : Math.max(0, (delta.addedRows || 0) - (delta.addedTables || 0));
+              suggested = added * 20;
+              domainLocalization = added * 10;
+            }
           }
         } else if (domainKind === "special" && /^(rewards?)$/i.test(moduleNameEn)) {
           const added =
@@ -4476,8 +4655,22 @@
               ? delta.addedDataRows
               : Math.max(0, (delta.addedRows || 0) - (delta.addedTables || 0));
           suggested = added * 20;
-          domainLocalization = added ? 10 : 0;
+          domainLocalization = added * 10;
         }
+      }
+      // Attributes changes in a Domain: 10 / 10.  The section unit does not
+      // count a plain text change, so the row disappeared from the audit even
+      // when the Attributes table was edited.
+      if (
+        menu === "Domain" &&
+        /^attributes$/i.test(translateModule(moduleName || "")) &&
+        type !== "Non" &&
+        hasAnyDelta(delta) &&
+        !sectionRows.length &&
+        suggested <= 0
+      ) {
+        suggested = 10;
+        domainLocalization = 10;
       }
       // Teyvat's Resources: the Tutorials section is 10 per table row.
       if (menu === "Teyvat's Resources" && hasAnyDelta(delta) && sectionRows.length) {
@@ -4524,6 +4717,11 @@
         moduleMediaLocalization;
       if (!localization && moduleRuleLocalization) {
         localization = moduleRuleLocalization;
+      }
+      // Abstract has no separate localization column; its localization
+      // mirrors the original (10 for a description/tag change).
+      if (String(id) === "0" && suggested > 0 && !localization) {
+        localization = suggested;
       }
       if (domainLocalization != null) {
         localization = domainLocalization;
@@ -4710,6 +4908,12 @@
       }
     };
     pair(t("delta.images", "изобр."), delta.oldContent.images.length, delta.newContent.images.length, delta.images.added.length);
+    pair(
+      t("delta.videos", "видео"),
+      Number(delta.oldContent.videoCount || 0),
+      Number(delta.newContent.videoCount || 0),
+      delta.addedVideos || 0
+    );
     pair(t("delta.entries", "записи"), delta.oldContent.entries.length, delta.newContent.entries.length, delta.entries.added.length);
     pair(t("delta.items", "элементы"), delta.oldContent.items.length, delta.newContent.items.length, delta.items.added.length);
     pair(t("delta.tables", "таблицы"), delta.oldContent.tables, delta.newContent.tables, delta.addedTables);
@@ -4825,16 +5029,13 @@
     if (modes) {
       modes.innerHTML = `<button class="hwgc-rw-mode active" data-rw-action="audit-refresh" title="${escapeAttr(
         t("btn.refresh", "Обновить")
-      )}">${escapeHtml(t("audit.compare", "Сравнение версий"))}</button>`;
+      )}">⟳ ${escapeHtml(t("btn.refresh", "Обновить"))}</button>`;
     }
     if (menu) menu.hidden = true;
     if (locLabel) locLabel.hidden = true;
     const status = state.shadow?.querySelector("[data-role='status']");
     if (status) {
-      status.textContent = `${t("audit.compare", "Сравнение версий")} · ${t(
-        "audit.liveLimits",
-        "live-лимиты"
-      )}`;
+      status.textContent = t("audit.compare", "Сравнение версий");
     }
 
     if (!computed) {
@@ -4883,7 +5084,6 @@
       <div class="hwgc-rw-break">
         <span>${escapeHtml(t("audit.changedModules", "Изменённых модулей"))}: <b data-rw="audit-changed">${computed.rows.filter((row) => row.score > 0 || row.type !== "Non").length}</b></span>
         <span>${escapeHtml(t("audit.totalModules", "Всего модулей"))}: <b>${computed.rows.length}</b></span>
-        <span>${escapeHtml(t("audit.liveLimits", "live-лимиты"))}</span>
         ${
           computed.rows.some((row) => row.localization)
             ? `<span>${escapeHtml(t("res.localization", "Локализация"))}: <b>${fmt(
@@ -4935,6 +5135,37 @@
 
   function isMediaRule(rule) {
     return (rule.sections || []).some((section) => /^media$/i.test(String(section).trim()));
+  }
+
+  // A module whose own name is "Media" in any language is a media module even
+  // when the editor shows the placeholder name "Blank".  Everything inside it
+  // belongs to the Media rule, not to generic section/table rules.
+  const MEDIA_MODULE_NAME = /^(media|медиа|メディア|미디어|媒體|媒体|média|medien|medios|mídia)$/i;
+
+  function isMediaModule(module) {
+    if (!module) return false;
+    return [module.title, module.titleEn, module.name, module.englishName].some(
+      (name) => MEDIA_MODULE_NAME.test(String(name || "").trim())
+    );
+  }
+
+  function mediaModuleRule() {
+    return {
+      id: "media-module",
+      sections: ["Media"],
+      reward: {
+        raw: "50 per media info",
+        variants: [{ unit: "mediaInfo", min: 50, max: 50, note: "" }],
+        tiers: [],
+        thresholds: []
+      },
+      localization: {
+        raw: "40 per media info",
+        variants: [{ unit: "mediaInfo", min: 40, max: 40, note: "" }],
+        tiers: [],
+        thresholds: []
+      }
+    };
   }
 
   function isChallengeRule(rule) {
@@ -5040,6 +5271,35 @@
       quantity: rich + link,
       reward: { min: rich * 50 + link * 20, max: rich * 50 + link * 20 },
       localization: { min: rich * 40 + link * 10, max: rich * 40 + link * 10 }
+    };
+  }
+
+  // A module named "Media" is paid as media even if its entries are not
+  // recognised individually: every table inside it is one media block.
+  function mediaModuleAmounts(module) {
+    const media = mediaAmounts(module);
+    if (media) return media;
+    const tables = Number(module.tables) || 0;
+    if (!tables) return null;
+    return {
+      quantity: tables,
+      reward: { min: tables * 50, max: tables * 50 },
+      localization: { min: tables * 40, max: tables * 40 }
+    };
+  }
+
+  function mediaModuleAdded(module, base) {
+    const media = mediaAdded(module, base);
+    if (media) return media;
+    const tables = Math.max(
+      0,
+      (Number(module.tables) || 0) - (Number(base.tables) || 0)
+    );
+    if (!tables) return null;
+    return {
+      quantity: tables,
+      reward: { min: tables * 50, max: tables * 50 },
+      localization: { min: tables * 40, max: tables * 40 }
     };
   }
 
@@ -5628,7 +5888,6 @@
         "row"
       );
       if (!row) return false;
-      row.localization = { min: 10, max: 10 };
       return [row];
     }
     return null;
@@ -5687,14 +5946,14 @@
         id: "domain-property-rewards",
         sections: ["Rewards"],
         reward: { variants: [{ unit: "row", min: 20, max: 20 }] },
-        localization: { variants: [{ unit: "flat", min: 10, max: 10 }] }
+        localization: { variants: [{ unit: "row", min: 10, max: 10 }] }
       };
       rows.push({
         rule,
         key: `edit|${module.key}|domain-property-rewards`,
         quantity: addedRows,
         reward: { min: addedRows * 20, max: addedRows * 20 },
-        localization: { min: 10, max: 10 },
+        localization: { min: addedRows * 10, max: addedRows * 10 },
         delta: moduleDelta
       });
       return rows;
@@ -6357,7 +6616,20 @@
           moduleLocMax = moduleMin;
         } else {
           let special = null;
-          if (isQuestMenu(analysis.menu)) {
+          if (isMediaModule(module)) {
+            const media = mediaModuleAmounts(module);
+            special = media
+              ? [
+                  {
+                    rule: mediaModuleRule(),
+                    key: `${module.key}|media-module`,
+                    quantity: media.quantity,
+                    reward: media.reward,
+                    localization: media.localization
+                  }
+                ]
+              : false;
+          } else if (isQuestMenu(analysis.menu)) {
             special = questRows(module, analysis.menu, candidates, analysis.modules);
             if (
               !special &&
@@ -7010,7 +7282,6 @@
       .hwgc-rw-empty { padding:18px 14px; text-align:center; color:#8e9bb2; font-size:10.5px; }
       .hwgc-rw-empty strong { display:block; color:#dbe4f2; font-size:13px; margin-bottom:4px; }
       .hwgc-rw-big { font-size:22px; color:#6fcf97; margin-bottom:3px; }
-      .hwgc-rw-delta-badge { font-size:8.5px; padding:1px 5px; border-radius:4px; color:#9fe0b4; background:rgba(111,207,151,.12); border:1px solid rgba(111,207,151,.25); white-space:nowrap; }
       .hwgc-rw-subhead { padding:4px 8px 2px; font-size:9.5px; font-weight:700; letter-spacing:.2px; color:#c7a9ff; background:rgba(199,169,255,.05); border-top:1px solid rgba(255,255,255,.05); }
       .hwgc-rw-rule { display:flex; align-items:center; gap:5px; padding:3px 7px; border-bottom:1px solid rgba(255,255,255,.045); }
       .hwgc-rw-rule:last-child { border-bottom:0; }
@@ -7339,7 +7610,6 @@
     return `
       <article class="hwgc-rw-mod" data-rw-module="${escapeAttr(module.key)}">
         <div class="hwgc-rw-mod-head">
-          <span class="hwgc-rw-delta-badge">${escapeHtml(editorDeltaSummary(moduleComputed.delta))}</span>
           <span class="hwgc-rw-mod-title">${escapeHtml(module.title)}</span>
         </div>
         <div class="hwgc-rw-flags">
@@ -8053,6 +8323,16 @@
       const name = action.getAttribute("data-rw-action");
       if (name === "refresh" || name === "audit-refresh") {
         refreshView(true);
+        if (name === "audit-refresh") {
+          const status = state.shadow?.querySelector("[data-role='status']");
+          if (status) status.textContent = `⟳ ${t("status.updated", "Обновлено")}`;
+          setTimeout(
+            guard("audit-refresh-status", () => {
+              if (state.active) renderAudit();
+            }),
+            1200
+          );
+        }
       } else if (name === "editor-total") {
         state.editorView = "total";
         state.analysis = analysePage();

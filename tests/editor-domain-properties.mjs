@@ -222,10 +222,10 @@ assert.ok(
     (module) =>
       /Подробности/i.test(module.title) &&
       module.rows.some(
-        (row) => number(row.points) === 60 && number(row.loc) === 10
+        (row) => number(row.points) === 60 && number(row.loc) === 30
       )
   ),
-  `«Подробности» без локализации 10: ${JSON.stringify(afterLoot.modules)}`
+  `«Подробности» без локализации 30: ${JSON.stringify(afterLoot.modules)}`
 );
 
 // Switch child pages, then confirm another edit and keep the reward.

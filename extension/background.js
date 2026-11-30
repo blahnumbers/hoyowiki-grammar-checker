@@ -109,11 +109,25 @@ function serialise(task) {
 function splitChunks(text, limit = CHUNK_LIMIT) {
   const chunks = [];
   let rest = text;
+  const isWordChar = (char) => /[A-Za-zА-Яа-яЁё0-9]/.test(char || "");
   while (rest.length > limit) {
     let cut = rest.lastIndexOf("\n", limit);
     if (cut < limit * 0.5) cut = rest.lastIndexOf(". ", limit);
     if (cut < limit * 0.5) cut = rest.lastIndexOf(" ", limit);
-    if (cut <= 0) cut = limit;
+    if (cut <= 0) {
+      // No separator before the limit: prefer the next separator after it
+      // instead of cutting a word in half.
+      const next = rest.slice(limit).search(/\s/);
+      cut = next >= 0 ? limit + next : rest.length - 1;
+    }
+    // The boundary itself must not fall between two letters/digits.
+    while (cut > 0 && isWordChar(rest[cut - 1]) && isWordChar(rest[cut])) {
+      cut -= 1;
+    }
+    if (cut <= 0) {
+      const next = rest.slice(limit).search(/\s/);
+      cut = next >= 0 ? limit + next : rest.length - 1;
+    }
     chunks.push(rest.slice(0, cut + 1));
     rest = rest.slice(cut + 1);
   }

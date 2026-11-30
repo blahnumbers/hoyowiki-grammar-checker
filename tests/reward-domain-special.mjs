@@ -196,7 +196,7 @@ const moduleByName = (name) => result.modules.find((module) => module.title === 
 const points = (name) => number(moduleByName(name)?.rows?.[0]?.points);
 
 assert.equal(number(result.totals[0]), 360, "оригинал должен быть 360");
-assert.equal(number(result.totals[1]), 150, "локализация должна быть 150");
+assert.equal(number(result.totals[1]), 190, "локализация должна быть 190");
 
 assert.equal(points("Abstract"), 10, "Abstract должен быть 10");
 assert.equal(points("Характеристики"), 10, "Attributes должен быть 10");

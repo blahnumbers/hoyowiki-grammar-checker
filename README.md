@@ -174,7 +174,7 @@ the table is still checked.
     story domains have no such module and receive no points;
   - Recommended Elements — 20 / 10; for a special domain, 20 per row with
     localization 10 in total;
-  - Rewards in Detail — 20 per row with localization 10 in total; applies to
+  - Rewards in Detail — 20 per row with localization 10 per row; applies to
     every domain with a rewards table (will, mastery, blessing, punishment,
     special), quest domains use the quest rules instead;
   - Trial Characters — 20 / 10 (story domain);
