@@ -1360,11 +1360,23 @@
         ".gallery-item, .et-gallery-item, .d-img, [class*='gallery'] img, [class*='gallery'] .d-img"
       )
     ]);
+    // The editor gallery is a tab strip: one tab per picture, but only the
+    // active tab renders its image.  Count the tabs, not the visible preview.
+    const editorGalleryTabs = uniqueElements([
+      ...root.querySelectorAll(
+        ".ed-module-gallery .ed-module-tab-item, .ed-module-gallery .ed-module-tab"
+      )
+    ]);
     const contentImages = [...root.querySelectorAll("img")].filter((image) => {
       if (/ProseMirror-separator/.test(String(image.className || ""))) return false;
       return !isDecorativeImage(image);
     });
-    return Math.max(wrappers.length, gallerySlots.length, contentImages.length);
+    return Math.max(
+      wrappers.length,
+      gallerySlots.length,
+      editorGalleryTabs.length,
+      contentImages.length
+    );
   }
 
   function videoUnitCount(root) {
@@ -2288,9 +2300,21 @@
   // Gallery pictures added in the editor.  The published API count is the
   // reliable baseline: editor images can be lazily rendered or get new URLs
   // without the writer adding anything.
-  function editorGalleryAdded(module, base) {
+  function isGalleryModule(module) {
+    if (!module) return false;
     const title = String(module.titleEn || module.title || "").trim();
-    if (!/^gallery$/i.test(title)) return 0;
+    if (/^gallery$/i.test(title)) return true;
+    const ids = (module.components || []).map((component) => component.component_id);
+    if (ids.includes("gallery_character")) return true;
+    try {
+      return Boolean(module.element && module.element.querySelector(".ed-module-gallery"));
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function editorGalleryAdded(module, base) {
+    if (!isGalleryModule(module)) return 0;
     const contentImages = (module.content && module.content.images) || [];
     const current =
       module.content && module.content.imageCount != null
@@ -2310,7 +2334,10 @@
       base && base.content && base.content.imageCount != null
         ? Number(base.content.imageCount)
         : baseImages.length;
-    const baseline = Math.max(domBaseline, published != null ? published : 0);
+    let baseline = Math.max(domBaseline, published != null ? published : 0);
+    // An empty gallery still shows one "Enter content" tab.  It is not a
+    // picture: the first upload replaces it, so the baseline is zero.
+    if (!baseImages.length && !(published > 0)) baseline = 0;
     return Math.max(0, current - baseline);
   }
 
@@ -2656,7 +2683,7 @@
       const correctionsOnly = correctionOnlyModule(base.content, moduleDelta);
       if (subsectionRows.length) {
         rows.push(...subsectionRows);
-      } else if (/^gallery$/i.test(moduleTitle)) {
+      } else if (isGalleryModule(module)) {
         const added = editorGalleryAdded(module, base);
         const row = added
           ? flatRow(module, "edit-gallery-10", "Gallery", added, 10, 10, "image")
@@ -5810,13 +5837,27 @@
     return false;
   }
 
-  function domShowsPlaceNameFilter() {
-    const nodes = document.querySelectorAll(
+  function documentShowsPlaceNameFilter(doc) {
+    if (!doc) return false;
+    for (const node of doc.querySelectorAll(
       ".detail-header-common-tag .c-entry-tag-item, .c-entry-tag-item, [class*='entry-tag-item']"
-    );
-    for (const node of nodes) {
+    )) {
       if (PLACE_NAME_FILTERS.has((node.textContent || "").trim().toLowerCase())) {
         return true;
+      }
+    }
+    return false;
+  }
+
+  function domShowsPlaceNameFilter() {
+    if (documentShowsPlaceNameFilter(document)) return true;
+    // The editor does not render the article tags; its "Preview" iframe does.
+    // Read the same-origin preview document when it is open.
+    for (const frame of document.querySelectorAll("iframe")) {
+      try {
+        if (documentShowsPlaceNameFilter(frame.contentDocument)) return true;
+      } catch (_) {
+        /* cross-origin or not loaded yet */
       }
     }
     return false;
@@ -5885,20 +5926,23 @@
   function isOverviewLikeModule(module, menu) {
     if (!isDefinitionsMenu(menu)) return false;
     if (moduleHasRelationsSection(module)) return false;
-    // Media entries (image + link/date + description) form their own rule;
-    // do not mistake a Media module for a table-based Overview.
-    if ((Number(module.mediaRich) || 0) + (Number(module.mediaLink) || 0) > 0) {
-      return false;
-    }
-    if (isTableBasedOverview(module)) return true;
     const title = String(module.titleEn || module.title || "").trim();
     if (
-      /^(media|video collection|gallery|attributes|timeline|additional information|related items)$/i.test(
+      /^(media|video collection|gallery|attributes|timeline|additional information|related items|related quests|related npcs|related regions|related affiliations|relationships)\b/i.test(
         title
       )
     ) {
       return false;
     }
+    // Media entries (image + link/date + description) form their own rule;
+    // do not mistake a Media module for a table-based Overview.
+    if ((Number(module.mediaRich) || 0) + (Number(module.mediaLink) || 0) > 0) {
+      return false;
+    }
+    // A known place-name definition: any table in the module is an Overview
+    // plate, including a small module that the structural threshold misses.
+    if (isLocationDefinitionArticle() && overviewTableCount(module) > 0) return true;
+    if (isTableBasedOverview(module)) return true;
     if (/^(properties|details|overview)$/i.test(title)) return true;
     if (isPropertiesModule(module)) return true;
     // Large prose Overview with an unknown localised title.

@@ -198,9 +198,10 @@ the table is still checked.
   section. The audit uses the same format.
 - **Gallery** — the character/weapon card also counts as an image: the API count
   = image list + card. In the editor, pictures are counted by **slots**, not by
-  image URL: several pictures added in one edit session are paid individually
-  even while they still share a lazy placeholder source. Videos use the same
-  structural count.
+  image URL: the gallery editor is a tab strip with one tab per picture (only
+  the active tab renders its image), so several pictures added in one edit
+  session are paid individually even while they share a lazy placeholder
+  source. Videos use the same structural count.
 - **Character lore** — Relationship + Quest Description:
   - Relationship: 40 per interaction block (localization 30);
   - Quest Description: 80 per introduction (localization 60).
@@ -215,7 +216,9 @@ the table is still checked.
   **20 per table/row (10 localization)** instead of the size-based rate, in the
   article view, the audit and the editor. The section is detected by its
   structure — a set of tables — so a renamed or non-English module title works
-  too, and the writer's draft does not need the filter to be readable.
+  too, and the writer's draft does not need the filter to be readable. When the
+  filter is known (the audit payload, the article tags, or the editor's
+  same-origin Preview iframe), any table in the module is treated as a plate.
 - When a separate localization rate is missing, **localization equals the
   original** (Abstract, Attributes, Gallery, Video, etc.).
 - **Table rows are compared by count.** If a table gained rows, the addition is

@@ -23,7 +23,18 @@ const editorHtml = `<!doctype html><html lang="ru"><body>
           </div>
         </div>
         <div class="ed-module-content" id="gallery-content">
-          <div class="d-img"><img src="https://example.com/g1.png" class="default-img"></div>
+          <div class="ed-module-gallery">
+            <div class="ed-module-gallery-left">
+              <div class="ed-module-tab-list" id="gallery-tabs">
+                <div class="ed-module-tab-item"><div class="ed-module-tab active"><span>Enter content</span></div></div>
+              </div>
+            </div>
+            <div class="ed-module-gallery-content">
+              <div class="ed-image-upload">
+                <input class="ed-image-upload-hidden" type="file" accept="image/png,image/jpg,image/jpeg,image/gif">
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -58,9 +69,7 @@ const apiPage = {
       components: [
         {
           component_id: "gallery_character",
-          data: JSON.stringify({
-            list: [{ key: "g1", img: "https://example.com/g1.png", imgDesc: "" }]
-          })
+          data: JSON.stringify({ list: [] })
         }
       ]
     },
@@ -158,11 +167,14 @@ await page.evaluate(() => {
 });
 await page.waitForTimeout(400);
 await page.evaluate(() => {
-  const content = document.querySelector("#gallery-content");
-  for (let i = 0; i < 3; i += 1) {
-    const slot = document.createElement("div");
-    slot.className = "d-img";
-    content.appendChild(slot);
+  const tabs = document.querySelector("#gallery-tabs");
+  const first = tabs.querySelector(".ed-module-tab span");
+  if (first) first.textContent = "Кадр 1";
+  for (let i = 0; i < 2; i += 1) {
+    const item = document.createElement("div");
+    item.className = "ed-module-tab-item";
+    item.innerHTML = `<div class="ed-module-tab"><span>Кадр ${i + 2}</span></div>`;
+    tabs.appendChild(item);
   }
   document
     .querySelector("[id='23_gallery_character'] .et-button[level='1']")
