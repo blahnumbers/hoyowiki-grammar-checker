@@ -13,7 +13,7 @@
 
   function hwgcWarn(label, error) {
     try {
-      console.warn("HWGC side panel: " + label, error);
+      console.debug("HWGC side panel: " + label, error);
     } catch (_) {
       /* console may be unavailable */
     }

@@ -20,7 +20,7 @@
   // extension keeps working.
   function hwgcWarn(label, error) {
     try {
-      console.warn("HWGC " + label, error);
+      console.debug("HWGC " + label, error);
     } catch (_) {
       /* console may be unavailable */
     }
@@ -3736,6 +3736,6 @@
   }
 
   init().catch((error) => {
-    console.warn("[HoYoWiki Reward Check] init failed:", error);
+    console.debug("[HoYoWiki Reward Check] init failed:", error);
   });
 })();

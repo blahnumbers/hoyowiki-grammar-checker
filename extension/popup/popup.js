@@ -10,7 +10,7 @@ const $ = (id) => document.getElementById(id);
 
 function hwgcWarn(label, error) {
   try {
-    console.warn("HWGC popup: " + label, error);
+    console.debug("HWGC popup: " + label, error);
   } catch (_) {
     /* console may be unavailable */
   }

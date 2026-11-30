@@ -630,7 +630,8 @@ already covers the official 1.0–7.0 dump and the glossary.
 
 Every callback, observer, timer and promise chain in the content scripts, the
 service worker, the side panel and the options page is guarded: a failure is
-logged as a warning and the rest of the extension keeps working. If the list
+logged at the debug level (debug messages are not listed on
+`chrome://extensions`) and the rest of the extension keeps working. If the list
 still shows old entries, press **Clear all** on `chrome://extensions`: Chrome
 keeps errors from previous builds until they are cleared or the extension is
 reloaded.

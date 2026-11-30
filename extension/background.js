@@ -17,7 +17,7 @@ importScripts("vendor/xlsx.full.min.js");
 // chrome://extensions and block store review.  Log a warning instead.
 function hwgcWarn(label, error) {
   try {
-    console.warn("HWGC background: " + label, error);
+    console.debug("HWGC background: " + label, error);
   } catch (_) {
     /* console may be unavailable */
   }

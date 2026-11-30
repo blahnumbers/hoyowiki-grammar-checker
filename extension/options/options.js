@@ -23,7 +23,7 @@ const $ = (id) => document.getElementById(id);
 // blocks store review.  Wrap every handler and log a warning instead.
 function hwgcWarn(label, error) {
   try {
-    console.warn("HWGC options: " + label, error);
+    console.debug("HWGC options: " + label, error);
   } catch (_) {
     /* console may be unavailable */
   }

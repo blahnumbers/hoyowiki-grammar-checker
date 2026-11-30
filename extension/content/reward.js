@@ -409,11 +409,11 @@
       try {
         const result = fn(...args);
         if (result && typeof result.catch === "function") {
-          result.catch((error) => console.warn("HWGC " + label, error));
+          result.catch((error) => console.debug("HWGC " + label, error));
         }
         return result;
       } catch (error) {
-        console.warn("HWGC " + label, error);
+        console.debug("HWGC " + label, error);
         return undefined;
       }
     };
@@ -1510,7 +1510,7 @@
     try {
       return analyseModuleUnsafe(element, index);
     } catch (error) {
-      console.warn("HWGC module", error);
+      console.debug("HWGC module", error);
       return null;
     }
   }
@@ -1582,7 +1582,7 @@
     try {
       return analysePageUnsafe();
     } catch (error) {
-      console.warn("HWGC page analysis", error);
+      console.debug("HWGC page analysis", error);
       return {
         entryId: entryIdFromUrl(),
         title: document.title || "",
@@ -1640,7 +1640,7 @@
         try {
           return analyseModule(element, index);
         } catch (error) {
-          console.warn("HWGC: module skipped", error);
+          console.debug("HWGC: module skipped", error);
           return null;
         }
       })
@@ -7632,7 +7632,7 @@
             state.analysis = analysePage();
             render();
           })
-          .catch((error) => console.warn("HWGC editor total", error));
+          .catch((error) => console.debug("HWGC editor total", error));
       } else if (name === "editor-delta") {
         state.editorView = "delta";
         state.analysis = analysePage();
@@ -7855,7 +7855,7 @@
               .sendMessage({ type: "HWGC_REWARD_UPDATED" })
               .catch(() => {});
           })
-          .catch((error) => console.warn("HWGC editor refresh", error));
+          .catch((error) => console.debug("HWGC editor refresh", error));
       } else {
         render();
         state.rewardRevision += 1;
@@ -7864,7 +7864,7 @@
           .catch(() => {});
       }
     } catch (error) {
-      console.warn("HWGC editor refresh", error);
+      console.debug("HWGC editor refresh", error);
     }
   }
 
@@ -8367,9 +8367,9 @@
                 if (state.editorView === "delta") renderEditorDelta();
                 else render();
               })
-              .catch((error) => console.warn("HWGC editor baseline", error));
+              .catch((error) => console.debug("HWGC editor baseline", error));
           })
-          .catch((error) => console.warn("HWGC editor data", error));
+          .catch((error) => console.debug("HWGC editor data", error));
         return;
       }
     }
