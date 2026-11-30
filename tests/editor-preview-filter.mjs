@@ -135,7 +135,7 @@ await page.evaluate(() => {
   const heading = document.createElement("h3");
   heading.textContent = "Раздел 1";
   const table = document.createElement("table");
-  table.innerHTML = "<tbody><tr><td>Запись 1</td></tr></tbody>";
+  table.innerHTML = '<tbody><tr><td><div class="custom-entry-wrapper" data-epid="1">Запись 1</div></td></tr></tbody>';
   content.appendChild(heading);
   content.appendChild(table);
   document.querySelector("[id='72_customize'] .et-button[level='1']")?.click();

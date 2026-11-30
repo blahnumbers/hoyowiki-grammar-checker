@@ -1291,6 +1291,26 @@
     return uniqueElements([...root.querySelectorAll("table, .tableWrapper")]).length;
   }
 
+  // A functional Overview plate is a table that actually links somewhere:
+  // a wiki entry, an external link or a URL.  Heading-only tables are a
+  // formatting quirk and are not paid.
+  function linkedTableCount(root) {
+    if (!root) return 0;
+    let count = 0;
+    for (const table of uniqueElements([...root.querySelectorAll("table, .tableWrapper")])) {
+      if (
+        table.querySelector(
+          "custom-entry, .custom-entry-wrapper, .et-mce, a[href], [data-epid], [data-entry-id]"
+        )
+      ) {
+        count += 1;
+        continue;
+      }
+      if (/https?:\/\//.test(table.textContent || "")) count += 1;
+    }
+    return count;
+  }
+
   function measureElement(root) {
     const wrappers = uniqueElements([
       ...root.querySelectorAll(".custom-image-wrapper, .custom-image, .et-image")
@@ -1337,6 +1357,7 @@
       galleryItems: galleryItems.length,
       videos,
       tables,
+      linkedTables: linkedTableCount(root),
       rows,
       dataRows: tableDataRows(root),
       maxColumns: tableMaxColumns(root),
@@ -1439,6 +1460,7 @@
       mediaRich: media.rich,
       mediaLink: media.link,
       tables: root.querySelectorAll("table, .tableWrapper").length,
+      linkedTables: linkedTableCount(root),
       rows: root.querySelectorAll("table tbody tr").length,
       dataRows: tableDataRows(root),
       rawLength: (root.innerHTML || "").length
@@ -2243,9 +2265,9 @@
       case "table":
         return delta.addedTables;
       case "tableRow":
-        // One Overview plate is usually a one-row table; a new row inside an
-        // existing plate is a new slot too.  max() avoids counting a new
-        // one-row table twice.
+        // Only tables that actually link somewhere are functional plates; a
+        // heading-only table is a formatting quirk and is not paid.
+        if (delta.addedLinkedTables != null) return delta.addedLinkedTables;
         return Math.max(delta.addedTables || 0, addedTableRows(delta));
       case "row":
         return delta.addedDataRows != null
@@ -3162,6 +3184,7 @@
         .map((node) => node.getAttribute("src"))
         .filter(Boolean),
       tables: doc.querySelectorAll("table").length,
+      linkedTables: linkedTableCount(doc),
       rows: doc.querySelectorAll("tr").length,
       dataRows: tableDataRows(doc),
       mentionRows: countMentionRowsInDoc(doc)
@@ -3220,6 +3243,7 @@
       blocks: [],
       sections: [],
       tables: 0,
+      linkedTables: 0,
       rows: 0,
       dataRows: 0,
       mentionRows: 0,
@@ -3295,6 +3319,7 @@
         content.blocks.push(...units.blocks);
         content.sections.push(...htmlSections(payload.data));
         content.tables += units.tables;
+        content.linkedTables += units.linkedTables || 0;
         content.rows += units.rows;
         content.dataRows += units.dataRows || 0;
         content.mediaRich += units.mediaRich || 0;
@@ -3369,6 +3394,11 @@
     const removedTextChars = removedSentences.reduce((sum, block) => sum + String(block).length, 0);
     const addedRows = Math.max(0, newContent.rows - oldContent.rows);
     const addedTables = Math.max(0, newContent.tables - oldContent.tables);
+    const addedLinkedTables = Math.max(
+      0,
+      (newContent.linkedTables != null ? Number(newContent.linkedTables) : 0) -
+        (oldContent.linkedTables != null ? Number(oldContent.linkedTables) : 0)
+    );
     // Data rows exclude table headers exactly when the header is recognised.
     const addedDataRows = Math.max(
       0,
@@ -3456,6 +3486,7 @@
       addedRows,
       addedDataRows,
       addedTables,
+      addedLinkedTables,
       addedVideos,
       oldEmpty,
       newEmpty,
@@ -3680,9 +3711,9 @@
       case "table":
         return delta.addedTables;
       case "tableRow":
-        // One Overview plate is usually a one-row table; a new row inside an
-        // existing plate is a new slot too.  max() avoids counting a new
-        // one-row table twice.
+        // Only tables that actually link somewhere are functional plates; a
+        // heading-only table is a formatting quirk and is not paid.
+        if (delta.addedLinkedTables != null) return delta.addedLinkedTables;
         return Math.max(delta.addedTables || 0, addedTableRows(delta));
       case "row":
         // Header rows are not paid, and only rows that look like column names
@@ -4184,6 +4215,7 @@
           title: moduleName,
           titleEn: translateModule(moduleName),
           tables: newContent.tables,
+          linkedTables: newContent.linkedTables,
           headings: newContent.headings || [],
           headingCount: (newContent.headings || []).length,
           textLength: newContent.textLen,
@@ -4194,7 +4226,8 @@
           subsections: (delta.sections || []).map((section) => ({
             title: section.title,
             titleEn: section.titleEn,
-            tables: (section.newContent && section.newContent.tables) || 0
+            tables: (section.newContent && section.newContent.tables) || 0,
+            linkedTables: (section.newContent && section.newContent.linkedTables) || 0
           }))
         };
         if (isOverviewLikeModule(overviewPseudo, menu)) {
@@ -4900,12 +4933,7 @@
         // one-cell table; the table itself is the unit.
         return module.tables || 1;
       case "tableRow":
-        return Math.max(
-          Number(module.tables) || 0,
-          Number(module.dataRows) || 0,
-          Number(module.rows) || 0,
-          1
-        );
+        return Math.max(Number(module.linkedTables) || 0, 1);
       case "row":
         // Header rows are not paid; measureElement already exposes the data
         // row count separately from the raw <tr> count.
@@ -5863,13 +5891,27 @@
     return false;
   }
 
-  function isLocationDefinitionArticle() {
+  function placeNameFilterState() {
     const pages = [];
     if (state.auditData && state.auditData.newPage) pages.push(state.auditData.newPage);
     if (state.entryData && state.entryData.page) pages.push(state.entryData.page);
     if (state.entryEnglish && state.entryEnglish.page) pages.push(state.entryEnglish.page);
-    if (pages.some(pageHasPlaceNameFilter)) return true;
-    return domShowsPlaceNameFilter();
+    let known = false;
+    for (const page of pages) {
+      if (!page || !page.filter_values) continue;
+      known = true;
+      if (pageHasPlaceNameFilter(page)) return "yes";
+    }
+    // The editor's published data may not carry the draft filters, so an empty
+    // filter list there is not proof that the article is not a place: fall back
+    // to the structure and to the Preview iframe.
+    if (known && !isEditorPage()) return "no";
+    if (domShowsPlaceNameFilter()) return "yes";
+    return "unknown";
+  }
+
+  function isLocationDefinitionArticle() {
+    return placeNameFilterState() === "yes";
   }
 
   function isDefinitionsMenu(menu) {
@@ -5882,12 +5924,13 @@
     );
   }
 
-  function overviewTableCount(module) {
-    const fromSections = (module.subsections || []).reduce(
-      (sum, item) => sum + (Number(item.tables) || 0),
+  function overviewPlateCount(module) {
+    const direct = Number(module.linkedTables);
+    if (Number.isFinite(direct) && direct > 0) return direct;
+    return (module.subsections || []).reduce(
+      (sum, item) => sum + (Number(item.linkedTables) || 0),
       0
     );
-    return Math.max(Number(module.tables) || 0, fromSections);
   }
 
   function overviewHeadingCount(module) {
@@ -5911,15 +5954,10 @@
   // A place definition's Overview is a list of tables (one per section).  This
   // structure, not the localised module name, identifies the section.
   function isTableBasedOverview(module) {
-    const tables = overviewTableCount(module);
-    const units = Math.max(
-      tables,
-      Number(module.dataRows) || 0,
-      Number(module.rows) || 0
-    );
-    if (units < 3) return false;
+    const plates = overviewPlateCount(module);
+    if (plates < 3) return false;
     const headings = overviewHeadingCount(module);
-    if (headings && tables && tables < headings * 0.6) return false;
+    if (headings && plates < headings * 0.6) return false;
     return !moduleHasRelationsSection(module);
   }
 
@@ -5934,14 +5972,16 @@
     ) {
       return false;
     }
-    // Media entries (image + link/date + description) form their own rule;
-    // do not mistake a Media module for a table-based Overview.
-    if ((Number(module.mediaRich) || 0) + (Number(module.mediaLink) || 0) > 0) {
+    // Media entries with an image (image + link/date + description) form
+    // their own rule; do not mistake such a module for a table-based Overview.
+    // A place Overview may still count link-only fragments, so mediaLink alone
+    // is not a reason to reject it.
+    if ((Number(module.mediaRich) || 0) > 0) {
       return false;
     }
     // A known place-name definition: any table in the module is an Overview
     // plate, including a small module that the structural threshold misses.
-    if (isLocationDefinitionArticle() && overviewTableCount(module) > 0) return true;
+    if (isLocationDefinitionArticle() && overviewPlateCount(module) > 0) return true;
     if (isTableBasedOverview(module)) return true;
     if (/^(properties|details|overview)$/i.test(title)) return true;
     if (isPropertiesModule(module)) return true;
@@ -5951,14 +5991,16 @@
 
   function usesLocationOverviewRate(module, menu) {
     if (menu != null && !isDefinitionsMenu(menu)) return false;
+    const filter = placeNameFilterState();
+    if (filter === "no") return false;
     if (isTableBasedOverview(module)) return true;
-    return isLocationDefinitionArticle() && overviewTableCount(module) > 0;
+    return filter === "yes" && overviewPlateCount(module) > 0;
   }
 
   function overviewRuleForSize(module) {
     const big =
       overviewHeadingCount(module) >= 10 ||
-      overviewTableCount(module) >= 10 ||
+      overviewPlateCount(module) >= 10 ||
       (Number(module.textLength) || 0) > 8000;
     const original = big ? 200 : 100;
     const localization = big ? 140 : 70;
@@ -6000,13 +6042,8 @@
   }
 
   function locationOverviewRow(module) {
-    const tables = Math.max(
-      1,
-      overviewTableCount(module),
-      Number(module.dataRows) || 0,
-      Number(module.rows) || 0
-    );
-    return flatRow(module, "overview", "Overview", tables, 20, 10, "tableRow");
+    const plates = Math.max(1, overviewPlateCount(module));
+    return flatRow(module, "overview", "Overview", plates, 20, 10, "tableRow");
   }
 
   function overviewRowFor(module, menu) {

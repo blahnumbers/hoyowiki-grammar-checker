@@ -135,7 +135,7 @@ await page.evaluate(() => {
     const heading = document.createElement("h3");
     heading.textContent = `Раздел ${i}`;
     const table = document.createElement("table");
-    table.innerHTML = `<tbody><tr><td>Запись ${i}</td></tr></tbody>`;
+    table.innerHTML = `<tbody><tr><td><div class="custom-entry-wrapper" data-epid="${i}">Запись ${i}</div></td></tr></tbody>`;
     content.appendChild(heading);
     content.appendChild(table);
   }

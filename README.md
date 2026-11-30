@@ -213,12 +213,18 @@ the table is still checked.
 - **Overview** — 100–200 (localization 70–140) depending on size; large modules
   (10+ sections) receive the maximum. For a **place-name definition**
   (`Definitions` with the «Название места» filter) the module is paid
-  **20 per table/row (10 localization)** instead of the size-based rate, in the
-  article view, the audit and the editor. The section is detected by its
-  structure — a set of tables — so a renamed or non-English module title works
-  too, and the writer's draft does not need the filter to be readable. When the
-  filter is known (the audit payload, the article tags, or the editor's
-  same-origin Preview iframe), any table in the module is treated as a plate.
+  **20 per functional table (10 localization)** instead of the size-based rate,
+  in the article view, the audit and the editor. Only tables that actually link
+  somewhere count — a wiki entry (`custom-entry`), a plain link or an `http(s)`
+  URL. A table that only holds a heading, a title or the map button is a
+  formatting quirk and is not paid: the open article «Крылатый пик» has 16
+  tables, of which 15 are functional plates (the 16th is the “View Details” map
+  button), so the module is **300 / 150**. The section is detected by its
+  structure — a set of linked tables — so a renamed or non-English module title
+  works too, and the writer's draft does not need the filter to be readable.
+  When the filter is known (the audit payload, the article tags, or the editor's
+  same-origin Preview iframe), any linked table in the module is treated as a
+  plate.
 - When a separate localization rate is missing, **localization equals the
   original** (Abstract, Attributes, Gallery, Video, etc.).
 - **Table rows are compared by count.** If a table gained rows, the addition is
