@@ -694,5 +694,16 @@
     }
   }, 2500);
 
+  window.addEventListener("pagehide", () => {
+    if (!activeTabId) return;
+    try {
+      chrome.tabs
+        .sendMessage(activeTabId, { type: "SIDE_HIDDEN" })
+        .catch(() => {});
+    } catch (_) {
+      /* the tab or the content script is gone */
+    }
+  });
+
   refresh(true);
 })();

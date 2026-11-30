@@ -236,7 +236,10 @@
     href: location.href,
     suppressPanel: false,
     sidePanelMode: false,
+    sidePanelOpen: false,
     sidePanelTimer: null,
+    popoutMode: false,
+    popoutAt: 0,
     panelPos: null,
     panelDrag: null,
     panelSize: null,
@@ -1832,12 +1835,12 @@
       .hwgc-panel.hwgc-dragging .hwgc-head { cursor: grabbing; }
       .hwgc-panel.hwgc-dragging { transition: none !important; }
       .hwgc-head {
-        display: flex; align-items: center; justify-content: space-between; gap: 6px;
+        display: flex; align-items: center; justify-content: flex-start; gap: 6px;
         padding: 6px 10px 5px;
         background: linear-gradient(90deg, rgba(109, 130, 237, 0.16), rgba(109, 130, 237, 0.03));
         border-bottom: 1px solid rgba(255, 255, 255, 0.08);
       }
-      .hwgc-brand { display: flex; align-items: center; gap: 6px; min-width: 0; }
+      .hwgc-brand { display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1 1 auto; }
       .hwgc-brand-logo { height: 16px; width: auto; display: block; flex: 0 0 auto; }
       .hwgc-logo {
         width: 20px; height: 20px; flex: 0 0 20px;
@@ -2373,14 +2376,20 @@
   function touchSidePanel() {
     const wasActive = state.sidePanelMode;
     state.sidePanelMode = true;
+    state.sidePanelOpen = true;
     clearTimeout(state.sidePanelTimer);
     state.sidePanelTimer = setTimeout(() => {
       state.sidePanelMode = false;
+      if (state.popoutMode) return;
       // The side panel is closed: bring back the floating button.
       if (state.ui && state.ui.fab) {
         state.ui.fab.hidden = Boolean(state.ui.panel && !state.ui.panel.hidden);
       }
     }, 8000);
+    // The floating window was just opened from the side panel ("open as
+    // window").  The closing side panel still sends a few refreshes; they must
+    // not hide the window again.
+    if (state.popoutMode && Date.now() - state.popoutAt < 6000) return;
     if (!wasActive || (state.ui && state.ui.fab && !state.ui.fab.hidden)) {
       // While the Chrome side panel is open, the floating panel and its ✓
       // button must be hidden so two copies of the UI never appear.
@@ -2392,7 +2401,9 @@
   function showPanel(force = false) {
     ensurePanel();
     syncPageKindToPanel();
-    if (!force && (state.sidePanelMode || state.suppressPanel)) return;
+    // The docked side panel is showing the same UI; never open the in-page
+    // window next to it unless the popout flow explicitly asks for it.
+    if (!force && (state.sidePanelOpen || state.sidePanelMode || state.suppressPanel)) return;
     if (!state.ui || !state.ui.panel) return;
     state.ui.panel.hidden = false;
     if (state.ui.fab) state.ui.fab.hidden = true;
@@ -2405,6 +2416,7 @@
   function hidePanel() {
     if (!state.ui || !state.ui.panel) return;
     state.ui.panel.hidden = true;
+    state.popoutMode = false;
     if (state.ui.fab) state.ui.fab.hidden = false;
     window.__HWGC_REWARD__?.onHide();
   }
@@ -2423,8 +2435,8 @@
       }
       if (name === "close") hidePanel();
       else if (name === "dock") {
-        // Floating window → docked Chrome side panel.  Keep the window if the
-        // Side Panel API is unavailable or refuses to open.
+        state.popoutMode = false;
+        state.sidePanelOpen = true;
         try {
           chrome.runtime
             .sendMessage({ type: "OPEN_SIDE_PANEL" })
@@ -3403,6 +3415,9 @@
     if (message.type === "SIDE_POPOUT") {
       (async () => {
         state.sidePanelMode = false;
+        state.sidePanelOpen = false;
+        state.popoutMode = true;
+        state.popoutAt = Date.now();
         clearTimeout(state.sidePanelTimer);
         ensurePanel();
         syncPageKindToPanel();
@@ -3411,6 +3426,12 @@
         sendResponse({ ok: true });
       })().catch((error) => sendResponse({ ok: false, error: friendlyError(error) }));
       return true;
+    }
+    if (message.type === "SIDE_HIDDEN") {
+      state.sidePanelOpen = false;
+      state.sidePanelMode = false;
+      sendResponse({ ok: true });
+      return false;
     }
     if (message.type === "SIDE_EVENT") {
       (async () => {

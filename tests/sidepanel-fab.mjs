@@ -102,6 +102,26 @@ console.log("STATE", JSON.stringify(state));
 assert.equal(state.panelHidden, true, "плавающая панель должна быть скрыта при боковой панели");
 assert.equal(state.fabHidden, true, "кнопка-галочка должна быть скрыта при открытой боковой панели");
 
+// A check request (shortcut) must not open the in-page window while the side
+// panel is showing the same UI.
+await worker.evaluate(
+  async (id) => chrome.tabs.sendMessage(id, { type: "RUN_CHECK", openPanel: true }),
+  tabId
+);
+await page.waitForTimeout(600);
+const afterRun = await page.evaluate(() => {
+  const panel = document
+    .querySelector("#hwgc-root")
+    ?.shadowRoot?.querySelector(".hwgc-panel");
+  return panel ? panel.hidden : null;
+});
+console.log("AFTER RUN", JSON.stringify({ panelHidden: afterRun }));
+assert.equal(
+  afterRun,
+  true,
+  "плавающее окно открылось само при открытой боковой панели"
+);
+
 // The popout button must live in the panel header next to the close button,
 // not float over the browser title bar.
 const sidepanelSource = fs.readFileSync(
@@ -115,6 +135,30 @@ assert.ok(
 assert.ok(
   !/\.side-popout\s*\{[^}]*position:\s*fixed/s.test(sidepanelSource),
   "кнопка «открыть как окно» всё ещё позиционируется поверх заголовка"
+);
+
+// "Open as a window" must keep the floating window open even when the closing
+// side panel sends one more refresh.
+await worker.evaluate(
+  async (id) => chrome.tabs.sendMessage(id, { type: "SIDE_POPOUT" }),
+  tabId
+);
+await worker.evaluate(
+  async (id) => chrome.tabs.sendMessage(id, { type: "SIDE_RENDER", view: "reward" }),
+  tabId
+);
+await page.waitForTimeout(700);
+const popped = await page.evaluate(() => {
+  const panel = document
+    .querySelector("#hwgc-root")
+    ?.shadowRoot?.querySelector(".hwgc-panel");
+  return panel ? panel.hidden : null;
+});
+console.log("POPPED", JSON.stringify({ panelHidden: popped }));
+assert.equal(
+  popped,
+  false,
+  "окно закрылось само после открытия из боковой панели"
 );
 
 // The docked side panel mirrors the page panel.  A live site-score warning

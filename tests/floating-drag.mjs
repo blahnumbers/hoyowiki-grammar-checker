@@ -99,6 +99,31 @@ const rect = () =>
 
 const before = await rect();
 console.log("BEFORE", JSON.stringify(before));
+
+const actions = await page.evaluate(() => {
+  const root = document.querySelector("#hwgc-root")?.shadowRoot;
+  const dock = root?.querySelector("[data-action='dock']");
+  const close = root?.querySelector("[data-action='close']");
+  const head = root?.querySelector(".hwgc-head");
+  if (!dock || !close || !head) return null;
+  const a = dock.getBoundingClientRect();
+  const b = close.getBoundingClientRect();
+  const h = head.getBoundingClientRect();
+  return {
+    gap: Math.round(b.left - a.right),
+    closeToEdge: Math.round(h.right - b.right)
+  };
+});
+console.log("ACTIONS", JSON.stringify(actions));
+assert.ok(actions, "нет кнопок в шапке панели");
+assert.ok(
+  actions.gap >= -1 && actions.gap <= 10,
+  `кнопка выхода должна стоять рядом с кнопкой закрытия: ${JSON.stringify(actions)}`
+);
+assert.ok(
+  actions.closeToEdge <= 12,
+  `кнопка закрытия должна быть у правого края шапки: ${JSON.stringify(actions)}`
+);
 const startX = before.left + 12;
 const startY = before.top + 18;
 await page.mouse.move(startX, startY);
