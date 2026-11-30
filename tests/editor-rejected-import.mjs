@@ -18,6 +18,9 @@ const editorHtml = `<!doctype html><html lang="ru"><body>
         <div class="ed-module-top">
           <div class="ed-module-title">Текст</div>
           <div class="ed-module-btn-edit">✎</div>
+          <div class="ed-module-btn">
+            <div class="tw-flex tw-gap-3"><div level="1" class="et-button">Подтвердить</div></div>
+          </div>
         </div>
         <div class="ed-module-content">
           <div class="ProseMirror" id="body-text">Старый опубликованный текст статьи.</div>
@@ -158,27 +161,34 @@ await page.evaluate(() => {
 await page.waitForTimeout(1800);
 
 await page.evaluate(() => document.getElementById("accept").click());
-
-await page.waitForFunction(
-  () => {
-    const root = document.querySelector("#hwgc-root")?.shadowRoot;
-    const total = root?.querySelector(".hwgc-rw-total")?.innerText || "";
-    return Number(String(total).replace(/\D/g, "")) >= 60;
-  },
-  { timeout: 10000 }
-);
+await page.waitForTimeout(2000);
 
 const after = await read();
 console.log("BEFORE", JSON.stringify(before));
 console.log("AFTER", JSON.stringify(after));
 assert.equal(
   number(after.total),
-  60,
-  `импорт отклонённой версии даёт разницу до/после: ${after.total}`
+  0,
+  `исправления после импорта отклонённой версии не оплачиваются: ${after.total}`
 );
+assert.equal(after.rows.length, 0, "исправление не должно создавать строки награды");
+
+// A genuinely new table row is new content and is paid.
+await page.evaluate(() => {
+  document.querySelector("[id='18_body'] .ed-module-btn-edit")?.click();
+  const text = document.querySelector("#body-text");
+  const table = document.createElement("table");
+  table.innerHTML =
+    "<tbody><tr><td>Новая строка</td><td>Значение</td></tr></tbody>";
+  text.appendChild(table);
+  document.querySelector("[id='18_body'] .et-button[level='1']")?.click();
+});
+await page.waitForTimeout(2200);
+const added = await read();
+console.log("ADDED", JSON.stringify(added));
 assert.ok(
-  after.rows.some((row) => /Text/i.test(row.name) && number(row.points) === 60),
-  "нет строки Text за 60 после импорта отклонённой версии"
+  number(added.total) > 0,
+  `новая таблица после импорта должна оплачиваться: ${added.total}`
 );
 
 assert.deepEqual(pageErrors, [], `ошибки страницы: ${pageErrors.join("; ")}`);

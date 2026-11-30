@@ -360,7 +360,10 @@ By default the **Current edit** mode is active:
   recalculates the reward as the difference between the before and after
   versions; “Do not use” gives nothing. This works for every article type and
   for modules that did not exist before the import — the published API is not
-  used as the baseline, because it may already contain the rejected text;
+  used as the baseline, because it may already contain the rejected text.
+  Corrections of existing content are **not** paid after such an import: fixing
+  the moderator's findings gives 0. Only genuinely new rows, tables, sections,
+  Additional Information records, images or videos are rewarded;
 - if the rejected version was already loaded before the panel opened, the
   comparison falls back to the published version;
 - any change in **Abstract** gives 10, including a new filter or tag, even when

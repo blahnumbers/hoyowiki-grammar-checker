@@ -2475,6 +2475,11 @@
           subsection.content || emptyContent(),
           "custom"
         );
+        // A rejected import is a fix of moderator findings: corrections inside
+        // an existing section are not rewarded, only new rows/sections.
+        if (correctionOnlyModule(baseSubsection.content, subsectionDelta)) {
+          continue;
+        }
         // A section that was already filled is not paid as a new whole
         // section.  For Achievements (e.g. inside an enemy/Blank module) pay
         // only for the changed achievements: 10 / 5 each.
@@ -2555,6 +2560,7 @@
       }
 
       const moduleTitle = String(module.titleEn || module.title || "").trim();
+      const correctionsOnly = correctionOnlyModule(base.content, moduleDelta);
       if (subsectionRows.length) {
         rows.push(...subsectionRows);
       } else if (/^gallery$/i.test(moduleTitle)) {
@@ -2565,6 +2571,7 @@
         if (row) rows.push({ ...row, delta: moduleDelta });
       } else if (
         analysis.menu === "Echo" &&
+        !correctionsOnly &&
         isPropertiesModule(module) &&
         (hasAnyDelta(moduleDelta) || signatureChanged)
       ) {
@@ -2577,9 +2584,9 @@
           50
         );
         if (row) rows.push({ ...row, delta: moduleDelta });
-      } else if (analysis.menu === "Domain") {
+      } else if (analysis.menu === "Domain" && !correctionsOnly) {
         rows.push(...editorDomainRows(module, domainKind, base, moduleDelta));
-      } else {
+      } else if (!correctionsOnly) {
         const rules = findRulesForModule(module, candidates, analysis.modules);
         for (const rule of rules) {
           const media = isMediaRule(rule)
@@ -2603,6 +2610,7 @@
       // Any change in Abstract (even a new tag) is one addition worth 10.
       if (
         !rows.length &&
+        !correctionsOnly &&
         (module.abstract || String(module.id) === "0") &&
         (hasAnyDelta(moduleDelta) || signatureChanged)
       ) {
@@ -2625,6 +2633,7 @@
       // Defaults for categories without their own rates: Attributes 10.
       if (
         !rows.length &&
+        !correctionsOnly &&
         !(module.abstract || String(module.id) === "0") &&
         (hasAnyDelta(moduleDelta) || signatureChanged)
       ) {
@@ -3530,6 +3539,39 @@
 
   // The number of changed units inside an existing section (achievements,
   // rows, entries, images…).  Used instead of a flat "whole section" rate.
+  // A new table, row, image or video is new content.  Text corrections inside
+  // an existing row or paragraph are fixes, not new content.
+  function deltaAddsNewStructure(delta) {
+    if (!delta) return false;
+    if ((delta.addedRows || 0) > 0) return true;
+    if ((delta.addedTables || 0) > 0) return true;
+    if ((delta.addedVideos || 0) > 0) return true;
+    if (((delta.images && delta.images.added) || []).length > 0) return true;
+    return false;
+  }
+
+  // A new record in Additional Information / Description.
+  function deltaAddsRecords(delta) {
+    if (!delta || !delta.newContent || !delta.oldContent) return false;
+    const count = (content) =>
+      content.additionalEntries != null
+        ? content.additionalEntries
+        : (content.items || []).length;
+    return count(delta.newContent) > count(delta.oldContent);
+  }
+
+  // After a rejected article is imported for fixing, moderator corrections are
+  // not rewarded.  Only genuinely new rows, tables, sections, records, images
+  // or modules are.
+  function correctionOnlyModule(baseContent, delta) {
+    return Boolean(
+      state.draftPreImport &&
+        contentHasData(baseContent) &&
+        !deltaAddsNewStructure(delta) &&
+        !deltaAddsRecords(delta)
+    );
+  }
+
   function sectionChangeUnits(delta) {
     if (!delta) return 0;
     const addedRows =
