@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "HoYoWiki Reward Check",
-  "version": "1.11.24",
+  "version": "1.11.25",
   "description": "Reward calculator and text checker for Genshin Impact articles on HoYoWiki and Google Docs.",
   "minimum_chrome_version": "114",
   "permissions": [

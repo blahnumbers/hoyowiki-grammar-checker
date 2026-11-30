@@ -171,6 +171,7 @@
     image: "изображение",
     video: "видео",
     table: "таблица",
+    tableRow: "табличка",
     row: "строка",
     gif: "gif",
     weapon: "оружие",
@@ -1346,6 +1347,35 @@
     };
   }
 
+  // Structural image/video counts.  They count slots, not unique URLs: the
+  // editor and the gallery render lazy placeholders, so several new pictures
+  // can share one placeholder URL and src-diffing would count them as one.
+  function imageUnitCount(root) {
+    if (!root) return 0;
+    const wrappers = uniqueElements([
+      ...root.querySelectorAll(".custom-image-wrapper, .custom-image, .et-image")
+    ]);
+    const gallerySlots = uniqueElements([
+      ...root.querySelectorAll(
+        ".gallery-item, .et-gallery-item, .d-img, [class*='gallery'] img, [class*='gallery'] .d-img"
+      )
+    ]);
+    const contentImages = [...root.querySelectorAll("img")].filter((image) => {
+      if (/ProseMirror-separator/.test(String(image.className || ""))) return false;
+      return !isDecorativeImage(image);
+    });
+    return Math.max(wrappers.length, gallerySlots.length, contentImages.length);
+  }
+
+  function videoUnitCount(root) {
+    if (!root) return 0;
+    return uniqueElements([
+      ...root.querySelectorAll(
+        "iframe[src*='youtube'], iframe[src*='youtu.be'], iframe[src*='bilibili'], iframe[src*='vimeo'], video, custom-video, [class*='video-section'], [class*='video-item'], [class*='video-card'], [class*='videoCollection'] [class*='item']"
+      )
+    ]).length;
+  }
+
   function extractDomContent(root) {
     const content = emptyContent();
     if (!root) return content;
@@ -1386,6 +1416,8 @@
       textLen: text.length,
       blocks,
       images,
+      imageCount: imageUnitCount(root),
+      videoCount: videoUnitCount(root),
       entries,
       headings,
       links,
@@ -2185,7 +2217,10 @@
     switch (unit) {
       case "image":
         // Compare counts, not sources: lazy loading the editor gallery
-        // changes image URLs but does not add pictures.
+        // changes image URLs but does not add pictures.  Count placeholders
+        // too, so several pictures added in one edit are not collapsed into
+        // one shared placeholder URL.
+        if (delta && delta.addedImages != null) return delta.addedImages;
         return Math.max(
           0,
           ((delta.newContent && delta.newContent.images) || []).length -
@@ -2195,6 +2230,11 @@
         return delta.addedVideos;
       case "table":
         return delta.addedTables;
+      case "tableRow":
+        // One Overview plate is usually a one-row table; a new row inside an
+        // existing plate is a new slot too.  max() avoids counting a new
+        // one-row table twice.
+        return Math.max(delta.addedTables || 0, addedTableRows(delta));
       case "row":
         return delta.addedDataRows != null
           ? delta.addedDataRows
@@ -2251,7 +2291,11 @@
   function editorGalleryAdded(module, base) {
     const title = String(module.titleEn || module.title || "").trim();
     if (!/^gallery$/i.test(title)) return 0;
-    const current = ((module.content && module.content.images) || []).length;
+    const contentImages = (module.content && module.content.images) || [];
+    const current =
+      module.content && module.content.imageCount != null
+        ? Number(module.content.imageCount)
+        : contentImages.length;
     const remote =
       state.entryData && state.entryData.modules
         ? state.entryData.modules[String(module.id)]
@@ -2261,7 +2305,11 @@
     // Take the larger of the editor snapshot and the published count: lazy
     // rendering can leave the snapshot short, while a draft may already have
     // more images than the published version when the panel is opened.
-    const domBaseline = ((base && base.content && base.content.images) || []).length;
+    const baseImages = (base && base.content && base.content.images) || [];
+    const domBaseline =
+      base && base.content && base.content.imageCount != null
+        ? Number(base.content.imageCount)
+        : baseImages.length;
     const baseline = Math.max(domBaseline, published != null ? published : 0);
     return Math.max(0, current - baseline);
   }
@@ -2633,13 +2681,12 @@
         rows.push(...editorDomainRows(module, domainKind, base, moduleDelta));
       } else if (!correctionsOnly) {
         const rules = findRulesForModule(module, candidates, analysis.modules);
-        if (
-          !rules.length &&
-          analysis.menu === "Definitions" &&
-          isLocationDefinitionArticle() &&
-          /^(properties|details|overview)$/i.test(moduleTitle)
-        ) {
-          rules.push(locationOverviewRule());
+        if (!rules.length && isOverviewLikeModule(module, analysis.menu)) {
+          rules.push(
+            usesLocationOverviewRate(module, analysis.menu)
+              ? locationOverviewRule()
+              : overviewRuleForSize(module)
+          );
         }
         const rowsBefore = rows.length;
         for (const rule of rules) {
@@ -2991,7 +3038,7 @@
       result.push(rule);
     }
     return result.map((rule) =>
-      rule.id === "2.2-r104" && isLocationDefinitionArticle()
+      rule.id === "2.2-r104" && usesLocationOverviewRate(module)
         ? locationOverviewRule()
         : rule
     );
@@ -3136,6 +3183,8 @@
     return {
       text: "",
       images: [],
+      imageCount: 0,
+      videoCount: 0,
       entries: [],
       headings: [],
       links: [],
@@ -3241,6 +3290,8 @@
         }
       }
     }
+    content.imageCount = content.images.length;
+    content.videoCount = content.videos.length;
     content.text = textParts.join(" ").replace(/\s+/g, " ").trim();
     content.textLen = content.text.length;
     return content;
@@ -3264,6 +3315,15 @@
     if (!oldContent) oldContent = emptyContent();
     if (!newContent) newContent = emptyContent();
     const images = keyedDiff(oldContent.images || [], newContent.images || [], (value) => value);
+    const optionCount = (content, key) =>
+      content && content[key] != null ? Number(content[key]) : 0;
+    const addedImages = Math.max(
+      images.added.length,
+      Math.max(
+        0,
+        optionCount(newContent, "imageCount") - optionCount(oldContent, "imageCount")
+      )
+    );
     const entries = keyedDiff(
       oldContent.entries || [],
       newContent.entries || [],
@@ -3289,7 +3349,13 @@
         ? newContent.dataRows - oldContent.dataRows
         : addedRows - addedTables)
     );
-    const addedVideos = keyedDiff(oldContent.videos || [], newContent.videos || [], (value) => value).added.length;
+    const addedVideos = Math.max(
+      keyedDiff(oldContent.videos || [], newContent.videos || [], (value) => value).added.length,
+      Math.max(
+        0,
+        optionCount(newContent, "videoCount") - optionCount(oldContent, "videoCount")
+      )
+    );
 
     const oldEmpty =
       !oldContent.text &&
@@ -3311,7 +3377,7 @@
 
     let volume = 0;
     if (kind === "gallery") {
-      volume = Math.max(items.added.length, images.added.length);
+      volume = Math.max(items.added.length, addedImages);
     } else if (kind === "base") {
       volume = items.added.length || items.removed.length || oldContent.text !== newContent.text ? 0.5 : 0;
     } else if (kind === "timeline") {
@@ -3351,6 +3417,7 @@
       oldContent,
       newContent,
       images,
+      addedImages,
       entries,
       items,
       headings,
@@ -3578,11 +3645,18 @@
 
   function sectionAddedUnits(delta, unit) {    switch (unit) {
       case "image":
-        return delta.images.added.length;
+        return delta && delta.addedImages != null
+          ? delta.addedImages
+          : delta.images.added.length;
       case "video":
         return delta.addedVideos;
       case "table":
         return delta.addedTables;
+      case "tableRow":
+        // One Overview plate is usually a one-row table; a new row inside an
+        // existing plate is a new slot too.  max() avoids counting a new
+        // one-row table twice.
+        return Math.max(delta.addedTables || 0, addedTableRows(delta));
       case "row":
         // Header rows are not paid, and only rows that look like column names
         // are treated as headers (see rowLooksLikeHeader).
@@ -4074,17 +4148,35 @@
           )
         : [];
       // Definitions → Locations lists its Overview module as "Подробности"
-      // ("Properties"), which does not match the "Overview" rule by name.  A
-      // place-name article is paid 20 per table (10 localization).
-      if (
-        !moduleRules.length &&
-        menu === "Definitions" &&
-        isLocationDefinitionArticle() &&
-        /^(properties|details|overview)$/i.test(
-          String(translateModule(moduleName) || "").trim()
-        )
-      ) {
-        moduleRules.push(locationOverviewRule());
+      // ("Properties"), which does not match the "Overview" rule by name.  The
+      // module is detected by structure (a list of tables), so a localised or
+      // renamed title works too.  A place definition is paid 20 per table
+      // (10 localization); other definitions use the size-based rate.
+      if (!moduleRules.length && isDefinitionsMenu(menu)) {
+        const overviewPseudo = {
+          title: moduleName,
+          titleEn: translateModule(moduleName),
+          tables: newContent.tables,
+          headings: newContent.headings || [],
+          headingCount: (newContent.headings || []).length,
+          textLength: newContent.textLen,
+          mediaRich: newContent.mediaRich,
+          mediaLink: newContent.mediaLink,
+          dataRows: newContent.dataRows,
+          rows: newContent.rows,
+          subsections: (delta.sections || []).map((section) => ({
+            title: section.title,
+            titleEn: section.titleEn,
+            tables: (section.newContent && section.newContent.tables) || 0
+          }))
+        };
+        if (isOverviewLikeModule(overviewPseudo, menu)) {
+          moduleRules.push(
+            usesLocationOverviewRate(overviewPseudo, menu)
+              ? locationOverviewRule()
+              : overviewRuleForSize(overviewPseudo)
+          );
+        }
       }
       const moduleRuleScore =
         moduleRules.length > 0 ? suggestSectionScore(delta, moduleRules, config) : 0;
@@ -4780,6 +4872,13 @@
         // A "Related Cards" subsection is often just a heading inside a
         // one-cell table; the table itself is the unit.
         return module.tables || 1;
+      case "tableRow":
+        return Math.max(
+          Number(module.tables) || 0,
+          Number(module.dataRows) || 0,
+          Number(module.rows) || 0,
+          1
+        );
       case "row":
         // Header rows are not paid; measureElement already exposes the data
         // row count separately from the raw <tr> count.
@@ -5732,19 +5831,109 @@
     return domShowsPlaceNameFilter();
   }
 
-  function isDefinitionsDetailsModule(module, menu) {
-    if (!/^(definitions|teyvats dictionary)$/i.test(String(menu || "").trim())) {
-      return false;
-    }
-    const title = String(module.titleEn || module.title || "").trim();
-    if (!/^(properties|details|overview|подробности|обзор)$/i.test(title)) return false;
-    const subsections = module.subsections || [];
-    const hasRelations = subsections.some((subsection) =>
+  function isDefinitionsMenu(menu) {
+    const text = String(menu || "").trim();
+    if (/^(definitions|teyvats dictionary)$/i.test(text)) return true;
+    return candidatesFor(text).some(
+      (candidate) =>
+        candidate.category === "teyvat dictionary" &&
+        candidate.subcategory === "definitions"
+    );
+  }
+
+  function overviewTableCount(module) {
+    const fromSections = (module.subsections || []).reduce(
+      (sum, item) => sum + (Number(item.tables) || 0),
+      0
+    );
+    return Math.max(Number(module.tables) || 0, fromSections);
+  }
+
+  function overviewHeadingCount(module) {
+    return (
+      (module.subsections || []).length ||
+      Number(module.headingCount) ||
+      (module.headings || []).length ||
+      Number(module.sections) ||
+      0
+    );
+  }
+
+  function moduleHasRelationsSection(module) {
+    return (module.subsections || []).some((subsection) =>
       /relationships|related items|связи|связанные предметы/i.test(
         subsection.titleEn || subsection.title || ""
       )
     );
-    return !hasRelations;
+  }
+
+  // A place definition's Overview is a list of tables (one per section).  This
+  // structure, not the localised module name, identifies the section.
+  function isTableBasedOverview(module) {
+    const tables = overviewTableCount(module);
+    const units = Math.max(
+      tables,
+      Number(module.dataRows) || 0,
+      Number(module.rows) || 0
+    );
+    if (units < 3) return false;
+    const headings = overviewHeadingCount(module);
+    if (headings && tables && tables < headings * 0.6) return false;
+    return !moduleHasRelationsSection(module);
+  }
+
+  function isOverviewLikeModule(module, menu) {
+    if (!isDefinitionsMenu(menu)) return false;
+    if (moduleHasRelationsSection(module)) return false;
+    // Media entries (image + link/date + description) form their own rule;
+    // do not mistake a Media module for a table-based Overview.
+    if ((Number(module.mediaRich) || 0) + (Number(module.mediaLink) || 0) > 0) {
+      return false;
+    }
+    if (isTableBasedOverview(module)) return true;
+    const title = String(module.titleEn || module.title || "").trim();
+    if (
+      /^(media|video collection|gallery|attributes|timeline|additional information|related items)$/i.test(
+        title
+      )
+    ) {
+      return false;
+    }
+    if (/^(properties|details|overview)$/i.test(title)) return true;
+    if (isPropertiesModule(module)) return true;
+    // Large prose Overview with an unknown localised title.
+    return overviewHeadingCount(module) >= 5 || (Number(module.textLength) || 0) > 5000;
+  }
+
+  function usesLocationOverviewRate(module, menu) {
+    if (menu != null && !isDefinitionsMenu(menu)) return false;
+    if (isTableBasedOverview(module)) return true;
+    return isLocationDefinitionArticle() && overviewTableCount(module) > 0;
+  }
+
+  function overviewRuleForSize(module) {
+    const big =
+      overviewHeadingCount(module) >= 10 ||
+      overviewTableCount(module) >= 10 ||
+      (Number(module.textLength) || 0) > 8000;
+    const original = big ? 200 : 100;
+    const localization = big ? 140 : 70;
+    return {
+      id: "2.2-r104",
+      sections: ["Overview"],
+      reward: {
+        raw: String(original),
+        variants: [{ unit: "flat", min: original, max: original, note: "" }],
+        tiers: [],
+        thresholds: []
+      },
+      localization: {
+        raw: String(localization),
+        variants: [{ unit: "flat", min: localization, max: localization, note: "" }],
+        tiers: [],
+        thresholds: []
+      }
+    };
   }
 
   function locationOverviewRule() {
@@ -5753,13 +5942,13 @@
       sections: ["Overview"],
       reward: {
         raw: "20 per table",
-        variants: [{ unit: "table", min: 20, max: 20, note: "" }],
+        variants: [{ unit: "tableRow", min: 20, max: 20, note: "" }],
         tiers: [],
         thresholds: []
       },
       localization: {
         raw: "10 per table",
-        variants: [{ unit: "table", min: 10, max: 10, note: "" }],
+        variants: [{ unit: "tableRow", min: 10, max: 10, note: "" }],
         tiers: [],
         thresholds: []
       }
@@ -5767,12 +5956,19 @@
   }
 
   function locationOverviewRow(module) {
-    const fromSections = (module.subsections || []).reduce(
-      (sum, item) => sum + (Number(item.tables) || 0),
-      0
+    const tables = Math.max(
+      1,
+      overviewTableCount(module),
+      Number(module.dataRows) || 0,
+      Number(module.rows) || 0
     );
-    const tables = Math.max(1, Number(module.tables) || fromSections || 1);
-    return flatRow(module, "overview", "Overview", tables, 20, 10, "table");
+    return flatRow(module, "overview", "Overview", tables, 20, 10, "tableRow");
+  }
+
+  function overviewRowFor(module, menu) {
+    return usesLocationOverviewRate(module, menu)
+      ? locationOverviewRow(module)
+      : overviewRow(module);
   }
 
   function computeAnalysis() {
@@ -5966,14 +6162,9 @@
             special = firearmRows(module);
           } else if (
             isOverviewModule(module, analysis.menu) ||
-            (isLocationDefinitionArticle() &&
-              isDefinitionsDetailsModule(module, analysis.menu))
+            isOverviewLikeModule(module, analysis.menu)
           ) {
-            special = [
-              isLocationDefinitionArticle()
-                ? locationOverviewRow(module)
-                : overviewRow(module)
-            ].filter(Boolean);
+            special = [overviewRowFor(module, analysis.menu)].filter(Boolean);
           }
 
           if (special === false) {
@@ -6090,9 +6281,7 @@
                     ? recommendation.localization
                     : localizationAmountFor(rule, quantity, key, module);
                 if (isOverviewRule(rule)) {
-                  const overview = isLocationDefinitionArticle()
-                    ? locationOverviewRow(module)
-                    : overviewRow(module);
+                  const overview = overviewRowFor(module, analysis.menu);
                   if (overview) {
                     quantity = overview.quantity;
                     reward = overview.reward;
@@ -6160,9 +6349,7 @@
                     ? media.localization
                     : localizationAmountFor(rule, quantity, key, module);
                 if (isOverviewRule(rule)) {
-                  const overview = isLocationDefinitionArticle()
-                    ? locationOverviewRow(module)
-                    : overviewRow(module);
+                  const overview = overviewRowFor(module, analysis.menu);
                   if (overview) {
                     quantity = overview.quantity;
                     reward = overview.reward;
