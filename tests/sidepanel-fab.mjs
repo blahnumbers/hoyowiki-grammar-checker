@@ -76,6 +76,13 @@ await page.goto(`https://wiki.hoyolab.com/pc/genshin/entry/${entryId}?lang=ru-ru
   timeout: 60000
 });
 await page.waitForTimeout(1500);
+const fresh = await page.evaluate(() => {
+  const root = document.querySelector("#hwgc-root")?.shadowRoot;
+  const fab = root?.querySelector(".hwgc-fab");
+  return fab ? fab.hidden : null;
+});
+console.log("FRESH FAB", JSON.stringify({ hidden: fresh }));
+assert.equal(fresh, false, "кнопка открытия должна быть видна сразу на новой странице");
 
 const tabId = await worker.evaluate(async (id) => {
   const tabs = await chrome.tabs.query({});
@@ -160,6 +167,24 @@ assert.equal(
   false,
   "окно закрылось само после открытия из боковой панели"
 );
+
+// Closing the floating window and the side panel brings the small button back.
+await page.evaluate(() => {
+  const root = document.querySelector("#hwgc-root")?.shadowRoot;
+  root?.querySelector(".hwgc-panel [data-action='close']")?.click();
+});
+await worker.evaluate(
+  async (id) => chrome.tabs.sendMessage(id, { type: "SIDE_HIDDEN" }),
+  tabId
+);
+await page.waitForTimeout(300);
+const restored = await page.evaluate(() => {
+  const root = document.querySelector("#hwgc-root")?.shadowRoot;
+  const fab = root?.querySelector(".hwgc-fab");
+  return fab ? fab.hidden : null;
+});
+console.log("RESTORED FAB", JSON.stringify({ hidden: restored }));
+assert.equal(restored, false, "кнопка открытия не вернулась после закрытия панели");
 
 // The docked side panel mirrors the page panel.  A live site-score warning
 // must reach the mirror, otherwise the moderator never sees it.

@@ -705,5 +705,18 @@
     }
   });
 
+  // Heartbeat: while the side panel is open, keep the page button hidden.  When
+  // the panel is closed the pings stop and the content script shows the button.
+  setInterval(() => {
+    if (!activeTabId || document.visibilityState !== "visible") return;
+    try {
+      chrome.tabs
+        .sendMessage(activeTabId, { type: "SIDE_PING" })
+        .catch(() => {});
+    } catch (_) {
+      /* the tab is gone */
+    }
+  }, 4000);
+
   refresh(true);
 })();

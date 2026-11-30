@@ -1,16 +1,16 @@
 # Публикация: пошаговый чек-лист
 
-Версия для загрузки: **1.11.17**.
+Версия для загрузки: **1.11.18**.
 
-Файл: `dist/hoyowiki-grammar-checker-1.11.17-store.zip`
-SHA-256: `7160b997dad2eee23fefb3da06d79a53dad8fceee9931ded5cbae4267b7707aa`
+Файл: `dist/hoyowiki-grammar-checker-1.11.18-store.zip`
+SHA-256: `d24bdcf830e4efacdcb782f48d4aa65678828aacb3b4db00eb0d1490f9eb7edf`
 
 ---
 
 ## 0. Перед загрузкой (5 минут)
 
 - [ ] ZIP собран именно из `_build_store.ps1` (manifest в корне).
-- [ ] Версия в `extension/manifest.json` = 1.11.17 и совпадает с `package.json`.
+- [ ] Версия в `extension/manifest.json` = 1.11.18 и совпадает с `package.json`.
 - [ ] `node tests\_verify_store.mjs` → `store zip verify OK`.
 - [ ] Скриншоты 1280×800, пять штук из `store/README.md`.
 - [ ] Иконка 128×128 — `extension/icons/icon128.png`.
@@ -31,7 +31,7 @@ SHA-256: `7160b997dad2eee23fefb3da06d79a53dad8fceee9931ded5cbae4267b7707aa`
 
 ### 1.2. Новый элемент
 
-- [ ] **Add new item** → загрузить `hoyowiki-grammar-checker-1.11.17-store.zip`.
+- [ ] **Add new item** → загрузить `hoyowiki-grammar-checker-1.11.18-store.zip`.
 - [ ] Дождаться проверки архива (обычно меньше минуты).
 - [ ] Заполнить вкладку **Store listing**:
   - Name: `HoYoWiki Reward Check`
@@ -97,7 +97,7 @@ SHA-256: `7160b997dad2eee23fefb3da06d79a53dad8fceee9931ded5cbae4267b7707aa`
 
 ### 2.2. Новое расширение
 
-- [ ] **Create new extension** → загрузить `hoyowiki-grammar-checker-1.11.17-store.zip`.
+- [ ] **Create new extension** → загрузить `hoyowiki-grammar-checker-1.11.18-store.zip`.
 - [ ] Заполнить **Properties**:
   - Display name: `HoYoWiki Reward Check`
   - Short description: из `listing-ru.md` / `listing-en.md`

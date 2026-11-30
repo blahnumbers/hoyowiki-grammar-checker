@@ -237,6 +237,7 @@
     suppressPanel: false,
     sidePanelMode: false,
     sidePanelOpen: false,
+    sidePanelSeenAt: 0,
     sidePanelTimer: null,
     popoutMode: false,
     popoutAt: 0,
@@ -2299,6 +2300,7 @@
 
     syncSettingsToPanel();
     syncPageKindToPanel();
+    syncFabVisibility();
     return state.panel;
   }
 
@@ -2373,18 +2375,30 @@
     panel.style.maxHeight = `calc(100vh - ${32 + safe}px)`;
   }
 
+  // The small button must be visible whenever neither the floating panel nor
+  // the docked side panel is showing: including a freshly opened page.
+  function syncFabVisibility() {
+    if (!state.ui || !state.ui.fab) return;
+    const panelOpen = Boolean(state.ui.panel && !state.ui.panel.hidden);
+    const sideOpen = Boolean(state.sidePanelOpen || state.sidePanelMode);
+    state.ui.fab.hidden = panelOpen || sideOpen;
+  }
+
   function touchSidePanel() {
     const wasActive = state.sidePanelMode;
     state.sidePanelMode = true;
     state.sidePanelOpen = true;
+    state.sidePanelSeenAt = Date.now();
     clearTimeout(state.sidePanelTimer);
     state.sidePanelTimer = setTimeout(() => {
       state.sidePanelMode = false;
-      if (state.popoutMode) return;
-      // The side panel is closed: bring back the floating button.
-      if (state.ui && state.ui.fab) {
-        state.ui.fab.hidden = Boolean(state.ui.panel && !state.ui.panel.hidden);
+      // No side-panel heartbeat for a while: the panel was closed, show the
+      // button again.
+      if (Date.now() - state.sidePanelSeenAt > 12000) {
+        state.sidePanelOpen = false;
       }
+      if (state.popoutMode) return;
+      syncFabVisibility();
     }, 8000);
     // The floating window was just opened from the side panel ("open as
     // window").  The closing side panel still sends a few refreshes; they must
@@ -2394,7 +2408,7 @@
       // While the Chrome side panel is open, the floating panel and its ✓
       // button must be hidden so two copies of the UI never appear.
       if (state.ui && state.ui.panel) state.ui.panel.hidden = true;
-      if (state.ui && state.ui.fab) state.ui.fab.hidden = true;
+      syncFabVisibility();
     }
   }
 
@@ -2406,7 +2420,7 @@
     if (!force && (state.sidePanelOpen || state.sidePanelMode || state.suppressPanel)) return;
     if (!state.ui || !state.ui.panel) return;
     state.ui.panel.hidden = false;
-    if (state.ui.fab) state.ui.fab.hidden = true;
+    syncFabVisibility();
     applyPanelSize();
     applyPanelPosition();
     updatePanelBounds();
@@ -2417,7 +2431,7 @@
     if (!state.ui || !state.ui.panel) return;
     state.ui.panel.hidden = true;
     state.popoutMode = false;
-    if (state.ui.fab) state.ui.fab.hidden = false;
+    syncFabVisibility();
     window.__HWGC_REWARD__?.onHide();
   }
 
@@ -3430,6 +3444,24 @@
     if (message.type === "SIDE_HIDDEN") {
       state.sidePanelOpen = false;
       state.sidePanelMode = false;
+      syncFabVisibility();
+      sendResponse({ ok: true });
+      return false;
+    }
+    if (message.type === "SIDE_PING") {
+      // Heartbeat from the open side panel.  When the pings stop, the panel is
+      // closed and the small button comes back.
+      state.sidePanelOpen = true;
+      state.sidePanelSeenAt = Date.now();
+      clearTimeout(state.sidePanelTimer);
+      state.sidePanelTimer = setTimeout(() => {
+        state.sidePanelMode = false;
+        if (Date.now() - state.sidePanelSeenAt > 6000) {
+          state.sidePanelOpen = false;
+        }
+        syncFabVisibility();
+      }, 8000);
+      syncFabVisibility();
       sendResponse({ ok: true });
       return false;
     }
