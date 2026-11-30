@@ -10,20 +10,29 @@ const extensionPath = path.resolve(__dirname, "..", "extension");
 const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), "hwgc-location-overview-"));
 
 const placeId = "13738";
-const personId = "13739";
+const personId = "900039";
+const placeholderId = "900040";
+
+const plateHtml = (index) => `
+  <h3>Раздел ${index}</h3>
+  <table><tbody><tr><td><custom-entry name="Запись ${index}" epid="${index}" amount="0"></custom-entry></td></tr></tbody></table>`;
 
 const placeHtml = (tables) =>
-  Array.from(
-    { length: tables },
-    (_, index) => `
-      <h3>Раздел ${index + 1}</h3>
-      <table><tbody><tr><td><custom-entry name="Запись ${index + 1}" epid="${
-        index + 1
-      }" amount="0"></custom-entry></td></tr></tbody></table>`
-  ).join("");
+  Array.from({ length: tables }, (_, index) => plateHtml(index + 1)).join("");
 
-const pageHtml = (tables, place) => `<!doctype html><html lang="ru"><head><title>Тест - HoYoWiki</title></head>
+// Two real plates, an empty editor placeholder inside a table wrapper and the
+// "View Details" map button.  Only the two plates are functional.
+const placeholderContent = `
+  ${plateHtml(1)}
+  ${plateHtml(2)}
+  <h3>Пустой раздел</h3>
+  <div class="tableWrapper"><table><tbody><tr><td><div class="custom-entry-wrapper"><div class="et-mce">Добавить запись</div></div></td></tr></tbody></table></div>
+  <h3>Карта</h3>
+  <table><tbody><tr><td><div class="custom-map-wrapper"><span>Подробнее</span></div></td></tr></tbody></table>`;
+
+const pageHtml = (tables, place, content) => `<!doctype html><html lang="ru"><head><title>Тест - HoYoWiki</title></head>
 <body><main>
+  <div class="breadcrumb">Home / Definitions / Тестовая статья</div>
   ${
     place
       ? `<div class="detail-header-common-tag"><div class="c-entry-tag-item active pc genshin">Название места</div></div>`
@@ -31,7 +40,7 @@ const pageHtml = (tables, place) => `<!doctype html><html lang="ru"><head><title
   }
   <div class="genshin-entry-child-page-module" id="72_customize">
     <div class="entry-common-module-title">Подробности</div>
-    <div class="et-custom-editor">${placeHtml(tables)}</div>
+    <div class="et-custom-editor">${content != null ? content : placeHtml(tables)}</div>
   </div>
 </main></body></html>`;
 
@@ -45,7 +54,7 @@ const filters = (place) => ({
   }
 });
 
-const apiPage = (id, tables, place) => ({
+const apiPage = (id, tables, place, content) => ({
   id,
   name: place ? "Крылатый пик" : "Обычный термин",
   menu_name: "Definitions",
@@ -57,7 +66,10 @@ const apiPage = (id, tables, place) => ({
       id: "72",
       name: "Подробности",
       components: [
-        { component_id: "customize", data: JSON.stringify({ data: placeHtml(tables) }) }
+        {
+          component_id: "customize",
+          data: JSON.stringify({ data: content != null ? content : placeHtml(tables) })
+        }
       ]
     }
   ]
@@ -90,11 +102,18 @@ await context.route("https://wiki.hoyolab.com/pc/genshin/entry/13738**", (route)
     body: pageHtml(3, true)
   })
 );
-await context.route("https://wiki.hoyolab.com/pc/genshin/entry/13739**", (route) =>
+await context.route("https://wiki.hoyolab.com/pc/genshin/entry/900039**", (route) =>
   route.fulfill({
     status: 200,
     contentType: "text/html; charset=utf-8",
     body: pageHtml(6, false)
+  })
+);
+await context.route("https://wiki.hoyolab.com/pc/genshin/entry/900040**", (route) =>
+  route.fulfill({
+    status: 200,
+    contentType: "text/html; charset=utf-8",
+    body: pageHtml(2, true, placeholderContent)
   })
 );
 await context.route("https://sg-act-public-api.hoyolab.com/**", (route) => {
@@ -109,7 +128,9 @@ await context.route("https://sg-act-public-api.hoyolab.com/**", (route) => {
         page:
           entry === personId
             ? apiPage(personId, 6, false)
-            : apiPage(placeId, 3, true)
+            : entry === placeholderId
+              ? apiPage(placeholderId, 2, true, placeholderContent)
+              : apiPage(placeId, 3, true)
       }
     };
   }
@@ -201,8 +222,33 @@ async function read(page) {
   assert.ok(result?.details, "нет модуля Подробности");
   assert.match(
     result.details.pointsText,
-    /100\D+200/,
+    /^100(–200)?$/,
     `обычное определение должно остаться 100–200: ${result.details.pointsText}`
+  );
+  assert.deepEqual(errors, [], `ошибки страницы: ${errors.join("; ")}`);
+  await page.close();
+}
+
+// Empty editor placeholders and the map button are not plates: two real
+// plates inside .tableWrapper tables still cost 40 / 20.
+{
+  const { page, errors } = await openReward(placeholderId);
+  const result = await read(page);
+  console.log("PLACEHOLDER", JSON.stringify(result));
+  assert.ok(result?.details, "нет модуля Подробности");
+  assert.equal(
+    result.details.points,
+    40,
+    `две настоящие таблички должны стоить 40: ${result.details.points}`
+  );
+  assert.equal(
+    result.details.loc,
+    20,
+    `локализация двух табличек должна быть 20: ${result.details.loc}`
+  );
+  assert.ok(
+    result.details.rows.some((row) => /Overview/i.test(row.name) && row.qty === "2"),
+    `нет строки Overview с количеством 2: ${JSON.stringify(result.details.rows)}`
   );
   assert.deepEqual(errors, [], `ошибки страницы: ${errors.join("; ")}`);
   await page.close();

@@ -139,6 +139,23 @@ await page.evaluate(() => {
     content.appendChild(heading);
     content.appendChild(table);
   }
+  // Editor-only placeholders and the map button must not inflate the count.
+  for (let i = 1; i <= 2; i += 1) {
+    const heading = document.createElement("h3");
+    heading.textContent = `Пустой раздел ${i}`;
+    const table = document.createElement("table");
+    table.innerHTML =
+      '<tbody><tr><td><div class="custom-entry-wrapper"><div class="et-mce">Добавить запись</div></div></td></tr></tbody>';
+    content.appendChild(heading);
+    content.appendChild(table);
+  }
+  const mapHeading = document.createElement("h3");
+  mapHeading.textContent = "Карта";
+  const mapTable = document.createElement("table");
+  mapTable.innerHTML =
+    '<tbody><tr><td><div class="custom-map-wrapper"><span>Подробнее</span></div></td></tr></tbody>';
+  content.appendChild(mapHeading);
+  content.appendChild(mapTable);
   document.querySelector("[id='72_customize'] .et-button[level='1']")?.click();
 });
 await page.waitForTimeout(2400);

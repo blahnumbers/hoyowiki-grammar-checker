@@ -1288,21 +1288,59 @@
 
   function countTables(root) {
     if (!root) return 0;
-    return uniqueElements([...root.querySelectorAll("table, .tableWrapper")]).length;
+    return tableElements(root).length;
+  }
+
+  // Some editor versions wrap a table in .tableWrapper, others render the
+  // wrapper and the table as siblings or reuse the wrapper for a non-table
+  // block.  Count every <table> once and add only wrappers that do not contain
+  // a table, so the wrapper never doubles the plate count.
+  function tableElements(root) {
+    if (!root) return [];
+    const tables = [...root.querySelectorAll("table")];
+    const wrappers = [...root.querySelectorAll(".tableWrapper")].filter(
+      (wrapper) => !wrapper.querySelector("table")
+    );
+    return uniqueElements([...tables, ...wrappers]);
+  }
+
+  function isNavigationalHref(href) {
+    const value = String(href || "").trim();
+    if (!value) return false;
+    if (value === "#" || value.startsWith("#")) return false;
+    if (/^javascript:/i.test(value)) return false;
+    return true;
+  }
+
+  // A real entry renders an icon/article or a link; an empty editor
+  // placeholder (.et-mce / .custom-entry-wrapper without content) is not a
+  // plate.
+  function tableHasEntry(table) {
+    if (table.querySelector("custom-entry, [data-epid], [data-entry-id]")) {
+      return true;
+    }
+    return [...table.querySelectorAll(".custom-entry-wrapper")].some((wrapper) =>
+      Boolean(
+        wrapper.querySelector("article, img, a[href], [data-epid], [data-entry-id]")
+      )
+    );
   }
 
   // A functional Overview plate is a table that actually links somewhere:
-  // a wiki entry, an external link or a URL.  Heading-only tables are a
-  // formatting quirk and are not paid.
+  // a wiki entry, a navigational link or a URL.  Heading-only tables and
+  // editor toolbars are a formatting quirk and are not paid.
   function linkedTableCount(root) {
     if (!root) return 0;
     let count = 0;
-    for (const table of uniqueElements([...root.querySelectorAll("table, .tableWrapper")])) {
-      if (
-        table.querySelector(
-          "custom-entry, .custom-entry-wrapper, .et-mce, a[href], [data-epid], [data-entry-id]"
-        )
-      ) {
+    for (const table of tableElements(root)) {
+      if (tableHasEntry(table)) {
+        count += 1;
+        continue;
+      }
+      const anchors = [...table.querySelectorAll("a[href]")].some((anchor) =>
+        isNavigationalHref(anchor.getAttribute("href"))
+      );
+      if (anchors) {
         count += 1;
         continue;
       }
@@ -1328,7 +1366,7 @@
       )
     ]).length;
 
-    const tables = uniqueElements([...root.querySelectorAll("table, .tableWrapper")]).length;
+    const tables = tableElements(root).length;
     const rows = [...root.querySelectorAll("table tbody tr")].length;
     const listItems = [...root.querySelectorAll("li")].length;
     const gifs = rawImages.filter((image) => /\.gif(\?|$)/i.test(image.src || "")).length;
@@ -1459,7 +1497,7 @@
       mentionRows: countMentionRowsInElement(root),
       mediaRich: media.rich,
       mediaLink: media.link,
-      tables: root.querySelectorAll("table, .tableWrapper").length,
+      tables: tableElements(root).length,
       linkedTables: linkedTableCount(root),
       rows: root.querySelectorAll("table tbody tr").length,
       dataRows: tableDataRows(root),
@@ -5951,13 +5989,13 @@
     );
   }
 
-  // A place definition's Overview is a list of tables (one per section).  This
-  // structure, not the localised module name, identifies the section.
+  // A place definition's Overview is a list of functional tables (one per
+  // section).  This structure, not the localised module name, identifies the
+  // section.  Heading-only helper tables and editor placeholders are not
+  // counted, so they cannot make the module look like prose.
   function isTableBasedOverview(module) {
     const plates = overviewPlateCount(module);
     if (plates < 3) return false;
-    const headings = overviewHeadingCount(module);
-    if (headings && plates < headings * 0.6) return false;
     return !moduleHasRelationsSection(module);
   }
 
