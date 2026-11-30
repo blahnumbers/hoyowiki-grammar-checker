@@ -2049,7 +2049,9 @@
         abstractModule.titleEn = "Icons & Description";
         abstractModule.abstract = true;
       }
-    } else if (!edit && !abstractModule) {
+    } else if (!edit && !abstractModule && entryId) {
+      // Only a real article page gets an Abstract.  List pages such as the
+      // Review Center have no entry id and must not show a phantom 10.
       modules.unshift({
           key: "abstract",
           id: "0",
@@ -2060,8 +2062,8 @@
           title: "Abstract",
           titleEn: "Icons & Description",
           content: emptyContent(),
-          textLength: Math.max(headerDesc.length, 1),
-          sections: 1,
+          textLength: headerDesc.length,
+          sections: headerDesc ? 1 : 0,
           headingCount: 0,
           headings: [],
           images: 0,

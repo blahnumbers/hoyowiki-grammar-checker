@@ -81,7 +81,9 @@ both the position and the size are saved and restored on the next page load.
 ![Reward tab](docs/images/reward-panel.png)
 
 Open a HoYoWiki article and switch to the **Reward** tab in the side panel or in
-the floating panel on the page (`Alt+Shift+G` / the page button).
+the floating panel on the page (`Alt+Shift+G` / the page button). The calculator
+only scores article pages (`entry/…`, `audit/<id>`, `editor/…`); on list pages
+such as the Review Center, aggregates or the home page the total stays **0**.
 
 What the calculator does:
 
