@@ -2217,9 +2217,12 @@
           0,
           (delta.newContent.mentionRows || 0) - (delta.oldContent.mentionRows || 0)
         );
+      case "relationship":
+        // Only a new table row is a new relationship; a link inside an existing
+        // row is a content edit and is handled by the text-edit fallback.
+        return relationshipAddedUnits(delta);
       case "item":
       case "quest":
-      case "relationship":
       case "achievement":
       case "character":
         return delta.volume > 0
@@ -2526,6 +2529,7 @@
           }
           continue;
         }
+        const subsectionRowsBefore = subsectionRows.length;
         for (const rule of rules) {
           const media = isMediaRule(rule)
             ? mediaAdded(subsection, {
@@ -2553,6 +2557,47 @@
             quantity,
             reward,
             localization,
+            subsection,
+            delta: subsectionDelta
+          });
+        }
+        if (
+          subsectionRows.length === subsectionRowsBefore &&
+          existingSection &&
+          structuredSectionBase(baseSubsection.content) &&
+          !deltaAddsNewStructure(subsectionDelta) &&
+          hasAnyDelta(subsectionDelta)
+        ) {
+          // Text added inside an existing table row (a sentence or a wiki
+          // link): a content edit worth 10, not a new row.
+          const textEdit = textEditAmounts(rules, baseSubsection.content);
+          const key = `edit|${subsection.key}|text-edit`;
+          subsectionRows.push({
+            rule: {
+              id: "existing-text-edit",
+              sections: [subsection.titleEn || subsection.title || "Edit"],
+              reward: {
+                variants: [
+                  { unit: "flat", min: textEdit.original, max: textEdit.original }
+                ]
+              },
+              localization: {
+                variants: [
+                  {
+                    unit: "flat",
+                    min: textEdit.localization,
+                    max: textEdit.localization
+                  }
+                ]
+              }
+            },
+            key,
+            quantity: 1,
+            reward: { min: textEdit.original, max: textEdit.original },
+            localization: {
+              min: textEdit.localization,
+              max: textEdit.localization
+            },
             subsection,
             delta: subsectionDelta
           });
@@ -2588,6 +2633,7 @@
         rows.push(...editorDomainRows(module, domainKind, base, moduleDelta));
       } else if (!correctionsOnly) {
         const rules = findRulesForModule(module, candidates, analysis.modules);
+        const rowsBefore = rows.length;
         for (const rule of rules) {
           const media = isMediaRule(rule)
             ? mediaAdded(module, {
@@ -2604,6 +2650,47 @@
             ? media.localization
             : localizationAmountFor(rule, quantity, key, module);
           rows.push({ rule, key, quantity, reward, localization, delta: moduleDelta });
+        }
+        const additionalRules = rules.filter(isAdditionalRule);
+        if (
+          rows.length === rowsBefore &&
+          additionalRules.length &&
+          contentHasData(base.content) &&
+          hasAnyDelta(moduleDelta) &&
+          !deltaAddsRecords(moduleDelta)
+        ) {
+          // A line added inside an existing Additional Information record:
+          // a content edit worth 10, not a new record.
+          const textEdit = textEditAmounts(additionalRules, base.content);
+          const key = `edit|${module.key}|text-edit`;
+          rows.push({
+            rule: {
+              id: "existing-text-edit",
+              sections: ["Additional Information"],
+              reward: {
+                variants: [
+                  { unit: "flat", min: textEdit.original, max: textEdit.original }
+                ]
+              },
+              localization: {
+                variants: [
+                  {
+                    unit: "flat",
+                    min: textEdit.localization,
+                    max: textEdit.localization
+                  }
+                ]
+              }
+            },
+            key,
+            quantity: 1,
+            reward: { min: textEdit.original, max: textEdit.original },
+            localization: {
+              min: textEdit.localization,
+              max: textEdit.localization
+            },
+            delta: moduleDelta
+          });
         }
       }
 
@@ -3501,9 +3588,12 @@
           0,
           (delta.newContent.mentionRows || 0) - (delta.oldContent.mentionRows || 0)
         );
+      case "relationship":
+        // A relationship is a table row.  Inline wiki links (mentions) inside
+        // an existing row must not be counted as new relationships.
+        return relationshipAddedUnits(delta);
       case "item":
       case "quest":
-      case "relationship":
       case "achievement":
       case "character":
         return delta.volume > 0
@@ -3528,6 +3618,66 @@
     }
   }
 
+  // New table rows added since the previous version.  The row count is the
+  // reliable signal: a sentence or a wiki link typed inside an existing row
+  // does not add a row.
+  function addedTableRows(delta) {
+    if (!delta) return 0;
+    const direct = Number(delta.addedDataRows);
+    if (Number.isFinite(direct) && direct > 0) return direct;
+    const rows = Math.max(0, Number(delta.addedRows) || 0);
+    const tables = Math.max(0, Number(delta.addedTables) || 0);
+    return Math.max(0, rows - tables);
+  }
+
+  function relationshipAddedUnits(delta) {
+    if (!delta) return 0;
+    const rows = addedTableRows(delta);
+    if (rows > 0) return rows;
+    const oldTables = (delta.oldContent && delta.oldContent.tables) || 0;
+    const newTables = (delta.newContent && delta.newContent.tables) || 0;
+    // List-style relationships (no table) still count added list items.
+    if (!oldTables && !newTables) {
+      return delta.volume > 0
+        ? Math.max(1, delta.entries.added.length + delta.items.added.length)
+        : 0;
+    }
+    return 0;
+  }
+
+  // NPC Additional Information pays 20 for localization per record even though
+  // the sheet leaves the localization column empty.
+  function npcAdditionalLocalizationRate(rule) {
+    if (!rule) return 0;
+    const cats = (rule.categories || []).map((value) => String(value).toLowerCase());
+    const subs = (rule.subcategories || []).map((value) => String(value).toLowerCase());
+    const sections = (rule.sections || []).map((value) => String(value).toLowerCase());
+    if (!cats.includes("characters") || !subs.includes("npc")) return 0;
+    if (!sections.some((value) => value.includes("additional information"))) return 0;
+    return 20;
+  }
+
+  // An already filled table section that only got text (a sentence or a wiki
+  // link inside a row) is a content edit, worth 10, capped by the first fill.
+  function textEditAmounts(rules, baseContent) {
+    const firstFill = sectionFirstFillAmounts(rules, baseContent);
+    const original = Math.min(10, firstFill.original || 10);
+    const localization = Math.max(
+      0,
+      Math.min(original, firstFill.localization || original)
+    );
+    return { original, localization };
+  }
+
+  function structuredSectionBase(content) {
+    if (!content) return false;
+    return Boolean(
+      (content.rows || 0) > 0 ||
+        (content.tables || 0) > 0 ||
+        (content.dataRows || 0) > 0
+    );
+  }
+
   // Localization never pays more than the original reward for the same row.
   function clampLocalization(localization, reward) {
     if (!localization || !reward) return localization;
@@ -3544,9 +3694,12 @@
   function deltaAddsNewStructure(delta) {
     if (!delta) return false;
     if ((delta.addedRows || 0) > 0) return true;
+    if (addedTableRows(delta) > 0) return true;
     if ((delta.addedTables || 0) > 0) return true;
     if ((delta.addedVideos || 0) > 0) return true;
     if (((delta.images && delta.images.added) || []).length > 0) return true;
+    if (((delta.items && delta.items.added) || []).length > 0) return true;
+    if (((delta.headings && delta.headings.added) || []).length > 0) return true;
     return false;
   }
 
@@ -3633,7 +3786,9 @@
       if (!units) continue;
       original += variant.min * units;
       const locVariant = ((rule.localization || {}).variants || [])[0];
-      localization += (locVariant ? locVariant.min : variant.min) * units;
+      localization +=
+        (locVariant ? locVariant.min : npcAdditionalLocalizationRate(rule) || variant.min) *
+        units;
     }
     if (!original) {
       const units = contentUnitCount(content);
@@ -3682,6 +3837,12 @@
       if (!units) continue;
       const loc = rule.localization;
       if (!loc) {
+        // NPC Additional Information keeps its 20 per record localization.
+        const npcRate = npcAdditionalLocalizationRate(rule);
+        if (npcRate) {
+          total += npcRate * units;
+          continue;
+        }
         // No localization rate: localization equals the original for the rule.
         if (reward.tiers && reward.tiers.length) {
           const index = Math.min(units - 1, reward.tiers.length - 1);
@@ -3854,6 +4015,20 @@
             sectionScore = rich * 50 + link * 20;
             sectionLocalization = rich * 40 + link * 10;
           }
+        }
+        // A table section whose row count did not grow only received text
+        // (a sentence or a wiki link inside an existing row).  That is a
+        // content edit: 10, not a new relationship or section.
+        if (
+          existingSection &&
+          !isMediaSection &&
+          structuredSectionBase(sectionDelta.oldSection) &&
+          !deltaAddsNewStructure(sectionDelta) &&
+          hasAnyDelta(sectionDelta)
+        ) {
+          const textEdit = textEditAmounts(rules, sectionDelta.oldSection);
+          sectionScore = textEdit.original;
+          sectionLocalization = textEdit.localization;
         }
         if (sectionDelta.volume > 0 || sectionScore > 0 || sectionLocalization > 0) {
           sectionRows.push({
@@ -4029,11 +4204,15 @@
         }
       }
       // A small edit to an existing module — a couple of links or rows — is
-      // worth a flat 10, no matter how large the table is.
+      // worth a flat 10, no matter how large the table is.  Only when no rate
+      // was found: a matched rule (for example 30 per new Additional
+      // Information record) must never be overwritten by this fallback.
       if (
         state.auditScores[id] == null &&
         type !== "Non" &&
         !sectionRows.length &&
+        moduleRuleScore <= 0 &&
+        moduleMediaScore <= 0 &&
         isSmallEditDelta(delta, oldContent)
       ) {
         suggested = 10;
@@ -4476,6 +4655,13 @@
         return clampLocalization({ min: variant.min, max: variant.max }, original);
       }
       return clampLocalization(amountFor(rule, quantity, true, key), original);
+    }
+    const npcRate = npcAdditionalLocalizationRate(rule);
+    if (npcRate) {
+      return clampLocalization(
+        { min: npcRate * quantity, max: npcRate * quantity },
+        original
+      );
     }
     return original;
   }

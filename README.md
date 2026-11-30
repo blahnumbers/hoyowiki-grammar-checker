@@ -210,9 +210,15 @@ the table is still checked.
   (10+ sections) receive the maximum.
 - When a separate localization rate is missing, **localization equals the
   original** (Abstract, Attributes, Gallery, Video, etc.).
+- **Table rows are compared by count.** If a table gained rows, the addition is
+  paid by its rule (a new Relationships row is 30 / 20). If the row count did
+  not grow, text typed inside an existing row — a sentence or a wiki link — is a
+  content edit worth **10 / 10**, capped by the first fill of that section. The
+  rule applies in the editor and in the audit.
 - **Small edit** — up to 2 added links/rows in an existing table without new
-  tables, images, videos or sections costs **10** regardless of table size. The
-  rule applies in both the editor and the audit.
+  tables, images, videos or sections costs **10** regardless of table size. A
+  rate matched for the module (for example 30 per new Additional Information
+  record) is never overwritten by this fallback.
 - Rewards are **rounded to 10**; observed HoYoWiki caps are **not applied**.
 - Row, image and other unit counts are **calculated automatically**; the editor
   does not choose them.
@@ -242,11 +248,13 @@ In the audit reward:
 
 - unchanged modules are hidden automatically;
 - quest dialogues come from the check list instead of a per-row rate;
-- Additional Information is scored per record (three records = 30) even when
-  section headings differ from the rule wording;
-- text added inside an existing table row is a content edit (10), while a new
-  row, section or record is paid as new content; localization never exceeds the
-  original reward for the same row;
+- Additional Information is scored per record — NPC 30 / 20, a domain 10 / 10
+  (three records = 30) — even when section headings differ from the rule wording;
+- table rows are compared by count: a new row is paid by its rule, while text
+  added inside an existing row is a content edit (10); localization never
+  exceeds the original reward for the same row;
+- a rate matched for a module is never overwritten by the “small edit = 10”
+  fallback;
 - every module and every inner section shows both the original and the
   localization reward; the live HoYoWiki limit is used only as a ceiling, so a
   section sum of 270 is never raised to the limit minimum (380);
