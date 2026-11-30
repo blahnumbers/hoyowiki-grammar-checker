@@ -623,6 +623,15 @@ The Firefox package is checked with `npx web-ext lint` (0 errors).
 Add it with **＋ Add to dictionary** or in the settings. Built-in terminology
 already covers the official 1.0–7.0 dump and the glossary.
 
+### Errors listed on chrome://extensions
+
+Every callback, observer, timer and promise chain in the content scripts, the
+service worker, the side panel and the options page is guarded: a failure is
+logged as a warning and the rest of the extension keeps working. If the list
+still shows old entries, press **Clear all** on `chrome://extensions`: Chrome
+keeps errors from previous builds until they are cleared or the extension is
+reloaded.
+
 ## Limitations
 
 - The public LanguageTool has a request limit (about 20/min). Large articles may

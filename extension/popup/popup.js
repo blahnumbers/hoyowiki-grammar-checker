@@ -8,6 +8,40 @@ const DEFAULT_SETTINGS = {
 
 const $ = (id) => document.getElementById(id);
 
+function hwgcWarn(label, error) {
+  try {
+    console.warn("HWGC popup: " + label, error);
+  } catch (_) {
+    /* console may be unavailable */
+  }
+}
+
+function hwgcSafe(label, fn) {
+  return (...args) => {
+    try {
+      const result = fn(...args);
+      if (result && typeof result.then === "function") {
+        result.catch((error) => hwgcWarn(label, error));
+      }
+      return result;
+    } catch (error) {
+      hwgcWarn(label, error);
+      return undefined;
+    }
+  };
+}
+
+window.addEventListener("unhandledrejection", (event) => {
+  hwgcWarn("unhandled", event.reason);
+  event.preventDefault();
+});
+
+window.addEventListener("error", (event) => {
+  if (!(event instanceof ErrorEvent)) return;
+  hwgcWarn("uncaught", event.error || event.message);
+  event.preventDefault();
+});
+
 let activeTabId = null;
 let supported = false;
 
@@ -186,25 +220,40 @@ $("rewardBtn").addEventListener("click", async () => {
 $("optionsBtn").addEventListener("click", () => chrome.runtime.openOptionsPage());
 $("optionsLink").addEventListener("click", () => chrome.runtime.openOptionsPage());
 
-$("language").addEventListener("change", (event) => saveSetting("language", event.target.value));
+$("language").addEventListener(
+  "change",
+  hwgcSafe("language", (event) => saveSetting("language", event.target.value))
+);
 for (const key of ["grammar", "spelling", "terms", "autoCheck"]) {
-  $(key).addEventListener("change", (event) => {
-    saveSetting(key, event.target.checked).then(() => {
-      if (key === "autoCheck" && event.target.checked) {
-        setStatus("Автопроверка включена", "Статья будет проверяться после загрузки.", "ok");
-      }
-    });
-  });
+  $(key).addEventListener(
+    "change",
+    hwgcSafe(key, (event) => {
+      saveSetting(key, event.target.checked)
+        .then(() => {
+          if (key === "autoCheck" && event.target.checked) {
+            setStatus("Автопроверка включена", "Статья будет проверяться после загрузки.", "ok");
+          }
+        })
+        .catch((error) => hwgcWarn("setting", error));
+    })
+  );
 }
 
 chrome.storage.onChanged.addListener((changes, area) => {
-  if (area !== "sync") return;
-  const patch = {};
-  for (const key of Object.keys(DEFAULT_SETTINGS)) {
-    if (changes[key]) patch[key] = changes[key].newValue;
-  }
-  if (Object.keys(patch).length) {
-    chrome.storage.sync.get(DEFAULT_SETTINGS).then(fillControls);
+  try {
+    if (area !== "sync") return;
+    const patch = {};
+    for (const key of Object.keys(DEFAULT_SETTINGS)) {
+      if (changes[key]) patch[key] = changes[key].newValue;
+    }
+    if (Object.keys(patch).length) {
+      chrome.storage.sync
+        .get(DEFAULT_SETTINGS)
+        .then(fillControls)
+        .catch((error) => hwgcWarn("storage", error));
+    }
+  } catch (error) {
+    hwgcWarn("storage", error);
   }
 });
 

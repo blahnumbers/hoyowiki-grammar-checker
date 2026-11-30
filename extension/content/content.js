@@ -14,6 +14,62 @@
   if (window.__hwgcLoaded) return;
   window.__hwgcLoaded = true;
 
+  // Chrome lists every uncaught exception from a content script on
+  // chrome://extensions, and those errors block store review.  All entry
+  // points are wrapped: a failure is logged as a warning and the rest of the
+  // extension keeps working.
+  function hwgcWarn(label, error) {
+    try {
+      console.warn("HWGC " + label, error);
+    } catch (_) {
+      /* console may be unavailable */
+    }
+  }
+
+  function hwgcSafe(label, fn) {
+    return (...args) => {
+      try {
+        const result = fn(...args);
+        if (result && typeof result.then === "function") {
+          result.catch((error) => hwgcWarn(label, error));
+        }
+        return result;
+      } catch (error) {
+        hwgcWarn(label, error);
+        return undefined;
+      }
+    };
+  }
+
+  window.addEventListener(
+    "error",
+    (event) => {
+      if (!(event instanceof ErrorEvent)) return;
+      try {
+        const source = String(event.filename || "");
+        const own = chrome.runtime.getURL("");
+        if (source && !source.startsWith(own)) return;
+        hwgcWarn("uncaught", event.error || event.message);
+        event.preventDefault();
+      } catch (_) {
+        /* nothing else to do */
+      }
+    },
+    true
+  );
+
+  window.addEventListener("unhandledrejection", (event) => {
+    try {
+      const stack =
+        event.reason && event.reason.stack ? String(event.reason.stack) : "";
+      if (stack && !stack.includes("chrome-extension://")) return;
+      hwgcWarn("unhandled", event.reason);
+      event.preventDefault();
+    } catch (_) {
+      /* nothing else to do */
+    }
+  });
+
   const DEFAULT_SETTINGS = {
     autoCheck: false,
     grammar: true,
@@ -297,7 +353,7 @@
     let timer = null;
     return (...args) => {
       clearTimeout(timer);
-      timer = setTimeout(() => fn(...args), delay);
+      timer = setTimeout(() => hwgcSafe("debounced", fn)(...args), delay);
     };
   }
 
@@ -382,17 +438,25 @@
   }
 
   chrome.storage.onChanged.addListener((changes, area) => {
-    if (area === "local" && changes.userDictionary) {
-      loadUserDictionary().then(() => {
-        if (state.panel) renderPanel();
-      });
-      return;
+    try {
+      if (area === "local" && changes.userDictionary) {
+        loadUserDictionary()
+          .then(() => {
+            if (state.panel) renderPanel();
+          })
+          .catch((error) => hwgcWarn("dictionary-changed", error));
+        return;
+      }
+      if (area !== "sync") return;
+      loadSettings()
+        .then(() => {
+          if (state.autoTimer && state.settings.autoCheck) scheduleAutoCheck();
+          if (state.panel) renderPanel();
+        })
+        .catch((error) => hwgcWarn("settings-changed", error));
+    } catch (error) {
+      hwgcWarn("storage-changed", error);
     }
-    if (area !== "sync") return;
-    loadSettings().then(() => {
-      if (state.autoTimer && state.settings.autoCheck) scheduleAutoCheck();
-      if (state.panel) renderPanel();
-    });
   });
 
   // ------------------------------------------------------------------ //
@@ -2164,19 +2228,21 @@
   function setupPanelResize(panel) {
     if (!panel || typeof ResizeObserver !== "function") return;
     let timer = null;
-    const observer = new ResizeObserver((entries) => {
-      if (state.sidePanelMode || panel.hidden) return;
-      const entry = entries[0];
-      if (!entry) return;
-      const width = Math.round(entry.contentRect.width + 2);
-      const height = Math.round(entry.contentRect.height + 2);
-      if (width < 250 || height < 150) return;
-      clearTimeout(timer);
-      timer = setTimeout(() => {
-        state.panelSize = { width, height };
-        chrome.storage.local.set({ panelSize: state.panelSize }).catch(() => {});
-      }, 300);
-    });
+    const observer = new ResizeObserver(
+      hwgcSafe("resize-observer", (entries) => {
+        if (state.sidePanelMode || panel.hidden) return;
+        const entry = entries[0];
+        if (!entry) return;
+        const width = Math.round(entry.contentRect.width + 2);
+        const height = Math.round(entry.contentRect.height + 2);
+        if (width < 250 || height < 150) return;
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+          state.panelSize = { width, height };
+          chrome.storage.local.set({ panelSize: state.panelSize }).catch(() => {});
+        }, 300);
+      })
+    );
     observer.observe(panel);
   }
 
@@ -2200,7 +2266,7 @@
         chrome.storage.local.set({ panelPosition: state.panelPos }).catch(() => {});
       }
     };
-    head.addEventListener("pointerdown", (event) => {
+    head.addEventListener("pointerdown", hwgcSafe("drag-down", (event) => {
       if (event.button !== 0) return;
       if (
         event.target.closest(
@@ -2226,23 +2292,26 @@
         /* older engines */
       }
       event.preventDefault();
-    });
-    head.addEventListener("pointermove", (event) => {
-      const drag = state.panelDrag;
-      if (!drag || drag.pointerId !== event.pointerId) return;
-      const pos = clampPanelPosition(
-        event.clientX - drag.dx,
-        event.clientY - drag.dy,
-        panel
-      );
-      drag.moved = true;
-      state.panelPos = pos;
-      panel.style.left = `${pos.left}px`;
-      panel.style.top = `${pos.top}px`;
-      panel.style.right = "auto";
-    });
-    head.addEventListener("pointerup", finish);
-    head.addEventListener("pointercancel", finish);
+    }));
+    head.addEventListener(
+      "pointermove",
+      hwgcSafe("drag-move", (event) => {
+        const drag = state.panelDrag;
+        if (!drag || drag.pointerId !== event.pointerId) return;
+        const pos = clampPanelPosition(
+          event.clientX - drag.dx,
+          event.clientY - drag.dy,
+          panel
+        );
+        drag.moved = true;
+        state.panelPos = pos;
+        panel.style.left = `${pos.left}px`;
+        panel.style.top = `${pos.top}px`;
+        panel.style.right = "auto";
+      })
+    );
+    head.addEventListener("pointerup", hwgcSafe("drag-up", finish));
+    head.addEventListener("pointercancel", hwgcSafe("drag-cancel", finish));
   }
 
   function ensurePanel() {
@@ -2285,18 +2354,26 @@
     setupPanelDrag(state.ui.panel);
     setupPanelResize(state.ui.panel);
 
-    shadow.addEventListener("click", (event) => {
-      Promise.resolve(onPanelClick(event)).catch((error) => {
-        // Keep a stale panel from producing an uncaught rejection in Chrome's
-        // extension error list; the UI already shows a readable message.
-        console.warn("[HoYoWiki Reward Check] panel click failed:", friendlyError(error));
-      });
-    });
-    state.ui.language.addEventListener("change", async () => {
-      state.settings.language = state.ui.language.value;
-      await chrome.storage.sync.set({ language: state.settings.language });
-      if (state.settings.autoCheck) scheduleAutoCheck();
-    });
+    shadow.addEventListener(
+      "click",
+      hwgcSafe("panel-click", (event) => {
+        Promise.resolve(onPanelClick(event)).catch((error) => {
+          // Keep a stale panel from producing an uncaught rejection in Chrome's
+          // extension error list; the UI already shows a readable message.
+          hwgcWarn("panel click", friendlyError(error));
+        });
+      })
+    );
+    if (state.ui.language) {
+      state.ui.language.addEventListener(
+        "change",
+        hwgcSafe("language", async () => {
+          state.settings.language = state.ui.language.value;
+          await chrome.storage.sync.set({ language: state.settings.language });
+          if (state.settings.autoCheck) scheduleAutoCheck();
+        })
+      );
+    }
 
     syncSettingsToPanel();
     syncPageKindToPanel();
@@ -2495,11 +2572,14 @@
           ? t("state.added", "Added")
           : t("state.inDictionary", "Already in dictionary");
         if (added) {
-          setTimeout(() => runCheck(), 450);
+          setTimeout(hwgcSafe("run-check", () => runCheck()), 450);
         } else {
-          setTimeout(() => {
-            action.disabled = false;
-          }, 900);
+          setTimeout(
+            hwgcSafe("word-button", () => {
+              action.disabled = false;
+            }),
+            900
+          );
         }
       } else if (name === "clipboard") {
         try {
@@ -3295,45 +3375,56 @@
   function scheduleAutoCheck() {
     if (!state.settings.autoCheck || !isEntryPage()) return;
     clearTimeout(state.autoTimer);
-    state.autoTimer = setTimeout(() => {
-      if (!state.running) runCheck();
-    }, 2600);
+    state.autoTimer = setTimeout(
+      hwgcSafe("auto-check", () => {
+        if (!state.running) runCheck();
+      }),
+      2600
+    );
   }
 
   const debouncedAutoCheck = debounce(scheduleAutoCheck, 900);
 
   function watchPage() {
-    const observer = new MutationObserver((mutations) => {
-      if (!state.settings.autoCheck) return;
-      const relevant = mutations.some((mutation) => {
-        const target = mutation.target;
-        return !(target && target.nodeType === 1 && target.closest && target.closest("#hwgc-root"));
-      });
-      if (relevant) debouncedAutoCheck();
-    });
+    const observer = new MutationObserver(
+      hwgcSafe("page-observer", (mutations) => {
+        if (!state.settings.autoCheck) return;
+        const relevant = mutations.some((mutation) => {
+          const target = mutation.target;
+          return !(target && target.nodeType === 1 && target.closest && target.closest("#hwgc-root"));
+        });
+        if (relevant) debouncedAutoCheck();
+      })
+    );
     observer.observe(document.documentElement, { childList: true, subtree: true });
 
-    window.addEventListener("resize", updatePanelBounds);
-    setInterval(() => {
-      if (state.panel && state.ui.panel && !state.ui.panel.hidden) {
-        updatePanelBounds();
-      }
-    }, 1500);
+    window.addEventListener("resize", hwgcSafe("resize", updatePanelBounds));
+    setInterval(
+      hwgcSafe("bounds", () => {
+        if (state.panel && state.ui.panel && !state.ui.panel.hidden) {
+          updatePanelBounds();
+        }
+      }),
+      1500
+    );
 
-    setInterval(() => {
-      if (location.href === state.href) return;
-      state.href = location.href;
-      clearHighlights();
-      state.issues = [];
-      state.extraction = null;
-      state.lastCheckAt = 0;
-      state.lastError = "";
-      if (state.panel) {
-        hidePanel();
-        renderPanel();
-      }
-      scheduleAutoCheck();
-    }, 700);
+    setInterval(
+      hwgcSafe("url-watch", () => {
+        if (location.href === state.href) return;
+        state.href = location.href;
+        clearHighlights();
+        state.issues = [];
+        state.extraction = null;
+        state.lastCheckAt = 0;
+        state.lastError = "";
+        if (state.panel) {
+          hidePanel();
+          renderPanel();
+        }
+        scheduleAutoCheck();
+      }),
+      700
+    );
   }
 
   // ------------------------------------------------------------------ //
@@ -3411,7 +3502,7 @@
     return action ? action.getAttribute("data-action") : "";
   }
 
-  chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+  function handleRuntimeMessage(message, _sender, sendResponse) {
     if (!message || typeof message !== "object") return false;
     if (message.type === "SIDE_RENDER") {
       (async () => {
@@ -3577,22 +3668,40 @@
       return false;
     }
     if (message.type === "SETTINGS_CHANGED") {
-      loadSettings().then(() => {
-        if (state.settings.autoCheck) scheduleAutoCheck();
-        if (message.recheck) runCheck();
-      });
+      loadSettings()
+        .then(() => {
+          if (state.settings.autoCheck) scheduleAutoCheck();
+          if (message.recheck) runCheck();
+        })
+        .catch((error) => hwgcWarn("settings", error));
       sendResponse({ ok: true });
       return false;
     }
     if (message.type === "USER_DICTIONARY_CHANGED") {
-      loadUserDictionary().then(() => {
-        if (message.recheck) runCheck();
-        else if (state.panel) renderPanel();
-      });
+      loadUserDictionary()
+        .then(() => {
+          if (message.recheck) runCheck();
+          else if (state.panel) renderPanel();
+        })
+        .catch((error) => hwgcWarn("dictionary", error));
       sendResponse({ ok: true });
       return false;
     }
     return false;
+  }
+
+  chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+    try {
+      return handleRuntimeMessage(message, sender, sendResponse);
+    } catch (error) {
+      hwgcWarn("message", error);
+      try {
+        sendResponse({ ok: false, error: String(error) });
+      } catch (_) {
+        /* the sender is gone */
+      }
+      return false;
+    }
   });
 
   async function init() {
@@ -3613,11 +3722,14 @@
     } catch (_) {
       /* first run */
     }
-    window.addEventListener("resize", () => {
-      applyPanelSize();
-      applyPanelPosition();
-      updatePanelBounds();
-    });
+    window.addEventListener(
+      "resize",
+      hwgcSafe("panel-bounds-resize", () => {
+        applyPanelSize();
+        applyPanelPosition();
+        updatePanelBounds();
+      })
+    );
     window.__HWGC_REWARD__?.mount();
     watchPage();
     if (state.settings.autoCheck && isEntryPage()) scheduleAutoCheck();

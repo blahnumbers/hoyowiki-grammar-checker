@@ -7499,11 +7499,13 @@
         state.editorView = "total";
         state.analysis = analysePage();
         render();
-        loadEntryData(entryIdFromUrl()).then(() => {
-          if (!state.active || state.editorView !== "total") return;
-          state.analysis = analysePage();
-          render();
-        });
+        loadEntryData(entryIdFromUrl())
+          .then(() => {
+            if (!state.active || state.editorView !== "total") return;
+            state.analysis = analysePage();
+            render();
+          })
+          .catch((error) => console.warn("HWGC editor total", error));
       } else if (name === "editor-delta") {
         state.editorView = "delta";
         state.analysis = analysePage();
@@ -7839,12 +7841,12 @@
     if (!/^(загрузить|load)(\s|$)/i.test(label)) return false;
     if (!notificationPanelOpen(button)) return false;
     snapshotNotificationBaseline();
-    setTimeout(markNotificationModules, 500);
-    setTimeout(markNotificationModules, 1200);
-    setTimeout(markNotificationModules, 2600);
-    setTimeout(refreshEditorAfterConfirm, 400);
-    setTimeout(refreshEditorAfterConfirm, 1200);
-    setTimeout(refreshEditorAfterConfirm, 2400);
+    setTimeout(guard("notification", markNotificationModules), 500);
+    setTimeout(guard("notification", markNotificationModules), 1200);
+    setTimeout(guard("notification", markNotificationModules), 2600);
+    setTimeout(guard("editor-refresh", refreshEditorAfterConfirm), 400);
+    setTimeout(guard("editor-refresh", refreshEditorAfterConfirm), 1200);
+    setTimeout(guard("editor-refresh", refreshEditorAfterConfirm), 2400);
     return true;
   }
 
@@ -7899,9 +7901,9 @@
     // by the draft is compared with it, not with the published API — even when
     // the module did not exist before the import.
     state.draftPreImport = true;
-    setTimeout(refreshEditorAfterConfirm, 400);
-    setTimeout(refreshEditorAfterConfirm, 1200);
-    setTimeout(refreshEditorAfterConfirm, 2400);
+    setTimeout(guard("editor-refresh", refreshEditorAfterConfirm), 400);
+    setTimeout(guard("editor-refresh", refreshEditorAfterConfirm), 1200);
+    setTimeout(guard("editor-refresh", refreshEditorAfterConfirm), 2400);
     return true;
   }
 
@@ -7938,13 +7940,13 @@
       markEditorConfirmed(moduleElement);
       // The editor commits the module after the click handler; check twice so
       // both immediate and API-backed updates are picked up.
-      setTimeout(refreshEditorAfterConfirm, 200);
-      setTimeout(refreshEditorAfterConfirm, 900);
-      setTimeout(refreshEditorAfterConfirm, 1600);
+      setTimeout(guard("editor-refresh", refreshEditorAfterConfirm), 200);
+      setTimeout(guard("editor-refresh", refreshEditorAfterConfirm), 900);
+      setTimeout(guard("editor-refresh", refreshEditorAfterConfirm), 1600);
     } else {
       const module = editorModuleForElement(moduleElement);
       if (module) delete state.editorEdits[module.key];
-      setTimeout(refreshEditorAfterConfirm, 300);
+      setTimeout(guard("editor-refresh", refreshEditorAfterConfirm), 300);
     }
   }
 
@@ -7969,62 +7971,66 @@
 
   function watch() {
     if (state.observer) return;
-    state.observer = new MutationObserver((mutations) => {
-      if (!state.active) return;
-      const relevant = mutations.some((mutation) => {
-        const target = mutation.target;
-        return !(target && target.nodeType === 1 && target.closest && target.closest("#hwgc-root"));
-      });
-      if (relevant) scheduleRefresh();
-    });
+    state.observer = new MutationObserver(
+      guard("page-observer", (mutations) => {
+        if (!state.active) return;
+        const relevant = mutations.some((mutation) => {
+          const target = mutation.target;
+          return !(target && target.nodeType === 1 && target.closest && target.closest("#hwgc-root"));
+        });
+        if (relevant) scheduleRefresh();
+      })
+    );
     state.observer.observe(document.documentElement, { childList: true, subtree: true });
     // Column dragging changes <col style="width:…"> without adding nodes.
     // Re-render so the table-column warning appears immediately.
     if (!state.tableObserver) {
       let tableTimer = null;
-      state.tableObserver = new MutationObserver((mutations) => {
-        if (!state.active) return;
-        const changed = mutations.some((mutation) => {
-          const target = mutation.target;
-          if (!(target instanceof Element)) return false;
-          if (target.closest && target.closest("#hwgc-root")) return false;
-          const tag = target.tagName;
-          return (
-            tag === "COL" ||
-            tag === "COLGROUP" ||
-            tag === "TABLE" ||
-            tag === "TD" ||
-            tag === "TH" ||
-            (target.closest && Boolean(target.closest("table")))
+      state.tableObserver = new MutationObserver(
+        guard("table-observer", (mutations) => {
+          if (!state.active) return;
+          const changed = mutations.some((mutation) => {
+            const target = mutation.target;
+            if (!(target instanceof Element)) return false;
+            if (target.closest && target.closest("#hwgc-root")) return false;
+            const tag = target.tagName;
+            return (
+              tag === "COL" ||
+              tag === "COLGROUP" ||
+              tag === "TABLE" ||
+              tag === "TD" ||
+              tag === "TH" ||
+              (target.closest && Boolean(target.closest("table")))
+            );
+          });
+          if (!changed) return;
+          clearTimeout(tableTimer);
+          tableTimer = setTimeout(
+            guard("table-columns", () => {
+              if (!state.active || !state.mounted || state.audit) return;
+              if (siteDialogIsOpen()) return;
+              state.analysis = analysePage();
+              if (isEditorPage() && state.editorView === "delta") {
+                renderEditorDelta();
+              } else {
+                render();
+              }
+              state.rewardRevision += 1;
+              chrome.runtime
+                .sendMessage({ type: "HWGC_REWARD_UPDATED" })
+                .catch(() => {});
+            }),
+            250
           );
-        });
-        if (!changed) return;
-        clearTimeout(tableTimer);
-        tableTimer = setTimeout(
-          guard("table-columns", () => {
-            if (!state.active || !state.mounted || state.audit) return;
-            if (siteDialogIsOpen()) return;
-            state.analysis = analysePage();
-            if (isEditorPage() && state.editorView === "delta") {
-              renderEditorDelta();
-            } else {
-              render();
-            }
-            state.rewardRevision += 1;
-            chrome.runtime
-              .sendMessage({ type: "HWGC_REWARD_UPDATED" })
-              .catch(() => {});
-          }),
-          250
-        );
-      });
+        })
+      );
       state.tableObserver.observe(document.documentElement, {
         attributes: true,
         attributeFilter: ["style"],
         subtree: true
       });
     }
-    document.addEventListener("click", onEditorConfirmClick, true);
+    document.addEventListener("click", guard("editor-click", onEditorConfirmClick), true);
     // The site's "Самооценка редактора" dialog opens after "Подать на проверку".
     // Its slider changes a value, not the DOM structure, so the panel must be
     // told to re-read it: otherwise the over-score warning appears only on the
@@ -8034,19 +8040,21 @@
     document.addEventListener("click", scheduleSiteWarningCheck, true);
     document.addEventListener("keyup", scheduleSiteWarningCheck, true);
     if (!state.siteObserver) {
-      state.siteObserver = new MutationObserver((mutations) => {
-        if (!state.active) return;
-        const relevant = mutations.some((mutation) => {
-          const target = mutation.target;
-          return !(
-            target &&
-            target.nodeType === 1 &&
-            target.closest &&
-            target.closest("#hwgc-root")
-          );
-        });
-        if (relevant) scheduleSiteWarningCheck();
-      });
+      state.siteObserver = new MutationObserver(
+        guard("site-observer", (mutations) => {
+          if (!state.active) return;
+          const relevant = mutations.some((mutation) => {
+            const target = mutation.target;
+            return !(
+              target &&
+              target.nodeType === 1 &&
+              target.closest &&
+              target.closest("#hwgc-root")
+            );
+          });
+          if (relevant) scheduleSiteWarningCheck();
+        })
+      );
       state.siteObserver.observe(document.documentElement, {
         childList: true,
         subtree: true,
@@ -8098,9 +8106,9 @@
     state.host = host;
     state.mounted = true;
 
-    host.addEventListener("input", onInput);
-    host.addEventListener("change", onChange);
-    host.addEventListener("click", onClick);
+    host.addEventListener("input", guard("panel-input", onInput));
+    host.addEventListener("change", guard("panel-change", onChange));
+    host.addEventListener("click", guard("panel-click", onClick));
     watch();
     return true;
   }
@@ -8222,15 +8230,19 @@
         renderEditorDelta();
         // The delta is DOM-based; enrich with API data in the background so
         // the panel opens immediately.
-        loadEntryData(entryIdFromUrl()).then((data) => {
-          if (!data || !state.active) return;
-          state.analysis = analysePage();
-          ensureEditorBaseline(state.analysis).then(() => {
-            if (!state.active) return;
-            if (state.editorView === "delta") renderEditorDelta();
-            else render();
-          });
-        });
+        loadEntryData(entryIdFromUrl())
+          .then((data) => {
+            if (!data || !state.active) return;
+            state.analysis = analysePage();
+            ensureEditorBaseline(state.analysis)
+              .then(() => {
+                if (!state.active) return;
+                if (state.editorView === "delta") renderEditorDelta();
+                else render();
+              })
+              .catch((error) => console.warn("HWGC editor baseline", error));
+          })
+          .catch((error) => console.warn("HWGC editor data", error));
         return;
       }
     }

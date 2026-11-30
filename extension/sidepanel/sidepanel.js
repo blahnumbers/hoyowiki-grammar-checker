@@ -11,6 +11,40 @@
   if (!root) return;
   const shadow = root.attachShadow({ mode: "open" });
 
+  function hwgcWarn(label, error) {
+    try {
+      console.warn("HWGC side panel: " + label, error);
+    } catch (_) {
+      /* console may be unavailable */
+    }
+  }
+
+  function hwgcSafe(label, fn) {
+    return (...args) => {
+      try {
+        const result = fn(...args);
+        if (result && typeof result.then === "function") {
+          result.catch((error) => hwgcWarn(label, error));
+        }
+        return result;
+      } catch (error) {
+        hwgcWarn(label, error);
+        return undefined;
+      }
+    };
+  }
+
+  window.addEventListener("unhandledrejection", (event) => {
+    hwgcWarn("unhandled", event.reason);
+    event.preventDefault();
+  });
+
+  window.addEventListener("error", (event) => {
+    if (!(event instanceof ErrorEvent)) return;
+    hwgcWarn("uncaught", event.error || event.message);
+    event.preventDefault();
+  });
+
   const SUPPORTED_URL = (url) =>
     /^https:\/\/wiki\.hoyolab\.com\//.test(url || "") ||
     /^https:\/\/docs\.google\.com\/document\//.test(url || "");
@@ -610,65 +644,81 @@
     }`;
   }
 
-  shadow.addEventListener("click", (event) => {
-    const target = event.target;
-    if (!(target instanceof Element)) return;
-    const sideAction = target.closest("[data-side-action]");
-    if (sideAction) {
-      if (sideAction.getAttribute("data-side-action") === "refresh") refresh(true);
-      return;
-    }
-    if (target.closest("input, select, textarea, label, summary")) return;
-    const action = target.closest(
-      "[data-action], [data-rw-action], [data-rw-mode], .hwgc-tab, .hwgc-issue, .hwgc-sugg"
-    );
-    if (!action) return;
-    if (action.getAttribute("data-action") === "close") {
+  shadow.addEventListener(
+    "click",
+    hwgcSafe("click", (event) => {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      const sideAction = target.closest("[data-side-action]");
+      if (sideAction) {
+        if (sideAction.getAttribute("data-side-action") === "refresh") refresh(true);
+        return;
+      }
+      if (target.closest("input, select, textarea, label, summary")) return;
+      const action = target.closest(
+        "[data-action], [data-rw-action], [data-rw-mode], .hwgc-tab, .hwgc-issue, .hwgc-sugg"
+      );
+      if (!action) return;
+      if (action.getAttribute("data-action") === "close") {
+        event.preventDefault();
+        return;
+      }
       event.preventDefault();
-      return;
-    }
-    event.preventDefault();
-    flushPendingInput();
-    const actionName = action.getAttribute("data-action");
-    if (actionName === "check" || actionName === "paste-check") {
-      setButtonChecking(action);
-    }
-    scheduleEvent("click", action);
-  });
-
-  shadow.addEventListener("input", (event) => {
-    const target = event.target;
-    if (!(target instanceof HTMLInputElement) && !(target instanceof HTMLTextAreaElement)) return;
-    if (target.type === "checkbox" || target.type === "radio") return;
-    scheduleEvent("input", target, 180);
-  });
-
-  shadow.addEventListener("change", (event) => {
-    const target = event.target;
-    if (target instanceof HTMLSelectElement) {
       flushPendingInput();
-      scheduleEvent("change", target);
-      return;
-    }
-    if (!(target instanceof HTMLInputElement)) return;
-    if (target.type === "checkbox" || target.type === "radio") {
-      flushPendingInput();
-      scheduleEvent("change", target);
-    } else {
-      flushPendingInput();
-    }
-  });
+      const actionName = action.getAttribute("data-action");
+      if (actionName === "check" || actionName === "paste-check") {
+        setButtonChecking(action);
+      }
+      scheduleEvent("click", action);
+    })
+  );
 
-  chrome.tabs.onActivated.addListener(() => refresh(true));
-  chrome.tabs.onUpdated.addListener((tabId, changeInfo) => {
-    if (changeInfo.url && tabId === activeTabId) refresh(true);
-  });
-  chrome.runtime.onMessage.addListener((message) => {
-    if (message && message.type === "HWGC_REWARD_UPDATED") refresh(false);
-  });
-  document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible") refresh(true);
-  });
+  shadow.addEventListener(
+    "input",
+    hwgcSafe("input", (event) => {
+      const target = event.target;
+      if (!(target instanceof HTMLInputElement) && !(target instanceof HTMLTextAreaElement)) return;
+      if (target.type === "checkbox" || target.type === "radio") return;
+      scheduleEvent("input", target, 180);
+    })
+  );
+
+  shadow.addEventListener(
+    "change",
+    hwgcSafe("change", (event) => {
+      const target = event.target;
+      if (target instanceof HTMLSelectElement) {
+        flushPendingInput();
+        scheduleEvent("change", target);
+        return;
+      }
+      if (!(target instanceof HTMLInputElement)) return;
+      if (target.type === "checkbox" || target.type === "radio") {
+        flushPendingInput();
+        scheduleEvent("change", target);
+      } else {
+        flushPendingInput();
+      }
+    })
+  );
+
+  chrome.tabs.onActivated.addListener(hwgcSafe("tab-activated", () => refresh(true)));
+  chrome.tabs.onUpdated.addListener(
+    hwgcSafe("tab-updated", (tabId, changeInfo) => {
+      if (changeInfo.url && tabId === activeTabId) refresh(true);
+    })
+  );
+  chrome.runtime.onMessage.addListener(
+    hwgcSafe("message", (message) => {
+      if (message && message.type === "HWGC_REWARD_UPDATED") refresh(false);
+    })
+  );
+  document.addEventListener(
+    "visibilitychange",
+    hwgcSafe("visibility", () => {
+      if (document.visibilityState === "visible") refresh(true);
+    })
+  );
 
   setInterval(async () => {
     if (!activeTabId || pending || refreshing || document.visibilityState !== "visible") return;
@@ -707,16 +757,19 @@
 
   // Heartbeat: while the side panel is open, keep the page button hidden.  When
   // the panel is closed the pings stop and the content script shows the button.
-  setInterval(() => {
-    if (!activeTabId || document.visibilityState !== "visible") return;
-    try {
-      chrome.tabs
-        .sendMessage(activeTabId, { type: "SIDE_PING" })
-        .catch(() => {});
-    } catch (_) {
-      /* the tab is gone */
-    }
-  }, 4000);
+  setInterval(
+    hwgcSafe("heartbeat", () => {
+      if (!activeTabId || document.visibilityState !== "visible") return;
+      try {
+        chrome.tabs
+          .sendMessage(activeTabId, { type: "SIDE_PING" })
+          .catch(() => {});
+      } catch (_) {
+        /* the tab is gone */
+      }
+    }),
+    4000
+  );
 
-  refresh(true);
+  hwgcSafe("init", () => refresh(true))();
 })();

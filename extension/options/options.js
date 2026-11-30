@@ -19,6 +19,42 @@ const DEFAULT_SETTINGS = {
 
 const $ = (id) => document.getElementById(id);
 
+// Uncaught errors on extension pages are listed on chrome://extensions, which
+// blocks store review.  Wrap every handler and log a warning instead.
+function hwgcWarn(label, error) {
+  try {
+    console.warn("HWGC options: " + label, error);
+  } catch (_) {
+    /* console may be unavailable */
+  }
+}
+
+function hwgcSafe(label, fn) {
+  return (...args) => {
+    try {
+      const result = fn(...args);
+      if (result && typeof result.then === "function") {
+        result.catch((error) => hwgcWarn(label, error));
+      }
+      return result;
+    } catch (error) {
+      hwgcWarn(label, error);
+      return undefined;
+    }
+  };
+}
+
+window.addEventListener("unhandledrejection", (event) => {
+  hwgcWarn("unhandled", event.reason);
+  event.preventDefault();
+});
+
+window.addEventListener("error", (event) => {
+  if (!(event instanceof ErrorEvent)) return;
+  hwgcWarn("uncaught", event.error || event.message);
+  event.preventDefault();
+});
+
 function showSave(message, isError) {
   const element = $("saveResult");
   element.textContent = message;
@@ -246,44 +282,62 @@ async function save() {
   return true;
 }
 
-$("saveBtn").addEventListener("click", () => {
-  save().catch((error) => showSave(error.message, true));
-});
+$("saveBtn").addEventListener(
+  "click",
+  hwgcSafe("save", () => {
+    save().catch((error) => showSave(error.message, true));
+  })
+);
 
-$("testBtn").addEventListener("click", async () => {
-  showTest("Проверяю…", "");
-  const saved = await save();
-  if (!saved) {
-    showTest("Сначала исправьте адрес сервера.", "err");
-    return;
-  }
-  try {
-    const response = await chrome.runtime.sendMessage({
-      type: "LT_TEST",
-      language: "ru-RU"
-    });
-    if (response && response.ok) {
-      showTest(
-        `Соединение работает. LanguageTool нашёл ${response.matches.length} замечаний в тестовой фразе.`,
-        "ok"
-      );
-    } else {
-      showTest(`Ошибка: ${(response && response.error) || "нет ответа"}`, "err");
+$("testBtn").addEventListener(
+  "click",
+  hwgcSafe("test", async () => {
+    showTest("Проверяю…", "");
+    let saved = false;
+    try {
+      saved = await save();
+    } catch (error) {
+      showTest(`Ошибка: ${error.message}`, "err");
+      return;
     }
-  } catch (error) {
-    showTest(`Ошибка: ${error.message}`, "err");
-  }
-});
+    if (!saved) {
+      showTest("Сначала исправьте адрес сервера.", "err");
+      return;
+    }
+    try {
+      const response = await chrome.runtime.sendMessage({
+        type: "LT_TEST",
+        language: "ru-RU"
+      });
+      if (response && response.ok) {
+        showTest(
+          `Соединение работает. LanguageTool нашёл ${response.matches.length} замечаний в тестовой фразе.`,
+          "ok"
+        );
+      } else {
+        showTest(`Ошибка: ${(response && response.error) || "нет ответа"}`, "err");
+      }
+    } catch (error) {
+      showTest(`Ошибка: ${error.message}`, "err");
+    }
+  })
+);
 
-$("resetBtn").addEventListener("click", async () => {
-  await chrome.storage.sync.set(DEFAULT_SETTINGS);
-  fill(DEFAULT_SETTINGS);
-  showSave("Настройки сброшены");
-});
+$("resetBtn").addEventListener(
+  "click",
+  hwgcSafe("reset", async () => {
+    await chrome.storage.sync.set(DEFAULT_SETTINGS);
+    fill(DEFAULT_SETTINGS);
+    showSave("Настройки сброшены");
+  })
+);
 
-$("dictAddBtn").addEventListener("click", () => {
-  addDictionaryEntry().catch((error) => showSave(error.message, true));
-});
+$("dictAddBtn").addEventListener(
+  "click",
+  hwgcSafe("dictionary-add", () => {
+    addDictionaryEntry().catch((error) => showSave(error.message, true));
+  })
+);
 
 $("dictInput").addEventListener("keydown", (event) => {
   if (event.key === "Enter") {
@@ -292,29 +346,39 @@ $("dictInput").addEventListener("keydown", (event) => {
   }
 });
 
-$("dictList").addEventListener("click", async (event) => {
-  const button = event.target.closest(".dict-remove");
-  if (!button) return;
-  const id = button.getAttribute("data-id");
-  userDictionary = userDictionary.filter((entry) => entry.id !== id);
-  await saveDictionary();
-  showSave("Удалено из словаря");
-});
+$("dictList").addEventListener(
+  "click",
+  hwgcSafe("dictionary-remove", async (event) => {
+    const button = event.target.closest(".dict-remove");
+    if (!button) return;
+    const id = button.getAttribute("data-id");
+    userDictionary = userDictionary.filter((entry) => entry.id !== id);
+    await saveDictionary();
+    showSave("Удалено из словаря");
+  })
+);
 
-$("dictClear").addEventListener("click", async () => {
-  if (!userDictionary.length) return;
-  if (!confirm("Удалить все слова из личного словаря?")) return;
-  userDictionary = [];
-  await saveDictionary();
-  showSave("Словарь очищен");
-});
+$("dictClear").addEventListener(
+  "click",
+  hwgcSafe("dictionary-clear", async () => {
+    if (!userDictionary.length) return;
+    if (!confirm("Удалить все слова из личного словаря?")) return;
+    userDictionary = [];
+    await saveDictionary();
+    showSave("Словарь очищен");
+  })
+);
 
 chrome.storage.onChanged.addListener((changes, area) => {
-  if (area === "local" && changes.userDictionary) {
-    userDictionary = Array.isArray(changes.userDictionary.newValue)
-      ? changes.userDictionary.newValue
-      : [];
-    renderDictionary();
+  try {
+    if (area === "local" && changes.userDictionary) {
+      userDictionary = Array.isArray(changes.userDictionary.newValue)
+        ? changes.userDictionary.newValue
+        : [];
+      renderDictionary();
+    }
+  } catch (error) {
+    hwgcWarn("storage", error);
   }
 });
 

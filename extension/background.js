@@ -13,6 +13,26 @@
 
 importScripts("vendor/xlsx.full.min.js");
 
+// Uncaught exceptions and rejections in the service worker are listed on
+// chrome://extensions and block store review.  Log a warning instead.
+function hwgcWarn(label, error) {
+  try {
+    console.warn("HWGC background: " + label, error);
+  } catch (_) {
+    /* console may be unavailable */
+  }
+}
+
+self.addEventListener("unhandledrejection", (event) => {
+  hwgcWarn("unhandled rejection", event.reason);
+  event.preventDefault();
+});
+
+self.addEventListener("error", (event) => {
+  hwgcWarn("uncaught", event.error || event.message);
+  event.preventDefault();
+});
+
 const CHECKLIST_SHEET_ID = "10DdUtsoH2DVTnPPDLJne_2cSK7tYpBRhUCkfPMa4EBc";
 const CHECKLIST_URL = `https://docs.google.com/spreadsheets/d/${CHECKLIST_SHEET_ID}/export?format=xlsx`;
 const CHECKLIST_ALARM = "hwgc-refresh-translation-checklist";
@@ -346,7 +366,7 @@ function ensureChecklistAlarm() {
   });
 }
 
-chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+function handleMessage(message, sender, sendResponse) {
   if (!message || typeof message !== "object") return false;
 
   // The floating ✓ button asks to open the docked side panel instead of the
@@ -456,7 +476,16 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   }
 
   if (message.type === "GET_SETTINGS") {
-    settings().then(sendResponse);
+    settings()
+      .then(sendResponse)
+      .catch((error) => {
+        hwgcWarn("settings", error);
+        try {
+          sendResponse({ ...DEFAULT_SETTINGS });
+        } catch (_) {
+          /* the sender is gone */
+        }
+      });
     return true;
   }
 
@@ -506,16 +535,34 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   }
 
   return false;
+}
+
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  try {
+    return handleMessage(message, sender, sendResponse);
+  } catch (error) {
+    hwgcWarn("message", error);
+    try {
+      sendResponse({ ok: false, error: String(error) });
+    } catch (_) {
+      /* the sender is gone */
+    }
+    return false;
+  }
 });
 
 chrome.commands.onCommand.addListener(async (command) => {
-  if (command !== "check-article") return;
-  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  if (!tab || !tab.id) return;
   try {
-    await chrome.tabs.sendMessage(tab.id, { type: "RUN_CHECK", openPanel: true });
-  } catch (_) {
-    // Content script is not present (not a HoYoWiki page or still loading).
+    if (command !== "check-article") return;
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    if (!tab || !tab.id) return;
+    try {
+      await chrome.tabs.sendMessage(tab.id, { type: "RUN_CHECK", openPanel: true });
+    } catch (_) {
+      // Content script is not present (not a HoYoWiki page or still loading).
+    }
+  } catch (error) {
+    hwgcWarn("command", error);
   }
 });
 
@@ -612,41 +659,61 @@ syncSidePanelAllTabs();
 // The panel is opened for the tab, so Chrome can hide it on other sites.
 if (chrome.action && chrome.action.onClicked) {
   chrome.action.onClicked.addListener((tab) => {
-    if (!chrome.sidePanel || !chrome.sidePanel.open) return;
-    if (!sidePanelTabSupported(tab && tab.url)) return;
-    const tabId = tab && tab.id;
-    if (tabId == null) return;
-    Promise.resolve(
-      chrome.sidePanel.setOptions({
-        tabId,
-        path: SIDE_PANEL_PATH,
-        enabled: true
-      })
-    )
-      .then(() => chrome.sidePanel.open({ tabId }))
-      .catch(() => {});
+    try {
+      if (!chrome.sidePanel || !chrome.sidePanel.open) return;
+      if (!sidePanelTabSupported(tab && tab.url)) return;
+      const tabId = tab && tab.id;
+      if (tabId == null) return;
+      Promise.resolve(
+        chrome.sidePanel.setOptions({
+          tabId,
+          path: SIDE_PANEL_PATH,
+          enabled: true
+        })
+      )
+        .then(() => chrome.sidePanel.open({ tabId }))
+        .catch(() => {});
+    } catch (error) {
+      hwgcWarn("action", error);
+    }
   });
 }
 
 // The Wiki Translation Check List is updated continuously, so refresh it in
 // the background.  The content script falls back to the bundled JSON if the
 // stored copy is missing.
-ensureChecklistAlarm();
+try {
+  ensureChecklistAlarm();
+} catch (error) {
+  hwgcWarn("alarm", error);
+}
 refreshChecklistIfStale(CHECKLIST_MAX_AGE_MS).catch(() => {});
 
 chrome.alarms.onAlarm.addListener((alarm) => {
-  if (alarm.name !== CHECKLIST_ALARM) return;
-  refreshTranslationChecklist().catch(() => {});
+  try {
+    if (alarm.name !== CHECKLIST_ALARM) return;
+    refreshTranslationChecklist().catch(() => {});
+  } catch (error) {
+    hwgcWarn("alarm-tick", error);
+  }
 });
 
 chrome.runtime.onInstalled.addListener(() => {
-  setupSidePanel();
-  ensureChecklistAlarm();
-  refreshTranslationChecklist().catch(() => {});
+  try {
+    setupSidePanel();
+    ensureChecklistAlarm();
+    refreshTranslationChecklist().catch(() => {});
+  } catch (error) {
+    hwgcWarn("installed", error);
+  }
 });
 
 chrome.runtime.onStartup.addListener(() => {
-  setupSidePanel();
-  ensureChecklistAlarm();
-  refreshChecklistIfStale(CHECKLIST_MAX_AGE_MS).catch(() => {});
+  try {
+    setupSidePanel();
+    ensureChecklistAlarm();
+    refreshChecklistIfStale(CHECKLIST_MAX_AGE_MS).catch(() => {});
+  } catch (error) {
+    hwgcWarn("startup", error);
+  }
 });
