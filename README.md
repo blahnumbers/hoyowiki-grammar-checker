@@ -242,8 +242,11 @@ In the audit reward:
 
 - unchanged modules are hidden automatically;
 - quest dialogues come from the check list instead of a per-row rate;
-- Additional Information is scored at 20 per section even when section headings
-  differ from the rule wording;
+- Additional Information is scored per record (three records = 30) even when
+  section headings differ from the rule wording;
+- text added inside an existing table row is a content edit (10), while a new
+  row, section or record is paid as new content; localization never exceeds the
+  original reward for the same row;
 - every module and every inner section shows both the original and the
   localization reward; the live HoYoWiki limit is used only as a ceiling, so a
   section sum of 270 is never raised to the limit minimum (380);

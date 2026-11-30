@@ -2462,6 +2462,43 @@
           }
           continue;
         }
+        const structuredBase =
+          (baseSubsection.content.rows || 0) > 0 ||
+          (baseSubsection.content.tables || 0) > 0 ||
+          (baseSubsection.content.dataRows || 0) > 0;
+        if (
+          existingSection &&
+          structuredBase &&
+          hasAnyDelta(subsectionDelta) &&
+          !deltaAddsNewStructure(subsectionDelta)
+        ) {
+          // A sentence added inside an existing row is a content edit: 10.
+          // Only a new row/table/section is paid as new content.
+          const firstFill = sectionFirstFillAmounts(rules, baseSubsection.content);
+          const original = Math.min(10, firstFill.original || 10);
+          const localization = Math.max(
+            0,
+            Math.min(original, firstFill.localization || original)
+          );
+          const key = `edit|${subsection.key}|text-edit`;
+          subsectionRows.push({
+            rule: {
+              id: "existing-text-edit",
+              sections: [subsection.titleEn || subsection.title || "Edit"],
+              reward: { variants: [{ unit: "flat", min: original, max: original }] },
+              localization: {
+                variants: [{ unit: "flat", min: localization, max: localization }]
+              }
+            },
+            key,
+            quantity: 1,
+            reward: { min: original, max: original },
+            localization: { min: localization, max: localization },
+            subsection,
+            delta: subsectionDelta
+          });
+          continue;
+        }
         for (const rule of rules) {
           const media = isMediaRule(rule)
             ? mediaAdded(subsection, {
@@ -2522,7 +2559,43 @@
         rows.push(...editorDomainRows(module, domainKind, base, moduleDelta));
       } else {
         const rules = findRulesForModule(module, candidates, analysis.modules);
-        for (const rule of rules) {
+        const additionalRules = rules.filter(isAdditionalRule);
+        const addedEntries =
+          (moduleDelta.newContent.additionalEntries || 0) -
+          (moduleDelta.oldContent.additionalEntries || 0);
+        if (
+          additionalRules.length &&
+          contentHasData(base.content) &&
+          hasAnyDelta(moduleDelta) &&
+          !deltaAddsNewStructure(moduleDelta) &&
+          addedEntries <= 0
+        ) {
+          // Text added inside an existing Additional Information record is a
+          // content edit: 10.  A new record is paid as new content below.
+          const firstFill = sectionFirstFillAmounts(additionalRules, base.content);
+          const original = Math.min(10, firstFill.original || 10);
+          const localization = Math.max(
+            0,
+            Math.min(original, firstFill.localization || original)
+          );
+          const key = `edit|${module.key}|text-edit`;
+          rows.push({
+            rule: {
+              id: "existing-text-edit",
+              sections: ["Additional Information"],
+              reward: { variants: [{ unit: "flat", min: original, max: original }] },
+              localization: {
+                variants: [{ unit: "flat", min: localization, max: localization }]
+              }
+            },
+            key,
+            quantity: 1,
+            reward: { min: original, max: original },
+            localization: { min: localization, max: localization },
+            delta: moduleDelta
+          });
+        } else {
+          for (const rule of rules) {
           const media = isMediaRule(rule)
             ? mediaAdded(module, {
                 mediaRich: base.mediaRich || 0,
@@ -2538,6 +2611,7 @@
             ? media.localization
             : localizationAmountFor(rule, quantity, key, module);
           rows.push({ rule, key, quantity, reward, localization, delta: moduleDelta });
+          }
         }
       }
 
@@ -3460,6 +3534,26 @@
     }
   }
 
+  // A new table, row, image or video is new content.  Text added inside an
+  // existing row or entry is a content edit, not a new section.
+  function deltaAddsNewStructure(delta) {
+    if (!delta) return false;
+    if ((delta.addedDataRows || 0) > 0) return true;
+    if ((delta.addedTables || 0) > 0) return true;
+    if ((delta.addedVideos || 0) > 0) return true;
+    if (((delta.images && delta.images.added) || []).length > 0) return true;
+    return false;
+  }
+
+  // Localization never pays more than the original reward for the same row.
+  function clampLocalization(localization, reward) {
+    if (!localization || !reward) return localization;
+    return {
+      min: Math.min(Number(localization.min) || 0, Number(reward.min) || 0),
+      max: Math.min(Number(localization.max) || 0, Number(reward.max) || 0)
+    };
+  }
+
   // The number of changed units inside an existing section (achievements,
   // rows, entries, images…).  Used instead of a flat "whole section" rate.
   function sectionChangeUnits(delta) {
@@ -4340,11 +4434,7 @@
   }
 
   function localizationAmountFor(rule, quantity, key, module) {
-    // Additional Information always uses 20 for localization, even though
-    // the sheet leaves the cell empty for NPC.
-    if (isAdditionalRule(rule)) {
-      return { min: 20 * quantity, max: 20 * quantity };
-    }
+    const original = amountFor(rule, quantity, false, key);
     // If a rule has no localization column, localization equals the original.
     if (rule.localization) {
       const payload = rule.localization;
@@ -4353,11 +4443,11 @@
       // A flat localization rate is one amount for the block and must not be
       // multiplied by the number of rows/sections.
       if (variant && variant.unit === "flat" && !(payload.tiers || []).length) {
-        return { min: variant.min, max: variant.max };
+        return clampLocalization({ min: variant.min, max: variant.max }, original);
       }
-      return amountFor(rule, quantity, true, key);
+      return clampLocalization(amountFor(rule, quantity, true, key), original);
     }
-    return amountFor(rule, quantity, false, key);
+    return original;
   }
 
   function recommendationAmounts(rule, module) {

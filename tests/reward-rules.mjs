@@ -179,7 +179,8 @@ const result = await page.evaluate(() => {
     rows: [...card.querySelectorAll(".hwgc-rw-rule")].map((row) => ({
       name: row.querySelector(".hwgc-rw-rule-name")?.innerText || "",
       qty: row.querySelector(".hwgc-rw-qty-static")?.innerText || "",
-      points: row.querySelector(".hwgc-rw-points")?.innerText || ""
+      points: row.querySelector(".hwgc-rw-points")?.innerText || "",
+      loc: row.querySelector(".hwgc-rw-loc")?.innerText || ""
     }))
   }));
   return { totals, modules, note: root.querySelector("[data-rw='note-text']")?.textContent || "" };
@@ -189,8 +190,19 @@ console.log(JSON.stringify(result, null, 2));
 
 const number = (text) => Number(String(text).replace(/[^\d]/g, "")) || 0;
 assert.equal(number(result.totals[0]), 1220, "оригинал должен быть 1220");
-assert.equal(number(result.totals[1]), 1130, "локализация должна быть 1130");
+assert.equal(number(result.totals[1]), 1150, "локализация должна быть 1150");
 assert.ok(result.note.includes("нельзя суммировать"), "нет пояснения о взаимоисключающих итогах");
+
+for (const module of result.modules) {
+  for (const row of module.rows) {
+    const points = number(row.points);
+    const loc = number(row.loc);
+    assert.ok(
+      loc <= points,
+      `локализация (${loc}) больше оригинала (${points}) в строке «${row.name}» модуля «${module.title}»`
+    );
+  }
+}
 
 const mentions = result.modules.find((module) => module.title === "Упоминания");
 assert.equal(mentions?.rows[0]?.qty, "3", "упоминания: 3 строки без строк-ссылок");
