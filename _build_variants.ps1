@@ -93,7 +93,7 @@ $ff.background = [pscustomobject]@{
 }
 $ff | Add-Member -NotePropertyName "browser_specific_settings" -NotePropertyValue ([pscustomobject]@{
   gecko = [pscustomobject]@{
-    id = "hoyowiki-reward-check@soulmatesneverdie"
+    id = "hoyowiki-reward-check@soulmatesneverdie.github.io"
     strict_min_version = "140.0"
     data_collection_permissions = [pscustomobject]@{
       required = @("websiteContent")
