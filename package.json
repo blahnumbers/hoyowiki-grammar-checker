@@ -1,6 +1,6 @@
 {
   "name": "hoyowiki-grammar-checker",
-  "version": "1.11.32",
+  "version": "1.11.33",
   "description": "Chrome/Edge extension: grammar, spelling, Genshin Impact terminology and reward estimation for HoYoWiki articles",
   "type": "module",
   "scripts": {

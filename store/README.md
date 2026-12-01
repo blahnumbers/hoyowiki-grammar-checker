@@ -1,19 +1,19 @@
-# Материалы для магазинов — HoYoWiki Reward Check 1.11.32
+# Материалы для магазинов — HoYoWiki Reward Check 1.11.33
 
 Всё, что нужно для публикации в Chrome Web Store и Microsoft Edge Add-ons.
 
 ## Файл для загрузки
 
 ```text
-dist/hoyowiki-grammar-checker-1.11.32-store.zip
+dist/hoyowiki-grammar-checker-1.11.33-store.zip
 ```
 
 - `manifest.json` лежит **в корне** архива — именно так требуют оба магазина.
 - Размер: 3,21 МБ.
-- SHA-256: `fcae47c7ce96e6068a439b0930310a95431c53c0b6967765221adcd1f35ae190`.
+- SHA-256: `9673296103d2a2ee993b182fdee64c2a3f94865fd579dd451fc5a1b51fa1d1b2`.
 - Проверен в headless Chromium: расширение загружается, боковая панель отрисовывается, словарь внутри.
 
-Обычный релизный ZIP (`hoyowiki-grammar-checker-1.11.32.zip`) для магазина **не подходит**: в нём файлы лежат внутри папки.
+Обычный релизный ZIP (`hoyowiki-grammar-checker-1.11.33.zip`) для магазина **не подходит**: в нём файлы лежат внутри папки.
 
 ## Скриншоты для карточки
 

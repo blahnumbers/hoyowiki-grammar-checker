@@ -9,6 +9,7 @@ if (Test-Path $stageRoot) { Remove-Item $stageRoot -Recurse -Force }
 New-Item -ItemType Directory -Path $stageRoot | Out-Null
 
 Add-Type -AssemblyName System.IO.Compression.FileSystem
+Add-Type -AssemblyName System.IO.Compression
 
 function Copy-Extension {
   param([string]$Target)
@@ -19,16 +20,38 @@ function Copy-Extension {
   return $stage
 }
 
+function New-ZipFromDirectory {
+  param([string]$Source, [string]$Destination)
+  if (Test-Path $Destination) { Remove-Item $Destination -Force }
+  $root = (Resolve-Path -LiteralPath $Source).Path
+  $archive = [System.IO.Compression.ZipFile]::Open(
+    $Destination,
+    [System.IO.Compression.ZipArchiveMode]::Create
+  )
+  try {
+    Get-ChildItem -LiteralPath $Source -Recurse -File | ForEach-Object {
+      $relative = $_.FullName.Substring($root.Length + 1).Replace("\", "/")
+      $entry = $archive.CreateEntry(
+        $relative,
+        [System.IO.Compression.CompressionLevel]::Optimal
+      )
+      $entryStream = $entry.Open()
+      try {
+        $fileStream = [System.IO.File]::OpenRead($_.FullName)
+        try { $fileStream.CopyTo($entryStream) } finally { $fileStream.Dispose() }
+      } finally {
+        $entryStream.Dispose()
+      }
+    }
+  } finally {
+    $archive.Dispose()
+  }
+}
+
 function New-Zip {
   param([string]$Stage, [string]$Name)
   $zip = Join-Path $dist $Name
-  if (Test-Path $zip) { Remove-Item $zip -Force }
-  [System.IO.Compression.ZipFile]::CreateFromDirectory(
-    $Stage,
-    $zip,
-    [System.IO.Compression.CompressionLevel]::Optimal,
-    $false
-  )
+  New-ZipFromDirectory $Stage $zip
   Get-Item $zip | ForEach-Object { "{0} {1:N2} MB" -f $_.Name, ($_.Length / 1MB) }
 }
 
