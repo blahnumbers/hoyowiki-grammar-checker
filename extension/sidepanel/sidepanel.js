@@ -34,6 +34,19 @@
     };
   }
 
+  // Chrome APIs may be unavailable in an unusual side-panel context (or one
+  // listener may be missing).  A failed registration must not stop the panel
+  // from booting and rendering its notice instead of staying blank.
+  function addChromeListener(event, label, handler) {
+    try {
+      if (event && typeof event.addListener === "function") {
+        event.addListener(hwgcSafe(label, handler));
+      }
+    } catch (error) {
+      hwgcWarn(label, error);
+    }
+  }
+
   window.addEventListener("unhandledrejection", (event) => {
     hwgcWarn("unhandled", event.reason);
     event.preventDefault();
@@ -135,6 +148,8 @@
   let currentView = "reward";
   let pending = false;
   let refreshing = false;
+  let refreshQueued = false;
+  let refreshQueuedForce = false;
   let lastStatusKey = "";
   let queue = Promise.resolve();
   let inputTimer = null;
@@ -494,14 +509,21 @@
     if (label) document.title = label;
   }
 
-  function sendToTab(message) {
+  function sendToTab(message, timeoutMs = 0) {
     if (!activeTabId) return Promise.reject(new Error("No active tab"));
-    return chrome.tabs.sendMessage(activeTabId, message);
+    const request = chrome.tabs.sendMessage(activeTabId, message);
+    if (!timeoutMs) return request;
+    return Promise.race([
+      request,
+      new Promise((_, reject) => {
+        setTimeout(() => reject(new Error("The page did not respond in time.")), timeoutMs);
+      })
+    ]);
   }
 
   async function ensureContentScript() {
     try {
-      return await sendToTab({ type: "GET_STATUS", sidePanel: true });
+      return await sendToTab({ type: "GET_STATUS", sidePanel: true }, 5000);
     } catch (_) {
       await chrome.scripting
         .insertCSS({ target: { tabId: activeTabId }, files: ["content/content.css"] })
@@ -516,7 +538,7 @@
         ]
       });
       await new Promise((resolve) => setTimeout(resolve, 350));
-      return sendToTab({ type: "GET_STATUS" });
+      return sendToTab({ type: "GET_STATUS" }, 5000);
     }
   }
 
@@ -545,9 +567,15 @@
   }
 
   async function refresh(force = false) {
-    if (refreshing) return;
+    if (refreshing) {
+      // A tab switch or SPA navigation arrived while the previous render was
+      // still running.  Queue one more render instead of dropping the update.
+      refreshQueued = true;
+      refreshQueuedForce = refreshQueuedForce || force;
+      return;
+    }
     refreshing = true;
-    if (force) showLoading();
+    if (force && !shadow.querySelector(".hwgc-panel")) showLoading();
     try {
       const tab = await pickTab();
       if (!tab || !SUPPORTED_URL(tab.url)) {
@@ -561,7 +589,7 @@
         lastStatusKey = "";
       }
       await ensureContentScript();
-      const response = await sendToTab({ type: "SIDE_RENDER", view: currentView });
+      const response = await sendToTab({ type: "SIDE_RENDER", view: currentView }, 10000);
       if (response && response.ok) {
         renderPanel(response);
       } else {
@@ -572,6 +600,12 @@
       showNotice(error && error.message ? error.message : String(error));
     } finally {
       refreshing = false;
+      if (refreshQueued) {
+        const nextForce = refreshQueuedForce;
+        refreshQueued = false;
+        refreshQueuedForce = false;
+        refresh(nextForce);
+      }
     }
   }
 
@@ -702,23 +736,29 @@
     })
   );
 
-  chrome.tabs.onActivated.addListener(hwgcSafe("tab-activated", () => refresh(true)));
-  chrome.tabs.onUpdated.addListener(
-    hwgcSafe("tab-updated", (tabId, changeInfo) => {
-      if (changeInfo.url && tabId === activeTabId) refresh(true);
-    })
+  addChromeListener(chrome.tabs && chrome.tabs.onActivated, "tab-activated", () =>
+    refresh(true)
   );
-  chrome.runtime.onMessage.addListener(
-    hwgcSafe("message", (message) => {
+  addChromeListener(chrome.tabs && chrome.tabs.onUpdated, "tab-updated", (tabId, changeInfo) => {
+    if (changeInfo.url && tabId === activeTabId) refresh(true);
+  });
+  addChromeListener(
+    chrome.runtime && chrome.runtime.onMessage,
+    "message",
+    (message) => {
       if (message && message.type === "HWGC_REWARD_UPDATED") refresh(false);
-    })
+    }
   );
-  document.addEventListener(
-    "visibilitychange",
-    hwgcSafe("visibility", () => {
-      if (document.visibilityState === "visible") refresh(true);
-    })
-  );
+  try {
+    document.addEventListener(
+      "visibilitychange",
+      hwgcSafe("visibility", () => {
+        if (document.visibilityState === "visible") refresh(true);
+      })
+    );
+  } catch (error) {
+    hwgcWarn("visibility-listener", error);
+  }
 
   setInterval(async () => {
     if (!activeTabId || pending || refreshing || document.visibilityState !== "visible") return;
@@ -772,4 +812,19 @@
   );
 
   hwgcSafe("init", () => refresh(true))();
+
+  // If the document did load but nothing rendered (a race during SPA
+  // navigation), show a recoverable notice instead of a blank white panel.
+  setTimeout(
+    hwgcSafe("watchdog", () => {
+      if (
+        !shadow.querySelector(".hwgc-panel") &&
+        !shadow.querySelector(".side-notice")
+      ) {
+        showNotice();
+        refresh(true);
+      }
+    }),
+    2500
+  );
 })();

@@ -6,14 +6,14 @@
 
 ## Готовые сборки
 
-Собраны и лежат в `dist/` (версия 1.11.34):
+Собраны и лежат в `dist/` (версия 1.11.35):
 
 | Файл | Для кого | Что внутри |
 |---|---|---|
-| `…-1.11.34-store.zip` | Chrome Web Store, Edge Add-ons | полный Chromium-пакет с боковой панелью |
-| `…-1.11.34-opera.zip` | Opera Add-ons | без `side_panel`: панель открывается окном |
-| `…-1.11.34-yandex.zip` | Яндекс.Браузер | то же совместимое поведение |
-| `…-1.11.34-firefox.zip` | addons.mozilla.org | `sidebar_action`, event page, шим панели |
+| `…-1.11.35-store.zip` | Chrome Web Store, Edge Add-ons | полный Chromium-пакет с боковой панелью |
+| `…-1.11.35-opera.zip` | Opera Add-ons | без `side_panel`: панель открывается окном |
+| `…-1.11.35-yandex.zip` | Яндекс.Браузер | то же совместимое поведение |
+| `…-1.11.35-firefox.zip` | addons.mozilla.org | `sidebar_action`, event page, шим панели |
 
 Подробности: `variants/README.md`. Firefox-пакет проходит
 `web-ext lint` без ошибок; Opera и Яндекс проверены загрузкой в Chromium.
@@ -51,7 +51,7 @@
 ## Firefox: порт подготовлен
 
 Firefox не поддерживает `chrome.sidePanel` — это единственное серьёзное
-отличие. Порт уже собран: `dist/hoyowiki-grammar-checker-1.11.34-firefox.zip`,
+отличие. Порт уже собран: `dist/hoyowiki-grammar-checker-1.11.35-firefox.zip`,
 подробности в `variants/README.md`.
 
 Что сделано:

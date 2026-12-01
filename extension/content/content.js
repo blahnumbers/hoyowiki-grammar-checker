@@ -3561,7 +3561,13 @@
         let view = message.view === "reward" ? "reward" : "check";
         if (isGoogleDocsPage()) view = "check";
         else if (view === "check" && !I18N.grammar) view = "reward";
-        await setView(view);
+        // Do not keep the side panel waiting for a slow API request: send the
+        // current skeleton quickly, then let the normal reward-updated message
+        // refresh it when the data arrives.
+        await Promise.race([
+          setView(view),
+          new Promise((resolve) => setTimeout(resolve, 1500))
+        ]);
         sendResponse({ ok: true, ...serializePanelPayload() });
       })().catch((error) => sendResponse({ ok: false, error: friendlyError(error) }));
       return true;

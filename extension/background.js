@@ -599,6 +599,11 @@ function setupSidePanel() {
 setupSidePanel();
 
 const SIDE_PANEL_PATH = "sidepanel/sidepanel.html";
+// setOptions navigates an already open panel, so calling it on every URL or
+// status update can reload the panel while the editor is opening and leave it
+// blank.  Remember the last state per tab and only change it when needed.
+const sidePanelSync = new Map();
+
 function sidePanelTabSupported(url) {
   return (
     /^https:\/\/wiki\.hoyolab\.com\//.test(url || "") ||
@@ -610,6 +615,9 @@ function syncSidePanelTab(tabId, url) {
   if (!chrome.sidePanel || !chrome.sidePanel.setOptions) return;
   if (tabId == null || tabId < 0) return;
   const supported = sidePanelTabSupported(url);
+  const syncKey = supported ? "on" : "off";
+  if (sidePanelSync.get(tabId) === syncKey) return;
+  sidePanelSync.set(tabId, syncKey);
   chrome.sidePanel
     .setOptions({
       tabId,
@@ -638,6 +646,7 @@ function syncSidePanelTab(tabId, url) {
     })
     .catch(() => {
       /* the tab may be gone or the API is unavailable */
+      sidePanelSync.delete(tabId);
     });
 }
 
@@ -665,6 +674,10 @@ if (chrome.tabs && chrome.tabs.onUpdated) {
     if (!changeInfo.url && changeInfo.status !== "complete") return;
     syncSidePanelTab(tabId, (tab && tab.url) || changeInfo.url || "");
   });
+}
+
+if (chrome.tabs && chrome.tabs.onRemoved) {
+  chrome.tabs.onRemoved.addListener((tabId) => sidePanelSync.delete(tabId));
 }
 
 syncSidePanelAllTabs();
