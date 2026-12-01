@@ -1,6 +1,6 @@
 # Политика конфиденциальности — HoYoWiki Reward Check
 
-Обновлено: 29 ноября 2026 г.
+Обновлено: 1 декабря 2026 г.
 Версия расширения: 1.11.32.
 
 HoYoWiki Reward Check — неофициальный инструмент сообщества. Он не связан с HoYoverse, HoYoLAB или Google.
@@ -56,7 +56,7 @@ HoYoWiki Reward Check — неофициальный инструмент соо
 
 Что: текст из буфера обмена.
 
-Когда: только когда вы сами нажимаете кнопку вставки в Google Docs. Запись в буфер — только по явной кнопке копирования.
+Когда: только по явному действию пользователя (вставка текста). Запись в буфер — только по явной кнопке копирования.
 
 ## Кому передаются данные
 
@@ -113,7 +113,7 @@ GitHub: https://github.com/soulmatesneverdie/hoyowiki-grammar-checker/issues
 
 # Privacy Policy — HoYoWiki Reward Check (EN)
 
-Last updated: 29 November 2026.
+Last updated: 1 December 2026.
 Extension version: 1.11.32.
 
 HoYoWiki Reward Check is an unofficial community tool. It is not affiliated with HoYoverse, HoYoLAB or Google.
@@ -132,7 +132,7 @@ HoYoWiki Reward Check is an unofficial community tool. It is not affiliated with
 3. **Article snapshots for reward calculation** — entry ID, module names, text and markup at the start of editing, counts of images, tables, rows and media, timestamp. Stored in `chrome.storage.local` only, so the reward is calculated from the difference before and after an edit.
 4. **Rewards and check-list cache** — a copy of the public Wiki Translation Check List spreadsheet and the Rewards 2.2 rules, stored in `chrome.storage.local` so the calculation works without downloading the sheet every time.
 5. **Article text** — processed locally. Sent to the LanguageTool server only when you press “Check” (or with auto-check enabled), together with the selected language, for grammar, spelling and terminology checks.
-6. **Clipboard** — read only when you press the paste button in Google Docs; written only on an explicit copy button.
+6. **Clipboard** — read only on an explicit user action (pasting text); written only on an explicit copy button.
 
 ## Recipients
 
