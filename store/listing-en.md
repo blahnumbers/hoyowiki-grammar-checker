@@ -89,11 +89,13 @@ Free, no ads, no subscriptions. This is an unofficial community tool, not affili
 
 For an English listing, lead with the English screenshots:
 
-1. `screenshots/reward-article-en-1280x800.png` — Moon-Prayer Night: 5,920 original / 5,410 localization.
-2. `screenshots/audit-versions-en-1280x800.png` — version comparison: 90 points for the changes.
-3. `screenshots/editor-delta-ru-1280x800.png` — writer mode: 60 points for a confirmed edit.
-4. `screenshots/check-ru-1280x800.png` — article check: 20 issues with ready replacements.
-5. `screenshots/reward-ru-1280x800.png` — reward calculation in the Russian interface.
+1. `screenshots/reward-article-en-1280x800.png` — Everfrozen Earth: 1,010 original / 620 localization.
+2. `screenshots/check-article-en-1280x800.png` — article check: 12 issues with ready replacements.
+3. `screenshots/check-docs-en-1280x800.png` — Google Docs check: 12 issues without leaving the editor.
+4. `screenshots/audit-versions-en-1280x800.png` — version review: 510 / 310 across modules.
+5. `screenshots/editor-delta-en-1280x800.png` — writer mode: preview the reward for an edit.
+
+Backup: `screenshots/reward-event-en-1280x800.png` — Mikawa Flower Festival: 2,170 / 1,970.
 
 All images are exactly 1280×800.
 

@@ -1293,6 +1293,12 @@
     return cyrillic >= Math.max(15, latin * 0.22) ? "ru" : "en";
   }
 
+  // English wiki text uses straight quotes.  Curly apostrophes and quotation
+  // marks are a formatting mistake there, but normal typography in Russian.
+  function hasTypographicQuotes(text) {
+    return /[\u2018\u2019\u201C\u201D]/.test(String(text || ""));
+  }
+
   // ------------------------------------------------------------------ //
   // Terminology checking
   // ------------------------------------------------------------------ //
@@ -2002,6 +2008,11 @@
         background: rgba(255, 164, 62, 0.13); border: 1px solid rgba(255, 164, 62, 0.28); font-size: 11.5px;
       }
       .hwgc-banner[hidden] { display: none; }
+      .hwgc-quote-warning {
+        margin: 8px 14px 0; padding: 7px 10px; border-radius: 8px; color: #ffdede;
+        background: rgba(232, 72, 72, 0.28); border: 1px solid rgba(255, 96, 96, 0.62); font-size: 11.5px;
+      }
+      .hwgc-quote-warning[hidden] { display: none; }
       .hwgc-issues { flex: 1; min-height: 80px; overflow-y: auto; padding: 10px 12px 12px; overscroll-behavior: contain; }
       .hwgc-issues::-webkit-scrollbar { width: 8px; }
       .hwgc-issues::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.16); border-radius: 8px; }
@@ -2145,10 +2156,9 @@
               <option value="en">${escapeHtml(t("lang.en", "English"))}</option>
             </select>
             <button class="hwgc-primary" data-action="check">${escapeHtml(t("action.check", "Check Entry"))}</button>
-            <button class="hwgc-secondary" data-role="clipboard" data-action="clipboard" title="${escapeHtml(t("action.check", "Check Entry"))}" hidden>📋</button>
-            <button class="hwgc-secondary" data-role="paste" data-action="paste" title="${escapeHtml(t("action.check", "Check Entry"))}" hidden>✎</button>
           </div>
           <div class="hwgc-banner" data-role="banner" hidden></div>
+          <div class="hwgc-quote-warning" data-role="quote-warning" hidden></div>
           <div class="hwgc-summary" data-role="summary"></div>
           <div class="hwgc-tabs" data-role="tabs"></div>
           <div class="hwgc-issues" data-role="issues">
@@ -2197,8 +2207,6 @@
         ? t("sub.docs", "Google Docs · grammar · terms")
         : t("sub.check", "Grammar · spelling · terms");
     }
-    if (state.ui.clipboard) state.ui.clipboard.hidden = !isDocs;
-    if (state.ui.paste) state.ui.paste.hidden = !isDocs;
     if (state.ui.pastePanel && !isDocs) state.ui.pastePanel.hidden = true;
     if (state.ui.views) state.ui.views.hidden = isDocs;
     const checkButton = state.ui.views
@@ -2363,14 +2371,13 @@
       titleText: shadow.querySelector("[data-role='title-text']"),
       sub: shadow.querySelector("[data-role='sub']"),
       language: shadow.querySelector("[data-role='language']"),
-      clipboard: shadow.querySelector("[data-role='clipboard']"),
-      paste: shadow.querySelector("[data-role='paste']"),
       pastePanel: shadow.querySelector("[data-role='paste-panel']"),
       pasteText: shadow.querySelector("[data-role='paste-text']"),
       views: shadow.querySelector("[data-role='views']"),
       checkView: shadow.querySelector("[data-role='check-view']"),
       rewardView: shadow.querySelector("[data-role='reward-view']"),
       banner: shadow.querySelector("[data-role='banner']"),
+      quoteWarning: shadow.querySelector("[data-role='quote-warning']"),
       summary: shadow.querySelector("[data-role='summary']"),
       tabs: shadow.querySelector("[data-role='tabs']"),
       issues: shadow.querySelector("[data-role='issues']"),
@@ -2724,6 +2731,7 @@
     } else {
       state.ui.banner.hidden = true;
     }
+    updateQuoteWarning();
 
     const elapsed = state.lastElapsed
       ? ` · ${(state.lastElapsed / 1000).toFixed(1)} ${t("status.seconds", "s")}`
@@ -2739,6 +2747,20 @@
       : t("status.check", "LanguageTool · Hunspell · glossary");
 
     renderIssues();
+  }
+
+  function updateQuoteWarning() {
+    const element = state.ui && state.ui.quoteWarning;
+    if (!element) return;
+    const text = state.extraction ? state.extraction.text : "";
+    const show = state.lastLanguage === "en" && hasTypographicQuotes(text);
+    element.hidden = !show;
+    element.textContent = show
+      ? t(
+          "warn.quotes",
+          "Typographic quotes are used in English text (’ “ ”). Use straight quotes: ' and \"."
+        )
+      : "";
   }
 
   function contextSnippet(issue) {

@@ -13,6 +13,8 @@ Clicking an issue scrolls the article to the exact fragment and highlights it:
 ## What it does
 
 - **Grammar and punctuation** — Russian and English through LanguageTool.
+- **English typography** — warns when an English article uses curly quotes or
+  apostrophes (`’ “ ”`) instead of straight `'` and `"`.
 - **Spelling** — local Hunspell dictionaries (`ru_RU`, `en_US`).
 - **Genshin Impact terminology** — a glossary built from the official
   `1.0-7.0 Texts EN-RU.xlsx` dump (845,420 EN/RU pairs):

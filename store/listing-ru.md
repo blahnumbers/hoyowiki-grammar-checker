@@ -79,11 +79,13 @@ HoYoWiki Reward Check
 
 ## Скриншоты (1280×800, порядок в карточке)
 
-1. `screenshots/reward-ru-1280x800.png` — расчёт награды для статьи на русском.
-2. `screenshots/reward-article-en-1280x800.png` — статья Moon-Prayer Night: 5 920 оригинал / 5 410 локализация.
-3. `screenshots/editor-delta-ru-1280x800.png` — режим писателя: 60 баллов за подтверждённую правку.
-4. `screenshots/audit-versions-en-1280x800.png` — сравнение версий: 90 баллов за изменения.
-5. `screenshots/check-ru-1280x800.png` — проверка статьи: 20 проблем с готовыми заменами.
+1. `screenshots/reward-article-en-1280x800.png` — статья Everfrozen Earth: 1 010 оригинал / 620 локализация.
+2. `screenshots/check-article-en-1280x800.png` — проверка статьи: 12 проблем с готовыми заменами.
+3. `screenshots/check-docs-en-1280x800.png` — проверка Google Docs без выхода из редактора.
+4. `screenshots/audit-versions-en-1280x800.png` — аудит версии: 510 / 310 по модулям.
+5. `screenshots/editor-delta-en-1280x800.png` — режим писателя: награда за правку до отправки.
+
+Запасной: `screenshots/reward-event-en-1280x800.png` — Mikawa Flower Festival: 2 170 / 1 970.
 
 ## Иконка
 

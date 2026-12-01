@@ -3,7 +3,7 @@ Add-Type -AssemblyName System.Drawing
 
 $root = $PSScriptRoot
 $shots = Join-Path $root "store\screenshots"
-$srcDir = "C:\Users\annia\OneDrive\Documents\ShareX\Screenshots\2026-11"
+$srcDir = "C:\Users\annia\OneDrive\Documents\ShareX\Screenshots\2026-12"
 
 function New-StoreShot {
   param(
@@ -80,28 +80,52 @@ function New-StoreShot {
 }
 
 New-StoreShot `
-  -Source (Join-Path $srcDir "msedge_2026-11-28_22-25-31.png") `
+  -Source (Join-Path $srcDir "msedge_2026-12-01_11-30-30.png") `
   -Out (Join-Path $shots "reward-article-en-1280x800.png") `
-  -Title "Article reward — 5,920" `
-  -Subtitle "Rewards 2.2 rules, lore, media and dialogue in one side panel" `
+  -Title "Article reward - 1,010 / 620" `
+  -Subtitle "Rewards 2.2: modules, media and localization in one panel" `
   -FooterLeft "HoYoWiki Reward Check" `
   -FooterRight "Original and localization calculated separately"
 
 New-StoreShot `
-  -Source (Join-Path $srcDir "msedge_2026-11-28_22-26-02.png") `
-  -Out (Join-Path $shots "audit-versions-en-1280x800.png") `
-  -Title "Version comparison — 90 points" `
-  -Subtitle "Only the difference between the old and the new version is scored" `
+  -Source (Join-Path $srcDir "msedge_2026-12-01_11-30-53.png") `
+  -Out (Join-Path $shots "reward-event-en-1280x800.png") `
+  -Title "Event reward - 2,170 / 1,970" `
+  -Subtitle "Definitions, gallery, videos and lore scored by the rules" `
   -FooterLeft "HoYoWiki Reward Check" `
-  -FooterRight "Per module: added, first edit, links and records"
+  -FooterRight "First fill and content addition"
 
 New-StoreShot `
-  -Source (Join-Path $srcDir "chrome_2026-11-28_22-31-29.png") `
-  -Out (Join-Path $shots "check-ru-1280x800.png") `
-  -Title "Проверка статьи — 20 проблем" `
-  -Subtitle "Грамматика, орфография и термины с готовыми заменами" `
+  -Source (Join-Path $srcDir "msedge_2026-12-01_11-31-32.png") `
+  -Out (Join-Path $shots "check-article-en-1280x800.png") `
+  -Title "Article check - 12 issues" `
+  -Subtitle "Grammar, spelling and terminology with ready replacements" `
   -FooterLeft "HoYoWiki Reward Check" `
-  -FooterRight "LanguageTool · Hunspell · глоссарий"
+  -FooterRight "LanguageTool - Hunspell - glossary"
+
+New-StoreShot `
+  -Source (Join-Path $srcDir "msedge_2026-12-01_11-41-55.png") `
+  -Out (Join-Path $shots "check-docs-en-1280x800.png") `
+  -Title "Google Docs check - 12 issues" `
+  -Subtitle "Check a document without leaving the editor" `
+  -FooterLeft "HoYoWiki Reward Check" `
+  -FooterRight "Grammar, spelling and terms"
+
+New-StoreShot `
+  -Source (Join-Path $srcDir "msedge_2026-12-01_11-45-09.png") `
+  -Out (Join-Path $shots "audit-versions-en-1280x800.png") `
+  -Title "Version review - 510 / 310" `
+  -Subtitle "Review the pending version module by module" `
+  -FooterLeft "HoYoWiki Reward Check" `
+  -FooterRight "Added, first edit, links and records"
+
+New-StoreShot `
+  -Source (Join-Path $srcDir "msedge_2026-12-01_11-55-21.png") `
+  -Out (Join-Path $shots "editor-delta-en-1280x800.png") `
+  -Title "Writer mode - 10 points" `
+  -Subtitle "Preview the reward for an edit before submitting" `
+  -FooterLeft "HoYoWiki Reward Check" `
+  -FooterRight "Set a baseline, then add content"
 
 # Small promo tile for Chrome (440x280).
 $tile = New-Object System.Drawing.Bitmap 440, 280

@@ -1,19 +1,19 @@
-# Материалы для магазинов — HoYoWiki Reward Check 1.11.31
+# Материалы для магазинов — HoYoWiki Reward Check 1.11.32
 
 Всё, что нужно для публикации в Chrome Web Store и Microsoft Edge Add-ons.
 
 ## Файл для загрузки
 
 ```text
-dist/hoyowiki-grammar-checker-1.11.31-store.zip
+dist/hoyowiki-grammar-checker-1.11.32-store.zip
 ```
 
 - `manifest.json` лежит **в корне** архива — именно так требуют оба магазина.
 - Размер: 3,21 МБ.
-- SHA-256: `f0327ed1e304afd3784628ec2fc14e9976c27de88966f0edfa44f5853f1db163`.
+- SHA-256: `fcae47c7ce96e6068a439b0930310a95431c53c0b6967765221adcd1f35ae190`.
 - Проверен в headless Chromium: расширение загружается, боковая панель отрисовывается, словарь внутри.
 
-Обычный релизный ZIP (`hoyowiki-grammar-checker-1.11.31.zip`) для магазина **не подходит**: в нём файлы лежат внутри папки.
+Обычный релизный ZIP (`hoyowiki-grammar-checker-1.11.32.zip`) для магазина **не подходит**: в нём файлы лежат внутри папки.
 
 ## Скриншоты для карточки
 
@@ -23,18 +23,15 @@ dist/hoyowiki-grammar-checker-1.11.31-store.zip
 
 | # | Файл | Что показывает |
 |---|---|---|
-| 1 | `screenshots/reward-ru-1280x800.png` | Расчёт награды в русском интерфейсе |
-| 2 | `screenshots/reward-article-en-1280x800.png` | Статья Moon-Prayer Night: 5 920 / 5 410 |
-| 3 | `screenshots/editor-delta-ru-1280x800.png` | Режим писателя: 60 баллов за подтверждённую правку |
-| 4 | `screenshots/audit-versions-en-1280x800.png` | Сравнение версий: 90 баллов за изменения |
-| 5 | `screenshots/check-ru-1280x800.png` | Проверка статьи: 20 проблем с заменами |
+| 1 | `screenshots/reward-article-en-1280x800.png` | Статья Everfrozen Earth: 1 010 / 620 |
+| 2 | `screenshots/check-article-en-1280x800.png` | Проверка статьи: 12 проблем с заменами |
+| 3 | `screenshots/check-docs-en-1280x800.png` | Проверка Google Docs: 12 проблем |
+| 4 | `screenshots/audit-versions-en-1280x800.png` | Аудит: 510 / 310 по модулям |
+| 5 | `screenshots/editor-delta-en-1280x800.png` | Режим писателя: правка до отправки |
 
 Дополнительно (не входят в пятёрку, можно заменить любой слот):
 
-- `screenshots/reward-en-1280x800.png` — английский интерфейс на статье Аждаха.
-- `screenshots/audit-ru-1280x800.png` — аудит на русском (синтетический макет).
-- `screenshots/check-page-ru-1280x800.png` — проверка на реальной странице без ошибок.
-- `screenshots/editor-delta-ru-1280x800.png` — писательский режим.
+- `screenshots/reward-event-en-1280x800.png` — вторая награда: Mikawa Flower Festival, 2 170 / 1 970.
 
 ## Иконки и промо
 
@@ -75,5 +72,5 @@ node tests\_store_shots_reward.mjs  # писательский режим и а�
 ```
 
 Реальные снимки для композиции берутся из
-`C:\Users\annia\OneDrive\Documents\ShareX\Screenshots\2026-11`; при переносе
+`C:\Users\annia\OneDrive\Documents\ShareX\Screenshots\2026-12`; при переносе
 проекта путь нужно поправить в `_compose_store_shots.ps1`.

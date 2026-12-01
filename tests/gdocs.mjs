@@ -201,7 +201,18 @@ await page2.waitForFunction(
   },
   { timeout: 30000 }
 );
-await page2.locator("#hwgc-root [data-action='paste']").click();
+const removedButtons = await page2.evaluate(() => {
+  const root = document.querySelector("#hwgc-root")?.shadowRoot;
+  return root
+    ? root.querySelectorAll("[data-action='clipboard'], [data-action='paste']").length
+    : -1;
+});
+assert(removedButtons === 0, "в тулбаре остались лишние кнопки Check Entry");
+await page2.evaluate(() => {
+  const root = document.querySelector("#hwgc-root")?.shadowRoot;
+  const panel = root?.querySelector("[data-role='paste-panel']");
+  if (panel) panel.hidden = false;
+});
 await page2.locator("#hwgc-root .hwgc-paste-text").fill(
   "Резервный текст с ашибкой в течении дня."
 );

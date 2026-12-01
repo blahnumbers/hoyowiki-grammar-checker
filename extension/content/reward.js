@@ -1191,12 +1191,39 @@
     // The audit prefixes the warning with the module name ("Прохождение: …"),
     // so an exact Set lookup is not enough.  Match the translated phrase too.
     const marker = t("warn.tableColumns", "Ширина колонок изменена");
+    const quoteMarker = t(
+      "warn.quotes",
+      "Typographic quotes are used in English text (’ “ ”). Use straight quotes: ' and \"."
+    );
     const danger =
       tableWarningTexts.has(warning) ||
-      (marker && String(warning).includes(marker))
+      (marker && String(warning).includes(marker)) ||
+      (quoteMarker && String(warning).includes(quoteMarker))
         ? " hwgc-rw-warning-danger"
         : "";
     return `<div class="hwgc-rw-warning${danger}">• ${escapeHtml(warning)}</div>`;
+  }
+
+  // English wiki text uses straight quotes; curly apostrophes and quotation
+  // marks are a formatting mistake there (and normal typography in Russian).
+  function looksEnglishArticle(text) {
+    const sample = String(text || "");
+    const cyrillic = (sample.match(/[А-Яа-яЁё]/g) || []).length;
+    const latin = (sample.match(/[A-Za-z]/g) || []).length;
+    if (cyrillic >= 15 && cyrillic >= latin * 0.22) return false;
+    if (latin >= 40 && cyrillic < latin * 0.05) return true;
+    const lang = pageLang();
+    return /^en/i.test(lang) && !/^ru/i.test(lang);
+  }
+
+  function typographicQuoteWarning(text) {
+    const sample = String(text || "");
+    if (!/[\u2018\u2019\u201C\u201D]/.test(sample)) return "";
+    if (!looksEnglishArticle(sample)) return "";
+    return t(
+      "warn.quotes",
+      "Typographic quotes are used in English text (’ “ ”). Use straight quotes: ' and \"."
+    );
   }
 
   // Audit works with the API HTML, where widths are stored in <colgroup>.
@@ -2636,6 +2663,12 @@
     if (tableWarnings.length) {
       warnings.push(tableColumnsWarningText(tableWarnings));
     }
+    const editorQuoteWarning = typographicQuoteWarning(
+      (analysis.modules || [])
+        .map((module) => (module.content && module.content.text ? module.content.text : ""))
+        .join("\n")
+    );
+    if (editorQuoteWarning) warnings.push(editorQuoteWarning);
 
     for (const module of analysis.modules) {
       // Only modules the writer actually edited and confirmed are rewarded.
@@ -4846,6 +4879,16 @@
       return String(a.id).localeCompare(String(b.id));
     });
 
+    const auditQuoteWarning = typographicQuoteWarning(
+      [
+        newPage.desc || "",
+        ...(newPage.modules || []).map((module) => extractContent(module).text || "")
+      ].join("\n")
+    );
+    if (auditQuoteWarning && !warnings.includes(auditQuoteWarning)) {
+      warnings.push(auditQuoteWarning);
+    }
+
     const total = rows.reduce((sum, row) => sum + row.score, 0);
     return {
       rows,
@@ -6492,6 +6535,15 @@
     if (tableWarnings.length) {
       warnings.push(tableColumnsWarningText(tableWarnings));
     }
+    const quoteWarning = typographicQuoteWarning(
+      [
+        ...(analysis.modules || []).map((module) =>
+          module.content && module.content.text ? module.content.text : ""
+        ),
+        (document.querySelector(".detail-header-common-describe") || {}).innerText || ""
+      ].join("\n")
+    );
+    if (quoteWarning) warnings.push(quoteWarning);
 
     if (!candidates.length) {
       warnings.push(
