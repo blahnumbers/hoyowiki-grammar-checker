@@ -20,6 +20,16 @@ function Copy-Extension {
   return $stage
 }
 
+function Rename-DictionariesForStore {
+  param([string]$Stage)
+  $dir = Join-Path $Stage "data/dictionaries"
+  Get-ChildItem -LiteralPath $dir -File |
+    Where-Object { $_.Extension -in ".aff", ".dic" } |
+    ForEach-Object {
+      Rename-Item -LiteralPath $_.FullName -NewName ($_.Name + ".txt")
+    }
+}
+
 function New-ZipFromDirectory {
   param([string]$Source, [string]$Destination)
   if (Test-Path $Destination) { Remove-Item $Destination -Force }
@@ -97,6 +107,7 @@ New-Zip $ffStage "hoyowiki-grammar-checker-$version-firefox.zip"
 # ----------------------------------------------------------------- Opera ---
 # Chromium without the Side Panel API: the panel opens as a floating window.
 $operaStage = Copy-Extension "opera"
+Rename-DictionariesForStore $operaStage
 $opera = Get-Content extension/manifest.json -Raw -Encoding UTF8 | ConvertFrom-Json
 $opera.PSObject.Properties.Remove("side_panel")
 $opera.PSObject.Properties.Remove("minimum_chrome_version")
@@ -109,6 +120,7 @@ New-Zip $operaStage "hoyowiki-grammar-checker-$version-opera.zip"
 # Same compatibility build as Opera: Yandex Browser versions differ in their
 # Side Panel support, so the floating window works everywhere.
 $yandexStage = Copy-Extension "yandex"
+Rename-DictionariesForStore $yandexStage
 $yandex = Get-Content extension/manifest.json -Raw -Encoding UTF8 | ConvertFrom-Json
 $yandex.PSObject.Properties.Remove("side_panel")
 $yandex.PSObject.Properties.Remove("minimum_chrome_version")

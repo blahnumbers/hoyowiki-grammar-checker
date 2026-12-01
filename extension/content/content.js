@@ -1545,31 +1545,32 @@
     state.loadingDict = true;
     try {
       const base = chrome.runtime.getURL(`data/dictionaries/${dict}`);
+      // Opera's store rejects unknown file types such as .aff/.dic, so the
+      // Opera and Yandex packages ship them as .aff.txt/.dic.txt.  Try the
+      // regular name first, then the .txt form.
+      const loadDictionary = async (ext) => {
+        let status = 0;
+        let lastError = null;
+        for (const suffix of [`${ext}`, `${ext}.txt`]) {
+          try {
+            const response = await fetch(`${base}.${suffix}`);
+            status = response.status;
+            if (response.ok) return response.text();
+          } catch (error) {
+            lastError = error;
+          }
+        }
+        throw new Error(
+          tf("error.dictionary", `dictionary {dict}.{ext}: HTTP {status}`, {
+            dict,
+            ext,
+            status: lastError ? `${status} (${lastError.message})` : status
+          })
+        );
+      };
       const [aff, dic] = await Promise.all([
-        fetch(`${base}.aff`).then((response) => {
-          if (!response.ok) {
-            throw new Error(
-              tf("error.dictionary", `dictionary {dict}.{ext}: HTTP {status}`, {
-                dict,
-                ext: "aff",
-                status: response.status
-              })
-            );
-          }
-          return response.text();
-        }),
-        fetch(`${base}.dic`).then((response) => {
-          if (!response.ok) {
-            throw new Error(
-              tf("error.dictionary", `dictionary {dict}.{ext}: HTTP {status}`, {
-                dict,
-                ext: "dic",
-                status: response.status
-              })
-            );
-          }
-          return response.text();
-        })
+        loadDictionary("aff"),
+        loadDictionary("dic")
       ]);
       state.spell[language] = globalThis.nspell(aff, dic);
       return state.spell[language];

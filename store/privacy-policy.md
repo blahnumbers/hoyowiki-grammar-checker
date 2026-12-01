@@ -1,7 +1,7 @@
 # Политика конфиденциальности — HoYoWiki Reward Check
 
 Обновлено: 1 декабря 2026 г.
-Версия расширения: 1.11.33.
+Версия расширения: 1.11.34.
 
 HoYoWiki Reward Check — неофициальный инструмент сообщества. Он не связан с HoYoverse, HoYoLAB или Google.
 
@@ -114,7 +114,7 @@ GitHub: https://github.com/soulmatesneverdie/hoyowiki-grammar-checker/issues
 # Privacy Policy — HoYoWiki Reward Check (EN)
 
 Last updated: 1 December 2026.
-Extension version: 1.11.33.
+Extension version: 1.11.34.
 
 HoYoWiki Reward Check is an unofficial community tool. It is not affiliated with HoYoverse, HoYoLAB or Google.
 
