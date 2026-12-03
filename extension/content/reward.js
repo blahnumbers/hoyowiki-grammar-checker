@@ -16,6 +16,10 @@
   // The lore author who writes lore before it is added to the check list.
   // For this author the lore is paid by words, not by the check-list row.
   const SPECIAL_LORE_AUTHOR = "237301566";
+  // Russian lore is paid at 0.8 per word; English lore is wordier, so the
+  // equivalent rate is 0.65.  The localization is always 70% of the original.
+  const SPECIAL_LORE_RATE_RU = 0.8;
+  const SPECIAL_LORE_RATE_EN = 0.65;
 
   const MODES = {
     first: { label: t("mode.first", "Первичное заполнение"), short: t("mode.first", "Первичное"), useRules: true },
@@ -52,6 +56,11 @@
     "Мировые квесты": "World Quests",
     "Мировые задания": "World Quests",
     "Событийные квесты": "Event Quests",
+    "Задания легенд": "Story Quests",
+    "Задания поручений": "Commission Quests",
+    "Хроники племени": "Tribal Chronicles",
+    "Лунные хроники": "Selenic Chronicles",
+    "Тайные приказы ледяного дворца": "Secret Tsarist Assignment",
     "Истории путешественников": "Travelers' Tales",
     "Истории путешествий": "Travelers' Tales",
     "Страна": "Nations",
@@ -59,12 +68,22 @@
     "Объяснение терминов": "Definitions",
     "Воздушный планер": "Wind Gliders",
     "Костюм": "Costumes",
+    "Именные карты": "Namecards",
+    "Именная карта": "Namecards",
+    "Секреты актёрского мастерства": "Thespian Tricks",
+    "Тема партитуры": "Score Theme",
+    "Гардероб": "Wardrobe",
+    "Рамка аватара": "Avatar Frames",
+    "Сияющий фантазм": "Radiant Phantasms",
+    "Облик создания вечного льда": "Prime Ice Construct Appearance",
     "Враги и монстры": "Enemies and Monsters",
     "Дикая природа": "Wildlife",
     "Карточки действий": "Action Cards",
     "Карты действия": "Action Cards",
     "Карточки персонажей": "Character Cards",
     "Карты персонажей": "Character Cards",
+    "Карты врагов и монстров": "Enemy and Monster Cards",
+    "Карточки врагов и монстров": "Enemy and Monster Cards",
     "Набор карт": "Card Box",
     "Обучение": "Tutorial",
     "Обучающие материалы": "Tutorial",
@@ -163,7 +182,81 @@
     "Пробный персонаж": "Trial Characters",
     "Обучение": "Tutorial",
     "Обучения": "Tutorial",
-    "Обучающие материалы": "Tutorial"
+    "Обучающие материалы": "Tutorial",
+    // The same NPC sections are localised differently on every wiki language.
+    // Keep the scoring independent of the UI language.
+    "Propiedades": "Properties",
+    "Propriedades": "Properties",
+    "Đặc Tính": "Properties",
+    "Eigenschaften": "Properties",
+    "상세": "Properties",
+    "相关信息": "Properties",
+    "相關資訊": "Properties",
+    "Menciones": "Mentions",
+    "Menções": "Mentions",
+    "Đề Cập": "Mentions",
+    "Erwähnungen": "Mentions",
+    "인물 관계": "Mentions",
+    "提及": "Mentions",
+    "Relaciones": "Relationships",
+    "Relacionamentos": "Relationships",
+    "Mối Quan Hệ": "Relationships",
+    "Beziehungen": "Relationships",
+    "관계": "Relationships",
+    "人物关系": "Relationships",
+    "人物關係": "Relationships",
+    "Misiones relacionadas": "Related Quests",
+    "Missões relacionadas": "Related Quests",
+    "Missões Relacionadas": "Related Quests",
+    "Nhiệm Vụ Liên Quan": "Related Quests",
+    "Verwandte Aufträge": "Related Quests",
+    "관련 임무": "Related Quests",
+    "相关任务": "Related Quests",
+    "相關任務": "Related Quests",
+    "Libros y objetos relacionads": "Related Items",
+    "Libros y objetos relacionados": "Related Items",
+    "Itens Relacionados": "Related Items",
+    "Sách Và Vật Phẩm Liên Quan": "Related Items",
+    "Verwandte Objekte und Bücher": "Related Items",
+    "관련 항목": "Related Items",
+    "相关书籍与物品": "Related Items",
+    "相關書籍與物品": "Related Items",
+    "Información adicional": "Additional Information",
+    "Outras informações": "Additional Information",
+    "Thông Tin Khác": "Additional Information",
+    "Weitere Informationen": "Additional Information",
+    "더 알아보기": "Additional Information",
+    "更多信息": "Additional Information",
+    "更多資訊": "Additional Information",
+    "Ulteriori informazioni": "Additional Information",
+    "Autres informations": "Additional Information",
+    "もっと知る": "Additional Information",
+    "Dialog": "Dialogue",
+    "Dialogos": "Dialogue",
+    "Diálogos": "Dialogue",
+    "Hội Thoại": "Dialogue",
+    "대화": "Dialogue",
+    "对话": "Dialogue",
+    "對話": "Dialogue",
+    "Священный призыв семерых": "Genius Invokation TCG Stage",
+    "Invocación de los Sabios": "Genius Invokation TCG Stage",
+    "Invocation des Sept : Défis d'aventure": "Genius Invokation TCG Stage",
+    "七聖召喚": "Genius Invokation TCG Stage",
+    "七圣召唤": "Genius Invokation TCG Stage",
+    "일곱 성인의 소환": "Genius Invokation TCG Stage",
+    "Desafio Chamado Sagrado dos Sete": "Genius Invokation TCG Stage",
+    "Thất Thánh Triệu Hồi TCG": "Genius Invokation TCG Stage",
+    "เกมกลเจ็ดอัจฉริยะ": "Genius Invokation TCG Stage",
+    "Tienda": "Shop",
+    "Boutique": "Shop",
+    "Toko": "Shop",
+    "ショップ": "Shop",
+    "상점": "Shop",
+    "Loja": "Shop",
+    "ร้านค้า": "Shop",
+    "Cửa Hàng": "Shop",
+    "Negozio": "Shop",
+    "商店": "Shop"
   };
 
   const UNIT_LABELS = {
@@ -199,6 +292,12 @@
   // page.  Only genuine synonyms are listed here; other matches use tokens.
   const SECTION_ALIASES = [
     ["dynamic skin", ["properties-dynamic skin", "dynamic skin"]],
+    ["genius invokation tcg stage", [
+      "genius invokation tcg stage",
+      "adventure challenge",
+      "adventure challenges",
+      "tcg stage"
+    ]],
     ["guest challenge", ["properties-guest challenge", "guest challenge"]],
     ["attributes", [
       "icon & description",
@@ -209,18 +308,200 @@
       "top and attributes"
     ]],
     ["properties", ["properties", "propereties"]],
+    ["banners", [
+      "banners",
+      "banner",
+      "event wish",
+      "event wishes",
+      "source event wish",
+      "prayer",
+      "молитва",
+      "молитвы",
+      "молитва события",
+      "молитвы события"
+    ]],
     ["ascend", ["ascension"]],
     ["description", ["story", "character stories", "story (pushed)", "character stories (pushed)"]],
     ["text", ["body"]],
     ["dialogue", ["dialogues", "dialogues (including additional)"]],
-    ["relationship", ["relationships"]],
-    ["related items", ["related quests", "related items/related quests"]],
+    ["relationship", ["relationships", "realtionships"]],
+    ["related items", ["related quests", "related items/related quests", "related books and items", "related books & items"]],
     ["video collection", ["videos"]],
     ["voice-over", ["voice over"]],
     ["tutorials", ["tutorial"]],
     ["additional information", ["additional info"]],
     ["challenge information", ["properties", "подробности"]]
   ];
+
+  // Fallback for section headings when the English API is unavailable (or in
+  // the editor, where the DOM is the writer's draft).  The API is the primary
+  // source, but keeping the most frequent localized names avoids losing a
+  // section on a slow/failed request.
+  const SECTION_EN = {
+    // German
+    "herkunft": "source",
+    "herstellung": "crafting",
+    "figurenaufstieg": "character ascension",
+    "verbesserung von talenten": "talent ascension",
+    "verwandte materialien": "related materials",
+    "kochen": "cooking",
+    "einführung": "tutorial",
+    "startpunkt": "starting location",
+    "allgemeine informationen": "properties",
+    "auftragsziele": "quest objectives",
+    "vorkommende npcs": "npcs",
+    // French
+    "préparation": "cooking",
+    "boutique": "shop",
+    "carte interactive": "location",
+    "livres connexes": "related books",
+    "élévation de personnage": "character ascension",
+    "comment la débloquer": "obtaining",
+    "succès": "achievements",
+    "tutoriel": "tutorial",
+    "origine": "source",
+    "propriétés": "properties",
+    "objets de quête": "quest items",
+    "objectifs": "quest objectives",
+    // Italian
+    "proprietà": "properties",
+    "ascensione dell'arma": "weapon ascension",
+    "ottenibile da": "obtaining",
+    "materiali correlati": "related materials",
+    "creazione": "crafting",
+    "altre fonti": "other ways",
+    "mappa interattiva": "location",
+    "negozio": "shop",
+    "articoli correlati": "related items",
+    "ascensione dei personaggi": "character ascension",
+    "ricompense": "rewards",
+    "obiettivi": "quest objectives",
+    "luogo di partenza": "starting location",
+    "obiettivi della missione": "quest objectives",
+    "dialoghi": "dialogue",
+    // Spanish
+    "propiedades": "properties",
+    "objetivos de misión": "quest objectives",
+    "objetos de misión": "quest items",
+    "origen": "source",
+    "ubicación": "location",
+    "uso": "usage",
+    "obtención": "obtaining",
+    "materiales relacionados": "related materials",
+    "tienda": "shop",
+    "cocina": "cooking",
+    "forja": "forging",
+    "ascensión de personajes": "character ascension",
+    "recompensas": "rewards",
+    "diálogos": "dialogue",
+    // Portuguese
+    "propriedades": "properties",
+    "localização inicial": "starting location",
+    "objetivos da missão": "quest objectives",
+    "personagens": "characters",
+    "fonte": "source",
+    "mapa interativo": "location",
+    "utilidade": "usage",
+    "conquista": "achievements",
+    "conquistas": "achievements",
+    "itens relacionados": "related items",
+    "ascensão de arma": "weapon ascension",
+    "fabricação": "crafting",
+    "loja": "shop",
+    // Indonesian
+    "properti": "properties",
+    "lokasi awal": "starting location",
+    "objektif quest": "quest objectives",
+    "dijatuhkan oleh": "dropped by",
+    "ascension senjata": "weapon ascension",
+    "material terkait": "related materials",
+    "toko": "shop",
+    "kerajinan": "crafting",
+    "lokasi": "location",
+    // Vietnamese
+    "đặc tính": "properties",
+    "địa điểm bắt đầu": "starting location",
+    "mục tiêu nhiệm vụ": "quest objectives",
+    "rơi ra từ": "dropped by",
+    "nguyên liệu liên quan": "related materials",
+    "đột phá nhân vật": "character ascension",
+    "chuyển hóa": "transmutation",
+    "cách nhận khác": "other ways",
+    "rèn": "forging",
+    "công dụng": "usage",
+    "cửa hàng": "shop",
+    // Turkish
+    "özellikler": "attributes",
+    "karakter geliştirme": "character ascension",
+    "silah yükseltme": "weapon ascension",
+    "üretim": "crafting",
+    "paimon'un dükkanı": "shop",
+    "alakalı malzemeler": "related materials",
+    "konum": "location",
+    "kullanım": "usage",
+    // Chinese (simplified)
+    "来源": "source",
+    "掉落": "dropped by",
+    "互动地图": "location",
+    "星辉兑换": "starglitter exchange",
+    "合成": "crafting",
+    "用途": "usage",
+    "武器突破": "weapon ascension",
+    "相关素材": "related materials",
+    "商店": "shop",
+    "烹饪": "cooking",
+    "相关物品": "related items",
+    "属性": "attributes",
+    "相关讯息": "properties",
+    // Chinese (traditional)
+    "相關訊息": "properties",
+    "任務接取地點": "starting location",
+    "任務流程": "walkthrough",
+    "角色": "characters",
+    "屬性": "attributes",
+    // Japanese
+    "基礎情報": "properties",
+    "受注場所": "starting location",
+    "任務目標": "quest objectives",
+    "入手方法": "obtaining",
+    "報酬": "rewards",
+    "アチーブメント": "achievements",
+    "関連アイテム": "related items",
+    "ショップ": "shop",
+    "料理": "cooking",
+    "鍛造": "forging",
+    "天賦": "talent ascension",
+    // Korean
+    "위치": "location",
+    "관련 업적": "achievements",
+    "속성": "attributes",
+    "요리": "cooking",
+    "제작": "crafting",
+    "상점": "shop",
+    "관련 아이템": "related items",
+    // Thai
+    "วัสดุที่เกี่ยวข้อง": "related materials",
+    "ดรอปจาก": "dropped by",
+    "ยกระดับพรสวรรค์ของตัวละคร": "talent ascension",
+    "แปลงวัสดุ": "transmutation",
+    "การสรรสร้าง": "crafting",
+    "ได้รับจากช่องทางอื่น ๆ": "other ways",
+    "สถานที่": "location",
+    "ร้านค้า": "shop"
+  };
+  const SECTION_EN_KEYS = Object.keys(SECTION_EN).sort(
+    (left, right) => right.length - left.length
+  );
+
+  function sectionEnglish(value) {
+    const text = String(value || "").trim().toLowerCase();
+    if (!text) return "";
+    if (SECTION_EN[text]) return SECTION_EN[text];
+    for (const key of SECTION_EN_KEYS) {
+      if (key.length >= 4 && text.startsWith(key)) return SECTION_EN[key];
+    }
+    return text;
+  }
 
   const state = {
     mounted: false,
@@ -252,6 +533,21 @@
     notificationBaseline: null,
     draftMode: false,
     draftPreImport: false,
+    rewardMode: "view",
+    importSource: "",
+    importSession: null,
+    networkObserver: false,
+    scoreHistory: [],
+    historyIndex: -1,
+    diffCache: new Map(),
+    englishModuleCache: new Map(),
+    englishCache: new Map(),
+    skipEnglishStructure: false,
+    englishRetryTimer: null,
+    englishRetryCount: 0,
+    ruleHints: Object.create(null),
+    lateRetryTimer: null,
+    lateRetryCount: 0,
     editorView: "delta",
     mode: "first",
     loc: false,
@@ -367,13 +663,57 @@
 
   function textMatchesSection(text, sections) {
     const value = normalise(text);
-    if (!value) return false;
+    const rawValue = String(text || "").toLowerCase();
+    if (!value && !rawValue.trim()) return false;
     const valueTokens = tokens(text);
     const valueCanon = canonicalSection(text);
     for (const section of sections || []) {
       const target = normalise(section);
       if (!target) continue;
       if (value === target) return true;
+      // TCG "Character Invitation Challenge" is localized as two named
+      // duels.  Match the common headings in every filled wiki language so
+      // Friendly Fracas + Serious Showdown still combine into 150 / 100.
+      if (
+        target.includes("character invitation challenge") &&
+        /duelo por invitaci[oó]n|duelo amistoso|duelo serio|tantangan undangan karakter|invito del personaggio alla sfida|duello amichevole|duello serio|キャラクター招待|友好対戦|真剣勝負|เชิญตัวละคร|การดูเอลฉันมิตร|การต่อสู้อย่างจริงจัง|khiêu chiến đồng hành|đánh giải trí|đánh nghiêm túc|дружеская дуэль|серьёзная схватка|серьезная схватка/.test(
+          rawValue
+        )
+      ) {
+        return true;
+      }
+      if (
+        target.includes("guest challenge") &&
+        /duelo de visitante|desaf[ií]o de invitado|invitado|tantangan tamu|sfida (?:con )?l.ospite|ospite|ゲスト|ゲストチャレンジ|แขกที่มาท้าทาย|khách khiêu chiến|гостевое испытание|испытание гостя|guest challenge|gast.herausforderung|gast-herausforderung|défi d.invité|défi de convive|convive|invité|desafio de convidado|desafios do visitante|visitante|convidado|게스트|손님|好友挑战|好友挑戰|来客挑战|來客挑戰|客人挑战/.test(
+          rawValue
+        )
+      ) {
+        return true;
+      }
+      if (
+        target.includes("dynamic skin") &&
+        /dynamic skin|skin animat|skin dinam|aspecto[s]? din[aá]mic|cubierta[s]? hologr[aá]fic|ダイナミック|ปกไดนามิก|mặt bài kỳ ảo|динамическ[\u0430-\u044f\u0451]*\s+облик|голографическ[\u0430-\u044f\u0451]*\s+дизайн/.test(
+          rawValue
+        )
+      ) {
+        return true;
+      }
+      if (
+        target.includes("related cards") &&
+        /related cards?|cartas relacionadas|kartu terkait|các thẻ liên quan|связанные карты|関連カード|関連|弓キャラ|他の弓|관련 카드|การ์ดที่เกี่ยวข้อง/.test(
+          rawValue
+        )
+      ) {
+        return true;
+      }
+      if (
+        target.includes("skin") &&
+        /\bskins?\b|skin kartu|skin animat|mặt bài|облик|дизайн|外观|スキン|스킨|สกิน|скин/.test(
+          rawValue
+        )
+      ) {
+        return true;
+      }
       const targetTokens = tokens(section);
       const targetWords = [...targetTokens];
       // A rule such as "Weapon Recommendations" applies to the page module
@@ -382,6 +722,16 @@
         // A single generic word ("Media", "Gallery") must not match a longer
         // unrelated heading such as "Social Media Art".
         if (targetWords.length > 1 || valueTokens.size <= 1) return true;
+      }
+      // "Properties-Guest Challenge" and "Properties-Dynamic Skin" carry a
+      // generic TCG prefix; the page heading is just "Guest Challenge: Varka".
+      const withoutProperties = targetWords.filter((token) => token !== "properties");
+      if (
+        withoutProperties.length &&
+        withoutProperties.length < targetWords.length &&
+        withoutProperties.every((token) => valueTokens.has(token))
+      ) {
+        return true;
       }
       // Only compare longer phrases by containment; otherwise "Description"
       // would match "Icon & Description" and "Quest Description".
@@ -566,6 +916,16 @@
     if (/^buildings?$/.test(value) && /groups?/.test(menuValue)) {
       return "building";
     }
+    if (/^(government structure|government organization)$/.test(value)) {
+      return "government";
+    }
+    if (/^oceanids?$/.test(value)) return "oceanids";
+    if (
+      /^(sub)?(areas?|locations?)$/.test(value) &&
+      /affiliations?|groups?|nations?/.test(menuValue)
+    ) {
+      return "locations";
+    }
     return "";
   }
 
@@ -603,6 +963,35 @@
       chosen = generic.length ? generic : rows;
     }
     return chosen.reduce((sum, row) => sum + (Number(row.reward) || 0), 0);
+  }
+
+  function loreRowMatchesKind(row, kind) {
+    const text = `${row.name || ""} ${row.notes || ""}`;
+    if (kind === "lore") return /\(lore\)|lore|лор/i.test(text);
+    if (kind === "areas") return /subarea|area|област/i.test(text);
+    if (kind === "archon") return /archon quest|задани/i.test(text);
+    if (kind === "event") return /event|событ/i.test(text);
+    if (kind === "building") return /building|здан/i.test(text);
+    if (kind === "government") return /government|правительств/i.test(text);
+    if (kind === "oceanids") return /oceanid|океанид/i.test(text);
+    if (kind === "locations") {
+      return /locations?|areas?|subarea|локаци|област/i.test(text);
+    }
+    return false;
+  }
+
+  function loreRowsForKind(rows, kind) {
+    return (rows || []).filter((row) => loreRowMatchesKind(row, kind));
+  }
+
+  function loreSheetTotal(rows, kind, allowFallback = true) {
+    if (!rows || !rows.length) return 0;
+    let chosen = kind ? loreRowsForKind(rows, kind) : rows;
+    if (!chosen.length) chosen = allowFallback ? rows : [];
+    return chosen.reduce(
+      (sum, row) => sum + (Number(row.reward) || 0) + (Number(row.additional) || 0),
+      0
+    );
   }
 
   function checklistScope(rows) {
@@ -662,6 +1051,40 @@
     };
   }
 
+  function rewardModeLabel(mode) {
+    const labels = {
+      view: t("mode.view", "Просмотр"),
+      "edit-new": t("mode.editNew", "Новый черновик"),
+      "edit-existing": t("mode.editExisting", "Правка статьи"),
+      audit: t("mode.audit", "Аудит"),
+      "rejected-import": t("mode.rejected", "Загрузка отклонённой"),
+      "notification-import": t("mode.notification", "Загрузка из уведомления"),
+      "no-article": t("mode.noArticle", "Статья не открыта")
+    };
+    return labels[mode] || mode;
+  }
+
+  function detectRewardMode() {
+    if (auditIdFromUrl() || state.audit) return "audit";
+    if (!isEditorPage()) {
+      if (!entryIdFromUrl()) return "no-article";
+      if (state.importSource === "notification") return "notification-import";
+      return "view";
+    }
+    if (state.importSource === "notification") return "notification-import";
+    if (state.draftPreImport || isDraftOrRejectedEditor()) {
+      return "rejected-import";
+    }
+    if (
+      state.entryData &&
+      state.entryData.page &&
+      publishedPageHasContent(state.entryData.page)
+    ) {
+      return "edit-existing";
+    }
+    return "edit-new";
+  }
+
   // ------------------------------------------------------------------ //
   // Wiki API: module data that is not visible in the DOM
   // "Дополнительно" opens in a popup, gallery/video items are lazy-loaded,
@@ -675,8 +1098,23 @@
   }
 
   function rowIsCharacterLink(row) {
-    const entries = [...row.querySelectorAll("custom-entry, .custom-entry-wrapper")];
-    if (!entries.length) return false;
+    const entries = [
+      ...row.querySelectorAll(
+        "custom-entry, .custom-entry-wrapper, .common-game-icon, article.common-game-icon"
+      )
+    ];
+    if (!entries.length) {
+      // Some languages render the icon+name cell as plain divs.  A row that has
+      // icons but only a name (no sentence) is still a character link.
+      const images = row.querySelectorAll("img").length;
+      const text = (row.innerText || row.textContent || "")
+        .replace(/\s+/g, " ")
+        .trim();
+      const meaningful = text.replace(/[«»"'.,:;!?()[\]{}\-–—\s]/g, "");
+      return Boolean(
+        images && meaningful.length <= 20 && !/[.!?。！？…]/.test(text)
+      );
+    }
     const names = entries
       .map((entry) => (entry.getAttribute("name") || entry.textContent || "").replace(/\s+/g, " ").trim())
       .filter(Boolean);
@@ -684,23 +1122,72 @@
     let rest = (row.textContent || "").replace(/\s+/g, " ").trim();
     for (const name of names) rest = rest.split(name).join(" ");
     rest = rest.replace(/[«»"'.,:;!?()[\]{}\-–—\s]/g, "");
+    if (!rest.length) return true;
+    return false;
+  }
+
+  function mentionBlockText(node) {
+    return (node.innerText || node.textContent || "").replace(/\s+/g, " ").trim();
+  }
+
+  function isMentionTitleBlock(node, text) {
+    if (!text) return true;
+    if (/[:：]\s*\S/.test(text)) return false;
+    const strong = node.querySelector("strong, b");
+    if (strong && normalise(strong.textContent || "") === normalise(text)) return true;
+    return false;
+  }
+
+  function isNameOnlyMentionBlock(node, text) {
+    if (!text) return true;
+    const entries = [
+      ...node.querySelectorAll(
+        "custom-entry, .custom-entry-wrapper, .common-game-icon, article.common-game-icon"
+      )
+    ];
+    if (!entries.length) return false;
+    const names = entries
+      .map((entry) =>
+        (entry.getAttribute("name") || entry.textContent || "")
+          .replace(/\s+/g, " ")
+          .trim()
+      )
+      .filter(Boolean);
+    if (!names.length) return false;
+    let rest = text;
+    for (const name of names) rest = rest.split(name).join(" ");
+    rest = rest.replace(/[«»"'.,:;!?()[\]{}\-–—\s]/g, "");
     return rest.length === 0;
+  }
+
+  function countMentionBlocks(container) {
+    if (!container) return 0;
+    const blocks = [...container.querySelectorAll("p, li")].filter(
+      (node) => !node.querySelector("p, li")
+    );
+    if (blocks.length) {
+      return blocks.filter((block) => {
+        const text = mentionBlockText(block);
+        if (isMentionTitleBlock(block, text)) return false;
+        return !isNameOnlyMentionBlock(block, text);
+      }).length;
+    }
+    const text = mentionBlockText(container);
+    return isNameOnlyMentionBlock(container, text) ? 0 : 1;
   }
 
   function countMentionRowsInElement(root) {
     if (!root) return 0;
+    const tables = [...root.querySelectorAll("table")];
+    if (!tables.length) return countMentionBlocks(root);
     let total = 0;
-    for (const table of root.querySelectorAll("table")) {
-      const rows = [...table.querySelectorAll("tr")];
-      if (!rows.length) continue;
-      if (rows.length === 1) {
-        // A single row usually contains the character link and the quote
-        // together; it is one mention.
+    for (const table of tables) {
+      for (const row of table.querySelectorAll("tr")) {
+        // One table row is one mention block: a whole dialogue counts once,
+        // not once per reply inside it.
+        if (rowIsCharacterLink(row)) continue;
         total += 1;
-        continue;
       }
-      const linkRows = rows.filter(rowIsCharacterLink).length;
-      total += Math.max(0, rows.length - linkRows);
     }
     return total;
   }
@@ -853,10 +1340,41 @@
   // Module names and the menu from the English version of the same entry.
   // Rule sheets are English, so this makes the matching independent of the
   // language the article is displayed in.
+  // A slow or rate-limited English API call must not silently downgrade the
+  // score: retry it and re-render once the structure arrives.
+  function scheduleEnglishRetry(entryId) {
+    if (!entryId || state.englishRetryTimer) return;
+    if ((state.englishRetryCount || 0) >= 4) return;
+    state.englishRetryCount = (state.englishRetryCount || 0) + 1;
+    state.englishRetryTimer = setTimeout(() => {
+      state.englishRetryTimer = null;
+      if (!state.active || !state.mounted || state.audit) return;
+      ensureEnglishReference(entryId, pageLang())
+        .then(() => {
+          if (!state.entryEnglish || state.entryEnglishKey !== entryId) return;
+          if (!state.active || !state.mounted || state.audit) return;
+          state.analysis = analysePage();
+          if (isEditorPage() && state.editorView === "delta") {
+            renderEditorDelta();
+          } else {
+            render();
+          }
+          state.rewardRevision += 1;
+        })
+        .catch(() => {});
+    }, 1500);
+  }
+
   async function ensureEnglishReference(entryId, lang) {
     if (!entryId) return;
     if (/^en(?:-|$)/i.test(String(lang || ""))) return;
     if (state.entryEnglish && state.entryEnglishKey === entryId) return;
+    const cached = state.englishCache.get(entryId);
+    if (cached && Date.now() - cached.at < 30 * 60 * 1000) {
+      state.entryEnglish = cached.reference;
+      state.entryEnglishKey = entryId;
+      return;
+    }
     try {
       const data = await fetchApi(
         `entry_page_v2?entry_page_id=${entryId}&lang=en-us`,
@@ -865,13 +1383,39 @@
       const page = data && data.page;
       if (!page) return;
       const names = {};
+      const html = {};
       for (const module of page.modules || []) {
-        names[String(module.id || "")] = module.name || "";
+        const id = String(module.id || "");
+        names[id] = module.name || "";
+        let markup = "";
+        for (const component of module.components || []) {
+          if (component.component_id !== "customize") continue;
+          const payload = parseComponentData(component);
+          if (payload && typeof payload.data === "string") markup += payload.data;
+        }
+        if (markup) html[id] = markup;
       }
-      state.entryEnglish = { page, names, menu: page.menu_name || "" };
+      state.entryEnglish = {
+        page,
+        names,
+        html,
+        menu: page.menu_name || ""
+      };
       state.entryEnglishKey = entryId;
+      state.englishCache.set(entryId, {
+        at: Date.now(),
+        reference: state.entryEnglish
+      });
+      if (state.englishCache.size > 12) {
+        const oldest = [...state.englishCache.entries()].sort(
+          (a, b) => a[1].at - b[1].at
+        )[0];
+        if (oldest) state.englishCache.delete(oldest[0]);
+      }
     } catch (_) {
-      /* the local language is still usable */
+      // The local language is still usable, but its section names may hide
+      // rows.  Retry the English reference in the background.
+      scheduleEnglishRetry(entryId);
     }
   }
 
@@ -922,8 +1466,8 @@
             const payload = parseComponentData(component);
             if (payload && typeof payload.data === "string") {
               const doc = new DOMParser().parseFromString(payload.data, "text/html");
-              const name = normalise(module.name || "");
-              if (/mention|упоминан/.test(name)) {
+              const name = normalise(translateModule(module.name || ""));
+              if (/^mentions?$/.test(name) || /mention|упоминан/.test(name)) {
                 entry.mentionRows = countMentionRowsInDoc(doc);
               }
               // Media can be a whole module or a section inside another one.
@@ -1764,13 +2308,31 @@
       state.entryEnglishKey === entryIdFromUrl()
         ? state.entryEnglish.names[moduleId] || ""
         : "";
-    const titleEn = translateModule(englishName || title);
+    const titleEn = (() => {
+      // Prefer the localised title when it maps to a known English section.
+      // English names are keyed by module id, and some languages reorder the
+      // optional modules (for example Vietnamese puts the Shop in id 68).
+      const translatedTitle = translateModule(title);
+      if (translatedTitle && translatedTitle !== title) return translatedTitle;
+      return translateModule(englishName || title);
+    })();
     // ID 0 and the English title are language-independent; the first module
     // of the editor is also the Abstract when a translated title is unknown.
     const isAbstractModule =
       moduleId === "0" ||
       /icons?\s*(&|and)\s*description|^abstract$/i.test(titleEn) ||
       index === 0;
+
+    const content = extractDomContent(contentRoot);
+    const isAdditional =
+      /^additional information$/i.test(String(titleEn || "").trim()) ||
+      /^дополнительно$/i.test(String(title || "").trim()) ||
+      moduleId === "25" ||
+      moduleId === "27";
+    if (isAdditional) {
+      const records = countAdditionalRecords(contentRoot);
+      if (records) content.additionalEntries = records;
+    }
 
     return {
       key: moduleKey,
@@ -1779,7 +2341,7 @@
       element,
       title: title || `Модуль ${moduleId || index + 1}`,
       titleEn,
-      content: extractDomContent(contentRoot),
+      content,
       mediaRich: mediaEntriesInElement(contentRoot).rich,
       mediaLink: mediaEntriesInElement(contentRoot).link,
       signature: isAbstractModule
@@ -1788,6 +2350,112 @@
       ...counts,
       subsections: buildSubsections(contentRoot, moduleKey)
     };
+  }
+
+  // Non-English articles are scored from the English module markup.  Rule
+  // sheets and section names are English; reading localized headings would
+  // silently drop sections in every language except ru/en.
+  function englishStructureFor(module, entryId) {
+    const reference = state.entryEnglish;
+    if (!reference || !reference.html || state.entryEnglishKey !== entryId) {
+      return null;
+    }
+    const moduleId = String(module.id || "");
+    const markup = reference.html[moduleId];
+    if (!markup) return null;
+    const cacheKey = `${entryId}|${moduleId}`;
+    let wrapper = state.englishModuleCache.get(cacheKey);
+    if (!wrapper) {
+      wrapper = document.createElement("div");
+      wrapper.className = "genshin-entry-child-page-module";
+      wrapper.id = `${moduleId}_english`;
+      const title = document.createElement("div");
+      title.className = "entry-common-module-title";
+      title.textContent = reference.names[moduleId] || "";
+      const editor = document.createElement("div");
+      editor.className = "et-custom-editor";
+      editor.innerHTML = markup;
+      wrapper.appendChild(title);
+      wrapper.appendChild(editor);
+      state.englishModuleCache.set(cacheKey, wrapper);
+      if (state.englishModuleCache.size > 400) {
+        state.englishModuleCache.clear();
+        state.englishModuleCache.set(cacheKey, wrapper);
+      }
+    }
+    return analyseModule(wrapper, module.index);
+  }
+
+  function editorSubsectionsMap(module) {
+    const map = {};
+    for (const subsection of (module && module.subsections) || []) {
+      map[subsection.key] = {
+        content: subsection.content || null,
+        mediaRich: subsection.mediaRich || 0,
+        mediaLink: subsection.mediaLink || 0
+      };
+    }
+    return map;
+  }
+
+  function editorModuleUnchanged(module, baseline) {
+    if (!baseline) return false;
+    if (state.editorEdits[module.key] || state.editorConfirmed[module.key]) {
+      return false;
+    }
+    if (
+      String(module.signature || "") !== String(baseline.signature || "")
+    ) {
+      return false;
+    }
+    if (
+      JSON.stringify(module.content || null) !==
+      JSON.stringify(baseline.content || null)
+    ) {
+      return false;
+    }
+    return (
+      JSON.stringify(editorSubsectionsMap(module)) ===
+      JSON.stringify(baseline.subsections || {})
+    );
+  }
+
+  function applyEnglishStructure(modules, edit) {
+    if (state.skipEnglishStructure) return;
+    const entryId = entryIdFromUrl();
+    if (!entryId || !state.entryEnglish || !state.entryEnglish.html) return;
+    for (const module of modules) {
+      if (edit) {
+        // The editor keeps its changed modules on the current DOM.  Only
+        // modules that still match the captured baseline borrow the English
+        // section structure.
+        const baseline =
+          state.editorBaseline &&
+          state.editorBaseline.modules &&
+          state.editorBaseline.modules[module.key];
+        const unchanged = editorModuleUnchanged(module, baseline);
+        if (!unchanged) continue;
+      }
+      const english = englishStructureFor(module, entryId);
+      if (!english) continue;
+      const displayTitle = module.title;
+      const titleEn = module.titleEn || english.titleEn;
+      // Section structure comes from English, but text length and lore word
+      // counts must stay in the page language (the original article).
+      const localizedContent = module.content;
+      const localizedTextLength = module.textLength;
+      Object.assign(module, english, {
+        key: module.key,
+        id: module.id,
+        index: module.index,
+        title: displayTitle,
+        titleEn,
+        element: module.element,
+        structureElement: english.element || null,
+        content: localizedContent,
+        textLength: localizedTextLength
+      });
+    }
   }
 
   function analysePage() {
@@ -1885,6 +2553,7 @@
     // The editor keeps Description / Additional Information / Voice-Over as
     // child blocks inside the Abstract module.  They have their own caps and
     // rules, so promote each child block to a module-like row.
+    applyEnglishStructure(modules, edit);
     if (moduleElements.some((element) => element.classList.contains("ed-module"))) {
       const children = [...document.querySelectorAll(".ed-module-header-child")];
       for (const child of children) {
@@ -1919,15 +2588,35 @@
               skills: 0
             }
           : measureElement(child);
+        const childContent = empty ? emptyContent() : extractDomContent(child);
+        if (
+          !empty &&
+          (/^additional information$/i.test(String(translated || "").trim()) ||
+            /^дополнительно$/i.test(String(title || "").trim()))
+        ) {
+          const records = countAdditionalRecords(child);
+          if (records) childContent.additionalEntries = records;
+        }
+        let childKey = id ? `child-${id}` : `child-${slug(title)}`;
+        if (modules.some((module) => module.key === childKey)) {
+          let suffix = 2;
+          while (modules.some((module) => module.key === `${childKey}-${suffix}`)) {
+            suffix += 1;
+          }
+          childKey = `${childKey}-${suffix}`;
+        }
         modules.push({
-          key: id ? `child-${id}` : `child-${slug(title)}`,
+          key: childKey,
           id,
           index: modules.length,
           element: child,
           title,
           titleEn: translated,
-          content: empty ? emptyContent() : extractDomContent(child),
+          content: childContent,
           ...counts,
+          ...(childContent.additionalEntries
+            ? { additionalEntries: childContent.additionalEntries }
+            : {}),
           subsections: [],
           emptyEditor: empty,
           cap: capRow
@@ -2019,10 +2708,24 @@
           module.mediaLink = remote.mediaLink || 0;
         }
         if (remote.additionalEntries != null) {
-          module.additionalEntries = Math.max(
-            remote.additionalEntries,
-            moduleHasContent(module) ? 1 : 0
-          );
+          const editorPath = /\/editor\//.test(location.pathname);
+          if (!editorPath) {
+            // The published API is authoritative for the viewer.  Counting
+            // selector matches on the rendered page can pick up unrelated
+            // nodes (e.g. comment editors) and inflate one record to dozens.
+            module.additionalEntries = remote.additionalEntries;
+          } else {
+            const localEntries =
+              Number(module.content && module.content.additionalEntries) || 0;
+            module.additionalEntries = Math.min(
+              500,
+              Math.max(
+                remote.additionalEntries,
+                localEntries,
+                moduleHasContent(module) ? 1 : 0
+              )
+            );
+          }
         }
       }
 
@@ -2106,12 +2809,14 @@
       "";
     if (!edit && abstractModule) {
       if (!moduleHasContent(abstractModule)) {
-        abstractModule.textLength = Math.max(headerDesc.length, 1);
-        abstractModule.sections = 1;
+        // A name-only page has no Abstract: do not invent a description or a
+        // section for it.  Only real header content is rewarded.
+        abstractModule.textLength = headerDesc.length;
+        abstractModule.sections = headerDesc ? 1 : 0;
         abstractModule.titleEn = "Icons & Description";
-        abstractModule.abstract = true;
+        abstractModule.abstract = Boolean(headerDesc.trim());
       }
-    } else if (!edit && !abstractModule && entryId) {
+    } else if (!edit && !abstractModule && entryId && headerDesc.trim()) {
       // Only a real article page gets an Abstract.  List pages such as the
       // Review Center have no entry id and must not show a phantom 10.
       modules.unshift({
@@ -2163,7 +2868,17 @@
   const EDITOR_BASELINE_SCHEMA = 5;
 
   function editorBaselineKey(entryId) {
-    return `rewardEditorBaseline:${entryId}`;
+    let token = "";
+    try {
+      token = sessionStorage.getItem("hwgcTabToken") || "";
+      if (!token) {
+        token = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+        sessionStorage.setItem("hwgcTabToken", token);
+      }
+    } catch (_) {
+      token = "default";
+    }
+    return `rewardEditorBaseline:${entryId}:${token}`;
   }
 
   async function saveEditorBaseline(baseline) {
@@ -2189,6 +2904,7 @@
 
   function snapshotEditorBaseline(analysis) {
     if (!analysis) return;
+    state.diffCache.clear();
     state.draftPreImport = false;
     state.editorEdits = Object.create(null);
     state.editorConfirmed = Object.create(null);
@@ -2199,6 +2915,8 @@
       entryId: analysis.entryId,
       at: Date.now(),
       schema: EDITOR_BASELINE_SCHEMA,
+      importSource: state.importSource || "",
+      importSession: state.importSession || null,
       confirmed: {},
       notification: {},
       modules: Object.fromEntries(
@@ -2378,6 +3096,8 @@
       state.editorBaseline = stored;
       state.editorConfirmed = { ...(stored.confirmed || {}) };
       state.notificationModules = { ...(stored.notification || {}) };
+      if (stored.importSource) state.importSource = stored.importSource;
+      if (stored.importSession) state.importSession = stored.importSession;
       state.editorSettled = true;
       return;
     }
@@ -2386,7 +3106,15 @@
     // is not counted as a later addition.
     state.editorBaseline = null;
     await waitForEditorSettled();
-    const settled = analysePage();
+    // The baseline must be the editor DOM as the writer sees it.  Borrowing
+    // English section names here would hide the sections that differ.
+    state.skipEnglishStructure = true;
+    let settled;
+    try {
+      settled = analysePage();
+    } finally {
+      state.skipEnglishStructure = false;
+    }
     if (!settled.modules || !settled.modules.length) return;
     snapshotEditorBaseline(settled);
   }
@@ -2708,7 +3436,7 @@
         if (state.draftPreImport) {
           base = fromEntry(domBase, domBase ? domBase.signature || "" : null);
         } else {
-          const domDelta = domBase ? diffUnits(domBase.content, current, kind) : null;
+          const domDelta = domBase ? cachedDiffUnits(domBase.content, current, kind) : null;
           if (domBase && hasAnyDelta(domDelta)) {
             base = fromEntry(domBase, domBase.signature || "");
           } else if (publishedModule) {
@@ -2722,7 +3450,7 @@
       } else {
         base = fromEntry(domBase, domBase ? domBase.signature || "" : null);
       }
-      const moduleDelta = diffUnits(base.content, current, kind);
+      const moduleDelta = cachedDiffUnits(base.content, current, kind);
       // Abstract filters/tags live outside the description text.  A signature
       // change (for example a new filter) is still an Abstract change, but
       // only when measured against the state at the Edit click.
@@ -2738,7 +3466,7 @@
       const subsectionRows = [];
       if (!mediaModule) for (const subsection of module.subsections || []) {
         const baseSubsection = base.subsections[subsection.key] || { content: emptyContent() };
-        const subsectionDelta = diffUnits(
+        const subsectionDelta = cachedDiffUnits(
           baseSubsection.content,
           subsection.content || emptyContent(),
           "custom"
@@ -2756,6 +3484,12 @@
           subsection.titleEn || subsection.title || ""
         );
         const rules = findRulesForModule(subsection, candidates, analysis.modules);
+        if (
+          analysis.menu === "Action Cards" &&
+          isActionCardSourceTitle(subsection.titleEn || subsection.title)
+        ) {
+          continue;
+        }
         if (existingSection && achievementSection) {
           const added = sectionChangeUnits(subsectionDelta);
           if (added > 0) {
@@ -2970,6 +3704,47 @@
             delta: moduleDelta
           });
         }
+        // A text change inside an existing Relationships / Related Items /
+        // Mentions section is worth 10, not another row/mention.
+        const npcSectionRules = rules.filter(isNpcExistingSectionRule);
+        if (
+          rows.length === rowsBefore &&
+          npcSectionRules.length &&
+          contentHasData(base.content) &&
+          hasAnyDelta(moduleDelta) &&
+          !deltaAddsRecords(moduleDelta) &&
+          !deltaAddsNewStructure(moduleDelta)
+        ) {
+          const textEdit = textEditAmounts(npcSectionRules, base.content);
+          rows.push({
+            rule: {
+              id: "existing-text-edit",
+              sections: [module.titleEn || module.title || "Edit"],
+              reward: {
+                variants: [
+                  { unit: "flat", min: textEdit.original, max: textEdit.original }
+                ]
+              },
+              localization: {
+                variants: [
+                  {
+                    unit: "flat",
+                    min: textEdit.localization,
+                    max: textEdit.localization
+                  }
+                ]
+              }
+            },
+            key: `edit|${module.key}|text-edit`,
+            quantity: 1,
+            reward: { min: textEdit.original, max: textEdit.original },
+            localization: {
+              min: textEdit.localization,
+              max: textEdit.localization
+            },
+            delta: moduleDelta
+          });
+        }
       }
 
       // Any change in Abstract (even a new tag) is one addition worth 10.
@@ -3009,7 +3784,7 @@
       }
 
       // A couple of links added to an existing table are a small edit: 10.
-      if (isLinkModuleTitle(module) && isSmallEditDelta(moduleDelta, base.content)) {
+      if (!rows.length && isLinkModuleTitle(module) && isSmallEditDelta(moduleDelta, base.content)) {
         rows.length = 0;
         const row = flatRow(module, "edit-small-10", "Small edit", 1, 10, 10);
         if (row) rows.push({ ...row, delta: moduleDelta });
@@ -3036,18 +3811,54 @@
           continue;
         }
         // Lore sections may have no 2.2 rule of their own; still keep the
-        // module so the check-list value can be assigned below.
+        // module so the check-list value can be assigned below.  The special
+        // lore author is paid by words even before the article appears in the
+        // check list, so this must not require a check-list row.
         const isLoreChange =
-          editorLoreChecklist &&
-          editorLoreChecklist.kind === "lore" &&
           hasAnyDelta(moduleDelta) &&
-          moduleLoreKind({ module }, analysis.menu);
+          Boolean(moduleLoreKind({ module }, analysis.menu)) &&
+          (isSpecialLoreAuthor() ||
+            (editorLoreChecklist && editorLoreChecklist.kind === "lore"));
         if (!isLoreChange) continue;
       }
       let moduleMin = 0;
       let moduleMax = 0;
       let moduleLocMin = 0;
       let moduleLocMax = 0;
+
+      // Abstract and Attributes are paid 20 when filled for the first time.
+      // A later addition to an already filled top section (a new filter or one
+      // Attributes line) is a small edit worth 10, not a second 20.
+      const topSection =
+        module.abstract ||
+        String(module.id) === "0" ||
+        isAttributesModule(module);
+      const topSectionFilled =
+        contentHasData(base.content) || Boolean(base.signature && module.signature);
+      if (
+        topSection &&
+        topSectionFilled &&
+        !correctionsOnly &&
+        (hasAnyDelta(moduleDelta) || signatureChanged)
+      ) {
+        rows.length = 0;
+        const label = isAttributesModule(module) ? "Attributes" : "Icons & Description";
+        const rule = {
+          id: "edit-top-section-10",
+          sections: [label],
+          reward: { variants: [{ unit: "flat", min: 10, max: 10 }] },
+          localization: { variants: [{ unit: "flat", min: 10, max: 10 }] }
+        };
+        rows.push({
+          rule,
+          key: `edit|${module.key}|top-section-10`,
+          quantity: 1,
+          reward: { min: 10, max: 10 },
+          localization: { min: 10, max: 10 },
+          delta: moduleDelta
+        });
+      }
+
       for (const row of rows) {
         moduleMin += row.reward.min;
         moduleMax += row.reward.max;
@@ -3137,19 +3948,53 @@
       }
     }
 
-    // Lore sections are paid from the "Lore" sheet of the check list.
+    // Lore sections are paid from the "Lore" sheet of the check list, or by
+    // words for the special lore author.  When the writer extends the same
+    // lore section in pieces, pay only the added share.
     const loreChecklist = editorLoreChecklist;
-    if (loreChecklist && loreChecklist.kind === "lore") {
-      const loreRows = (loreChecklist.rows || []).filter(
+    if (
+      (loreChecklist && loreChecklist.kind === "lore") ||
+      isSpecialLoreAuthor()
+    ) {
+      const loreRows = ((loreChecklist && loreChecklist.rows) || []).filter(
         (row) => !row.kind || row.kind === "lore"
       );
-      const loreLabel = t("checklist.lore", "Lore (check list)");
+      const loreLabel = isSpecialLoreAuthor()
+        ? t("checklist.loreWords", "Лор (по словам 237301566)")
+        : t("checklist.lore", "Lore (check list)");
       for (const item of modules) {
         if (item.module.virtual) continue;
         const kind = moduleLoreKind(item, analysis.menu);
         if (!kind) continue;
-        const value = roundReward(loreRowValue(loreRows, kind));
+        const delta = item.delta || null;
+        const currentWords = countLoreWords(item.module);
+        const englishWords = loreLocalizationWords(item.module);
+        const firstFill = !delta || !contentHasData(delta.oldContent);
+        const addedWords = firstFill
+          ? currentWords
+          : delta
+            ? addedLoreWords(delta)
+            : 0;
+        if (!addedWords) continue;
+        let value = 0;
+        if (isSpecialLoreAuthor()) {
+          value = roundReward(addedWords * specialLoreRate());
+        } else {
+          const full = roundReward(loreSheetTotal(loreRows, kind));
+          if (!full) continue;
+          value = firstFill
+            ? full
+            : roundReward(full * (addedWords / Math.max(currentWords, addedWords)));
+        }
         if (!value) continue;
+        const addedEnglish = firstFill
+          ? englishWords
+          : Math.round(
+              addedWords * (englishWords / Math.max(currentWords, 1))
+            );
+        const localizationValue = isSpecialLoreAuthor()
+          ? roundReward(value * 0.7)
+          : roundReward(addedEnglish * SPECIAL_LORE_RATE_RU * 0.7);
         totalMin -= item.min;
         totalMax -= item.max;
         localizationMin -= item.locMin;
@@ -3160,23 +4005,27 @@
               id: `checklist-lore-${kind}`,
               sections: [loreLabel],
               reward: { variants: [{ unit: "flat", min: value, max: value }] },
-              localization: { variants: [{ unit: "flat", min: value, max: value }] }
+              localization: {
+                variants: [
+                  { unit: "flat", min: localizationValue, max: localizationValue }
+                ]
+              }
             },
             key: "checklist-lore",
             quantity: 1,
             reward: { min: value, max: value },
-            localization: { min: value, max: value }
+            localization: { min: localizationValue, max: localizationValue }
           }
         ];
         item.min = value;
         item.max = value;
-        item.locMin = value;
-        item.locMax = value;
+        item.locMin = localizationValue;
+        item.locMax = localizationValue;
         item.checklist = true;
         totalMin += value;
         totalMax += value;
-        localizationMin += value;
-        localizationMax += value;
+        localizationMin += localizationValue;
+        localizationMax += localizationValue;
       }
     }
 
@@ -3214,6 +4063,21 @@
     }));
   }
 
+  // English section names offered as a read-only hint when a module was not
+  // recognised.  Selecting one never changes the score.
+  function hintSectionsFor(menu) {
+    const candidates = candidatesFor(menu);
+    const out = new Set();
+    for (const rule of (state.data && state.data.content) || []) {
+      if (!ruleMatchesMenu(rule, candidates)) continue;
+      for (const section of rule.sections || []) {
+        const text = String(section || "").trim();
+        if (text) out.add(text);
+      }
+    }
+    return [...out].sort((left, right) => left.localeCompare(right));
+  }
+
   function ruleMatchesMenu(rule, candidates) {
     if (!candidates.length) return false;
     const categories = (rule.categories || []).map(normalise);
@@ -3244,7 +4108,13 @@
         continue;
       }
       if (!module.headings.length) continue;
-      if (!textMatchesSection(module.headings.join("\n"), rule.sections)) continue;
+      // Check headings one by one: a "Source" + "Event Wish" pair must still
+      // match the "Banners" rule, and the joined text would hide it.
+      const headingMatchesRule =
+        module.headings.some((heading) =>
+          textMatchesSection(heading, rule.sections)
+        ) || textMatchesSection(module.headings.join("\n"), rule.sections);
+      if (!headingMatchesRule) continue;
       // Do not pull a rule from a sub-heading if that section is actually a
       // separate module on the page (e.g. "Voice-Over" inside "Mentions").
       const belongsToOtherModule = (rule.sections || []).some((section) =>
@@ -3272,7 +4142,21 @@
     ) {
       return [locationOverviewRule()];
     }
-    return result.map((rule) =>
+    const unique = [];
+    const seenSections = new Set();
+    // Inside the Mentions module the word "Dialogues"/"Dialog" is a heading,
+    // not a separate NPC Dialogue module.  Pay only the Mentions rate there.
+    const mentionsModule = /^mentions?$/i.test(String(moduleTitle || "").trim());
+    for (const rule of result) {
+      if (mentionsModule && ruleHasSection(rule, "Dialogue")) continue;
+      const key = `${(rule.sections || []).map(normalise).join("|")}::${JSON.stringify(
+        rule.reward || {}
+      )}`;
+      if (seenSections.has(key)) continue;
+      seenSections.add(key);
+      unique.push(rule);
+    }
+    return unique.map((rule) =>
       rule.id === "2.2-r104" && usesLocationOverviewRate(module)
         ? locationOverviewRule()
         : rule
@@ -3442,6 +4326,26 @@
     };
   }
 
+  // Additional Information is a list of records.  The editor renders each
+  // record as an ".ed-story-item" (the same preview component used by the
+  // Body/Story modules), so count the current records from the DOM instead of
+  // trusting the published API count.  The API can already contain the
+  // rejected version, which would make new records look old.
+  function countAdditionalRecords(root) {
+    if (!root || typeof root.querySelectorAll !== "function") return 0;
+    const selectors = [
+      ".ed-story-item",
+      "[class*='additional-item']",
+      "[class*='additional-record']",
+      "[data-additional-record]"
+    ];
+    for (const selector of selectors) {
+      const count = root.querySelectorAll(selector).length;
+      if (count) return count;
+    }
+    return 0;
+  }
+
   function moduleKind(module) {
     const ids = (module.components || []).map((component) => component.component_id);
     if (ids.includes("gallery_character")) return "gallery";
@@ -3576,6 +4480,50 @@
       if (!newMap.has(key)) removed.push(item);
     }
     return { added, removed };
+  }
+
+  function hashText(value) {
+    const text = String(value || "");
+    let hash = 0;
+    for (let index = 0; index < text.length; index += 1) {
+      hash = (hash * 31 + text.charCodeAt(index)) | 0;
+    }
+    return hash;
+  }
+
+  function contentFingerprint(content) {
+    if (!content) return "0";
+    return [
+      (content.text || "").length,
+      hashText(content.text),
+      content.rawLength || 0,
+      content.tables || 0,
+      content.rows || 0,
+      content.dataRows || 0,
+      (content.entries || []).length,
+      hashText(JSON.stringify(content.entries || [])),
+      (content.images || []).length,
+      (content.items || []).length,
+      hashText(JSON.stringify(content.items || [])),
+      (content.headings || []).length,
+      hashText(JSON.stringify(content.headings || [])),
+      (content.blocks || []).length,
+      hashText(JSON.stringify(content.blocks || [])),
+      (content.videos || []).length
+    ].join(":");
+  }
+
+  // Incremental diff cache: a module that did not change between two panel
+  // refreshes reuses its previous delta instead of walking the whole DOM.
+  function cachedDiffUnits(oldContent, newContent, kind) {
+    const key = `${kind}|${contentFingerprint(oldContent)}|${contentFingerprint(
+      newContent
+    )}`;
+    if (state.diffCache.has(key)) return state.diffCache.get(key);
+    const value = diffUnits(oldContent, newContent, kind);
+    state.diffCache.set(key, value);
+    if (state.diffCache.size > 600) state.diffCache.clear();
+    return value;
   }
 
   function diffUnits(oldContent, newContent, kind) {
@@ -4205,6 +5153,7 @@
       // module limit minimum here would inflate one small section to 380.
       total = 10;
     }
+    if (rules.some(ruleUsesSkillRounding)) total = roundSkillTotal(total);
     return total;
   }
 
@@ -4248,6 +5197,7 @@
     }
     // The section was paid by the module minimum, not by a rate: mirror it.
     if (!total && score > 0) return score;
+    if (rules.some(ruleUsesSkillRounding)) total = roundSkillTotal(total);
     return total;
   }
 
@@ -4381,6 +5331,17 @@
           sectionDelta.titleEn || sectionDelta.title || ""
         );
         const rules = findRulesForModule(pseudo, candidates, []);
+        // Inside the NPC Mentions module the "Dialogues" heading belongs to
+        // Mentions (40 / 30), not to the separate NPC Dialogue rate.
+        let sectionRules = rules;
+        if (menu === "NPC Archive" && /^mentions?$/i.test(translateModule(moduleName || ""))) {
+          sectionRules = rules.filter((rule) => !ruleHasSection(rule, "Dialogue"));
+          if (!sectionRules.length) {
+            sectionRules = findRulesForModule(overviewPseudo, candidates, []).filter(
+              (rule) => ruleHasSection(rule, "Mentions")
+            );
+          }
+        }
         if (existingSection && achievementSection) {
           const added = sectionChangeUnits(sectionDelta);
           if (added > 0) {
@@ -4388,7 +5349,7 @@
               key: normalise(sectionDelta.title || "")
             });
             const firstFillAmounts = sectionFirstFillAmounts(
-              rules,
+              sectionRules,
               sectionDelta.oldSection
             );
             const maxUnits = firstFillAmounts.original
@@ -4443,25 +5404,25 @@
             sectionRows.push({
               title,
               delta: sectionDelta,
-              rules,
+              rules: sectionRules,
               score,
               localization
             });
             continue;
           }
         }
-        if (!rules.length) continue;
-        let sectionScore = suggestSectionScore(sectionDelta, rules, config);
+        if (!sectionRules.length) continue;
+        let sectionScore = suggestSectionScore(sectionDelta, sectionRules, config);
         let sectionLocalization = suggestSectionLocalization(
           sectionDelta,
-          rules,
+          sectionRules,
           sectionScore
         );
         // Media entries may sit inside another section (image + date + text +
         // HoYoLab/YouTube link).  Count them by their format, not by the
         // section name.
         const isMediaSection =
-          rules.some(isMediaRule) || /^(media|медиа)$/i.test(sectionDelta.title || "");
+          sectionRules.some(isMediaRule) || /^(media|медиа)$/i.test(sectionDelta.title || "");
         if (isMediaSection) {
           const oldSection = sectionDelta.oldSection || {};
           const newSection = sectionDelta.newSection || {};
@@ -4488,7 +5449,7 @@
           !deltaAddsNewStructure(sectionDelta) &&
           hasAnyDelta(sectionDelta)
         ) {
-          const textEdit = textEditAmounts(rules, sectionDelta.oldSection);
+          const textEdit = textEditAmounts(sectionRules, sectionDelta.oldSection);
           sectionScore = textEdit.original;
           sectionLocalization = textEdit.localization;
         }
@@ -4496,7 +5457,7 @@
           sectionRows.push({
             title: sectionDelta.title,
             delta: sectionDelta,
-            rules,
+            rules: sectionRules,
             score: sectionScore,
             localization: sectionLocalization
           });
@@ -4521,6 +5482,13 @@
           if (!title || !trialPattern.test(title)) continue;
           if (sectionRows.some((row) => normalise(row.title) === normalise(title))) continue;
           sectionRows.push({ title, delta, rules: [], score: 10, localization: 10 });
+        }
+      }
+      if (menu === "Action Cards") {
+        for (let index = sectionRows.length - 1; index >= 0; index -= 1) {
+          if (isActionCardSourceTitle(sectionRows[index].title)) {
+            sectionRows.splice(index, 1);
+          }
         }
       }
       let moduleRules = !sectionRows.length
@@ -4608,6 +5576,17 @@
         // "Quick start" inside "Additional Information").  Fall back to the
         // rule for the module title so 20/section is still applied.
         suggested = moduleRuleScore;
+      }
+      const topSectionNameEn = String(translateModule(moduleName || "") || "").trim();
+      const topSectionEdit =
+        !firstFill &&
+        (String(id) === "0" || /^attributes$/i.test(topSectionNameEn)) &&
+        (contentHasData(oldContent) ||
+          (String(id) === "0" && pageHasOtherFilter(oldPage))) &&
+        hasAnyDelta(delta);
+      if (topSectionEdit) {
+        type = "AddNewContent";
+        suggested = 10;
       }
       // Any change in Abstract (including a new tag) is one addition worth 10.
       // The published entry may already contain the change, so the author's
@@ -4759,6 +5738,7 @@
       if (domainLocalization != null) {
         localization = domainLocalization;
       }
+      if (topSectionEdit) localization = 10;
       // Categories without their own rate sheet mirror the original.
       if (!localization && !candidates.length && suggested > 0) {
         localization = suggested;
@@ -4770,8 +5750,9 @@
         const words = addedLoreWords(delta);
         if (words > 0) {
           specialLoreWords = words;
-          suggested = roundReward(words * 0.8);
-          localization = roundReward(words * 0.8 * 0.7);
+          const rate = specialLoreRate();
+          suggested = roundReward(words * rate);
+          localization = roundReward(suggested * 0.7);
         }
       }
       // Localization is a variant of the same reward: never above the original.
@@ -5059,6 +6040,7 @@
   function renderAudit() {
     const host = state.host;
     if (!host) return;
+    setArticleChrome(true);
     const computed = computeAuditRows();
     const summary = host.querySelector("[data-rw='summary']");
     const banner = host.querySelector("[data-rw='banner']");
@@ -5172,8 +6154,28 @@
     return (rule.sections || []).some((section) => normalise(section).includes(normalise(needle)));
   }
 
+  // TCG skills cost 15 each, but the section total is rounded up to a full ten
+  // (7 skills = 105 -> 110), as required by the 2.2 sheet.
+  function ruleUsesSkillRounding(rule) {
+    return ruleHasSection(rule, "Skills");
+  }
+
+  function roundSkillTotal(value) {
+    const amount = Number(value) || 0;
+    return amount > 0 ? Math.ceil(amount / 10) * 10 : 0;
+  }
+
   function isAdditionalRule(rule) {
     return ruleHasSection(rule, "Additional Information");
+  }
+
+  function isNpcExistingSectionRule(rule) {
+    return (
+      ruleHasSection(rule, "Mentions") ||
+      ruleHasSection(rule, "Relationships") ||
+      ruleHasSection(rule, "Related Items") ||
+      ruleHasSection(rule, "Related Quests")
+    );
   }
 
   function isMediaRule(rule) {
@@ -5184,6 +6186,125 @@
   // when the editor shows the placeholder name "Blank".  Everything inside it
   // belongs to the Media rule, not to generic section/table rules.
   const MEDIA_MODULE_NAME = /^(media|медиа|メディア|미디어|媒體|媒体|média|medien|medios|mídia)$/i;
+
+  function isTravelersTalesAnthology(module) {
+    const title = String(module.titleEn || module.title || "").trim();
+    if (/^anthology chapter$/i.test(title)) return true;
+    if (
+      (module.headings || []).filter((heading) =>
+        /^(информация о задании|quest information)/i.test(heading)
+      ).length >= 2
+    ) {
+      return true;
+    }
+    const text = String(
+      (module.content && module.content.text) || module.text || ""
+    );
+    return (
+      (text.match(/информация о задании|quest information/gi) || []).length >= 2
+    );
+  }
+
+  function travelersTalesRows(module) {
+    const sections = headingSections(module, { includeTableHeadings: true });
+    if (!sections || !sections.length) return null;
+    const questHeadings = sections.filter(
+      (section) =>
+        section.level === 2 &&
+        /^(информация о задании|quest information)/i.test(section.title)
+    );
+    const groupLevel = questHeadings.length
+      ? 2
+      : Math.min(...sections.map((section) => section.level));
+    const groups = sections.filter((section) => section.level === groupLevel);
+    if (!groups.length) return null;
+    const rows = [];
+    for (let index = 0; index < groups.length; index += 1) {
+      const group = groups[index];
+      const next = groups[index + 1];
+      const children = sections.filter(
+        (section) =>
+          section.level > groupLevel &&
+          section.index > group.index &&
+          (!next || section.index < next.index)
+      );
+      const info =
+        group.tables.find((table) =>
+          /description|условия открытия|награда|reward/i.test(
+            table.textContent || ""
+          )
+        ) || group.tables[0];
+      const location =
+        children.find((section) =>
+          /starting location|начальная точка|^location$/i.test(
+            String(section.title || "").trim()
+          )
+        ) ||
+        group.tables.find(
+          (table) =>
+            table.querySelector(
+              "custom-map, custom-image, .custom-image-wrapper, img, iframe"
+            ) &&
+            !/description|requirements|reward|quest description/i.test(
+              table.textContent || ""
+            )
+        );
+      const chronicle =
+        children.find((section) =>
+          /chronicle|diary|запись в путевом дневнике/i.test(
+            String(section.title || "").trim()
+          )
+        ) || null;
+      const dialogueTables = group.tables.filter(
+        (table) =>
+          table !== info &&
+          table !== location &&
+          table !== chronicle &&
+          /(?:traveler|paimon|[A-ZА-Я][^:]{1,40}):/i.test(
+            table.textContent || ""
+          )
+      );
+      const dialogue =
+        children.find((section) =>
+          /dialogue|диалог/i.test(String(section.title || "").trim())
+        ) || (dialogueTables.length ? dialogueTables[0] : null);
+      const chronicleTable =
+        (chronicle && chronicle.tables[0]) ||
+        group.tables[group.tables.length - 1] ||
+        null;
+      if (info) {
+        const row = flatRow(
+          module,
+          `tt-info-${index}`,
+          "Quest Information",
+          1,
+          50,
+          30
+        );
+        if (row) rows.push(row);
+      }
+      if (location) {
+        const row = flatRow(module, `tt-location-${index}`, "Location", 1, 20, 10);
+        if (row) rows.push(row);
+      }
+      if (dialogue || info || chronicleTable) {
+        const row = flatRow(module, `tt-dialogue-${index}`, "Dialogue", 1, 5, 5);
+        if (row) rows.push(row);
+      }
+      if (chronicleTable) {
+        const row = flatRow(
+          module,
+          `tt-chronicle-${index}`,
+          "Chronicle Log",
+          1,
+          20,
+          20
+        );
+        if (row) rows.push(row);
+      }
+    }
+    return rows.length ? rows : null;
+  }
 
   function isMediaModule(module) {
     if (!module) return false;
@@ -5212,10 +6333,10 @@
   }
 
   function isChallengeRule(rule) {
-    return (
-      ruleHasSection(rule, "Character Invitation Challenge") ||
-      ruleHasSection(rule, "Properties-Guest Challenge")
-    );
+    // Friendly Fracas + Serious Showdown are paid together as 150 / 100.
+    // Guest Challenge is a separate section (80 / 50) and must not be
+    // swallowed by this combination.
+    return ruleHasSection(rule, "Character Invitation Challenge");
   }
 
   function localizationAmountFor(rule, quantity, key, module) {
@@ -5286,8 +6407,8 @@
   function mediaAmounts(module) {
     let rich = Number(module.mediaRich) || 0;
     let link = Number(module.mediaLink) || 0;
-    if (!rich && !link && module.element) {
-      const detected = mediaEntriesInElement(module.element);
+    if (!rich && !link && moduleRoot(module)) {
+      const detected = mediaEntriesInElement(moduleRoot(module));
       rich = detected.rich;
       link = detected.link;
     }
@@ -5380,7 +6501,9 @@
       case "mention":
         return module.mentionRows != null
           ? module.mentionRows
-          : Math.max(0, module.listItems || module.rows || 0);
+          : module.content && module.content.mentionRows != null
+            ? module.content.mentionRows
+            : Math.max(0, module.listItems || module.rows || 0);
       case "relationship":
       case "quest":
       case "achievement":
@@ -5425,12 +6548,81 @@
     const index = state.variant[key] || 0;
     const variant = variants[index] || variants[0] || null;
     if (!variant) return { min: 0, max: 0, tier: -1, variant: null };
+    let min = variant.min * quantity;
+    let max = variant.max * quantity;
+    if (ruleUsesSkillRounding(rule)) {
+      min = roundSkillTotal(min);
+      max = roundSkillTotal(max);
+    }
     return {
-      min: variant.min * quantity,
-      max: variant.max * quantity,
+      min,
+      max,
       tier: -1,
       variant
     };
+  }
+
+  const SHOP_RECIPE_TITLE =
+    /recipe|recipes|рецепт|receta|receita|recette|rezept|ricetta|ricette|resep|レシピ|레시피|สูตรอาหาร|công thức|食谱|食譜|配方|tarif|recept/i;
+
+  function shopTableStats(module) {
+    const root = moduleRoot(module);
+    if (!root || typeof root.querySelectorAll !== "function") return [];
+    const stats = [];
+    const headings = [...root.querySelectorAll("h1, h2, h3, h4")];
+    for (const table of root.querySelectorAll("table")) {
+      const itemRows = [...table.querySelectorAll("tr")].filter((row) =>
+        row.querySelector("custom-entry, .custom-entry-wrapper, img, a[href]")
+      ).length;
+      if (!itemRows) continue;
+      // The heading is often a sibling of the table wrapper, not of <table>.
+      // Use the last heading that precedes this table in document order.
+      let heading = "";
+      for (const node of headings) {
+        if (node.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING) {
+          heading = (node.innerText || node.textContent || "").trim();
+        }
+      }
+      const firstRow = table.querySelector("tr");
+      const headerText = firstRow
+        ? [...firstRow.querySelectorAll("td, th")]
+            .map((cell) => (cell.textContent || "").trim())
+            .join(" ")
+        : "";
+      stats.push({
+        itemRows,
+        recipe: SHOP_RECIPE_TITLE.test(`${heading} ${headerText}`)
+      });
+    }
+    return stats;
+  }
+
+  function shopItemRowCount(module) {
+    const stats = shopTableStats(module);
+    if (stats.length) return stats.reduce((sum, item) => sum + item.itemRows, 0);
+    // Editor / audit modules built from API data do not keep the live DOM.
+    return Number(module && module.dataRows) || Number(module && module.rows) || 0;
+  }
+
+  // A very large NPC shop is paid as two shops: Recipes separately from food
+  // and ingredients.  Smaller shops stay one unit.
+  function shopParts(module) {
+    const stats = shopTableStats(module);
+    const total = stats.reduce((sum, item) => sum + item.itemRows, 0);
+    if (total < 30 || stats.length < 2) {
+      return [{ key: "all", label: "Shop", quantity: shopItemRowCount(module) }];
+    }
+    const recipes = stats
+      .filter((item) => item.recipe)
+      .reduce((sum, item) => sum + item.itemRows, 0);
+    const food = total - recipes;
+    if (recipes > 0 && food > 0) {
+      return [
+        { key: "recipes", label: "Shop (Recipes)", quantity: recipes },
+        { key: "food", label: "Shop (Food & Ingredients)", quantity: food }
+      ];
+    }
+    return [{ key: "all", label: "Shop", quantity: total }];
   }
 
   function suggestQuantity(rule, module, cap) {
@@ -5441,7 +6633,9 @@
 
     // Tiers with thresholds are driven by the detected amount (e.g. shop size).
     if ((rule.reward.tiers || []).length && (rule.reward.thresholds || []).length) {
-      if (/shop/i.test(module.title)) return Math.max(1, module.rows || 1);
+      if (/shop/i.test(String(module.titleEn || module.title || ""))) {
+        return Math.max(1, shopItemRowCount(module) || 1);
+      }
       return Math.max(1, quantity);
     }
 
@@ -5450,9 +6644,20 @@
   }
 
   function isLoreModuleTitle(module) {
-    return /^(lore|лор|areas|области|event|событие)$/i.test(
+    return /^(lore|лор|области|areas|событие|event)$/i.test(
       String(module.titleEn || module.title || "").trim()
     );
+  }
+
+  function loreModuleFromEnglish(modules) {
+    const page = state.entryEnglish && state.entryEnglish.page;
+    if (!page) return null;
+    const english = (page.modules || []).find((module) =>
+      /^(lore|лор)$/i.test(translateModule(module.name || ""))
+    );
+    if (!english) return null;
+    const id = String(english.id || "");
+    return (modules || []).find((module) => id && String(module.id) === id) || null;
   }
 
   function collectAuthorIds(value, ids, depth = 0) {
@@ -5463,6 +6668,15 @@
     }
     if (typeof value !== "object") return;
     for (const [key, item] of Object.entries(value)) {
+      if (
+        /^(icon_url|header_img_url|avatar|avatar_url)$/i.test(key) &&
+        typeof item === "string"
+      ) {
+        const match = item.match(
+          /\/(?:hoyolab-wiki|event-ugc-hoyowiki)\/\d{4}\/\d{2}\/\d{2}\/(\d{5,})\//
+        );
+        if (match) ids.add(match[1]);
+      }
       if (
         /^(uid|user_?id|author|author_?uid|creator|creator_?uid|created_?by|editor|editor_?uid)$/i.test(
           key
@@ -5498,6 +6712,7 @@
     collectAuthorIds(audit.oldPage, ids);
     collectAuthorIds(audit.audit, ids);
     collectAuthorIds(state.entryData && state.entryData.page, ids);
+    collectAuthorIds(state.entryEnglish && state.entryEnglish.page, ids);
     for (const element of document.querySelectorAll(
       "[data-uid], [data-author-id], [data-user-id]"
     )) {
@@ -5516,13 +6731,133 @@
     return state.specialLoreAuto === true;
   }
 
+  function isEnglishWikiPage() {
+    return /^en(?:-|$)/i.test(String(pageLang() || ""));
+  }
+
+  // Original lore: Russian words use 0.8, English words use 0.65.
+  function specialLoreRate() {
+    return isEnglishWikiPage()
+      ? SPECIAL_LORE_RATE_EN
+      : SPECIAL_LORE_RATE_RU;
+  }
+
+  function countWordsInText(text) {
+    return (String(text || "").match(/[\p{L}\p{N}]+/gu) || []).length;
+  }
+
   function countLoreWords(module) {
     const text = (module.content && module.content.text) || module.text || "";
-    return (String(text).match(/[\p{L}\p{N}]+/gu) || []).length;
+    return countWordsInText(text);
+  }
+
+  function englishLoreModuleFor(module) {
+    const page = state.entryEnglish && state.entryEnglish.page;
+    if (!page) return null;
+    const id = String((module && module.id) || "");
+    const modules = page.modules || [];
+    return (
+      modules.find((item) => id && String(item.id) === id) ||
+      modules.find((item) => /^(lore|лор)$/i.test(translateModule(item.name || ""))) ||
+      null
+    );
+  }
+
+  function englishLoreWords(module) {
+    const english = englishLoreModuleFor(module);
+    if (!english) return 0;
+    return countWordsInText(extractContent(english).text || "");
+  }
+
+  function loreLocalizationWords(module) {
+    return englishLoreWords(module) || countLoreWords(module);
   }
 
   function isAscendModule(module) {
     return /^(ascend|возвысить|возвышение)$/i.test(String(module.titleEn || module.title || "").trim());
+  }
+
+  function parseMaterialList(raw) {
+    if (Array.isArray(raw)) return raw;
+    const text = String(raw || "").trim();
+    if (!text) return [];
+    const inner = text.replace(/^\$/, "").replace(/\$$/, "");
+    try {
+      const value = JSON.parse(inner);
+      return Array.isArray(value) ? value : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function ascensionMaterialNames(module) {
+    const names = [];
+    if (module && Array.isArray(module.components) && module.components.length) {
+      for (const component of module.components) {
+        const payload = parseComponentData(component);
+        for (const row of (payload && payload.list) || []) {
+          for (const raw of row.materials || []) {
+            for (const item of parseMaterialList(raw)) {
+              if (item && item.nickname) {
+                names.push({
+                  epid: String(item.ep_id || ""),
+                  name: String(item.nickname)
+                });
+              }
+            }
+          }
+        }
+      }
+      return names;
+    }
+    const entries = (module && module.content && module.content.entries) || [];
+    for (const entry of entries) {
+      if (entry && entry.name) {
+        names.push({ epid: String(entry.epid || ""), name: String(entry.name) });
+      }
+    }
+    return names;
+  }
+
+  // A writer may fill an Ascend table with another language's content.  The
+  // material names then stay untranslated; in that case the original reward is
+  // the localization rate (70), not 100.
+  function ascendImportedFromAnotherLanguage(module) {
+    const page = state.entryEnglish && state.entryEnglish.page;
+    if (!page) return false;
+    if (/^en(?:-|$)/i.test(String(pageLang() || ""))) return false;
+    const id = String((module && module.id) || "");
+    const englishModule = id
+      ? (page.modules || []).find((item) => String(item.id) === id)
+      : null;
+    if (!englishModule) return false;
+    const local = ascensionMaterialNames(module);
+    const english = ascensionMaterialNames(englishModule);
+    if (local.length < 3 || english.length < 3) return false;
+    const englishByEpid = new Map();
+    for (const item of english) {
+      if (item.epid) englishByEpid.set(item.epid, item.name);
+    }
+    let shared = 0;
+    let same = 0;
+    for (const item of local) {
+      if (!item.epid || !englishByEpid.has(item.epid)) continue;
+      shared += 1;
+      if (
+        String(item.name).trim().toLowerCase() ===
+        String(englishByEpid.get(item.epid)).trim().toLowerCase()
+      ) {
+        same += 1;
+      }
+    }
+    return shared >= 3 && same === shared;
+  }
+
+  function ascendReuseEnabled(module) {
+    if (state.ascendReuse[module.key] != null) {
+      return state.ascendReuse[module.key] === true;
+    }
+    return ascendImportedFromAnotherLanguage(module);
   }
 
   function isCharacterLoreModule(module) {
@@ -5530,13 +6865,123 @@
   }
 
   function isFirearmCustomization(module) {
-    return /сборка оружия|firearm customization/i.test(
-      String(module.titleEn || module.title || "")
+    const text = [
+      module.titleEn,
+      module.title,
+      ...(module.headings || [])
+    ]
+      .filter(Boolean)
+      .join(" ");
+    return (
+      String(module.id || "") === "10164" ||
+      /сборка оружия|firearm customization|firearm attachment|personalizzazione arma da fuoco|銃器アタッチメント|총기 장착|montage d.arme|montaje de arma|waffenmontage|montagem de arma|senjata api|lắp ráp vũ khí|tổng quan/i.test(
+        text
+      )
     );
   }
 
   function isRecommendationsModule(module) {
     return /рекомендац|recommend/i.test(String(module.titleEn || module.title || ""));
+  }
+
+  function isRecommendedCharactersModule(module) {
+    const title = String(module.titleEn || module.title || "");
+    return (
+      isRecommendationsModule(module) ||
+      /recomendad|recommand|consigliat|empfohlen|empfehl|önerilen|oneri|おすすめ|お勧め|추천|推荐|推薦|แนะนำ|đề xuất|de xuat|gợi ý|goi y/i.test(
+        title
+      )
+    );
+  }
+
+  function moduleHasDynamicSkin(module) {
+    const text = String((module && module.content && module.content.text) || "");
+    return /dynamic\s+skin|skin animat|aspecto[s]? din[aá]mic|cubierta[s]? hologr[aá]fic|ปกไดนามิก|mặt bài kỳ ảo|динамическ[\u0430-\u044f\u0451]*\s+облик|голографическ[\u0430-\u044f\u0451]*\s+дизайн/i.test(text);
+  }
+
+  // Action Cards keep the shop in the Details module, often without a rule
+  // for this category.  It is a separate 20 / 10 section.
+  // "Source"/"Origine"/"Cách Nhận" is only a heading inside the Action Card
+  // shop block; it is not a separate paid section.
+  function isActionCardSourceTitle(value) {
+    return /^(source|origine|sumber|cách nhận|cach nhan|происхождение|источник|來源|来源|出典|출처|ที่มา|kaynak)$/i.test(
+      String(value || "").trim()
+    );
+  }
+
+  function cardBoxDetailsRows(module) {
+    if (!module || (String(module.id) !== "10153" && !/^(properties|details|подробности|更多訊息)$/i.test(
+      String(module.titleEn || module.title || "").trim()
+    ))) {
+      return [];
+    }
+    const text = `${(module.headings || []).join(" ")} ${
+      (module.content && module.content.text) || ""
+    }`;
+    const rows = [];
+    if (
+      /card shop|shop|магазин|tienda|toko kartu|cửa hàng|negozio|商店|ショップ|상점|ร้านค้า|牌盒描述/i.test(
+        text
+      )
+    ) {
+      rows.push(flatRow(module, "cb-shop", "Shop", 1, 20, 10));
+    }
+    if (
+      /soundtracks?|саундтрек|音轨|原声|banda sonora|bande originale|colonna sonora|trilha sonora|サウンドトラック|사운드트랙|ซาวด์แทร็ก|nhạc nền|müzik|filmmusik/i.test(
+        text
+      )
+    ) {
+      rows.push(flatRow(module, "cb-soundtrack", "Soundtrack", 1, 20, 10));
+    }
+    // A real Source section (a table of its own) is a separate 20 / 10
+    // block.  A heading-only "Source" table that merely wraps Card Shop is
+    // not functional and must not add a second row.
+    const source = (headingSections(module) || []).find(
+      (section) =>
+        /^source$|^источник$/i.test(String(section.title || "").trim()) &&
+        (section.tables.length || section.images)
+    );
+    if (source) {
+      rows.push(flatRow(module, "cb-source", "Source", 1, 20, 10));
+    }
+    return rows.filter(Boolean);
+  }
+
+  function actionCardShopRow(module) {
+    if (!module || String(module.id) !== "56") return null;
+    const text = `${(module.headings || []).join(" ")} ${
+      (module.content && module.content.text) || ""
+    }`;
+    if (
+      !/card shop|shop|магазин|tienda|toko kartu|cửa hàng|negozio|商店|ショップ|상점|ร้านค้า/i.test(
+        text
+      )
+    ) {
+      return null;
+    }
+    return flatRow(module, "ac-shop", "Shop", 1, 20, 10);
+  }
+
+  function actionCardRelatedCount(module) {
+    if (!module || String(module.id) !== "56") return 0;
+    const relatedPattern =
+      /related cards?|cartas relacionadas|kartu terkait|các thẻ liên quan|связанные карты|関連カード|関連|弓キャラ|他の弓|관련 카드|การ์ดที่เกี่ยวข้อง/i;
+    const root = moduleRoot(module);
+    if (root) {
+      let seen = false;
+      let count = 0;
+      for (const node of root.querySelectorAll("h1, h2, h3, h4, table")) {
+        if (/^H[1-4]$/.test(node.tagName)) {
+          if (relatedPattern.test(node.textContent || "")) seen = true;
+          continue;
+        }
+        if (seen) count += 1;
+      }
+      if (count) return count;
+    }
+    const text = String((module.content && module.content.text) || "");
+    if (relatedPattern.test(text)) return Math.max(1, Number(module.tables) || 1);
+    return 0;
   }
 
   function moduleHasContent(module) {
@@ -5556,6 +7001,24 @@
     );
   }
 
+  // Modules that are only known from the wiki database (or a leftover
+  // placeholder) must not be displayed as if they exist in the article.
+  // A module is present when it has real content or a paid row; an empty
+  // fallback container that only repeats the article title is not.
+  function moduleIsPresent(module, rows, min) {
+    if (!module) return false;
+    if (rows && rows.length) return true;
+    if (Number(min) > 0) return true;
+    if (!moduleHasContent(module)) return false;
+    if (module.fallback) {
+      const title = normalise(String(module.title || ""));
+      if (!rows.length && /^(модуль|module)\s+\d+$/.test(title)) return false;
+      const text = normalise(String((module.content && module.content.text) || ""));
+      if (text && title && text === title) return false;
+    }
+    return true;
+  }
+
   function checklistOnlyTotal(checklist) {
     const rows = checklist.rows;
     if (checklist.kind === "game_mechanics") return checklistTotal(rows, "reward");
@@ -5566,26 +7029,56 @@
   function isQuestMenu(menu) {
     return [
       "Archon Quests",
+      "Story Quests",
       "World Quests",
+      "Commission Quests",
       "Event Quests",
+      "Tribal Chronicles",
       "Travelers' Tales",
+      "Selenic Chronicles",
+      "Secret Tsarist Assignment",
       "Quests"
     ].includes(menu);
   }
 
   function isDressingMenu(menu) {
-    return [
-      "Wind Gliders",
-      "Costumes",
-      "Character Outfits",
-      "Namecards",
-      "Thespian Tricks",
-      "Radiant Phantasms",
-      "Avatar Frames",
-      "Echoes",
-      "Echo",
-      "Music Scores"
-    ].includes(menu);
+    const value = String(menu || "").trim();
+    return (
+      isCostumeMenu(value) ||
+      /^(wind gliders?|namecards?|thespian tricks?|radiant phantasms?|avatar frames?|echo(?:es)?|(?:music )?score themes?|music scores?|wardrobe|prime ice construct appearances?|construct appearances?)$/i.test(
+        value
+      )
+    );
+  }
+
+  function isRelatedItemsTitle(title) {
+    return /related items|связанные предметы|objets liés|objets lies|objetos relacionados|itens relacionados|oggetti correlati|verwandte gegenstände|verwandte gegenstande|関連アイテム|관련 아이템|相关物品|相關物品|ไอเท็มที่เกี่ยวข้อง|vật phẩm liên quan|vat pham lien quan|ilgili öğeler|ilgili ogeler/i.test(
+      String(title || "")
+    );
+  }
+
+  function isCostumeMenu(menu) {
+    return /^(costumes?|character outfits?|outfits?)$/i.test(
+      String(menu || "").trim()
+    );
+  }
+
+  function isCostumeEventTitle(title) {
+    return /event|событ|evento|événement|evenement|ereignis|popularity gift|completo regalo|regalo|イベント|이벤트|活动|活動|เหตุการณ์|sự kiện|etkinlik/i.test(
+      String(title || "")
+    );
+  }
+
+  function isCostumeShopTitle(title) {
+    return /shop|магазин|boutique|tienda|loja|negozio|laden|store|ショップ|상점|商店|ร้านค้า|cửa hàng|mağaza/i.test(
+      String(title || "")
+    );
+  }
+
+  function isDressingShopTitle(title) {
+    return /shop|purchase|buy|store|магазин|покупка|boutique|achat|tienda|compra|loja|negozio|acquisto|laden|kauf|ショップ|購入|구매|商店|购买|購買|ร้านค้า|ซื้อ|cửa hàng|mua|mağaza|satın/i.test(
+      String(title || "")
+    );
   }
 
   function isDialogueModule(module) {
@@ -5594,7 +7087,25 @@
   }
 
   function isPropertiesModule(module) {
-    return /^(properties|подробности|детали|свойства)$/i.test(
+    const menu = translateMenu(
+      (state.entryEnglish && state.entryEnglish.menu) || ""
+    );
+    const id = String(module.id || "");
+    if (id) {
+      // Stable module ids are a second signal when the localised title is
+      // missing or slightly misspelled.
+      if (menu === "NPC Archive" && id === "36") return true;
+      if (menu === "Teyvat's Resources" && id === "41") return true;
+      if (
+        (menu === "Enemies and Monsters" || menu === "Wildlife") &&
+        id === "37"
+      ) {
+        return true;
+      }
+      if (menu === "Offering System" && id === "10074") return true;
+      if (isQuestMenu(menu) && id === "131") return true;
+    }
+    return /^(properties|properites|propereties|details?|подробности|детали|свойства|détails|detalles|dettagli|detalhes|詳細|상세|รายละเอียด|chi tiết|ayrıntılar)$/i.test(
       String(module.titleEn || module.title || "").trim()
     );
   }
@@ -5654,6 +7165,98 @@
     );
     if (questDescription) rows.push(questDescription);
     return rows;
+  }
+
+  function isBookContentsModule(module) {
+    const menu = translateMenu(
+      (state.entryEnglish && state.entryEnglish.menu) || ""
+    );
+    if (menu === "Books" && String(module.id || "") === "42") return true;
+    return /^(contents?|содержание|оглавление)$/i.test(
+      String(module.titleEn || module.title || "").trim()
+    );
+  }
+
+  function bookContentsRows(module, allModules) {
+    if (!isBookContentsModule(module)) return null;
+    const hasBody = (allModules || []).some(
+      (other) =>
+        other !== module &&
+        /^(body|text|текст)$/i.test(
+          String(other.titleEn || other.title || "").trim()
+        ) &&
+        moduleHasContent(other)
+    );
+    if (hasBody) return null;
+    return [flatRow(module, "book-contents", "Text", 1, 60, 60)];
+  }
+
+  function weaponsRows(module, candidates, allModules) {
+    if (!isPropertiesModule(module)) return null;
+    const rows = [];
+    const sections = headingSections(module) || [];
+    const handled = /^(source|источник|получение|forging|ковка|related weapons|связанное оружие)$/i;
+    for (const section of sections) {
+      const title = String(section.title || "").trim();
+      if (/^source$|^источник$|^получение$/i.test(title)) {
+        const row = flatRow(
+          module,
+          `weapon-source-${section.index}`,
+          "Source",
+          1,
+          20,
+          10
+        );
+        if (row) rows.push(row);
+      } else if (/^forging$|^ковка$/i.test(title)) {
+        const row = flatRow(
+          module,
+          `weapon-forging-${section.index}`,
+          "Forging",
+          1,
+          20,
+          10
+        );
+        if (row) rows.push(row);
+      } else if (/^related weapons$|^связанное оружие$/i.test(title)) {
+        const row = flatRow(
+          module,
+          `weapon-related-${section.index}`,
+          "Related Weapons",
+          1,
+          20,
+          10
+        );
+        if (row) rows.push(row);
+      }
+    }
+    // Keep other Properties subsections (Banners, etc.) on the generic path.
+    for (const subsection of module.subsections || []) {
+      const title = String(subsection.titleEn || subsection.title || "").trim();
+      if (handled.test(title)) continue;
+      rows.push(...genericSubsectionRows(subsection, candidates, allModules));
+    }
+    return rows.length ? rows : null;
+  }
+
+  function affiliationMentionsRows(module) {
+    const count = Math.max(
+      Number(module.mentionRows) || 0,
+      Number(module.content && module.content.mentionRows) || 0
+    );
+    return count
+      ? [
+          flatRow(
+            module,
+            "affiliation-mentions",
+            "Mentions",
+            count,
+            40,
+            30,
+            "mention"
+          )
+        ]
+      : null;
   }
 
   function firearmRows(module) {
@@ -6048,12 +7651,54 @@
     return rows;
   }
 
+  function questModuleRows(module, menu, candidates, allModules) {
+    const title = String(
+      module.titleEn || sectionEnglish(module.title) || ""
+    ).trim();
+    if (String(module.id || "") === "133") {
+      return [
+        flatRow(module, "quest-walkthrough", "Walkthrough", 1, 50, 40)
+      ];
+    }
+    if (/^(quest guide|walkthrough|прохождение)$/i.test(title)) {
+      return [
+        flatRow(module, "quest-walkthrough", "Walkthrough", 1, 50, 40)
+      ];
+    }
+    if (
+      /^(post quest interactions|взаимодействия после задания)$/i.test(title)
+    ) {
+      return [
+        flatRow(
+          module,
+          "quest-post-interactions",
+          "Additional Information",
+          1,
+          20,
+          20
+        )
+      ];
+    }
+    if (/^quest infomation$/i.test(title)) {
+      const rows = questRows(module, menu, candidates, allModules) || [];
+      if (!rows.length) {
+        rows.push(
+          flatRow(module, "quest-info-legacy", "Properties", 1, 50, 30)
+        );
+      }
+      return rows;
+    }
+    return questRows(module, menu, candidates, allModules);
+  }
+
   function questRows(module, menu, candidates, allModules) {
     if (!isPropertiesModule(module)) return null;
     const rows = [];
     for (const subsection of module.subsections || []) {
-      const title = normalise(subsection.titleEn || subsection.title || "");
-      const raw = normalise(subsection.title || "");
+      const title = normalise(
+        sectionEnglish(subsection.titleEn || subsection.title || "")
+      );
+      const raw = normalise(sectionEnglish(subsection.title || ""));
       let row = null;
       if (/dialogue|диалог/.test(title) || /диалог/.test(raw)) {
         continue;
@@ -6108,11 +7753,38 @@
   }
 
   function offeringRows(module, candidates, allModules) {
+    const moduleTitle = String(module.titleEn || module.title || "").trim();
+    if (
+      /^(additional capabilities|дополнительные возможности|дополнительные способности)$/i.test(
+        moduleTitle
+      )
+    ) {
+      return [flatRow(module, "offering-additional", "Additional Capabilities", 1, 50, 50)];
+    }
+    if (/^(electrograna|электрогранум)$/i.test(moduleTitle)) {
+      return [flatRow(module, "offering-electrograna", "Electrograna", 1, 20, 10)];
+    }
+    if (/^(miscellaneous|разное|прочее)$/i.test(moduleTitle)) {
+      const tables = tableElements(moduleRoot(module) || module.content).length;
+      return [
+        flatRow(
+          module,
+          "offering-miscellaneous",
+          "Miscellaneous",
+          Math.max(1, tables),
+          20,
+          10,
+          "table"
+        )
+      ];
+    }
     if (!isPropertiesModule(module)) return null;
     const rows = [];
     for (const subsection of module.subsections || []) {
-      const title = normalise(subsection.titleEn || subsection.title || "");
-      const raw = normalise(subsection.title || "");
+      const title = normalise(
+        sectionEnglish(subsection.titleEn || subsection.title || "")
+      );
+      const raw = normalise(sectionEnglish(subsection.title || ""));
       let row = null;
       if (/offering|подношени/.test(title) || /подношени/.test(raw)) {
         const dataRows = subsection.dataRows || 0;
@@ -6150,18 +7822,420 @@
     return rows;
   }
 
-  function dressingRows(module, menu, candidates, allModules) {
-    if (module.isDescription) return [flatRow(module, "dressing-description", "Description", 1, 100, 100)].filter(Boolean);
-    if (isDescriptionModule(module)) {
-      return [flatRow(module, "dressing-description", "Description", 1, 100, 100)];
+  function isGifElement(node) {
+    if (!node || typeof node.getAttribute !== "function") return false;
+    const url = node.getAttribute("url") || node.getAttribute("src") || "";
+    return /\.gif(?:[?#]|$)/i.test(url);
+  }
+
+  function enemySectionKind(title) {
+    const value = sectionEnglish(title);
+    if (!value) return "";
+    if (
+      /tutorial|обучени|training|tutoriel|tutoriale|anleitung|チュートリアル|튜토리얼|教程|教學|สอน|hướng dẫn|eğitim/.test(
+        value
+      )
+    ) {
+      return "tutorial";
     }
     if (
-      (menu === "Costumes" || menu === "Character Outfits") &&
-      isPropertiesModule(module)
+      /guide|гайд|руководство|guía|guia|leitfaden|guida|攻略|ガイド|가이드|แนวทาง|rehber/.test(
+        value
+      )
     ) {
-      const tables = countTables(module.element || module.content);
-      if (tables) {
-        return [flatRow(module, "costume-shop", "Shop", tables, 20, 10, "table")].filter(Boolean);
+      return "guide";
+    }
+    if (
+      /location|местоположени|interactive map|интерактивная карта|ubicación|localisation|fundort|posizione|ローケーション|位置|위치|สถานที่|vị trí|konum/.test(
+        value
+      )
+    ) {
+      return "location";
+    }
+    if (
+      /valiant chronicles|хроники доблести|achievement|достижени|success|logro|trophée|erfolg|obiettivo|prestasi|実績|업적|成就|ความสำเร็จ|thành tựu|başarım/.test(
+        value
+      )
+    ) {
+      return "achievements";
+    }
+    if (
+      /animation|анимаци|animazione|animación|animação|animationen|アニメーション|애니메이션|动画|動畫|แอนิเมชัน|hoạt ảnh|animasyon/.test(
+        value
+      )
+    ) {
+      return "animations";
+    }
+    if (
+      /media|медиа|média|medien|medios|multimedia|メディア|미디어|媒体|媒體|มีเดีย|truyền thông|medya/.test(
+        value
+      )
+    ) {
+      return "media";
+    }
+    if (/additional|дополнительно/.test(value)) return "additional";
+    if (/^music$|^музыка$/.test(value.trim())) return "music";
+    if (
+      /loot|получаемые ресурсы|ресурсы|drops?|resources|butin|botín|botin|beute|droga|戦利品|드롭|掉落|ของที่ได้รับ|vật phẩm nhận được|ganimet/.test(
+        value
+      )
+    ) {
+      return "loot";
+    }
+    return "";
+  }
+
+  function enemyModuleStats(module) {
+    const root = moduleRoot(module);
+    if (!root || typeof root.querySelectorAll !== "function") return null;
+    const headings = [...root.querySelectorAll("h1, h2, h3, h4")].filter(
+      (heading) =>
+        !heading.closest(".entry-common-module-title") &&
+        !heading.closest(".ed-module-title")
+    );
+    const stats = new Map();
+    for (const table of root.querySelectorAll("table")) {
+      // The one-cell table that holds a section heading is not content.  A
+      // content table may still contain a sub-heading, so only skip a table
+      // that consists solely of its heading.
+      const tableHeadings = [...table.querySelectorAll("h1, h2, h3, h4")];
+      if (tableHeadings.length) {
+        const tableImages = table.querySelectorAll("img, custom-image").length;
+        const tablePosts = table.querySelector(
+          ".custom-post, .custom-post-wrapper, .custom-post-item, [class*='custom-post']"
+        );
+        const tableText = (table.innerText || table.textContent || "")
+          .replace(/\s+/g, " ")
+          .trim();
+        const headingText = tableHeadings
+          .map((heading) => heading.innerText || heading.textContent || "")
+          .join(" ")
+          .replace(/\s+/g, " ")
+          .trim();
+        if (
+          table.querySelectorAll("tr").length <= 1 &&
+          !tableImages &&
+          !tablePosts &&
+          normalise(tableText) === normalise(headingText)
+        ) {
+          continue;
+        }
+      }
+      let heading = null;
+      for (const candidate of headings) {
+        if (
+          candidate.compareDocumentPosition(table) &
+          Node.DOCUMENT_POSITION_FOLLOWING
+        ) {
+          heading = candidate;
+        }
+      }
+      const kind = enemySectionKind(
+        heading ? heading.innerText || heading.textContent : ""
+      );
+      if (!kind) continue;
+      const item = stats.get(kind) || {
+        tables: 0,
+        rows: 0,
+        gifs: 0,
+        images: 0,
+        hasPost: false,
+        textLength: 0
+      };
+      item.tables += 1;
+      const tableRows = [...table.querySelectorAll("tr")];
+      const hasHeader =
+        tableRows.length && rowLooksLikeHeader(tableRows[0]) ? 1 : 0;
+      item.rows += Math.max(0, tableRows.length - hasHeader);
+      const images = [...table.querySelectorAll("img, custom-image")];
+      item.images += images.length;
+      item.gifs += images.filter(isGifElement).length;
+      item.hasPost =
+        item.hasPost ||
+        Boolean(
+          table.querySelector(
+            ".custom-post, .custom-post-wrapper, .custom-post-item, [class*='custom-post']"
+          )
+        );
+      item.textLength += (table.innerText || table.textContent || "")
+        .replace(/\s+/g, " ")
+        .trim().length;
+      stats.set(kind, item);
+    }
+    return stats.size ? stats : null;
+  }
+
+  function enemyRows(module, menu) {
+    const title = String(module.titleEn || module.title || "").trim();
+    if (
+      menu === "Wildlife" &&
+      /^(loot|трофеи|получаемые ресурсы)$/i.test(title) &&
+      moduleHasContent(module)
+    ) {
+      return [flatRow(module, "wildlife-loot", "Loot", 1, 20, 10)];
+    }
+    if (
+      menu === "Wildlife" &&
+      /^teyvat interactive map$|^интерактивная карта тейвата$/i.test(title)
+    ) {
+      return [
+        flatRow(module, "wildlife-map", "Teyvat Interactive Map", 1, 10, 10)
+      ];
+    }
+    if (
+      String(module.id || "") === "30" ||
+      /^additional information$/i.test(title)
+    ) {
+      return moduleHasContent(module)
+        ? [
+            flatRow(
+              module,
+              "enemy-additional",
+              "Additional Information",
+              1,
+              20,
+              20
+            )
+          ].filter(Boolean)
+        : null;
+    }
+    if (isPropertiesModule(module)) {
+      const stats = enemyModuleStats(module);
+      if (stats) {
+        const rows = [];
+        const media = stats.get("media");
+        if (media) {
+          rows.push(
+            flatRow(
+              module,
+              "enemy-media",
+              "Media",
+              media.tables || 1,
+              50,
+              40,
+              "table"
+            )
+          );
+        }
+        if (menu === "Wildlife" && stats.has("loot")) {
+          rows.push(flatRow(module, "wildlife-loot", "Loot", 1, 20, 10));
+        }
+        if (stats.has("guide")) {
+          rows.push(flatRow(module, "enemy-guide", "Guide", 1, 100, 70));
+        }
+        const tutorial = stats.get("tutorial");
+        if (tutorial) {
+          // An image/gif-only Tutorial with a HoYoLab banner is priced as
+          // Media (50 / 40), not as a text tutorial.
+          if (tutorial.hasPost && tutorial.rows <= 1) {
+            rows.push(
+              flatRow(
+                module,
+                "enemy-tutorial-media",
+                "Media",
+                tutorial.tables || 1,
+                50,
+                40,
+                "table"
+              )
+            );
+          } else if (tutorial.tables === 1 && tutorial.rows > 3) {
+            // A single Tutorial table with more than three rows is really a
+            // writer-made Guide, even though the section is still named
+            // "Tutorial".
+            rows.push(
+              flatRow(module, "enemy-guide-tutorial", "Guide", 1, 100, 70)
+            );
+          } else if (tutorial.rows > 0) {
+            rows.push(
+              flatRow(
+                module,
+                "enemy-tutorial",
+                "Tutorials",
+                tutorial.rows,
+                20,
+                10,
+                "row"
+              )
+            );
+          }
+        }
+        if (stats.has("location")) {
+          rows.push(flatRow(module, "enemy-location", "Location", 1, 20, 20));
+        }
+        if (stats.has("achievements")) {
+          rows.push(
+            flatRow(module, "enemy-achievements", "Achievements", 1, 20, 10)
+          );
+        }
+        if (stats.has("music")) {
+          rows.push(flatRow(module, "enemy-music", "Music", 1, 20, 10));
+        }
+        const animations = stats.get("animations");
+        if (animations && animations.gifs) {
+          rows.push(
+            flatRow(
+              module,
+              "enemy-animations",
+              "Animations",
+              animations.gifs,
+              10,
+              5,
+              "gif"
+            )
+          );
+        }
+        if (rows.length) return rows.filter(Boolean);
+      }
+    }
+    if (/^(tutorial|обучение|обучени)$/i.test(title)) {
+      const hasPost = Boolean(
+        module.element &&
+          module.element.querySelector &&
+          module.element.querySelector(
+            ".custom-post, .custom-post-wrapper, .custom-post-item, [class*='custom-post']"
+          )
+      );
+      const gifs = Number(module.gifs) || 0;
+      const images = Number(module.images) || 0;
+      if (hasPost && (Number(module.dataRows) || 0) <= 1 && (gifs || images)) {
+        return [flatRow(module, "enemy-tutorial-media", "Media", 1, 50, 40)];
+      }
+      if ((Number(module.tables) || 0) <= 1 && (Number(module.dataRows) || 0) > 3) {
+        return [flatRow(module, "enemy-guide-tutorial", "Guide", 1, 100, 70)];
+      }
+      const rows = Number(module.dataRows) || 0;
+      return rows
+        ? [flatRow(module, "enemy-tutorial", "Tutorials", rows, 20, 10, "row")]
+        : null;
+    }
+    if (/^(guide|гайд)$/i.test(title)) {
+      return [flatRow(module, "enemy-guide", "Guide", 1, 100, 70)];
+    }
+    if (/^(animations?|анимаци[яи]?)$/i.test(title)) {
+      const gifs = Number(module.gifs) || 0;
+      return gifs
+        ? [flatRow(module, "enemy-animations", "Animations", gifs, 10, 5, "gif")]
+        : null;
+    }
+    return null;
+  }
+
+  function dressingRows(module, menu, candidates, allModules) {
+    // Wind Gliders and Outfits pay 60 for the Description; other Dressing
+    // categories keep their 100 rate.
+    const descriptionRate =
+      /^(wind gliders?|costumes?|character outfits?|outfits?)$/i.test(
+        String(menu || "").trim()
+      )
+        ? 60
+        : 100;
+    if (module.isDescription) {
+      return [
+        flatRow(
+          module,
+          "dressing-description",
+          "Description",
+          1,
+          descriptionRate,
+          descriptionRate
+        )
+      ].filter(Boolean);
+    }
+    if (isDescriptionModule(module)) {
+      return [
+        flatRow(
+          module,
+          "dressing-description",
+          "Description",
+          1,
+          descriptionRate,
+          descriptionRate
+        )
+      ];
+    }
+    if (isPropertiesModule(module)) {
+      const rows = [];
+      for (const subsection of module.subsections || []) {
+        const tables = Number(subsection.tables) || 0;
+        const textLength = Number(subsection.textLength) || 0;
+        const title = subsection.titleEn || subsection.title || "";
+        // Namecards and other Dressing items may have a "Related Items"
+        // section: one block costs 20 / 10.
+        if (isRelatedItemsTitle(title) && (tables || textLength)) {
+          const row = flatRow(
+            module,
+            `dressing-related-items-${subsection.key}`,
+            "Related Items",
+            1,
+            20,
+            10
+          );
+          if (row) rows.push(row);
+        }
+        // Music Scores and other Dressing categories pay a shop/purchase
+        // section as one 20 / 10 block.
+        if (
+          !isCostumeMenu(menu) &&
+          isDressingShopTitle(title) &&
+          (tables || textLength)
+        ) {
+          const row = flatRow(
+            module,
+            `dressing-shop-${subsection.key}`,
+            "Shop",
+            1,
+            20,
+            10
+          );
+          if (row) rows.push(row);
+        }
+        if (!isCostumeMenu(menu) || !tables) continue;
+        // Outfit Properties usually contain two independent tables: the event
+        // objective and the shop.  Each is paid 20 / 10 per table.
+        if (isCostumeEventTitle(title)) {
+          const row = flatRow(
+            module,
+            `costume-event-${subsection.key}`,
+            "Event",
+            tables,
+            20,
+            10,
+            "table"
+          );
+          if (row) rows.push(row);
+        } else if (isCostumeShopTitle(title)) {
+          const row = flatRow(
+            module,
+            `costume-shop-${subsection.key}`,
+            "Shop",
+            tables,
+            20,
+            10,
+            "table"
+          );
+          if (row) rows.push(row);
+        }
+      }
+      if (rows.length) return rows;
+      if (isCostumeMenu(menu)) {
+        const tables = countTables(moduleRoot(module) || module.content);
+        if (tables) {
+          return [flatRow(module, "costume-shop", "Shop", tables, 20, 10, "table")].filter(Boolean);
+        }
+      }
+      if (/^thespian tricks?$/i.test(String(menu || "").trim())) {
+        const tables = countTables(moduleRoot(module) || module.content);
+        if (tables) {
+          return [flatRow(module, "thespian-shop", "Shop", 1, 20, 10)];
+        }
+      }
+      // Any other Wardrobe Details module with a table is a shop/obtaining
+      // block: 20 / 10 once.
+      const tables = countTables(moduleRoot(module) || module.content);
+      const textLength = Number(module.textLength) || 0;
+      if (tables || textLength) {
+        return [flatRow(module, "dressing-details", "Shop", 1, 20, 10)];
       }
     }
     return null;
@@ -6192,55 +8266,661 @@
       : null;
   }
 
-  function resourcesRows(module, candidates, allModules) {
-    if (!isPropertiesModule(module)) return null;
+  function currentRewardFilterIds() {
+    const pages = [];
+    if (state.auditData && state.auditData.newPage) pages.push(state.auditData.newPage);
+    if (state.entryData && state.entryData.page) pages.push(state.entryData.page);
+    if (state.entryEnglish && state.entryEnglish.page) pages.push(state.entryEnglish.page);
+    const ids = new Set();
+    for (const page of pages) {
+      const filters = page && page.filter_values;
+      if (!filters) continue;
+      for (const group of Object.values(filters)) {
+        for (const type of (group && group.value_types) || []) {
+          if (type && type.id != null) ids.add(String(type.id));
+        }
+      }
+    }
+    return ids;
+  }
+
+  function resourceTableIsHeadingOnly(table) {
+    if (!table) return false;
+    const headings = [...table.querySelectorAll("h1,h2,h3,h4")];
+    if (!headings.length) return false;
+    if (table.querySelector("img, custom-image, custom-entry, a[href]")) return false;
+    if (table.querySelectorAll("tr").length > 1) return false;
+    const text = (table.textContent || "").replace(/\s+/g, " ").trim();
+    const headingText = headings
+      .map((heading) => heading.textContent || "")
+      .join(" ")
+      .replace(/\s+/g, " ")
+      .trim();
+    return normalise(text) === normalise(headingText);
+  }
+
+  function resourceDataRowCount(table) {
+    const rows = [...table.querySelectorAll("tr")];
+    if (!rows.length) return 0;
+    const hasHeader = rowLooksLikeHeader(rows[0]) ? 1 : 0;
+    return Math.max(0, rows.length - hasHeader);
+  }
+
+  function resourceContentCellCount(table) {
+    let count = 0;
+    const rows = [...table.querySelectorAll("tr")];
+    for (let index = 0; index < rows.length; index += 1) {
+      if (index === 0 && rowLooksLikeHeader(rows[0])) continue;
+      for (const cell of rows[index].querySelectorAll("td, th")) {
+        const text = (cell.textContent || "").replace(/\s+/g, " ").trim();
+        if (
+          text ||
+          cell.querySelector("custom-entry, img, custom-image, a[href]")
+        ) {
+          count += 1;
+        }
+      }
+    }
+    return count;
+  }
+
+  function resourceTableIsKeyValue(table) {
+    const rows = [...table.querySelectorAll("tr")];
+    let checked = 0;
+    let interactive = 0;
+    for (let index = 0; index < rows.length; index += 1) {
+      if (index === 0 && rowLooksLikeHeader(rows[0])) continue;
+      const cells = [...rows[index].querySelectorAll("td, th")];
+      if (cells.length < 2) return false;
+      const first = cells[0];
+      const firstText = (first.textContent || "").replace(/\s+/g, " ").trim();
+      if (!firstText) return false;
+      if (first.querySelector("custom-entry, a[href], img, custom-image")) {
+        return false;
+      }
+      let hasRight = false;
+      for (const cell of cells.slice(1)) {
+        const text = (cell.textContent || "").replace(/\s+/g, " ").trim();
+        const content = text || cell.querySelector("custom-entry, img, custom-image, a[href]");
+        if (!content) continue;
+        hasRight = true;
+        if (cell.querySelector("custom-entry, a[href], img, custom-image")) {
+          interactive += 1;
+        }
+      }
+      if (!hasRight) return false;
+      checked += 1;
+    }
+    return checked > 0 && interactive > 0;
+  }
+
+  // English structure lives in a detached wrapper.  Keep `element` pointing at
+  // the real editor DOM (confirm matching needs it) and read structure from
+  // `structureElement` when it exists.
+  function moduleRoot(module) {
+    if (!module) return null;
+    return module.structureElement || module.element || null;
+  }
+
+  function headingSections(module, options = {}) {
+    const root = moduleRoot(module);
+    if (!root || typeof root.querySelectorAll !== "function") return null;
+    const includeTableHeadings = options.includeTableHeadings === true;
+    // Teyvat's Resources and some weapon pages wrap section titles in a
+    // one-cell layout table.  Those titles are still real sections; headings
+    // that live inside a content table are table content, not sections.
+    const headings = [...root.querySelectorAll("h1,h2,h3,h4")].filter(
+      (heading) => {
+        if (
+          heading.closest(".entry-common-module-title") ||
+          heading.closest(".ed-module-title")
+        ) {
+          return false;
+        }
+        if (includeTableHeadings) return true;
+        const table = heading.closest("table");
+        return !table || resourceTableIsHeadingOnly(table);
+      }
+    );
+    if (!headings.length) return null;
+    const sections = headings.map((heading, index) => ({
+      index,
+      level: Number(heading.tagName.charAt(1)),
+      title: (heading.innerText || heading.textContent || "")
+        .replace(/\s+/g, " ")
+        .trim(),
+      tables: [],
+      images: 0,
+      dataRows: 0,
+      cells: 0
+    }));
+    const sectionIndexFor = (node) => {
+      let index = -1;
+      for (let i = 0; i < headings.length; i += 1) {
+        if (
+          headings[i].compareDocumentPosition(node) &
+          Node.DOCUMENT_POSITION_FOLLOWING
+        ) {
+          index = i;
+        }
+      }
+      return index;
+    };
+    for (const table of root.querySelectorAll("table")) {
+      if (resourceTableIsHeadingOnly(table)) continue;
+      const index = sectionIndexFor(table);
+      if (index >= 0) sections[index].tables.push(table);
+    }
+    for (const image of root.querySelectorAll(
+      "img, custom-image, custom-map"
+    )) {
+      const index = sectionIndexFor(image);
+      if (index >= 0) sections[index].images += 1;
+    }
+    for (const section of sections) {
+      section.dataRows = section.tables.reduce(
+        (sum, table) => sum + resourceDataRowCount(table),
+        0
+      );
+      section.cells = section.tables.reduce(
+        (sum, table) => sum + resourceContentCellCount(table),
+        0
+      );
+    }
+    return sections;
+  }
+
+  function resourceSections(module) {
+    const sections = headingSections(module, { includeTableHeadings: true });
+    if (!sections) return null;
+    // Build the heading hierarchy.  A parent section such as "Ковка" often
+    // contains H3 item names; those item names are not separate reward
+    // sections, so their tables belong to the parent.  Recognised H3 sections
+    // (Dropped By, Character Ascension, …) stay separate.
+    const stack = [];
+    for (const section of sections) {
+      while (stack.length && stack[stack.length - 1].level >= section.level) {
+        stack.pop();
+      }
+      section.parent = stack[stack.length - 1] || null;
+      stack.push(section);
+    }
+    const recompute = (section) => {
+      section.dataRows = section.tables.reduce(
+        (sum, table) => sum + resourceDataRowCount(table),
+        0
+      );
+      section.cells = section.tables.reduce(
+        (sum, table) => sum + resourceContentCellCount(table),
+        0
+      );
+    };
+    for (const section of sections) {
+      if (resourceSectionKind(section.title)) continue;
+      let parent = section.parent;
+      while (parent && !resourceSectionKind(parent.title)) {
+        parent = parent.parent;
+      }
+      if (!parent) continue;
+      parent.tables.push(...section.tables);
+      parent.images += section.images;
+      section.tables = [];
+      section.images = 0;
+    }
+    for (const section of sections) recompute(section);
+    return sections;
+  }
+
+  function resourceSectionKind(title) {
+    const value = sectionEnglish(title);
+    if (!value) return "";
+    if (/покупка у торговцев|purchase from merchants?|purchased from/.test(value)) {
+      return "merchant";
+    }
+    if (/другие способы|other ways|other sources/.test(value)) return "other";
+    if (/способы получения|ways to obtain|how to obtain/.test(value)) {
+      return "methods";
+    }
+    if (/^(покупка|purchase)$/.test(value.trim())) return "merchant";
+    if (/получение|obtaining|acquisition|^source$|^sources$|dropped by|drops? from|gifts?|archon quests|tribal chronicles|world quest series|quest series|fish|рыба|дары|подарки|хроники племени|лунные хроники|задания архонтов|серия мировых заданий/.test(value)) {
+      return "source";
+    }
+    if (/использование|usage|used for/.test(value)) return "usage";
+    if (/местоположение|^location$|interactive map|интерактивная карта/.test(value)) return "location";
+    if (/связанные предметы|related items|related materials|related entries|related books|связанные книги/.test(value)) return "related";
+    if (/возвышение оружия|weapon ascension/.test(value)) return "weaponAsc";
+    if (/возвышение персонажей|character ascension/.test(value)) {
+      return "charAsc";
+    }
+    if (/возвышение талантов|talent ascension|character talent level-up|повышение уровня таланта/.test(value)) return "talentAsc";
+    if (/изготовление декора|furnishing crafting|decor crafting/.test(value)) {
+      return "decor";
+    }
+    if (/ковка|forging|crafting|создание|firearm customization|сборка оружия/.test(value)) return "forging";
+    if (/приготовление|cooking/.test(value)) return "cooking";
+    if (/алхимия|alchemy/.test(value)) return "alchemy";
+    if (/преобразование|transmutation/.test(value)) return "transmute";
+    if (/конвертация|conversion/.test(value)) return "conversion";
+    if (/обмен звёздной пыли|stardust exchange/.test(value)) return "stardust";
+    if (/обмен звёздного блеска|starglitter exchange/.test(value)) {
+      return "starglitter";
+    }
+    if (/обмен камней истока|genesis crystal exchange/.test(value)) {
+      return "genesis";
+    }
+    if (
+      /обмен|exchange|магазин|shop|покупка чертежей|карточный магазин|сувенирный магазин|сокровищница|фейерверк|fireworks|ассоциация|association|подношение|offering|paimon's bargains?|лавка паймон|магазин паймон/.test(
+        value
+      )
+    ) {
+      return "exchange";
+    }
+    if (/обучение|tutorial/.test(value)) return "tutorial";
+    if (/exploration ability|способность к исследованию/.test(value)) {
+      return "explorationAbility";
+    }
+    if (/уровень исследовательского потенциала|exploration potential/.test(value)) {
+      return "exploration";
+    }
+    if (/доступные материалы|available materials|доступные артефакты|available artifacts/.test(value)) {
+      return "available";
+    }
+    if (/^(материалы|materials|оружие|weapons|персонажи|characters|артефакты|artifacts|набор|bundle|состав|contents)$/.test(value.trim())) {
+      return "related";
+    }
+    if (/^(награды|rewards|вознаграждение)$/.test(value.trim())) return "rewards";
+    if (/^событие|^event\b|событие «|event[: ]/.test(value)) return "event";
+    return "";
+  }
+
+  function resourceEventKind(filterIds) {
+    if (filterIds.has("4207")) return "awaken";
+    if (filterIds.has("4229") || filterIds.has("4230")) return "exp";
+    if (filterIds.has("4261") || filterIds.has("4233")) return "item";
+    return "";
+  }
+
+  function resourceEventCount(tables) {
+    if (!tables.length) return 0;
+    if (tables.length !== 2) return tables.length;
+    const first = resourceDataRowCount(tables[0]);
+    const second = resourceDataRowCount(tables[1]);
+    if (Math.min(first, second) <= 2 && Math.max(first, second) > 2) {
+      return 1;
+    }
+    return 2;
+  }
+
+  function resourceEventShopRows(module, sections) {
     const rows = [];
-    for (const subsection of module.subsections || []) {
-      if (!subsection.textLength && !subsection.tables) continue;
-      const title = normalise(subsection.titleEn || subsection.title || "");
-      const raw = normalise(subsection.title || "");
-      let row = null;
-      if (/events|событи/.test(title) || /событи/.test(raw)) {
-        row = flatRow(module, `resource-event-${subsection.key}`, "Events", 1, 100, 70);
-      } else if (/cooking|alchemy|forging|приготовлени|алхими|ковк/.test(title) || /приготовлени|алхими|ковк/.test(raw)) {
-        row = flatRow(module, `resource-craft-${subsection.key}`, "Cooking/Alchemy/Forging", 1, 50, 40);
-      } else if (/tutorials|обучени/.test(title) || /обучени/.test(raw)) {
-        // Tutorials are counted per table row: 10 points each (interface
-        // screenshot with 4 rows = 40).  Localization stays 10 per section.
-        const tutorialRows = subsection.dataRows || 0;
-        row = flatRow(
-          module,
-          `resource-tutorial-${subsection.key}`,
-          "Tutorials",
-          tutorialRows || 1,
-          10,
-          10,
-          tutorialRows ? "row" : "flat"
+    let eventSeen = false;
+    for (const section of sections) {
+      const quantity = section.tables.length;
+      if (!quantity) continue;
+      const festive = /festive shopping|праздничные покупки/i.test(
+        section.title
+      );
+      if (festive && !eventSeen) {
+        eventSeen = true;
+        rows.push(
+          flatRow(
+            module,
+            `resource-event-shop-event-${section.index}`,
+            "Events",
+            quantity,
+            100,
+            70
+          )
         );
-        if (row && tutorialRows) row.localization = { min: 10, max: 10 };
-      } else if (
-        /source|ascension|acension|location|shop|related items|animations|ost|tutorials|получени|возвышени|местоположени|магазин|обмен|связанные предметы|анимаци|обучени/.test(
-          title
-        ) ||
-        /получени|возвышени|местоположени|магазин|обмен|связанные предметы|анимаци|обучени/.test(raw)
-      ) {
-        row = flatRow(
+      } else {
+        rows.push(
+          flatRow(
+            module,
+            `resource-event-shop-${section.index}`,
+            "Exchange",
+            quantity,
+            20,
+            10
+          )
+        );
+      }
+    }
+    if (rows.length) return rows;
+    const tables = tableElements(moduleRoot(module) || module.content);
+    return tables.length
+      ? [
+          flatRow(
+            module,
+            "resource-event-shop",
+            "Exchange",
+            tables.length,
+            20,
+            10
+          )
+        ]
+      : null;
+  }
+
+  function resourcesRows(module, candidates, allModules) {
+    const moduleTitle = String(module.titleEn || module.title || "").trim();
+    const filterIds = currentRewardFilterIds();
+    const eventKind = resourceEventKind(filterIds);
+    const root = moduleRoot(module);
+    const allTables = root ? tableElements(root) : [];
+    if (/^(event rewards?|награды события)$/i.test(moduleTitle)) {
+      const count = resourceEventCount(allTables);
+      return count
+        ? [flatRow(module, "resource-event-rewards", "Events", count, 100, 70)]
+        : null;
+    }
+    if (/^event rewards?\s*&\s*shop$|^награды события и магазин$/i.test(moduleTitle)) {
+      const count = resourceEventCount(allTables) || 1;
+      return [
+        flatRow(module, "resource-event-rewards-shop", "Events", count, 100, 70)
+      ];
+    }
+    if (/^prime ice construct archive$|^архив .*льда$/i.test(moduleTitle)) {
+      return [
+        flatRow(
           module,
-          `resource-property-${subsection.key}`,
-          subsection.titleEn || "Properties",
+          "resource-prime-ice",
+          "Prime Ice Construct Archive",
           1,
           20,
           10
-        );
+        )
+      ];
+    }
+    if (!isPropertiesModule(module)) {
+      if (/^(event shop|магазин события)$/i.test(moduleTitle)) {
+        return resourceEventShopRows(module, headingSections(module) || []);
       }
-      if (row) {
-        rows.push(row);
+      if (/^(location|местоположение)$/i.test(moduleTitle)) {
+        return [flatRow(module, "resource-location-module", "Location", 1, 20, 10)];
+      }
+      if (
+        /^(crafting|forging|ковка|создание|firearm customization|сборка оружия)$/i.test(
+          moduleTitle
+        )
+      ) {
+        return [
+          flatRow(
+            module,
+            "resource-crafting-module",
+            "Forging",
+            Math.max(1, allTables.length),
+            50,
+            40
+          )
+        ];
+      }
+      return null;
+    }
+    const sections = resourceSections(module);
+    if (!sections) {
+      // Event EXP/currency articles sometimes put the reward tables in a
+      // Properties module without any headings (7050/4502).
+      if (eventKind === "exp" && allTables.length) {
+        const count = resourceEventCount(allTables);
+        return count
+          ? [flatRow(module, "resource-event-body", "Events", count, 100, 70)]
+          : null;
+      }
+      return null;
+    }
+    const rows = [];
+    const push = (row) => {
+      if (row) rows.push(row);
+    };
+    const tableRow = (section, id, label, quantity, orig, loc, unit = "table") => {
+      if (!quantity) return;
+      push(flatRow(module, `${id}-${section.index}`, label, quantity, orig, loc, unit));
+    };
+    const eventShopArticle =
+      /^(event shop|магазин события)$/i.test(moduleTitle) ||
+      sections.some((section) =>
+        /festive shopping|праздничные покупки/i.test(section.title)
+      );
+    let eventRewardSeen = false;
+    const craftingTotals = {};
+    for (const section of sections) {
+      const kind = resourceSectionKind(section.title);
+      if (kind === "forging" || kind === "cooking" || kind === "alchemy") {
+        craftingTotals[kind] =
+          (craftingTotals[kind] || 0) + section.tables.length;
+      }
+    }
+    for (const section of sections) {
+      let kind = resourceSectionKind(section.title);
+      if (eventShopArticle) {
+        if (
+          /festive shopping|праздничные покупки/i.test(section.title) &&
+          !eventRewardSeen
+        ) {
+          kind = "eventReward";
+          eventRewardSeen = true;
+        } else {
+          kind = "exchange";
+        }
+      }
+      if (
+        filterIds.has("4226") &&
+        /награды|сокровищница|rewards|treasure/i.test(section.title)
+      ) {
+        if (section.dataRows) {
+          push(
+            flatRow(
+              module,
+              `resource-rewards-${section.index}`,
+              "Rewards",
+              section.dataRows,
+              10,
+              10,
+              "row"
+            )
+          );
+        }
         continue;
       }
-      rows.push(...genericSubsectionRows(subsection, candidates, allModules));
+      if (
+        eventKind === "exp" &&
+        (!kind || kind === "rewards" || kind === "source" || kind === "event")
+      ) {
+        kind = "event";
+      }
+      if (eventKind === "awaken" && (!kind || kind === "event")) {
+        kind = "event";
+      }
+      if (eventKind === "item" && (kind === "event" || !kind)) {
+        kind = "exchange";
+      }
+      switch (kind) {
+        case "merchant": {
+          const count = section.dataRows;
+          if (count === 1) {
+            tableRow(section, "resource-merchant", "Purchases", 1, 20, 10);
+          } else if (count > 1) {
+            tableRow(section, "resource-merchant", "Purchases", count, 10, 5, "row");
+          }
+          break;
+        }
+        case "other": {
+          if (section.cells) {
+            tableRow(section, "resource-other", "Other Ways", section.cells, 10, 10);
+          }
+          break;
+        }
+        case "methods": {
+          for (const table of section.tables) {
+            if (resourceTableIsKeyValue(table)) {
+              const count = resourceDataRowCount(table);
+              if (count) {
+                push(
+                  flatRow(
+                    module,
+                    `resource-methods-${section.index}-${rows.length}`,
+                    "Ways to Obtain",
+                    count,
+                    20,
+                    10,
+                    "row"
+                  )
+                );
+              }
+            } else {
+              const count = resourceContentCellCount(table);
+              if (count) {
+                push(
+                  flatRow(
+                    module,
+                    `resource-methods-${section.index}-${rows.length}`,
+                    "Ways to Obtain",
+                    count,
+                    10,
+                    10
+                  )
+                );
+              }
+            }
+          }
+          break;
+        }
+        case "source":
+          tableRow(section, "resource-source", "Obtaining", section.tables.length, 20, 10);
+          break;
+        case "usage":
+          tableRow(section, "resource-usage", "Usage", section.tables.length, 20, 10);
+          break;
+        case "related":
+          tableRow(section, "resource-related", "Related Items", section.tables.length, 20, 10);
+          break;
+        case "weaponAsc":
+          tableRow(section, "resource-weapon-asc", "Weapon Ascension", section.tables.length, 20, 10);
+          break;
+        case "charAsc":
+          tableRow(section, "resource-char-asc", "Character Ascension", section.tables.length, 20, 10);
+          break;
+        case "talentAsc":
+          tableRow(section, "resource-talent-asc", "Talent Ascension", section.tables.length, 20, 10);
+          break;
+        case "decor":
+          tableRow(section, "resource-decor", "Furnishing Crafting", section.tables.length, 20, 10);
+          break;
+        case "conversion":
+          tableRow(section, "resource-conversion", "Conversion", section.tables.length, 20, 10);
+          break;
+        case "stardust":
+          tableRow(section, "resource-stardust", "Stardust Exchange", section.tables.length, 20, 10);
+          break;
+        case "starglitter":
+          tableRow(section, "resource-starglitter", "Starglitter Exchange", section.tables.length, 20, 10);
+          break;
+        case "genesis":
+          tableRow(section, "resource-genesis", "Genesis Crystal Exchange", section.tables.length, 20, 10);
+          break;
+        case "exchange":
+          tableRow(section, "resource-exchange", "Exchange", section.tables.length, 20, 10);
+          break;
+        case "available":
+          tableRow(section, "resource-available", "Available Items", section.tables.length, 20, 10);
+          break;
+        case "tutorial":
+          tableRow(section, "resource-tutorial", "Tutorials", section.tables.length, 20, 10);
+          break;
+        case "exploration":
+          tableRow(section, "resource-exploration", "Exploration Potential", section.tables.length, 50, 40);
+          break;
+        case "explorationAbility":
+          tableRow(
+            section,
+            "resource-exploration-ability",
+            "Exploration Ability",
+            section.tables.length || 1,
+            20,
+            10
+          );
+          break;
+        case "forging":
+        case "cooking":
+        case "alchemy": {
+          const count = section.tables.length;
+          if (!count) break;
+          const label =
+            kind === "forging" ? "Forging" : kind === "cooking" ? "Cooking" : "Alchemy";
+          const total = craftingTotals[kind] || count;
+          const orig = total > 3 ? 20 : 50;
+          const loc = total > 3 ? 10 : 40;
+          tableRow(section, `resource-${kind}`, label, count, orig, loc);
+          break;
+        }
+        case "transmute": {
+          const count = section.dataRows;
+          if (count === 1) {
+            tableRow(section, "resource-transmute", "Transmutation", 1, 20, 10);
+          } else if (count > 1) {
+            tableRow(section, "resource-transmute", "Transmutation", count, 10, 5, "row");
+          }
+          break;
+        }
+        case "location":
+          if (section.tables.length) {
+            const withImage = section.images > 0;
+            tableRow(
+              section,
+              "resource-location",
+              "Location",
+              section.tables.length,
+              withImage ? 20 : 10,
+              10
+            );
+          } else if (section.images) {
+            tableRow(section, "resource-location", "Location", 1, 20, 10);
+          }
+          break;
+        case "eventReward":
+          tableRow(
+            section,
+            "resource-event-reward",
+            "Events",
+            section.tables.length,
+            100,
+            70
+          );
+          break;
+        case "event": {
+          if (eventKind === "exp") {
+            const count = resourceEventCount(section.tables);
+            if (count) {
+              push(
+                flatRow(
+                  module,
+                  `resource-event-${section.index}`,
+                  "Events",
+                  count,
+                  100,
+                  70
+                )
+              );
+            }
+          } else if (eventKind === "awaken") {
+            tableRow(section, "resource-event", "Events", section.tables.length, 50, 40);
+          } else if (eventKind === "item") {
+            tableRow(section, "resource-event", "Exchange", section.tables.length, 20, 10);
+          } else {
+            tableRow(section, "resource-event", "Events", section.tables.length, 50, 40);
+          }
+          break;
+        }
+        case "rewards":
+          tableRow(section, "resource-rewards", "Rewards", section.tables.length, 20, 10);
+          break;
+        default:
+          break;
+      }
     }
     return rows;
   }
+
 
   function isOverviewModule(module, menu) {
     if (menu !== "Nations" && menu !== "Definitions") return false;
@@ -6625,7 +9305,9 @@
     let loreModule =
       analysis.menu === "Character Archive"
         ? null
-        : analysis.modules.find((module) => isLoreModuleTitle(module)) || null;
+        : analysis.modules.find((module) => isLoreModuleTitle(module)) ||
+          loreModuleFromEnglish(analysis.modules) ||
+          null;
     // For nations the lore text lives in the Archon Quests module; the empty
     // "Lore" placeholder is not the actual text.
     if (!loreModule || countLoreWords(loreModule) === 0) {
@@ -6658,7 +9340,7 @@
       const staffZero =
         state.staffZero[module.key] === true ||
         state.notificationModules[module.key] === true;
-      const ascendReuse = state.ascendReuse[module.key] === true;
+      const ascendReuse = ascendReuseEnabled(module);
 
       if (included && hasContent && !staffZero) {
         if (!mode.useRules) {
@@ -6668,7 +9350,9 @@
           moduleLocMax = moduleMin;
         } else {
           let special = null;
-          if (isMediaModule(module)) {
+          if (analysis.menu === "Books" && isBookContentsModule(module)) {
+            special = bookContentsRows(module, analysis.modules);
+          } else if (isMediaModule(module)) {
             const media = mediaModuleAmounts(module);
             special = media
               ? [
@@ -6681,8 +9365,13 @@
                   }
                 ]
               : false;
+          } else if (
+            analysis.menu === "Travelers' Tales" &&
+            isTravelersTalesAnthology(module)
+          ) {
+            special = travelersTalesRows(module);
           } else if (isQuestMenu(analysis.menu)) {
-            special = questRows(module, analysis.menu, candidates, analysis.modules);
+            special = questModuleRows(module, analysis.menu, candidates, analysis.modules);
             if (
               !special &&
               /^gallery$/i.test(String(module.titleEn || module.title || "").trim())
@@ -6699,6 +9388,11 @@
                 )
               ];
             }
+          } else if (
+            analysis.menu === "Affiliations" &&
+            /^mentions?$/i.test(String(module.titleEn || module.title || "").trim())
+          ) {
+            special = affiliationMentionsRows(module);
           } else if (analysis.menu === "Offering System") {
             special = offeringRows(module, candidates, analysis.modules);
           } else if (analysis.menu === "Echo") {
@@ -6708,10 +9402,17 @@
           } else if (analysis.menu === "Teyvat's Resources") {
             special = resourcesRows(module, candidates, analysis.modules);
           } else if (
+            analysis.menu === "Enemies and Monsters" ||
+            analysis.menu === "Wildlife"
+          ) {
+            special = enemyRows(module, analysis.menu);
+          } else if (
             (analysis.menu === "Weapons" || analysis.menu === "Artifacts") &&
-            /рекомендац|recommend/i.test(module.titleEn || module.title || "")
+            isRecommendedCharactersModule(module)
           ) {
             special = recommendedCharactersRows(module);
+          } else if (analysis.menu === "Weapons" && isPropertiesModule(module)) {
+            special = weaponsRows(module, candidates, analysis.modules);
           } else if (isDressingMenu(analysis.menu)) {
             special = dressingRows(module, analysis.menu, candidates, analysis.modules);
           } else if (isTimelineModule(module)) {
@@ -6754,8 +9455,15 @@
             // Related Quests, Related Items…).  Prefer those over the generic
             // module-level rate so each section is counted separately.
             const subsectionRows = [];
+            let cardShopRow = null;
             for (const subsection of module.subsections || []) {
               let subRules = findRulesForModule(subsection, candidates, analysis.modules);
+              if (
+                analysis.menu === "Action Cards" &&
+                isActionCardSourceTitle(subsection.titleEn || subsection.title)
+              ) {
+                continue;
+              }
               if (isRecommendationsModule(module)) {
                 subRules = subRules.filter(
                   (rule) =>
@@ -6799,6 +9507,74 @@
                   subsectionRows.push({ ...row, subsection });
                 }
                 continue;
+              }
+
+              // Character Cards keep the Card Shop inside Properties.
+              if (
+                analysis.menu === "Character Cards" &&
+                /card shop|карточн\w* магазин/i.test(
+                  String(subsection.titleEn || subsection.title || "")
+                )
+              ) {
+                const row = flatRow(
+                  module,
+                  `cc-shop-${subsection.key}`,
+                  "Shop",
+                  1,
+                  20,
+                  10
+                );
+                if (row) {
+                  cardShopRow = row;
+                }
+                continue;
+              }
+
+              // NPC properties: books are related items, visited worlds are
+              // relationships (one row per world).
+              if (analysis.menu === "NPC Archive") {
+                const subTitle = String(
+                  subsection.titleEn || subsection.title || ""
+                );
+                if (/related books|связанные книги/i.test(subTitle)) {
+                  const row = flatRow(
+                    module,
+                    `npc-related-books-${subsection.key}`,
+                    "Related Items",
+                    1,
+                    20,
+                    10
+                  );
+                  if (row) {
+                    moduleMin += row.reward.min;
+                    moduleMax += row.reward.max;
+                    moduleLocMin += row.localization.min;
+                    moduleLocMax += row.localization.max;
+                    subsectionRows.push({ ...row, subsection });
+                  }
+                  continue;
+                }
+                if (/visited worlds|посещённые миры|посещенные миры/i.test(subTitle)) {
+                  const quantity =
+                    subsection.dataRows || subsection.rows || 1;
+                  const row = flatRow(
+                    module,
+                    `npc-visited-worlds-${subsection.key}`,
+                    "Relationships",
+                    quantity,
+                    30,
+                    20,
+                    "relationship"
+                  );
+                  if (row) {
+                    moduleMin += row.reward.min;
+                    moduleMax += row.reward.max;
+                    moduleLocMin += row.localization.min;
+                    moduleLocMax += row.localization.max;
+                    subsectionRows.push({ ...row, subsection });
+                  }
+                  continue;
+                }
               }
 
               for (const rule of subRules) {
@@ -6869,10 +9645,78 @@
               }
             }
 
+            // The NPC TCG module is one paid stage even when its sub-headings
+            // are localised ("Приключения: …" instead of "Adventure Challenge").
+            // Keep the 80/50 stage rate next to a separately matched Guest
+            // Challenge subsection.
+            if (
+              analysis.menu === "NPC Archive" &&
+              /^genius invokation tcg stage$/i.test(
+                String(module.titleEn || module.title || "").trim()
+              )
+            ) {
+              const tcgRule = rules.find((rule) =>
+                ruleHasSection(rule, "Genius Invokation TCG Stage")
+              );
+              const already = subsectionRows.some(
+                (row) => tcgRule && row.rule && row.rule.id === tcgRule.id
+              );
+              if (tcgRule && !already) {
+                const key = `${module.key}|${tcgRule.id}`;
+                const reward = amountFor(tcgRule, 1, false, key);
+                const localization = localizationAmountFor(tcgRule, 1, key, module);
+                moduleMin += reward.min;
+                moduleMax += reward.max;
+                moduleLocMin += localization.min;
+                moduleLocMax += localization.max;
+                subsectionRows.push({
+                  rule: tcgRule,
+                  key,
+                  quantity: 1,
+                  reward,
+                  localization
+                });
+              }
+            }
+
             if (subsectionRows.length) {
               rows.push(...subsectionRows);
             } else {
               for (const rule of rules) {
+                // Very large NPC shops are paid as two shops: recipes and
+                // food/ingredients each get their own size tier.
+                if (
+                  analysis.menu === "NPC Archive" &&
+                  ruleHasSection(rule, "Shop")
+                ) {
+                  const parts = shopParts(module);
+                  if (parts.length > 1) {
+                    for (const part of parts) {
+                      const key = `${module.key}|${rule.id}|${part.key}`;
+                      const quantity =
+                        state.qty[key] != null ? state.qty[key] : part.quantity;
+                      const reward = amountFor(rule, quantity, false, key);
+                      const localization = localizationAmountFor(
+                        rule,
+                        quantity,
+                        key,
+                        module
+                      );
+                      moduleMin += reward.min;
+                      moduleMax += reward.max;
+                      moduleLocMin += localization.min;
+                      moduleLocMax += localization.max;
+                      rows.push({
+                        rule: { ...rule, sections: [part.label] },
+                        key,
+                        quantity,
+                        reward,
+                        localization
+                      });
+                    }
+                    continue;
+                  }
+                }
                 if (analysis.menu === "Character Cards" && isChallengeRule(rule)) {
                   if (challengeAdded) continue;
                   challengeAdded = true;
@@ -6946,6 +9790,121 @@
                 moduleLocMax += manual;
               }
             }
+
+            if (
+              cardShopRow &&
+              !rows.some((row) => row && ruleHasSection(row.rule, "Shop"))
+            ) {
+              moduleMin += cardShopRow.reward.min;
+              moduleMax += cardShopRow.reward.max;
+              moduleLocMin += cardShopRow.localization.min;
+              moduleLocMax += cardShopRow.localization.max;
+              rows.push(cardShopRow);
+            }
+
+            // Action Cards: the shop is a separate 20 / 10 section even though
+            // the 2.2 sheet has no dedicated Action Cards shop rule.
+            if (
+              analysis.menu === "Action Cards" &&
+              String(module.id) === "56" &&
+              !rows.some((row) => ruleHasSection(row.rule, "Shop"))
+            ) {
+              const shop = actionCardShopRow(module);
+              if (shop) {
+                moduleMin += shop.reward.min;
+                moduleMax += shop.reward.max;
+                moduleLocMin += shop.localization.min;
+                moduleLocMax += shop.localization.max;
+                rows.push(shop);
+              }
+            }
+
+            // Action Cards: Related Cards are paid per table, and the
+            // localization rate follows the same table count.
+            if (analysis.menu === "Action Cards" && String(module.id) === "56") {
+              const count = actionCardRelatedCount(module);
+              if (count) {
+                const existing = rows.find((row) =>
+                  ruleHasSection(row.rule, "Related Cards")
+                );
+                const reward = { min: 20 * count, max: 20 * count };
+                const localization = { min: 10 * count, max: 10 * count };
+                if (existing) {
+                  moduleMin += reward.min - existing.reward.min;
+                  moduleMax += reward.max - existing.reward.max;
+                  moduleLocMin += localization.min - existing.localization.min;
+                  moduleLocMax += localization.max - existing.localization.max;
+                  existing.quantity = count;
+                  existing.reward = reward;
+                  existing.localization = localization;
+                } else {
+                  moduleMin += reward.min;
+                  moduleMax += reward.max;
+                  moduleLocMin += localization.min;
+                  moduleLocMax += localization.max;
+                  rows.push({
+                    rule: {
+                      id: "ac-related",
+                      sections: ["Related Cards"],
+                      reward: {
+                        variants: [{ unit: "table", min: 20, max: 20 }]
+                      },
+                      localization: {
+                        variants: [{ unit: "table", min: 10, max: 10 }]
+                      }
+                    },
+                    key: `${module.key}|ac-related`,
+                    quantity: count,
+                    reward,
+                    localization
+                  });
+                }
+              }
+            }
+
+            // Card Box: Shop and Soundtrack are separate 20 / 10 sections.
+            if (analysis.menu === "Card Box") {
+              for (const row of cardBoxDetailsRows(module)) {
+                if (rows.some((existing) => ruleHasSection(existing.rule, row.rule.sections[0]))) {
+                  continue;
+                }
+                moduleMin += row.reward.min;
+                moduleMax += row.reward.max;
+                moduleLocMin += row.localization.min;
+                moduleLocMax += row.localization.max;
+                rows.push(row);
+              }
+            }
+
+            // Character Cards keep the Dynamic Skin inside the Card Shop
+            // table, so it never becomes a heading/subsection.  It is still a
+            // separate 30 / 20 section when present.
+            if (
+              analysis.menu === "Character Cards" &&
+              /^(properties|details|подробности)$/i.test(
+                String(module.titleEn || module.title || "").trim()
+              ) &&
+              !rows.some((row) => ruleHasSection(row.rule, "Dynamic Skin")) &&
+              moduleHasDynamicSkin(module)
+            ) {
+              const rule = {
+                id: "cc-dynamic-skin",
+                sections: ["Properties-Dynamic Skin"],
+                reward: { variants: [{ unit: "flat", min: 30, max: 30 }] },
+                localization: { variants: [{ unit: "flat", min: 20, max: 20 }] }
+              };
+              moduleMin += 30;
+              moduleMax += 30;
+              moduleLocMin += 20;
+              moduleLocMax += 20;
+              rows.push({
+                rule,
+                key: `${module.key}|cc-dynamic-skin`,
+                quantity: 1,
+                reward: { min: 30, max: 30 },
+                localization: { min: 20, max: 20 }
+              });
+            }
           }
         }
       }
@@ -6992,6 +9951,25 @@
         moduleMin = moduleLocMin;
         moduleMax = moduleLocMax;
       }
+
+      if (
+        included &&
+        hasContent &&
+        !rows.length &&
+        !module.virtual &&
+        (module.textLength || 0) > 0 &&
+        !module.abstract &&
+        !isAttributesModule(module) &&
+        !/^gallery$/i.test(String(module.titleEn || module.title || "").trim())
+      ) {
+        warnings.push(
+          `${t("warn.unrecognized", "Раздел не распознан и не оценён")}: ${
+            module.title || module.titleEn || module.id || "?"
+          }`
+        );
+      }
+
+      if (!moduleIsPresent(module, rows, moduleMin)) continue;
 
       contentMin += moduleMin;
       contentMax += moduleMax;
@@ -7108,14 +10086,42 @@
       if (loreRows.length) {
         const loreLabel = t("checklist.lore", "Lore (check list)");
         let applied = 0;
+        const usedRows = new Set();
         for (const item of modules) {
           if (item.module.virtual || !item.included || !moduleHasContent(item.module)) {
             continue;
           }
+          // The special lore author is paid by words, not by the sheet value.
+          if (specialLore && item.module === loreModule) continue;
           const kind = moduleLoreKind(item, analysis.menu);
           if (!kind) continue;
-          const value = roundReward(loreRowValue(loreRows, kind));
+          // Each sheet row is paid once, to the first matching lore section.
+          let chosen = loreRowsForKind(loreRows, kind).filter(
+            (row) => !usedRows.has(row)
+          );
+          if (!chosen.length) {
+            chosen = loreRows.filter(
+              (row) =>
+                !usedRows.has(row) && !/[()]/.test(String(row.name || ""))
+            );
+          }
+          if (!chosen.length) {
+            chosen = loreRows.filter((row) => !usedRows.has(row));
+          }
+          if (!chosen.length) continue;
+          chosen.forEach((row) => usedRows.add(row));
+          const value = roundReward(
+            chosen.reduce(
+              (sum, row) =>
+                sum + (Number(row.reward) || 0) + (Number(row.additional) || 0),
+              0
+            )
+          );
           if (!value) continue;
+          const localizationValue =
+            kind === "lore"
+              ? roundReward(loreLocalizationWords(item.module) * 0.8 * 0.7)
+              : value;
           contentMin -= item.min;
           contentMax -= item.max;
           localizationMin -= item.locMin;
@@ -7127,24 +10133,26 @@
                 sections: [loreLabel],
                 reward: { variants: [{ unit: "flat", min: value, max: value }] },
                 localization: {
-                  variants: [{ unit: "flat", min: value, max: value }]
+                  variants: [
+                    { unit: "flat", min: localizationValue, max: localizationValue }
+                  ]
                 }
               },
               key: "checklist-lore",
               quantity: 1,
               reward: { min: value, max: value },
-              localization: { min: value, max: value }
+              localization: { min: localizationValue, max: localizationValue }
             }
           ];
           item.min = value;
           item.max = value;
-          item.locMin = value;
-          item.locMax = value;
+          item.locMin = localizationValue;
+          item.locMax = localizationValue;
           item.checklist = true;
           contentMin += value;
           contentMax += value;
-          localizationMin += value;
-          localizationMax += value;
+          localizationMin += localizationValue;
+          localizationMax += localizationValue;
           applied += 1;
         }
         // A large text block with images is often lore even when no rule
@@ -7165,7 +10173,7 @@
             )
           );
         }
-        if (!applied) {
+        if (!applied && !specialLore) {
           const total = roundReward(loreRowValue(loreRows, "lore"));
           if (total > 0) {
             const rule = {
@@ -7209,31 +10217,28 @@
     }
 
     // The lore author 237301566 writes lore before it appears in the check
-    // list, so their lore is paid by words: words × 0.8 for the original and
-    // words × 0.8 × 0.7 for the localization.
+    // list, so their lore is paid by words: words × 0.8 (Russian) or × 0.65
+    // (English) for the original, and the English words × 0.65 × 0.7 for the
+    // localization.
     if (specialLore && loreModule) {
       const words = countLoreWords(loreModule);
       if (words > 0) {
-        const original = roundReward(words * 0.8);
-        const localization = roundReward(words * 0.8 * 0.7);
+        const rate = specialLoreRate();
+        const original = roundReward(words * rate);
+        const localization = roundReward(original * 0.7);
         const rule = {
           id: "special-lore-words",
-          sections: [`Лор (${words} слов × 0,8)`],
+          sections: [t("checklist.loreWords", "Лор (по словам 237301566)")],
           reward: { variants: [{ unit: "flat", min: original, max: original }] },
           localization: { variants: [{ unit: "flat", min: localization, max: localization }] }
         };
-        const module = {
-          key: "special-lore-words",
-          id: "",
-          virtual: true,
-          title: "Лор (по словам автора)",
-          titleEn: "Lore",
-          subsections: []
-        };
-        modules.push({
-          module,
-          included: true,
-          rows: [
+        const loreItem = modules.find((item) => item.module === loreModule);
+        if (loreItem) {
+          contentMin -= loreItem.min;
+          contentMax -= loreItem.max;
+          localizationMin -= loreItem.locMin;
+          localizationMax -= loreItem.locMax;
+          loreItem.rows = [
             {
               rule,
               key: "special-lore-words",
@@ -7241,18 +10246,70 @@
               reward: { min: original, max: original },
               localization: { min: localization, max: localization }
             }
-          ],
-          min: original,
-          max: original,
-          locMin: localization,
-          locMax: localization,
-          checklist: true
-        });
+          ];
+          loreItem.min = original;
+          loreItem.max = original;
+          loreItem.locMin = localization;
+          loreItem.locMax = localization;
+          loreItem.checklist = true;
+        } else {
+          const module = {
+            key: "special-lore-words",
+            id: "",
+            virtual: true,
+            title: "Лор (по словам автора)",
+            titleEn: "Lore",
+            subsections: []
+          };
+          modules.push({
+            module,
+            included: true,
+            rows: [
+              {
+                rule,
+                key: "special-lore-words",
+                quantity: 1,
+                reward: { min: original, max: original },
+                localization: { min: localization, max: localization }
+              }
+            ],
+            min: original,
+            max: original,
+            locMin: localization,
+            locMax: localization,
+            checklist: true
+          });
+        }
         contentMin += original;
         contentMax += original;
         localizationMin += localization;
         localizationMax += localization;
       }
+    }
+
+    // Invariants: one row key must be unique, and localization must never
+    // exceed the original reward for the same scope.
+    const seenRowKeys = new Set();
+    let duplicateRows = 0;
+    for (const item of modules) {
+      for (const row of item.rows || []) {
+        const key = row.key || `${item.module.key}|${row.rule && row.rule.id}`;
+        if (seenRowKeys.has(key)) duplicateRows += 1;
+        else seenRowKeys.add(key);
+      }
+    }
+    if (duplicateRows) {
+      warnings.push(
+        `${t("warn.duplicateRows", "Дублирующиеся строки награды")}: ${duplicateRows}`
+      );
+    }
+    if (localizationMin > contentMin + 0.001 || localizationMax > contentMax + 0.001) {
+      warnings.push(
+        t(
+          "warn.localizationAboveOriginal",
+          "Локализация больше оригинала — проверьте строки вручную."
+        )
+      );
     }
 
     // Per-module translation checkbox: modules marked as localization contribute
@@ -7302,6 +10359,7 @@
       .hwgc-rw-title { font-size:12px; font-weight:800; letter-spacing:.2px; }
       .hwgc-rw-sub { font-size:9px; color:#91a0ba; margin-top:1px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
       .hwgc-rw-bar { display:flex; gap:4px; flex-wrap:wrap; align-items:center; padding:3px 12px 4px; }
+      .hwgc-rw-bar[hidden] { display:none; }
       .hwgc-rw-mode { appearance:none; border:1px solid rgba(255,255,255,.12); cursor:pointer; padding:3px 6px; border-radius:6px; color:#a9b7cc; background:rgba(255,255,255,.04); font-size:9.5px; }
       .hwgc-rw-mode.active { color:#1a2130; background:#6d82ed; border-color:#6d82ed; font-weight:700; }
       .hwgc-rw-select { appearance:none; max-width:150px; padding:3px 6px; border-radius:6px; color:#e9eef8; background:#1b2539; border:1px solid rgba(255,255,255,.12); font-size:10px; }
@@ -7331,6 +10389,7 @@
       .hwgc-rw-mod-id { display:none; font-size:9px; color:#7886a0; margin-left:auto; white-space:nowrap; }
       .hwgc-rw-cap { font-size:9px; padding:1px 5px; border-radius:4px; color:#b9c8ff; background:rgba(109,130,237,.12); border:1px solid rgba(109,130,237,.25); white-space:nowrap; }
       .hwgc-rw-counts { padding:3px 8px; font-size:9px; color:#7f8ca3; border-bottom:1px solid rgba(255,255,255,.05); white-space:normal; overflow-wrap:anywhere; }
+      .hwgc-rw-cap { padding:4px 8px; font-size:9px; color:#f0b95b; background:rgba(240,185,91,.08); }
       .hwgc-rw-empty { padding:18px 14px; text-align:center; color:#8e9bb2; font-size:10.5px; }
       .hwgc-rw-empty strong { display:block; color:#dbe4f2; font-size:13px; margin-bottom:4px; }
       .hwgc-rw-big { font-size:22px; color:#6fcf97; margin-bottom:3px; }
@@ -7349,6 +10408,8 @@
       .hwgc-rw-translation input { width:12px; height:12px; margin:0 3px 0 0; vertical-align:-2px; accent-color:#6d82ed; }
       .hwgc-rw-loc { font-size:9px; color:#9fe0b4; white-space:nowrap; }
       .hwgc-rw-empty-row { padding:6px 8px; font-size:10px; color:#8e9bb2; }
+      .hwgc-rw-hint { display:flex; flex-wrap:wrap; align-items:center; gap:6px; padding:0 8px 8px; font-size:9px; color:#8e9bb2; }
+      .hwgc-rw-hint select { max-width:190px; }
       .hwgc-rw-flags { display:flex; flex-wrap:wrap; gap:8px; padding:8px 10px 6px; }
       .hwgc-rw-flags .hwgc-rw-toggle { font-size:9px; color:#9fb0c8; }
       .hwgc-rw-manual { display:flex; align-items:center; gap:5px; padding:4px 8px; font-size:9.5px; color:#aab7cc; }
@@ -7390,12 +10451,14 @@
           <div class="hwgc-rw-title">${escapeHtml(t("reward.title", "Оценка награды"))}</div>
           <div class="hwgc-rw-sub" data-rw="sub">${escapeHtml(t("sub.reward", "Правила 2.2 · баллы"))}</div>
         </div>
-        <div class="hwgc-rw-bar" data-rw="modes"></div>
-        <div class="hwgc-rw-bar">
+        <div class="hwgc-rw-bar" data-rw="modes" hidden></div>
+        <div class="hwgc-rw-bar" data-rw="controls" hidden>
+          <select class="hwgc-rw-select" data-rw="history" title="${escapeHtml(t("history.label", "История оценок"))}" hidden></select>
           <select class="hwgc-rw-select" data-rw="menu" title="${escapeHtml(t("reward.menu", "Категория статьи"))}"></select>
           <label class="hwgc-rw-toggle"><input type="checkbox" data-rw="loc"> ${escapeHtml(t("res.localization", "Локализация"))}</label>
           <button class="hwgc-rw-btn secondary" data-rw-action="refresh" title="${escapeHtml(t("btn.refresh", "Обновить"))}">↻</button>
           <button class="hwgc-rw-btn secondary" data-rw-action="reset" title="${escapeHtml(t("btn.reset", "Сброс"))}">⟲</button>
+          <button class="hwgc-rw-btn secondary" data-rw-action="diagnostics" hidden title="${escapeHtml(t("btn.diagnostics", "Скопировать диагностику"))}">ⓘ</button>
           <button class="hwgc-rw-btn secondary" data-rw-action="baseline" title="${escapeHtml(t("btn.baseline", "Зафиксировать базу"))}" hidden>${escapeHtml(t("btn.baseline", "База"))}</button>
         </div>
         <div class="hwgc-rw-summary" data-rw="summary"></div>
@@ -7504,9 +10567,24 @@
             t("qty.calculated", "Количество рассчитано автоматически")
           )}">${fmt(quantity)}</span>`
         : "";
+    const why = [
+      rewardModeLabel(state.rewardMode),
+      state.importSource
+        ? `${t("import.source", "источник")}: ${
+            state.importSource === "notification"
+              ? t("import.notification", "уведомление")
+              : state.importSource === "rejected"
+                ? t("import.rejected", "отклонённая статья")
+                : state.importSource
+          }`
+        : "",
+      computed && computed.delta ? t("why.changed", "изменение") : ""
+    ]
+      .filter(Boolean)
+      .join(" · ");
 
     return `
-      <div class="hwgc-rw-rule" data-rw-row="${escapeAttr(key)}">
+      <div class="hwgc-rw-rule" data-rw-row="${escapeAttr(key)}" title="${escapeAttr(why)}">
         <div class="hwgc-rw-rule-main">
           <span class="hwgc-rw-rule-name">${escapeHtml((rule.sections || []).join(" / ") || rule.heading || rule.id)}</span>
           <span class="hwgc-rw-rate" data-rw-rate="${escapeAttr(key)}">${escapeHtml(rateLabel(rule, key))}${tierControl(rule, key, quantity)}</span>
@@ -7559,7 +10637,7 @@
     const staffZero =
       state.staffZero[module.key] === true ||
       state.notificationModules[module.key] === true;
-    const ascendReuse = state.ascendReuse[module.key] === true;
+    const ascendReuse = ascendReuseEnabled(module);
     let body = "";
     if (staffZero) {
       body = `<div class="hwgc-rw-empty-row">${escapeHtml(
@@ -7586,15 +10664,58 @@
         })
         .join("");
     } else {
+      const hint = state.ruleHints[module.key] || "";
+      const sections = hintSectionsFor(state.analysis && state.analysis.menu);
+      const hintPicker = sections.length
+        ? `<div class="hwgc-rw-hint">
+            <select data-rw-hint="${escapeAttr(module.key)}" title="${escapeAttr(
+              t("hint.note", "Только подсказка, баллы не меняются")
+            )}">
+              <option value="">${escapeHtml(
+                t("hint.choose", "— категория для подсказки —")
+              )}</option>
+              ${sections
+                .map(
+                  (section) =>
+                    `<option value="${escapeAttr(section)}"${
+                      section === hint ? " selected" : ""
+                    }>${escapeHtml(section)}</option>`
+                )
+                .join("")}
+            </select>
+            <span>${escapeHtml(
+              t("hint.note", "Только подсказка, баллы не меняются")
+            )}</span>
+            ${
+              hint
+                ? `<b>${escapeHtml(t("hint.selected", "Подсказка"))}: ${escapeHtml(
+                    hint
+                  )}</b>`
+                : ""
+            }
+          </div>`
+        : "";
       body = `<div class="hwgc-rw-empty-row">${escapeHtml(
         t(
           "reward.noRule",
           "Нет правила 2.2 для этого модуля. При необходимости добавьте баллы вручную."
         )
-      )}</div>`;
+      )}</div>${hintPicker}`;
     }
 
     const manual = "";
+    const cap = capFor(module, state.mode);
+    const overflow = cap && moduleComputed.min > cap ? moduleComputed.min - cap : 0;
+    const capNote = overflow
+      ? `<div class="hwgc-rw-cap">${escapeHtml(
+          t(
+            "cap.overflow",
+            "Лимит сайта: {cap}. Остаток {overflow} перенесите в свободный модуль."
+          )
+            .replace("{cap}", fmt(cap))
+            .replace("{overflow}", fmt(overflow))
+        )}</div>`
+      : "";
 
     return `
       <article class="hwgc-rw-mod${included ? "" : " off"}${module.virtual ? " virtual" : ""}" data-rw-module="${escapeAttr(module.key)}">
@@ -7619,12 +10740,13 @@
           }
         </div>
         <div class="hwgc-rw-counts">${counts.join(" · ")}</div>
+        ${capNote}
         ${body}
         ${manual}
       </article>`;
   }
 
-  function editorDeltaSummary(delta) {
+  function editorDeltaSummary(delta, module) {
     const parts = [];
     if (delta.images.added.length) {
       parts.push(`+${delta.images.added.length} ${t("delta.images", "изобр.")}`);
@@ -7639,7 +10761,14 @@
     if (delta.headings.added.length) {
       parts.push(`+${delta.headings.added.length} ${t("counts.sections", "разделов")}`);
     }
-    if (delta.addedTextChars) {
+    const loreKind = module
+      ? moduleLoreKind({ module }, state.analysis && state.analysis.menu)
+      : "";
+    if (loreKind) {
+      // Lore is paid by words, so the character count is not useful here.
+      const words = addedLoreWords(delta);
+      if (words) parts.push(`+${words} ${t("delta.words", "слов")}`);
+    } else if (delta.addedTextChars) {
       parts.push(`+${delta.addedTextChars} ${t("delta.chars", "симв.")}`);
     }
     return parts.join(" · ") || t("delta.none", "без добавлений");
@@ -7667,7 +10796,7 @@
         <div class="hwgc-rw-flags">
           <label class="hwgc-rw-toggle hwgc-rw-translation" title="${escapeAttr(t("toggle.translationHint", "Использован перевод: награда модуля считается локализационной"))}"><input type="checkbox" data-rw-kind="translation" data-rw-key="${escapeAttr(module.key)}"${translation ? " checked" : ""}> ${escapeHtml(t("toggle.translationShort", "перевод"))}</label>
         </div>
-        <div class="hwgc-rw-counts">${escapeHtml(editorDeltaSummary(moduleComputed.delta))}</div>
+        <div class="hwgc-rw-counts">${escapeHtml(editorDeltaSummary(moduleComputed.delta, moduleComputed.module))}</div>
         ${rows}
       </article>`;
   }
@@ -7675,6 +10804,7 @@
   function renderEditorDelta() {
     const host = state.host;
     if (!host) return;
+    setArticleChrome(true);
     const computed = computeEditorDelta();
     const summary = host.querySelector("[data-rw='summary']");
     const banner = host.querySelector("[data-rw='banner']");
@@ -8030,6 +11160,9 @@
     const sub = host.querySelector("[data-rw='sub']");
     const note = host.querySelector("[data-rw='note-text']");
     const menuSelect = host.querySelector("[data-rw='menu']");
+    // Diagnostics are a maintainer tool: keep them out of the regular UI.
+    const diagnosticsButton = host.querySelector("[data-rw-action='diagnostics']");
+    if (diagnosticsButton) diagnosticsButton.hidden = !isSpecialLoreAuthor();
 
     if (!computed) {
       summary.innerHTML = `<div class="hwgc-rw-note">${escapeHtml(t("reward.noData", "Нет данных для расчёта."))}</div>`;
@@ -8101,14 +11234,20 @@
     banner.innerHTML = warnings.map((warning) => warningLineHtml(warning)).join("");
     updateSiteWarning();
 
+    const loadingModules =
+      (!state.analysis || !(state.analysis.modules || []).length) &&
+      state.lateRetryCount < 5;
+    const emptyText = loadingModules
+      ? t("reward.loading", "Загружаю правила 2.2, чек-лист и данные статьи…")
+      : t(
+          "reward.noModules",
+          "Модули статьи не найдены. Откройте статью HoYoWiki (entry/…) и нажмите «Обновить»."
+        );
     list.innerHTML = computed.modules.length
       ? computed.modules.map(moduleCard).join("")
-      : `<div class="hwgc-rw-empty-row">${escapeHtml(
-          t(
-            "reward.noModules",
-            "Модули статьи не найдены. Откройте статью HoYoWiki (entry/…) и нажмите «Обновить»."
-          )
-        )}</div>`;
+      : `<div class="hwgc-rw-empty-row">${escapeHtml(emptyText)}</div>`;
+
+    renderHistoryControl();
 
     const updated =
       state.data.checklistMeta && state.data.checklistMeta.generated_at
@@ -8125,8 +11264,33 @@
       .join(" · ");
   }
 
+  // The toolbar only makes sense for an open article.  Keep it hidden on the
+  // home page and other non-article pages so the panel does not offer actions
+  // that cannot work yet.
+  function setArticleChrome(visible) {
+    const host = state.host;
+    if (!host) return;
+    for (const selector of ["[data-rw='controls']", "[data-rw='modes']"]) {
+      const element = host.querySelector(selector);
+      if (element) element.hidden = !visible;
+    }
+  }
+
   function render() {
     if (!state.host) return;
+    if (!entryIdFromUrl() && !auditIdFromUrl()) {
+      setArticleChrome(false);
+      const summary = state.host.querySelector("[data-rw='summary']");
+      const list = state.host.querySelector("[data-rw='list']");
+      if (summary) {
+        summary.innerHTML = `<div class="hwgc-rw-note">${escapeHtml(
+          t("empty.noArticle", "Статья не открыта. Откройте статью HoYoWiki.")
+        )}</div>`;
+      }
+      if (list) list.innerHTML = "";
+      return;
+    }
+    setArticleChrome(true);
     const menu = state.host.querySelector("[data-rw='menu']");
     if (menu) menu.hidden = false;
     const locLabel = state.host.querySelector("[data-rw='loc']")?.closest("label");
@@ -8148,20 +11312,27 @@
             t("editor.current", "Текущая правка")
           )}</button>`
         : "") + modeBar();
+    state.rewardMode = detectRewardMode();
     const computed = computeAnalysis();
     renderSummary(computed);
-    if (editor && computed) {
-      const sub = state.host.querySelector("[data-rw='sub']");
-      if (sub) {
-        sub.textContent = [
-          computed.analysis.title || `entry ${computed.analysis.entryId}`,
-          computed.analysis.menu || "",
-          t("status.editor", "Редактор · вся статья"),
-          `${t("rules.label", "правила")} ${state.data.version}`
-        ]
-          .filter(Boolean)
-          .join(" · ");
-      }
+    const sub = state.host.querySelector("[data-rw='sub']");
+    if (sub && computed) {
+      const importLabel =
+        state.importSource === "notification"
+          ? t("import.notification", "уведомление")
+          : state.importSource === "rejected"
+            ? t("import.rejected", "отклонённая статья")
+            : state.importSource;
+      sub.textContent = [
+        computed.analysis.title || `entry ${computed.analysis.entryId}`,
+        computed.analysis.menu || "",
+        editor ? t("status.editor", "Редактор · вся статья") : "",
+        rewardModeLabel(state.rewardMode),
+        importLabel ? `${t("import.source", "источник")}: ${importLabel}` : "",
+        `${t("rules.label", "правила")} ${state.data.version}`
+      ]
+        .filter(Boolean)
+        .join(" · ");
     }
   }
 
@@ -8282,6 +11453,110 @@
   // Events
   // ------------------------------------------------------------------ //
 
+  function scoreSnapshot() {
+    return {
+      at: Date.now(),
+      mode: state.mode,
+      loc: state.loc,
+      qty: { ...state.qty },
+      variant: { ...state.variant },
+      tier: { ...state.tier },
+      include: { ...state.include },
+      manual: { ...state.manual },
+      ascendReuse: { ...state.ascendReuse },
+      staffZero: { ...state.staffZero },
+      translation: { ...state.translation },
+      specialLore: state.specialLore
+    };
+  }
+
+  function scoreHistoryKey() {
+    return `hwgcScoreHistory:${rewardPageKey()}`;
+  }
+
+  function saveScoreHistory() {
+    try {
+      sessionStorage.setItem(
+        scoreHistoryKey(),
+        JSON.stringify(state.scoreHistory.slice(-25))
+      );
+    } catch (_) {
+      /* sessionStorage may be unavailable */
+    }
+  }
+
+  function loadScoreHistory() {
+    try {
+      const raw = sessionStorage.getItem(scoreHistoryKey());
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed) || !parsed.length) return;
+      state.scoreHistory = parsed.slice(-25);
+      state.historyIndex = state.scoreHistory.length - 1;
+    } catch (_) {
+      /* ignore a broken snapshot */
+    }
+  }
+
+  function clearScoreHistory() {
+    try {
+      sessionStorage.removeItem(scoreHistoryKey());
+    } catch (_) {
+      /* ignore */
+    }
+  }
+
+  function pushScoreHistory(label) {
+    const now = Date.now();
+    const last = state.scoreHistory[state.scoreHistory.length - 1];
+    if (last && now - last.at < 1500) return;
+    state.scoreHistory.push({ ...scoreSnapshot(), label: label || "" });
+    if (state.scoreHistory.length > 25) state.scoreHistory.shift();
+    state.historyIndex = state.scoreHistory.length - 1;
+    saveScoreHistory();
+    renderHistoryControl();
+  }
+
+  function applyScoreHistory(index) {
+    const snapshot = state.scoreHistory[index];
+    if (!snapshot) return;
+    state.mode = snapshot.mode || state.mode;
+    state.loc = snapshot.loc != null ? snapshot.loc : state.loc;
+    state.qty = { ...snapshot.qty };
+    state.variant = { ...snapshot.variant };
+    state.tier = { ...snapshot.tier };
+    state.include = { ...snapshot.include };
+    state.manual = { ...snapshot.manual };
+    state.ascendReuse = { ...snapshot.ascendReuse };
+    state.staffZero = { ...snapshot.staffZero };
+    state.translation = { ...snapshot.translation };
+    state.specialLore = snapshot.specialLore;
+    state.historyIndex = index;
+  }
+
+  function renderHistoryControl() {
+    const select = state.host && state.host.querySelector("[data-rw='history']");
+    if (!select) return;
+    if (!state.scoreHistory.length) {
+      select.hidden = true;
+      return;
+    }
+    select.hidden = false;
+    select.innerHTML =
+      `<option value="-1">${escapeHtml(
+        t("history.current", "Текущая оценка")
+      )}</option>` +
+      state.scoreHistory
+        .map((snapshot, index) => {
+          const time = new Date(snapshot.at).toLocaleTimeString();
+          return `<option value="${index}">${escapeHtml(
+            `${time} · ${snapshot.label || ""}`
+          )}</option>`;
+        })
+        .join("");
+    select.value = String(state.historyIndex);
+  }
+
   function onInput(event) {
     const target = event.target;
     if (!(target instanceof HTMLInputElement) && !(target instanceof HTMLSelectElement)) return;
@@ -8297,6 +11572,7 @@
     const kind = target.getAttribute("data-rw-kind");
     const key = target.getAttribute("data-rw-key") || "";
     if (!kind) return;
+    pushScoreHistory(kind);
 
     if (kind === "qty") {
       state.qty[key] = clampQuantity(target.value);
@@ -8326,8 +11602,21 @@
   function onChange(event) {
     const target = event.target;
     if (!(target instanceof HTMLInputElement) && !(target instanceof HTMLSelectElement)) return;
+    if (target.matches("[data-rw='history']")) {
+      const index = Number(target.value);
+      if (index >= 0) applyScoreHistory(index);
+      if (isEditorPage() && state.editorView === "delta") renderEditorDelta();
+      else render();
+      return;
+    }
+    if (target.matches("[data-rw-hint]")) {
+      state.ruleHints[target.getAttribute("data-rw-hint")] = target.value;
+      render();
+      return;
+    }
     const kind = target.getAttribute("data-rw-kind");
     const key = target.getAttribute("data-rw-key") || "";
+    if (kind) pushScoreHistory(kind);
     if (kind === "ascend-reuse") {
       state.ascendReuse[key] = target.checked;
       render();
@@ -8366,6 +11655,7 @@
   async function onClick(event) {
     const mode = event.target.closest("[data-rw-mode]");
     if (mode) {
+      pushScoreHistory(t("history.mode", "смена режима"));
       state.mode = mode.getAttribute("data-rw-mode") || "first";
       render();
       return;
@@ -8406,6 +11696,42 @@
         snapshotEditorBaseline(state.analysis);
         state.editorView = "delta";
         renderEditorDelta();
+      } else if (name === "diagnostics") {
+        const computed = computeAnalysis();
+        const stored = await chrome.storage.local.get({
+          glossarySuggestions: []
+        });
+        const payload = {
+          app: "hoyowiki-grammar-checker",
+          version:
+            (chrome.runtime.getManifest && chrome.runtime.getManifest().version) ||
+            "",
+          at: new Date().toISOString(),
+          url: location.href,
+          entryId: entryIdFromUrl(),
+          menu: (state.analysis && state.analysis.menu) || "",
+          mode: state.rewardMode,
+          importSource: state.importSource,
+          importSession: state.importSession,
+          rules: (state.data && state.data.version) || "",
+          structure: state.entryEnglish ? "english-api" : "local",
+          modules: (state.analysis && state.analysis.modules
+            ? state.analysis.modules.length
+            : 0),
+          warnings: (computed && computed.warnings) || [],
+          hints: state.ruleHints,
+          glossarySuggestions: stored.glossarySuggestions || []
+        };
+        try {
+          await navigator.clipboard.writeText(JSON.stringify(payload, null, 1));
+          const original = action.textContent;
+          action.textContent = "✓";
+          setTimeout(() => {
+            action.textContent = original;
+          }, 1200);
+        } catch (_) {
+          /* clipboard may be blocked */
+        }
       } else if (name === "reset") {
         if (state.audit) {
           state.auditTypes = Object.create(null);
@@ -8415,10 +11741,16 @@
           state.qty = Object.create(null);
           state.variant = Object.create(null);
           state.tier = Object.create(null);
+          state.scoreHistory = [];
+          state.historyIndex = -1;
+          clearScoreHistory();
           state.analysis = analysePage();
           renderEditorDelta();
         } else {
           resetQuantities();
+          state.scoreHistory = [];
+          state.historyIndex = -1;
+          clearScoreHistory();
           state.analysis = analysePage();
           render();
         }
@@ -8486,7 +11818,7 @@
     lines.push("");
     for (const moduleComputed of computed.modules) {
       lines.push(`${moduleComputed.module.title}: ${fmtRange(moduleComputed.min, moduleComputed.max)}`);
-      lines.push(`  ${editorDeltaSummary(moduleComputed.delta)}`);
+      lines.push(`  ${editorDeltaSummary(moduleComputed.delta, moduleComputed.module)}`);
       for (const row of moduleComputed.rows) {
         lines.push(
           `  ${row.subsection ? `${row.subsection.title} / ` : ""}${(row.rule.sections || []).join(" / ")}: ${fmt(row.quantity)} × ${rateLabel(row.rule, row.key)} = ${fmtRange(row.reward.min, row.reward.max)}`
@@ -8577,6 +11909,43 @@
   // Mount / lifecycle
   // ------------------------------------------------------------------ //
 
+  // Large articles mount their modules in several batches.  Wait until the
+  // module count and text length stop changing so the first reward panel is
+  // not rendered from a half-loaded page.
+  async function waitForArticleSettled() {
+    if (isEditorPage()) return;
+    // The wiki shows a full-page account loader while it boots.  Large
+    // articles keep mounting modules after that overlay disappears, so give
+    // them a longer window, but never make a normal page wait 20 s.
+    const booting = () =>
+      Boolean(
+        document.querySelector(
+          ".user-model-loading:not(.hidden), #miHoYoUserModelLoading"
+        )
+      );
+    const started = Date.now();
+    let last = "";
+    let stable = 0;
+    while (Date.now() - started < (booting() ? 20000 : 8000)) {
+      const count = document.querySelectorAll(
+        ".genshin-entry-child-page-module"
+      ).length;
+      const textLength = (
+        (document.querySelector(".genshin-entry-page") || document.body)
+          .innerText || ""
+      ).length;
+      const signature = `${count}:${textLength}`;
+      if (signature === last) {
+        stable += 1;
+        if (stable >= 3) return;
+      } else {
+        stable = 0;
+        last = signature;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 400));
+    }
+  }
+
   function scheduleRefresh() {
     clearTimeout(state.refreshTimer);
     state.refreshTimer = setTimeout(guard("refresh", async () => {
@@ -8588,6 +11957,7 @@
       // the page while it is open can count its text as an edit and produce a
       // phantom reward, so let the dedicated live check handle it.
       if (siteDialogIsOpen()) return;
+      if (!state.analysis) await waitForArticleSettled();
       await loadEntryData(entryIdFromUrl());
       await loadAuthorIds();
       state.analysis = analysePage();
@@ -8598,10 +11968,35 @@
         render();
       }
       state.rewardRevision += 1;
+      if (!isEditorPage() && entryIdFromUrl()) {
+        const rendered = state.host.querySelectorAll(".hwgc-rw-mod").length;
+        if (rendered) state.lateRetryCount = 0;
+        else scheduleLateRetry();
+      }
       chrome.runtime
         .sendMessage({ type: "HWGC_REWARD_UPDATED" })
         .catch(() => {});
     }), 700);
+  }
+
+  // A very large article can be analysed before its last modules finish
+  // painting, producing an empty list even though the page is fine.  Retry a
+  // few times instead of leaving a stale "no modules" panel.
+  function scheduleLateRetry() {
+    if (state.lateRetryTimer) return;
+    state.lateRetryCount = (state.lateRetryCount || 0) + 1;
+    if (state.lateRetryCount > 5) return;
+    state.lateRetryTimer = setTimeout(guard("late-retry", () => {
+      state.lateRetryTimer = null;
+      if (!state.active || !state.mounted || state.audit) return;
+      if (siteDialogIsOpen()) return;
+      state.analysis = analysePage();
+      render();
+      state.rewardRevision += 1;
+      if (!state.host.querySelectorAll(".hwgc-rw-mod").length) {
+        scheduleLateRetry();
+      }
+    }), 1500);
   }
 
   function refreshEditorAfterConfirm() {
@@ -8676,6 +12071,7 @@
   function markNotificationModules() {
     const base = state.notificationBaseline;
     if (!base) return;
+    if (state.draftMode || state.draftPreImport || isDraftOrRejectedEditor()) return;
     const analysis = analysePage();
     const marked = { ...state.notificationModules };
     for (const module of analysis.modules || []) {
@@ -8730,6 +12126,11 @@
       .trim();
     if (!/^(загрузить|load)(\s|$)/i.test(label)) return false;
     if (!notificationPanelOpen(button)) return false;
+    state.importSource = "notification";
+    state.importSession = {
+      at: Date.now(),
+      source: "notification"
+    };
     snapshotNotificationBaseline();
     setTimeout(guard("notification", markNotificationModules), 500);
     setTimeout(guard("notification", markNotificationModules), 1200);
@@ -8782,7 +12183,21 @@
       return false;
     }
     if (!draftImportPromptOpen()) return false;
+    state.importSource = "rejected";
+    state.importSession = {
+      at: Date.now(),
+      source: "rejected",
+      beforeAt: (state.editorBaseline && state.editorBaseline.at) || null
+    };
     state.draftMode = true;
+    // The rejected article is the writer's own work: do not treat its modules
+    // as staff notification content (that would zero Abstract, Attributes and
+    // Additional Information).
+    state.notificationModules = Object.create(null);
+    if (state.editorBaseline) {
+      state.editorBaseline.notification = {};
+      saveEditorBaseline(state.editorBaseline);
+    }
     state.analysis = analysePage();
     if (state.analysis.modules && state.analysis.modules.length) {
       snapshotEditorBaseline(state.analysis);
@@ -8859,7 +12274,84 @@
     state.auditOpen = Object.create(null);
   }
 
+  function installNetworkImportObserver() {
+    if (state.networkObserver) return;
+    state.networkObserver = true;
+    try {
+      const script = document.createElement("script");
+      script.textContent = `(() => {
+        if (window.__hwgcNetImportInstalled) return;
+        window.__hwgcNetImportInstalled = true;
+        const report = (url, body) => {
+          try {
+            window.postMessage({
+              __hwgc: "net-import",
+              url: String(url || ""),
+              body: String(body || "")
+            }, "*");
+          } catch (_) {}
+        };
+        const originalFetch = window.fetch;
+        if (typeof originalFetch === "function") {
+          window.fetch = function (input, init) {
+            try {
+              const url = typeof input === "string" ? input : input && input.url;
+              const body = init && init.body;
+              if (/import|draft|reject|notification|staff|apply|restore/i.test(String(url || "") + " " + String(body || ""))) {
+                report(url, body);
+              }
+            } catch (_) {}
+            return originalFetch.apply(this, arguments);
+          };
+        }
+        const originalOpen = XMLHttpRequest.prototype.open;
+        const originalSend = XMLHttpRequest.prototype.send;
+        XMLHttpRequest.prototype.open = function (method, url) {
+          this.__hwgcUrl = url;
+          return originalOpen.apply(this, arguments);
+        };
+        XMLHttpRequest.prototype.send = function (body) {
+          try {
+            if (/import|draft|reject|notification|staff|apply|restore/i.test(String(this.__hwgcUrl || "") + " " + String(body || ""))) {
+              report(this.__hwgcUrl, body);
+            }
+          } catch (_) {}
+          return originalSend.apply(this, arguments);
+        };
+      })();`;
+      (document.head || document.documentElement).appendChild(script);
+      script.remove();
+    } catch (_) {
+      /* CSP may block inline page scripts; DOM detection still works. */
+    }
+    window.addEventListener(
+      "message",
+      guard("network-import", (event) => {
+        if (!event.data || event.data.__hwgc !== "net-import") return;
+        const url = String(event.data.url || "").toLowerCase();
+        const body = String(event.data.body || "").toLowerCase();
+        const combined = `${url} ${body}`;
+        if (/notification|staff|уведом|стафф/.test(combined)) {
+          state.importSource = "notification";
+        } else if (/reject|draft|отклон|чернов/.test(combined)) {
+          state.importSource = "rejected";
+        } else if (/import|apply|restore|восстанов|применить/.test(combined)) {
+          state.importSource = "article";
+        } else {
+          return;
+        }
+        state.importSession = {
+          at: Date.now(),
+          source: state.importSource
+        };
+        console.debug("HWGC network import", state.importSource, url);
+      }),
+      true
+    );
+  }
+
   function watch() {
+    installNetworkImportObserver();
     if (state.observer) return;
     state.observer = new MutationObserver(
       guard("page-observer", (mutations) => {
@@ -8975,6 +12467,19 @@
           state.notificationBaseline = null;
           state.draftMode = false;
           state.editorView = "delta";
+          state.importSource = "";
+          state.importSession = null;
+          state.diffCache.clear();
+          state.englishModuleCache.clear();
+          state.ruleHints = Object.create(null);
+          state.scoreHistory = [];
+          state.historyIndex = -1;
+          state.englishRetryCount = 0;
+          clearTimeout(state.englishRetryTimer);
+          state.englishRetryTimer = null;
+          state.lateRetryCount = 0;
+          clearTimeout(state.lateRetryTimer);
+          state.lateRetryTimer = null;
           state.siteWarningText = "";
         }
         resetQuantities();
@@ -9034,6 +12539,9 @@
   async function onShow() {
     if (!mount()) return;
     state.active = true;
+    // Show the toolbar immediately on article pages; on the home page it stays
+    // hidden until an article is opened.
+    setArticleChrome(Boolean(entryIdFromUrl() || auditIdFromUrl()));
     const pageKey = rewardPageKey();
     if (state.lastPageKey !== pageKey) {
       const entry = entryIdFromUrl();
@@ -9043,15 +12551,29 @@
         state.editorSettled = false;
         state.editorEdits = Object.create(null);
         state.editorConfirmed = Object.create(null);
-    state.confirmedRewards = Object.create(null);
+        state.confirmedRewards = Object.create(null);
         state.notificationModules = Object.create(null);
         state.notificationBaseline = null;
         state.draftMode = false;
         state.editorView = "delta";
+        state.importSource = "";
+        state.importSession = null;
+        state.diffCache.clear();
+        state.englishModuleCache.clear();
+        state.ruleHints = Object.create(null);
+        state.scoreHistory = [];
+        state.historyIndex = -1;
+        state.englishRetryCount = 0;
+        clearTimeout(state.englishRetryTimer);
+        state.englishRetryTimer = null;
+        state.lateRetryCount = 0;
+        clearTimeout(state.lateRetryTimer);
+        state.lateRetryTimer = null;
         state.siteWarningText = "";
       }
       state.lastPageKey = pageKey;
       resetQuantities();
+      loadScoreHistory();
     }
     if (!state.data) {
       state.host.querySelector("[data-rw='list']").innerHTML =
@@ -9172,6 +12694,21 @@
       return;
     }
     render();
+    const entryId = entryIdFromUrl();
+    if (
+      !isEditorPage() &&
+      entryId &&
+      !(state.analysis.modules || []).length
+    ) {
+      scheduleLateRetry();
+    }
+    if (
+      entryId &&
+      !/^en(?:-|$)/i.test(pageLang()) &&
+      (!state.entryEnglish || state.entryEnglishKey !== entryId)
+    ) {
+      scheduleEnglishRetry(entryId);
+    }
   }
 
   function onHide() {

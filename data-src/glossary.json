@@ -294960,6 +294960,48 @@
    ],
    "type": "name",
    "count": 1
+  },
+  {
+   "id": "aaru",
+   "en": [
+    "Aaru"
+   ],
+   "ru": [
+    "Аару"
+   ],
+   "type": "name",
+   "count": 1,
+   "ruForms": [
+    "аару"
+   ]
+  },
+  {
+   "id": "zandik",
+   "en": [
+    "Zandik"
+   ],
+   "ru": [
+    "Зандик"
+   ],
+   "type": "name",
+   "count": 1,
+   "ruForms": [
+    "зандик"
+   ]
+  },
+  {
+   "id": "goudarz",
+   "en": [
+    "Goudarz"
+   ],
+   "ru": [
+    "Гударз"
+   ],
+   "type": "name",
+   "count": 1,
+   "ruForms": [
+    "гударз"
+   ]
   }
  ],
  "slang": [

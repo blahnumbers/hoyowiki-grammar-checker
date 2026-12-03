@@ -127,11 +127,12 @@ const assert = (condition, message) => {
   if (!condition) throw new Error(message);
 };
 assert(result.title.includes("Google Docs"), "Не переключился заголовок панели на Google Docs");
+const typoCards = result.cards.filter(
+  (card) => card.rule === "HUNSPELL" && card.message.includes("ашибкой")
+);
 assert(
-  result.cards.filter(
-    (card) => card.rule === "HUNSPELL" && card.message.includes("ашибкой")
-  ).length === 2,
-  "Не найдены/лишние опечатки в Google Docs (ожидалось 2 обычные)"
+  typoCards.length === 1 && /[×x]2/.test(typoCards[0].message),
+  "Не найдены/лишние опечатки в Google Docs (ожидалась одна карточка ×2)"
 );
 assert(
   result.cards.some((card) => card.rule === "TERM_SLANG" && card.message.includes("примогемы")),

@@ -136,10 +136,7 @@ await page.evaluate(() => {
     link.setAttribute("epid", String(100 + index));
     link.setAttribute("amount", "0");
     linkCell.appendChild(link);
-    const textCell = document.createElement("td");
-    textCell.textContent = `Новый текст ${index + 1}.`;
     row.appendChild(linkCell);
-    row.appendChild(textCell);
     body.appendChild(row);
   }
   document.querySelector(".ed-module-btn .et-button[level='1']").click();

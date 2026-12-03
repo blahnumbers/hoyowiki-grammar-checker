@@ -190,7 +190,7 @@ console.log(JSON.stringify(result, null, 2));
 
 const number = (text) => Number(String(text).replace(/[^\d]/g, "")) || 0;
 assert.equal(number(result.totals[0]), 1220, "оригинал должен быть 1220");
-assert.equal(number(result.totals[1]), 1130, "локализация должна быть 1130");
+assert.equal(number(result.totals[1]), 230, "локализация должна быть 230 (лор-локализация считается по словам английской статьи)");
 assert.ok(result.note.includes("нельзя суммировать"), "нет пояснения о взаимоисключающих итогах");
 
 for (const module of result.modules) {

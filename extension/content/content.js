@@ -140,7 +140,12 @@
     "сумерцев", "сумерец", "драконица", "драконицы", "предзаказ",
     "предзаказе", "предзаказа", "впечатлился", "впечатлилась",
     "впечатлиться", "разведсеть", "разведсети", "разведсетью",
-    "аль-ахмар", "аль-ахмару", "аль-ахмаром"
+    "аль-ахмар", "аль-ахмару", "аль-ахмаром",
+    "ctrl", "alt", "shift", "esc", "escape", "tab", "enter",
+    "lmb", "rmb", "mmb", "f1", "f2", "f3", "f4", "f5", "f6",
+    "f7", "f8", "f9", "f10", "f11", "f12",
+    "png", "jpg", "jpeg", "webp", "json", "html", "css",
+    "hoyowiki", "hoyoverse", "hoyolab"
   ]);
 
   const EXTRA_SKIP_NORMALISED = new Set(
@@ -180,14 +185,16 @@
 
 
 
-  const SKIP_CLASS_RE = /(?:^|[\s_-])(menu|nav|breadcrumb|bread-crumb|icon|btn|button|tab|tabs|gallery|voice|media|video|image|namecard|avatar|sprite|loading|skeleton|pagination|slider|carousel|scrollbar|toast|dropdown|empty-page|page-tools|tools|et-ruby|ruby-text|custom-ruby-wrapper)(?:$|[\s_-])/i;
+  const SKIP_CLASS_RE = /(?:^|[\s_-])(menu|nav|breadcrumb|bread-crumb|icon|btn|button|tab|tabs|gallery|voice|media|video|image|namecard|avatar|sprite|loading|skeleton|pagination|slider|carousel|scrollbar|toast|dropdown|empty-page|page-tools|tools)(?:$|[\s_-])/i;
 
   const SKIP_TAGS = new Set([
     "SCRIPT", "STYLE", "NOSCRIPT", "SVG", "CANVAS", "IMG", "VIDEO", "AUDIO",
     "IFRAME", "OBJECT", "EMBED", "BUTTON", "INPUT", "SELECT", "TEXTAREA",
     "OPTION", "CODE", "PRE", "KBD", "SAMP",
-    // Headings and all superscript/ruby annotations are skipped completely.
-    "H1", "H2", "H3", "H4", "H5", "H6", "SUP", "SUB", "RUBY", "RT"
+    // Headings and superscript/subscript annotations are skipped.  Ruby is
+    // handled in extractArticle(): the base text is prose and the <rt> reading
+    // is kept as a spelling-only annotation.
+    "H1", "H2", "H3", "H4", "H5", "H6", "SUP", "SUB", "RP"
   ]);
 
   const ANNOTATION_SELECTOR = [
@@ -288,6 +295,7 @@
     lastLanguage: "",
     lastError: "",
     lastElapsed: 0,
+    lastParts: 0,
     autoTimer: null,
     href: location.href,
     suppressPanel: false,
@@ -787,8 +795,16 @@
   // Page adapters
   // ------------------------------------------------------------------ //
 
-  function isGoogleDocsPage() {
-    return /^https:\/\/docs\.google\.com\/document\//.test(location.href);
+  function isGoogleDocsPage(url = location.href) {
+    return /^https:\/\/docs\.google\.com\/document\//.test(url);
+  }
+
+  function isWikiPage(url = location.href) {
+    return /^https:\/\/wiki\.hoyolab\.com\//.test(url);
+  }
+
+  function isSupportedPage(url = location.href) {
+    return isWikiPage(url) || isGoogleDocsPage(url);
   }
 
   function isAuditPage() {
@@ -893,16 +909,18 @@
     const ignoredRanges = [];
     const skipTags = new Set([
       "SCRIPT", "STYLE", "NOSCRIPT", "HEAD", "TITLE", "META", "LINK",
-      "H1", "H2", "H3", "H4", "H5", "H6", "SUP", "SUB", "RUBY", "RT"
+      "H1", "H2", "H3", "H4", "H5", "H6", "SUP", "SUB", "RP"
     ]);
     let raw = "";
-    const walk = (node, ignored) => {
+    const walk = (node, ignored, grammarOnly = false) => {
       if (node.nodeType === Node.TEXT_NODE) {
         const value = node.nodeValue;
         if (value && value.trim()) {
           const start = raw.length;
           raw += value;
-          if (ignored) ignoredRanges.push({ start, end: raw.length });
+          if (ignored) {
+            ignoredRanges.push({ start, end: raw.length, grammarOnly });
+          }
         }
         return;
       }
@@ -922,10 +940,19 @@
       } catch (_) {
         if (element.matches(ANNOTATION_SELECTOR)) annotation = true;
       }
-      const block = BLOCK_TAGS.has(element.tagName);
+      // Ruby base is prose; the reading in <rt> must not be glued to it.
+      if (element.tagName === "RT") raw += " ";
+      const mce = element.matches(".et-mce");
+      if (mce) raw += " ";
+      const nextGrammarOnly =
+        grammarOnly || element.tagName === "RT" || mce;
+      const block = BLOCK_TAGS.has(element.tagName) && !mce;
       if (block) raw += "\n";
-      for (const child of element.childNodes) walk(child, annotation);
+      for (const child of element.childNodes) {
+        walk(child, annotation, nextGrammarOnly);
+      }
       if (block) raw += "\n";
+      if (mce) raw += " ";
     };
     walk(body, false);
     return { raw, ignoredRanges };
@@ -1099,7 +1126,7 @@
       length += text.length;
     };
 
-    const appendTextNode = (node, ignored) => {
+    const appendTextNode = (node, ignored, grammarOnly = false) => {
       const value = node.nodeValue;
       if (!value || !value.trim()) return;
       const previousPart = rawParts.length ? rawParts[rawParts.length - 1] : "";
@@ -1130,15 +1157,17 @@
       const start = length;
       appendRaw(value);
       segments.push({ node, start, end: length });
-      if (ignored) ignoredRanges.push({ start, end: length });
+      if (ignored) {
+        ignoredRanges.push({ start, end: length, grammarOnly: Boolean(grammarOnly) });
+      }
       lastTextNode = node;
     };
 
-    const walk = (node, ignored = false) => {
+    const walk = (node, ignored = false, grammarOnly = false) => {
       if (!node) return;
       if (node.nodeType === Node.TEXT_NODE) {
         if (node.parentElement && shouldSkipElement(node.parentElement, state.settings.includeTables)) return;
-        appendTextNode(node, ignored);
+        appendTextNode(node, ignored, grammarOnly);
         return;
       }
       if (node.nodeType !== Node.ELEMENT_NODE) return;
@@ -1148,14 +1177,48 @@
         appendRaw("\n");
         return;
       }
+      // Ruby base is prose; the reading in <rt> must not be glued to it.
+      if (element.tagName === "RT") appendRaw(" ");
       const annotation = ignored || isAnnotationElement(element);
-      const block = BLOCK_TAGS.has(element.tagName);
+      const mce = Boolean(
+        element.classList && element.classList.contains("et-mce")
+      );
+      const nextGrammarOnly =
+        grammarOnly || element.tagName === "RT" || mce;
+      // The wiki wraps ruby and inline terms in inline-block DIVs inside a
+      // paragraph.  They are not blocks, so do not split the sentence.
+      const inlineBoundary =
+        element.tagName === "RUBY" ||
+        mce ||
+        (element.classList &&
+          element.classList.contains("custom-ruby-wrapper"));
+      if (inlineBoundary) lastTextNode = null;
+      const block = BLOCK_TAGS.has(element.tagName) && !inlineBoundary;
       if (block) appendRaw("\n");
-      for (const child of element.childNodes) walk(child, annotation);
+      for (const child of element.childNodes) {
+        walk(child, annotation, nextGrammarOnly);
+      }
       if (block) appendRaw("\n");
+      if (inlineBoundary) lastTextNode = null;
     };
 
     for (const root of roots) walk(root);
+
+    // Module titles are part of the article text for grammar/spelling checks.
+    // They can sit outside the author-only editor roots, so add any title that
+    // was not captured by the main walk.
+    let collected = rawParts.join(" ");
+    for (const title of (articleRoot.ownerDocument || document).querySelectorAll(
+      ".entry-common-module-title, .ed-module-title"
+    )) {
+      const titleText = (title.innerText || "").replace(/\s+/g, " ").trim();
+      if (!titleText || collected.includes(titleText)) continue;
+      if (!isVisible(title)) continue;
+      appendRaw("\n");
+      walk(title);
+      appendRaw("\n");
+      collected += ` ${titleText}`;
+    }
 
     let text = rawParts.join("");
     const leading = text.length - text.trimStart().length;
@@ -1605,6 +1668,21 @@
     const isInsideUrl = (offset) =>
       urlRanges.some(([start, end]) => offset >= start && offset < end);
     const limit = Math.min(tokens.length, 22000);
+    // A capitalised word that also appears capitalised mid-sentence is a
+    // proper name, not a sentence-start typo.  This keeps names like "Thoth"
+    // from being flagged when the sentence happens to start with them.
+    const capitalisedElsewhere = new Set();
+    for (const item of tokens) {
+      const first = item.word[0];
+      if (
+        first &&
+        first === first.toUpperCase() &&
+        first !== first.toLowerCase() &&
+        !isSentenceStart(text, item.start)
+      ) {
+        capitalisedElsewhere.add(item.lower);
+      }
+    }
 
     for (let i = 0; i < limit; i += 1) {
       const token = tokens[i];
@@ -1639,6 +1717,8 @@
         if (isCapitalised) continue;
         if (/[А-ЯЁ]/.test(raw.slice(1))) continue;
       } else if (isCapitalised && !isSentenceStart(text, token.start)) {
+        continue;
+      } else if (isCapitalised && capitalisedElsewhere.has(token.lower)) {
         continue;
       }
       if (spell.correct(raw)) continue;
@@ -1878,6 +1958,29 @@
     return result;
   }
 
+  // Repeated spelling suggestions for the same word are shown once with a
+  // counter instead of flooding the panel with identical cards.
+  function collapseRepeatedSpelling(issues) {
+    const result = [];
+    const seen = new Map();
+    for (const issue of issues) {
+      if (issue.source !== "spelling") {
+        result.push(issue);
+        continue;
+      }
+      const key = `${issue.message}|${issue.length}`;
+      const existing = seen.get(key);
+      if (existing) {
+        existing.count = (existing.count || 1) + 1;
+        continue;
+      }
+      issue.count = 1;
+      seen.set(key, issue);
+      result.push(issue);
+    }
+    return result;
+  }
+
   function isIgnoredIssue(issue) {
     const extraction = state.extraction;
     if (!extraction || !extraction.ignoredRanges || !extraction.ignoredRanges.length) {
@@ -1893,7 +1996,14 @@
     const rawStart = map[startIndex];
     const rawEnd = map[endIndex] + 1;
     return extraction.ignoredRanges.some(
-      (range) => rawStart < range.end && rawEnd > range.start
+      (range) =>
+        rawStart < range.end &&
+        rawEnd > range.start &&
+        // Ruby readings are excluded from grammar but still spell-checked.
+        !(
+          range.grammarOnly &&
+          (issue.type === "spelling" || issue.source === "spelling")
+        )
     );
   }
 
@@ -2056,6 +2166,7 @@
       }
       .hwgc-rule { font-size: 9.5px; color: #7886a0; margin-left: auto; max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .hwgc-msg { margin: 0 0 6px; color: #e3e9f4; font-size: 12.5px; }
+      .hwgc-count { color: #f0b95b; font-size: 11px; }
       .hwgc-ctx {
         margin: 0 0 7px; padding: 5px 7px; border-radius: 6px; color: #9eacc3;
         background: rgba(0, 0, 0, 0.18); font-size: 11.5px; white-space: pre-wrap; word-break: break-word;
@@ -2615,6 +2726,46 @@
             900
           );
         }
+      } else if (name === "suggest-word") {
+        const word = action.getAttribute("data-word") || "";
+        const lang = action.getAttribute("data-lang") || state.lastLanguage || "any";
+        action.disabled = true;
+        await addUserWord(word, lang);
+        try {
+          const stored = await chrome.storage.local.get({
+            glossarySuggestions: []
+          });
+          const list = Array.isArray(stored.glossarySuggestions)
+            ? stored.glossarySuggestions
+            : [];
+          const key = `${word.toLowerCase()}|${lang}`;
+          if (
+            !list.some(
+              (item) => `${String(item.word).toLowerCase()}|${item.lang}` === key
+            )
+          ) {
+            list.push({
+              word,
+              lang,
+              article: location.pathname,
+              at: Date.now()
+            });
+            await chrome.storage.local.set({ glossarySuggestions: list });
+          }
+          await navigator.clipboard.writeText(
+            JSON.stringify({
+              id: word.toLowerCase().replace(/\s+/g, "-"),
+              en: [word],
+              ru: [],
+              type: "name",
+              count: 1
+            })
+          );
+        } catch (_) {
+          /* clipboard/storage may be unavailable */
+        }
+        action.textContent = t("state.suggested", "Suggested");
+        setTimeout(hwgcSafe("run-check", () => runCheck()), 450);
       } else if (name === "clipboard") {
         try {
           const text = await navigator.clipboard.readText();
@@ -2737,6 +2888,10 @@
     const elapsed = state.lastElapsed
       ? ` · ${(state.lastElapsed / 1000).toFixed(1)} ${t("status.seconds", "s")}`
       : "";
+    const partsLabel =
+      state.lastParts > 1
+        ? ` · ${state.lastParts} ${t("status.parts", "parts")}`
+        : "";
     const langLabel = state.lastLanguage === "en" ? "EN" : "RU";
     const charCount = (state.extraction ? state.extraction.text.length : 0).toLocaleString(
       LOCALE
@@ -2744,7 +2899,7 @@
     state.ui.status.textContent = state.lastCheckAt
       ? `${state.lastLanguage ? `${langLabel} · ` : ""}${state.issues.length} ${issueWord(
           state.issues.length
-        )} · ${charCount} ${t("status.chars", "chars")}${elapsed}`
+        )} · ${charCount} ${t("status.chars", "chars")}${partsLabel}${elapsed}`
       : t("status.check", "LanguageTool · Hunspell · glossary");
 
     renderIssues();
@@ -2817,6 +2972,8 @@
             const lang = /[A-Za-z]/.test(word) ? "en" : "ru";
             addButton = `<button class="hwgc-add" data-action="add-word" data-word="${escapeAttr(word)}" data-lang="${lang}">${escapeHtml(
               t("action.addToDictionary", "＋ Add to dictionary")
+            )}</button><button class="hwgc-add" data-action="suggest-word" data-word="${escapeAttr(word)}" data-lang="${lang}">${escapeHtml(
+              t("action.suggestGlossary", "＋ To shared glossary")
             )}</button>`;
           }
         }
@@ -2833,7 +2990,11 @@
                 issue.ruleId || t(SEVERITY_LABEL[issue.severity], issue.severity)
               )}</span>
             </div>
-            <p class="hwgc-msg">${escapeHtml(issue.message)}</p>
+            <p class="hwgc-msg">${escapeHtml(issue.message)}${
+              issue.count > 1
+                ? ` <span class="hwgc-count">×${issue.count}</span>`
+                : ""
+            }</p>
             <p class="hwgc-ctx">${contextSnippet(issue)}</p>
             ${
               suggestions
@@ -3249,6 +3410,50 @@
   // Check pipeline
   // ------------------------------------------------------------------ //
 
+  // Split the article at paragraph/sentence boundaries so very long pages are
+  // checked in parts instead of being truncated.
+  function splitForCheck(text, limit) {
+    if (!text || text.length <= limit) return [{ text: text || "", offset: 0 }];
+    const chunks = [];
+    let start = 0;
+    while (start < text.length) {
+      let end = Math.min(text.length, start + limit);
+      if (end < text.length) {
+        const paragraph = text.lastIndexOf("\n\n", end);
+        const sentence = text.lastIndexOf(". ", end);
+        const cut = Math.max(paragraph, sentence);
+        if (cut > start + limit * 0.5) {
+          end = cut + 2;
+        } else {
+          const space = text.lastIndexOf(" ", end);
+          if (space > start) end = space + 1;
+        }
+      }
+      if (end <= start) end = Math.min(text.length, start + limit);
+      chunks.push({ text: text.slice(start, end), offset: start });
+      start = end;
+    }
+    return chunks;
+  }
+
+  async function mapLimit(items, limit, fn) {
+    const results = new Array(items.length);
+    let next = 0;
+    const workers = Array.from(
+      { length: Math.min(limit, items.length) },
+      async () => {
+        while (true) {
+          const index = next;
+          next += 1;
+          if (index >= items.length) return;
+          results[index] = await fn(items[index], index);
+        }
+      }
+    );
+    await Promise.all(workers);
+    return results;
+  }
+
   async function runCheck(overrideText = null) {
     if (state.running) return;
     state.pageKind = isGoogleDocsPage() ? "gdocs" : "wiki";
@@ -3307,61 +3512,86 @@
       }
 
       const maxChars = Number(state.settings.maxChars) || DEFAULT_SETTINGS.maxChars;
-      if (extraction.text.length > maxChars) {
-        extraction.text = extraction.text.slice(0, maxChars);
-        const lastBreak = Math.max(
-          extraction.text.lastIndexOf("\n"),
-          extraction.text.lastIndexOf(". ")
-        );
-        if (lastBreak > maxChars * 0.7) extraction.text = extraction.text.slice(0, lastBreak + 1);
-        extraction.truncated = true;
-      }
+      // The background service already splits a request into ~18k pieces and
+      // throttles the public API.  Send everything up to its limit as one part,
+      // and only split articles that exceed that limit.
+      const chunkSize = Math.max(10000, maxChars - 1000);
+      const chunks = splitForCheck(extraction.text, chunkSize);
+      extraction.truncated = false;
 
       const language = resolveLanguage(extraction.text);
       state.lastLanguage = language;
       await ensureValidWords();
 
-      const termPromise = Promise.resolve().then(() => checkTerms(extraction.text, language));
-      const spellingPromise = Promise.resolve()
-        .then(() => checkSpelling(extraction.text, language))
-        .catch((error) => {
-          state.lastError = tf("error.spelling", "Spelling: {message}", {
-            message: error.message
-          });
-          return [];
+      const checkChunk = async (chunk) => {
+        const shift = (issue) => ({
+          ...issue,
+          offset: issue.offset + chunk.offset
         });
-      const grammarPromise = state.settings.grammar
-        ? sendMessage({
-            type: "LT_CHECK",
-            text: extraction.text,
-            language: language === "en" ? "en-US" : "ru-RU"
-          }).catch((error) => ({ ok: false, error: error.message }))
-        : Promise.resolve({ ok: true, matches: [] });
+        const termPromise = Promise.resolve()
+          .then(() => checkTerms(chunk.text, language))
+          .catch(() => []);
+        const spellingPromise = Promise.resolve()
+          .then(() => checkSpelling(chunk.text, language))
+          .catch((error) => {
+            state.lastError = tf("error.spelling", "Spelling: {message}", {
+              message: error.message
+            });
+            return [];
+          });
+        const grammarPromise = state.settings.grammar
+          ? (async () => {
+              const request = () =>
+                sendMessage({
+                  type: "LT_CHECK",
+                  text: chunk.text,
+                  language: language === "en" ? "en-US" : "ru-RU"
+                }).catch((error) => ({ ok: false, error: error.message }));
+              let response = await request();
+              if (!response || !response.ok) {
+                await new Promise((resolve) => setTimeout(resolve, 1200));
+                response = await request();
+              }
+              return response;
+            })()
+          : Promise.resolve({ ok: true, matches: [] });
+        const [termIssues, spellingIssues, grammarResponse] = await Promise.all([
+          termPromise,
+          spellingPromise,
+          grammarPromise
+        ]);
+        let grammarIssues = [];
+        if (grammarResponse && grammarResponse.ok) {
+          grammarIssues = mapLanguageTool(
+            grammarResponse.matches || [],
+            chunk.text
+          ).map(shift);
+        } else if (grammarResponse && grammarResponse.error) {
+          state.lastError = /HTTP 5\d\d|Failed to fetch/i.test(
+            String(grammarResponse.error)
+          )
+            ? t(
+                "error.partial",
+                "Some parts could not be checked: the grammar server is unavailable. Try again."
+              )
+            : `LanguageTool: ${grammarResponse.error}`;
+        }
+        return [
+          ...termIssues.map(shift),
+          ...spellingIssues.map(shift),
+          ...grammarIssues
+        ];
+      };
 
-      const [termIssues, spellingIssues, grammarResponse] = await Promise.all([
-        termPromise,
-        spellingPromise,
-        grammarPromise
-      ]);
+      const issueGroups = await mapLimit(chunks, 1, checkChunk);
       if (seq !== state.seq) return;
 
-      let grammarIssues = [];
-      if (grammarResponse && grammarResponse.ok) {
-        grammarIssues = mapLanguageTool(grammarResponse.matches || [], extraction.text);
-      } else if (grammarResponse && grammarResponse.error) {
-        state.lastError = `LanguageTool: ${grammarResponse.error}`;
-      }
-
-      state.issues = dedupeIssues([...termIssues, ...spellingIssues, ...grammarIssues]).filter(
-        (issue) => !isIgnoredIssue(issue)
+      state.issues = collapseRepeatedSpelling(
+        dedupeIssues(issueGroups.flat()).filter(
+          (issue) => !isIgnoredIssue(issue)
+        )
       );
-      if (extraction.truncated) {
-        state.lastError = `${state.lastError ? `${state.lastError} ` : ""}${tf(
-          "error.truncated",
-          `Text truncated to {max} characters — check the article in parts.`,
-          { max: maxChars.toLocaleString(LOCALE) }
-        )}`;
-      }
+      state.lastParts = chunks.length;
       state.lastCheckAt = Date.now();
       state.lastElapsed = performance.now() - started;
       state.activeId = null;
@@ -3460,15 +3690,27 @@
     setInterval(
       hwgcSafe("url-watch", () => {
         if (location.href === state.href) return;
+        const previous = state.href;
         state.href = location.href;
         clearHighlights();
         state.issues = [];
         state.extraction = null;
         state.lastCheckAt = 0;
         state.lastError = "";
-        if (state.panel) {
+        // Keep the floating panel open when the user moves between HoYoWiki
+        // pages (home -> article, article -> article).  Hiding it on every
+        // SPA navigation made it disappear right after opening an article.
+        const sameSite =
+          (isWikiPage(previous) && isWikiPage(location.href)) ||
+          (isGoogleDocsPage(previous) && isGoogleDocsPage(location.href));
+        if (state.panel && !sameSite) {
           hidePanel();
           renderPanel();
+        } else if (state.panel) {
+          renderPanel();
+          if (state.view === "reward") {
+            window.__HWGC_REWARD__?.refresh?.();
+          }
         }
         scheduleAutoCheck();
       }),

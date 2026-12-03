@@ -33,6 +33,14 @@ DEFAULT_XLSX = Path(r"C:\Users\annia\Downloads\Telegram Desktop\1.0-7.0 Texts EN
 XLSX = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(os.environ.get("HWGC_XLSX", DEFAULT_XLSX))
 OUT = ROOT / "data-src" / "glossary.json"
 
+# Names that must always be recognised even when the corpus does not contain
+# them often enough.  Kept here so a rebuild does not lose them.
+MANUAL_NAMES = [
+    {"id": "aaru", "en": ["Aaru"], "ru": ["Аару"], "type": "name", "count": 1},
+    {"id": "zandik", "en": ["Zandik"], "ru": ["Зандик"], "type": "name", "count": 1},
+    {"id": "goudarz", "en": ["Goudarz"], "ru": ["Гударз"], "type": "name", "count": 1},
+]
+
 if not XLSX.exists():
     raise SystemExit(
         f"Не найден файл корпуса: {XLSX}\n"
@@ -540,6 +548,16 @@ def main() -> None:
         })
         if len(names) >= 20000:
             break
+
+    for entry in MANUAL_NAMES:
+        if any(existing.get("id") == entry["id"] for existing in names):
+            continue
+        names.append(
+            {
+                **entry,
+                "ruForms": [form.casefold() for form in entry.get("ru", [])],
+            }
+        )
 
     slang = [
         {"pattern": pattern, "suggestion": suggestion, "message": message}

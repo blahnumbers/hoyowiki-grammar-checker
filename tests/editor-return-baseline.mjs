@@ -17,7 +17,7 @@ const rows = (count) =>
   Array.from({ length: count })
     .map(
       (_, index) =>
-        `<tr><td><custom-entry name="Связь ${index + 1}" epid="${index + 1}" amount="0"></custom-entry></td><td>Текст ${index + 1}.</td></tr>`
+        `<tr><td><custom-entry name="Связь ${index + 1}" epid="${index + 1}" amount="0"></custom-entry></td><td>Рэйндоттир: Текст ${index + 1}, упоминание в диалоге.</td></tr>`
     )
     .join("");
 const mentionsHtml = (count) => `<table><tbody>${rows(count)}</tbody></table>`;
@@ -186,7 +186,7 @@ await page.evaluate(() => {
     link.setAttribute("amount", "0");
     linkCell.appendChild(link);
     const textCell = document.createElement("td");
-    textCell.textContent = `Новый текст ${index + 1}.`;
+    textCell.textContent = `Рэйндоттир: Новый текст ${index + 1}, упоминание в диалоге.`;
     row.appendChild(linkCell);
     row.appendChild(textCell);
     body.appendChild(row);

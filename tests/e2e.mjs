@@ -51,19 +51,33 @@ async function launch() {
 }
 
 async function runCheck(worker, page) {
+  await page.bringToFront();
   await worker.evaluate(async () => {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     if (!tab || !tab.id) throw new Error("no active tab");
     await chrome.tabs.sendMessage(tab.id, { type: "RUN_CHECK", openPanel: true });
   });
-  await page.waitForFunction(
-    () => {
-      const host = document.querySelector("#hwgc-root");
-      const root = host && host.shadowRoot;
-      return Boolean(root && root.querySelectorAll(".hwgc-issue").length);
-    },
-    { timeout: 45000 }
-  );
+  try {
+    await page.waitForFunction(
+      () => {
+        const host = document.querySelector("#hwgc-root");
+        const root = host && host.shadowRoot;
+        return Boolean(root && root.querySelectorAll(".hwgc-issue").length);
+      },
+      { timeout: 45000 }
+    );
+  } catch (error) {
+    const panel = await page.evaluate(() => {
+      const root = document.querySelector("#hwgc-root")?.shadowRoot;
+      return {
+        status: root?.querySelector("[data-role='status']")?.textContent || "",
+        banner: root?.querySelector("[data-role='banner']")?.textContent || "",
+        issues: root?.querySelectorAll(".hwgc-issue").length || 0
+      };
+    });
+    console.log("PANEL AFTER TIMEOUT", JSON.stringify(panel));
+    throw error;
+  }
   await page.waitForTimeout(500);
 }
 
@@ -132,11 +146,14 @@ try {
   });
   for (const skipped of [
     "Заголовок с ашибкой",
-    "Надстрочный с ашибкой",
-    "Аль-Ахмар с ашибкой"
+    "Надстрочный с ашибкой"
   ]) {
     assert(!ruExtraction.text.includes(skipped), `Извлечение не пропустило: ${skipped}`);
   }
+  assert(
+    ruExtraction.text.includes("Тот Аль-Ахмар с ашибкой"),
+    "Руби-конструкция должна читаться как «основа + пробел + чтение»"
+  );
   for (const kept of [
     "Ссылка с ашибкой",
     "Академия Сумеру с ашибкой"
@@ -148,12 +165,20 @@ try {
     "Извлечение потеряло обычный текст"
   );
   const ruCards = await readCards(page);
-  const ignoredTypoCount = ruCards.filter(
+  const typoCards = ruCards.filter(
     (card) => card.rule === "HUNSPELL" && card.message.includes("ашибкой")
-  ).length;
+  );
   assert(
-    ignoredTypoCount === 1,
-    `Ошибки в ссылках/заголовках/надстрочном тексте не отфильтрованы (HUNSPELL «ашибкой»: ${ignoredTypoCount})`
+    typoCards.length === 1,
+    `Повторные «ашибкой» должны схлопываться в одну карточку: ${JSON.stringify(typoCards)}`
+  );
+  assert(
+    /[×x]3/.test(typoCards[0].message),
+    `Карточка должна показывать три вхождения (руби, et-mce и обычный текст): ${typoCards[0].message}`
+  );
+  assert(
+    typoCards[0].context.includes("Аль-Ахмар"),
+    `Проверка руби должна сохранить чтение: ${typoCards[0].context}`
   );
   fs.writeFileSync(
     path.resolve(__dirname, "e2e-ru.json"),
@@ -238,7 +263,7 @@ try {
     .locator("#hwgc-root .hwgc-issue")
     .filter({ hasText: "Возможно, опечатка: «ашибка»" })
     .first();
-  await spellingCard.locator(".hwgc-add").click();
+  await spellingCard.locator(".hwgc-add[data-action='add-word']").click();
   await page.waitForFunction(
     () => {
       const root = document.querySelector("#hwgc-root")?.shadowRoot;

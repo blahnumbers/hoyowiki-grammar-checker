@@ -611,12 +611,16 @@ function sidePanelTabSupported(url) {
   );
 }
 
-function syncSidePanelTab(tabId, url) {
+function syncSidePanelTab(tabId, url, force = false) {
   if (!chrome.sidePanel || !chrome.sidePanel.setOptions) return;
   if (tabId == null || tabId < 0) return;
   const supported = sidePanelTabSupported(url);
   const syncKey = supported ? "on" : "off";
-  if (sidePanelSync.get(tabId) === syncKey) return;
+  // A tab switch must re-apply the options even when the support state did not
+  // change: it restores a panel that Chrome hid on an unrelated tab and hides
+  // a panel that was opened globally.  Navigation within a tab keeps the cache
+  // so the open panel is not reloaded (the editor used to go blank).
+  if (!force && sidePanelSync.get(tabId) === syncKey) return;
   sidePanelSync.set(tabId, syncKey);
   chrome.sidePanel
     .setOptions({
@@ -664,8 +668,8 @@ if (chrome.tabs && chrome.tabs.onActivated) {
   chrome.tabs.onActivated.addListener(({ tabId }) => {
     chrome.tabs
       .get(tabId)
-      .then((tab) => syncSidePanelTab(tabId, tab && tab.url))
-      .catch(() => syncSidePanelTab(tabId, ""));
+      .then((tab) => syncSidePanelTab(tabId, tab && tab.url, true))
+      .catch(() => syncSidePanelTab(tabId, "", true));
   });
 }
 
@@ -681,6 +685,36 @@ if (chrome.tabs && chrome.tabs.onRemoved) {
 }
 
 syncSidePanelAllTabs();
+
+// A panel can also be opened globally (toolbar icon or keyboard) while the
+// active tab is not HoYoWiki/Google Docs.  Per-tab options cannot close such a
+// panel, so close it as soon as Chrome reports that it was opened.
+if (chrome.sidePanel && chrome.sidePanel.onOpened) {
+  chrome.sidePanel.onOpened.addListener((info) => {
+    const windowId = info && info.windowId;
+    // Wait a moment: a new tab may still be committing its URL, and host
+    // permissions only expose URLs for the supported sites.  Re-check before
+    // closing so opening the panel on an article is never treated as an
+    // unrelated site.
+    setTimeout(() => {
+      chrome.tabs
+        .query(windowId ? { active: true, windowId } : { active: true, currentWindow: true })
+        .then(([tab]) => {
+          if (!tab || sidePanelTabSupported(tab.url)) return;
+          if (chrome.sidePanel.setOptions) {
+            chrome.sidePanel
+              .setOptions({ tabId: tab.id, enabled: false })
+              .catch(() => {});
+          }
+          if (typeof chrome.sidePanel.close !== "function") return;
+          return Promise.resolve(
+            chrome.sidePanel.close({ windowId: tab.windowId })
+          ).catch(() => {});
+        })
+        .catch(() => {});
+    }, 500);
+  });
+}
 
 // Fallback when openPanelOnActionClick is unavailable (or a policy resets it).
 // The panel is opened for the tab, so Chrome can hide it on other sites.

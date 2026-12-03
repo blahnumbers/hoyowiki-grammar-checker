@@ -135,6 +135,38 @@ assert.equal(
   `панель должна включаться на HoYoWiki: ${JSON.stringify(wikiOptions)}`
 );
 
+// A panel can be opened globally on an unrelated tab (toolbar icon / older
+// builds).  A later tab switch must still disable it there; the in-memory
+// cache must not skip the re-apply.
+await other.bringToFront();
+await other.waitForTimeout(400);
+await worker.evaluate(async (id) => {
+  await chrome.sidePanel.setOptions({
+    tabId: id,
+    path: "sidepanel/sidepanel.html",
+    enabled: true
+  });
+}, otherTabId);
+await worker.evaluate(async (id) => {
+  await chrome.tabs.update(id, { active: true });
+}, otherTabId);
+await other.waitForTimeout(300);
+await worker.evaluate(async (id) => {
+  await chrome.tabs.update(id, { active: true });
+}, wikiTabId);
+await wiki.waitForTimeout(300);
+await worker.evaluate(async (id) => {
+  await chrome.tabs.update(id, { active: true });
+}, otherTabId);
+await other.waitForTimeout(500);
+const forcedOptions = await optionsFor(otherTabId);
+console.log("FORCED", JSON.stringify(forcedOptions));
+assert.equal(
+  forcedOptions.enabled,
+  false,
+  `повторное открытие панели на постороннем сайте должно снова её отключать: ${JSON.stringify(forcedOptions)}`
+);
+
 // The panel content is still rendered from the preserved page state.
 const panel = await wiki.evaluate(() => {
   const root = document.querySelector("#hwgc-root")?.shadowRoot;
