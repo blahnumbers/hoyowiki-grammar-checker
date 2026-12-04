@@ -3,6 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
+import { tempDir } from "./helpers/extension.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const extensionPath = path.resolve(__dirname, "..", "extension");
@@ -96,7 +97,7 @@ const BASE_CSS = `
 `;
 
 async function launch() {
-  const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), "hwgc-shots-reward-"));
+  const userDataDir = tempDir("hwgc-shots-reward");
   const context = await chromium.launchPersistentContext(userDataDir, {
     channel: "chromium",
     headless: true,

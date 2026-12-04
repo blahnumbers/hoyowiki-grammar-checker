@@ -2,6 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { chromium } from "playwright-core";
+import { tempDir } from "./helpers/extension.mjs";
 
 const version = JSON.parse(
   fs.readFileSync(path.resolve("extension", "manifest.json"), "utf8")
@@ -20,7 +21,7 @@ const extensionPath = stage;
 if (!fs.existsSync(path.join(extensionPath, "manifest.json"))) {
   throw new Error("manifest.json is not at the ZIP root");
 }
-const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), "hwgc-store-verify-"));
+const userDataDir = tempDir("hwgc-store-verify");
 const context = await chromium.launchPersistentContext(userDataDir, {
   channel: "chromium",
   headless: true,

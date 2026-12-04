@@ -5,7 +5,6 @@
 // so reading numbers from text is wrong; read the data-rw-* attributes instead.
 
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
@@ -25,6 +24,28 @@ export const QUIET_SETTINGS = {
   terms: false
 };
 
+// Browser profiles live under the repo (.tmp/profiles, git-ignored), not in
+// the system temp folder: one test run creates ~100 profiles of ~8 MB each.
+// HWGC_TMP overrides the location.  Each profile is removed when its browser
+// closes, and any left behind (a crashed test) when the process exits.
+export const tmpRoot = process.env.HWGC_TMP || path.join(repoRoot, ".tmp", "profiles");
+const createdDirs = new Set();
+const removeDir = (dir) => {
+  try {
+    fs.rmSync(dir, { recursive: true, force: true });
+  } catch {}
+  createdDirs.delete(dir);
+};
+process.on("exit", () => [...createdDirs].forEach(removeDir));
+
+/** A fresh directory under tmpRoot, removed at process exit. */
+export function tempDir(prefix) {
+  fs.mkdirSync(tmpRoot, { recursive: true });
+  const dir = fs.mkdtempSync(path.join(tmpRoot, `${prefix}-`));
+  createdDirs.add(dir);
+  return dir;
+}
+
 /**
  * Launch Chromium with the extension loaded.
  * Returns { context, worker, userDataDir }.
@@ -36,7 +57,7 @@ export async function launchExtension({
   viewport = { width: 1440, height: 1000 },
   args = []
 } = {}) {
-  const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), `hwgc-${name}-`));
+  const userDataDir = tempDir(`hwgc-${name}`);
   const context = await chromium.launchPersistentContext(userDataDir, {
     channel: "chromium",
     headless: true,
@@ -51,6 +72,14 @@ export async function launchExtension({
       ...args
     ]
   });
+  const close = context.close.bind(context);
+  context.close = async (...closeArgs) => {
+    try {
+      return await close(...closeArgs);
+    } finally {
+      removeDir(userDataDir);
+    }
+  };
   let worker = context.serviceWorkers()[0];
   if (!worker) worker = await context.waitForEvent("serviceworker", { timeout: 20000 });
   if (settings) {

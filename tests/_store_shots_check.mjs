@@ -3,11 +3,12 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
+import { tempDir } from "./helpers/extension.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const extensionPath = path.resolve(__dirname, "..", "extension");
 const outDir = path.resolve(__dirname, "..", "store", "screenshots");
-const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), "hwgc-shots-check-"));
+const userDataDir = tempDir("hwgc-shots-check");
 
 const demoId = "990001";
 const demoText =
