@@ -203,12 +203,11 @@ assert.equal(
   20,
   `Additional Information costs 20: ${JSON.stringify(result.rows)}`
 );
-assert.equal(
-  row("Guide")?.points,
-  100,
-  `a single Tutorial table with 4 rows is a Guide: ${JSON.stringify(result.rows)}`
-);
-assert.equal(row("Guide")?.loc, 70, `Guide localization is 70: ${JSON.stringify(result.rows)}`);
+// A Tutorial is always a Tutorial (20 / 10 per row): the extension cannot
+// tell a writer-made Guide from in-game data (owner, 2026-12-04).
+assert.equal(row("Guide"), undefined, `no automatic Guide: ${JSON.stringify(result.rows)}`);
+assert.equal(row("Tutorials")?.points, 80, `Tutorial: 4 rows × 20: ${JSON.stringify(result.rows)}`);
+assert.equal(row("Tutorials")?.loc, 40, `Tutorial localization: 4 rows × 10: ${JSON.stringify(result.rows)}`);
 assert.equal(row("Location")?.points, 20, `Location costs 20: ${JSON.stringify(result.rows)}`);
 assert.equal(
   row("Achievements")?.points,

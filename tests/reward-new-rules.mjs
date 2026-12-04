@@ -87,8 +87,10 @@ const scenarios = {
         }
       ]
     },
-    expectedOriginal: 770,
-    expectedLocalization: 690
+    // Voice-Over is 100 in Rewards 2.2 (300 was the old 2.1 / site limit).
+    expectedOriginal: 570,
+    // Relationship localization 20 each (4 × 20), Voice-Over 100.
+    expectedLocalization: 450
   },
   // Firearm: Firearm Customization = 50 / 40.
   "13627": {

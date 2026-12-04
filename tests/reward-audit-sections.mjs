@@ -515,7 +515,8 @@ assert.ok(!nested.rows.some((row) => row.name === "Source" || row.name === "Util
 const weapon = await readReward("903308");
 console.log("AUDIT WEAPON", JSON.stringify(weapon.rows));
 assert.equal(rowsFor(weapon, "Source")[0]?.points, 20);
-assert.equal(rowsFor(weapon, "Forging")[0]?.points, 20);
+// Forging tables are 50 / 40 in weapons too (owner, 2026-12-04).
+assert.equal(rowsFor(weapon, "Forging")[0]?.points, 50);
 assert.equal(rowsFor(weapon, "Related Weapons")[0]?.points, 20);
 
 const npc = await readReward("903309");

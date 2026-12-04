@@ -97,8 +97,8 @@
    "qty": 7,
    "min": 280,
    "max": 280,
-   "locMin": 210,
-   "locMax": 210
+   "locMin": 140,
+   "locMax": 140
   },
   {
    "module": "Медиа",
@@ -139,20 +139,20 @@
    "name": "Voice-Over",
    "ruleId": "voice-over-full",
    "qty": 1,
-   "min": 300,
-   "max": 300,
-   "locMin": 300,
-   "locMax": 300
+   "min": 100,
+   "max": 100,
+   "locMin": 100,
+   "locMax": 100
   }
  ],
  "totals": {
   "orig": {
-   "min": 2170,
-   "max": 2170
+   "min": 1970,
+   "max": 1970
   },
   "loc": {
-   "min": 1880,
-   "max": 1880
+   "min": 1610,
+   "max": 1610
   }
  }
 }

@@ -6803,10 +6803,14 @@
       };
     }
     if (ruleHasSection(rule, "Artifact Recommendations: 2+2 set") && counts.combos) {
+      // 50 per started pair of recommendations, at most 200 (1-2: 50,
+      // 3-4: 100, 5-6: 150, 7+: 200); localization 30/70/100/140.
+      const step = Math.min(Math.ceil(counts.combos / 2), 4);
+      const localization = [0, 30, 70, 100, 140][step];
       return {
         quantity: counts.combos,
-        reward: { min: counts.combos * 50, max: counts.combos * 50 },
-        localization: { min: counts.combos * 30, max: counts.combos * 30 }
+        reward: { min: step * 50, max: step * 50 },
+        localization: { min: localization, max: localization }
       };
     }
     if (ruleHasSection(rule, "Artifact Recommendations") && counts.sets) {
@@ -7604,7 +7608,8 @@
   function characterLoreRows(module) {
     const lore = module.characterLore || { relationships: 0, questDescriptions: 0 };
     const rows = [];
-    const relationship = flatRow(module, "char-relationship", "Relationship", lore.relationships, 40, 30);
+    // Rewards 2.2: 40 per relationship, localization 20.
+    const relationship = flatRow(module, "char-relationship", "Relationship", lore.relationships, 40, 20);
     if (relationship) rows.push(relationship);
     const questDescription = flatRow(
       module,
@@ -7660,13 +7665,14 @@
         );
         if (row) rows.push(row);
       } else if (/^forging$|^ковка$/i.test(title)) {
+        // Forging tables are paid like Cooking/Alchemy/Forging: 50 / 40 each.
         const row = flatRow(
           module,
           `weapon-forging-${section.index}`,
           "Forging",
           1,
-          20,
-          10
+          50,
+          40
         );
         if (row) rows.push(row);
       } else if (/^related weapons$|^связанное оружие$/i.test(title)) {
@@ -8323,14 +8329,9 @@
                 "table"
               )
             );
-          } else if (tutorial.tables === 1 && tutorial.rows > 3) {
-            // A single Tutorial table with more than three rows is really a
-            // writer-made Guide, even though the section is still named
-            // "Tutorial".
-            rows.push(
-              flatRow(module, "enemy-guide-tutorial", "Guide", 1, 100, 70)
-            );
           } else if (tutorial.rows > 0) {
+            // A Tutorial is always paid as a Tutorial: the extension cannot
+            // tell a writer-made Guide from in-game data (owner, 2026-12-04).
             rows.push(
               flatRow(
                 module,
@@ -8384,9 +8385,6 @@
       const images = Number(module.images) || 0;
       if (hasPost && (Number(module.dataRows) || 0) <= 1 && (gifs || images)) {
         return [flatRow(module, "enemy-tutorial-media", "Media", 1, 50, 40)];
-      }
-      if ((Number(module.tables) || 0) <= 1 && (Number(module.dataRows) || 0) > 3) {
-        return [flatRow(module, "enemy-guide-tutorial", "Guide", 1, 100, 70)];
       }
       const rows = Number(module.dataRows) || 0;
       return rows
@@ -9700,7 +9698,8 @@
           } else if (isDressingMenu(analysis.menu)) {
             special = dressingRows(module, analysis.menu, candidates, analysis.modules);
           } else if (isTimelineModule(module)) {
-            special = [flatRow(module, "timeline", "Timeline", 1, 100, 60)].filter(Boolean);
+            // Not in the sheet; team rate 100 / 100 (owner, 2026-12-04).
+            special = [flatRow(module, "timeline", "Timeline", 1, 100, 100)].filter(Boolean);
           } else if (
             analysis.menu === "Character Archive" &&
             isCharacterLoreModule(module)
@@ -9710,7 +9709,8 @@
             analysis.menu === "Character Archive" &&
             /^voice-over$/i.test(String(module.titleEn || "").trim())
           ) {
-            special = [flatRow(module, "voice-over-full", "Voice-Over", 1, 300, 300)];
+            // Rewards 2.2: 100.  300 is the old 2.1 / HoYoWiki limit, never paid.
+            special = [flatRow(module, "voice-over-full", "Voice-Over", 1, 100, 100)];
           } else if (analysis.menu === "Firearm") {
             special = firearmRows(module);
           } else if (

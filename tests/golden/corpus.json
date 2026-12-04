@@ -33,15 +33,7 @@
    "category": "Weapons",
    "review": {
     "status": "partial",
-    "notes": "Story (pushed) 60/60 is correct: '-' localization means same as original.",
-    "knownWrong": [
-     {
-      "row": "Forging",
-      "now": "20/10",
-      "should": "50/40",
-      "why": "Owner decision: crafting/forging tables are 50/40 everywhere, weapons included."
-     }
-    ]
+    "notes": "Story (pushed) 60/60 is correct: '-' localization means same as original. Forging 50/40 (owner decision, same as crafting tables)."
    }
   },
   {
@@ -163,7 +155,8 @@
    "lang": "ru-ru",
    "category": "Character Archive",
    "review": {
-    "status": "unreviewed"
+    "status": "partial",
+    "notes": "Relationship 40/20 each and Voice-Over 100 checked against Rewards 2.2 + owner decisions (2026-12-04)."
    }
   },
   {
