@@ -972,6 +972,12 @@
           ""
       };
     }
+    // A title with a known translation that matches neither English module
+    // is another module: 11163 keeps "Media" under the id of its
+    // recommendations.  Borrowing that name made the recommendations a media
+    // module.  Only unknown titles fall back to the English module by id.
+    const title = String(module.title || "").trim();
+    if (title && translateModule(title) !== title) return { name: "", markup: "" };
     return {
       name: byIdName || byIndexName,
       markup:
@@ -1503,10 +1509,15 @@
   // ------------------------------------------------------------------ //
   const ENTRY_SELECTOR = "custom-entry, .custom-entry-wrapper";
 
+  // Published markup: <custom-entry name="…">.  The editor, while a module is
+  // open, renders a .custom-entry-wrapper with an icon, the name
+  // (.common-game-icon-bottom) and an amount input, and no name attribute.
   function entryName(node) {
-    return String(
-      node.getAttribute("name") || node.getAttribute("epid") || node.textContent || ""
-    ).trim();
+    const clean = (value) => String(value || "").replace(/\s+/g, " ").trim();
+    const name = clean(node.getAttribute("name"));
+    if (name) return name;
+    const label = node.querySelector(".common-game-icon-bottom");
+    return clean(label ? label.textContent : node.textContent) || clean(node.getAttribute("epid"));
   }
 
   // Entries that open the first cell of a table row: what a recommendation
@@ -2620,6 +2631,13 @@
     }
   }
 
+  function publishedModuleName(moduleId) {
+    const page = state.entryData && state.entryData.page;
+    if (!moduleId || !page || state.entryDataKey !== `${entryIdFromUrl()}|${pageLang()}`) return "";
+    const module = (page.modules || []).find((item) => String(item.id) === String(moduleId));
+    return (module && module.name) || "";
+  }
+
   function analyseModuleUnsafe(element, index) {
     if (
       !element ||
@@ -2638,8 +2656,17 @@
       (heading) => !heading.closest(".entry-common-module-title")
     );
     const firstHeading = headings[0];
+    // While a module is open for editing its title is a <textarea
+    // class="ed-title-input"> (its value is not in innerText, which is then a
+    // single space).  If it is still
+    // empty, the published name of the same module id comes before the first
+    // heading, which is a section ("Обзор талантов"), not the module.
+    const titleInput =
+      titleElement && titleElement.querySelector("textarea.ed-title-input:not(.hidden), input");
     const title = (
-      (titleElement && titleElement.innerText) ||
+      (titleElement && titleElement.innerText.trim()) ||
+      (titleInput && titleInput.value.trim()) ||
+      publishedModuleName(moduleId) ||
       (firstHeading && firstHeading.innerText) ||
       ""
     ).trim().replace(/\s+/g, " ");
@@ -3076,7 +3103,10 @@
             state.entryEnglish &&
             state.entryEnglish.names &&
             state.entryEnglish.names[String(module.id)];
-          module.titleEn = englishSectionName(english || remote.name);
+          // A known name is translated; the English module of the same id
+          // can be another module (11163: id 34 is "Media" in English).
+          const known = translateModule(remote.name) !== remote.name;
+          module.titleEn = englishSectionName(known ? remote.name : english || remote.name);
         }
         // The editor draft is the source of truth for counts; the public API
         // only enriches the viewer.
