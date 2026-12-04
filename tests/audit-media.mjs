@@ -1,13 +1,8 @@
 import assert from "node:assert/strict";
-import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
-import { chromium } from "playwright-core";
+import { launchExtension } from "./helpers/extension.mjs";
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const extensionPath = path.resolve(__dirname, "..", "extension");
-const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), "hwgc-audit-media-"));
 const entryId = "11162";
 const auditId = "auditmedia1";
 
@@ -58,21 +53,9 @@ const scores = {
   ]
 };
 
-const context = await chromium.launchPersistentContext(userDataDir, {
-  channel: "chromium",
-  headless: true,
-  viewport: { width: 1440, height: 1000 },
-  args: [
-    `--disable-extensions-except=${extensionPath}`,
-    `--load-extension=${extensionPath}`,
-    "--no-first-run",
-    "--no-default-browser-check"
-  ]
-});
-let worker = context.serviceWorkers()[0];
-if (!worker) worker = await context.waitForEvent("serviceworker", { timeout: 20000 });
-await worker.evaluate(async () => {
-  await chrome.storage.sync.set({ autoCheck: false, grammar: false, spelling: false, terms: false });
+const { context, worker } = await launchExtension({
+  name: "audit-media",
+  settings: { autoCheck: false, grammar: false, spelling: false, terms: false }
 });
 await context.addCookies([
   { name: "mi18nLang", value: "ru-ru", domain: ".hoyolab.com", path: "/" }
@@ -133,14 +116,14 @@ await pageTab.waitForTimeout(800);
 
 const result = await pageTab.evaluate(() => {
   const root = document.querySelector("#hwgc-root").shadowRoot;
-  const number = (text) => Number(String(text || "").replace(/[^\d]/g, "")) || 0;
+  const number = (value) => Number(value) || 0;
   const card = root.querySelector(".hwgc-rw-mod.audit");
   return card
     ? {
         title: card.querySelector(".hwgc-rw-mod-title")?.innerText || "",
         counts: card.querySelector(".hwgc-rw-counts")?.innerText || "",
-        points: number(card.querySelector(".hwgc-rw-points")?.innerText),
-        loc: number(card.querySelector(".hwgc-rw-loc")?.innerText)
+        points: number(card.querySelector(".hwgc-rw-points")?.getAttribute("data-rw-score")),
+        loc: number(card.querySelector(".hwgc-rw-points")?.getAttribute("data-rw-loc-score"))
       }
     : null;
 });

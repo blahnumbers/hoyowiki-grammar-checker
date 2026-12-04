@@ -1,12 +1,9 @@
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { chromium } from "playwright-core";
+import { launchExtension } from "./helpers/extension.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const extensionPath = path.resolve(__dirname, "..", "extension");
-const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), "hwgc-e2e-"));
 const screenshotPath = path.resolve(__dirname, "e2e-panel.png");
 
 function fail(message) {
@@ -18,22 +15,9 @@ function assert(condition, message) {
 }
 
 async function launch() {
-  const context = await chromium.launchPersistentContext(userDataDir, {
-    channel: "chromium",
-  headless: true,
-    viewport: { width: 1440, height: 1000 },
-    args: [
-      `--disable-extensions-except=${extensionPath}`,
-      `--load-extension=${extensionPath}`,
-      "--no-first-run",
-      "--no-default-browser-check",
-      "--disable-features=Translate"
-    ]
-  });
-  let worker = context.serviceWorkers()[0];
-  if (!worker) worker = await context.waitForEvent("serviceworker", { timeout: 20000 });
-  await worker.evaluate(async () => {
-    await chrome.storage.sync.set({
+  const { context, worker } = await launchExtension({
+    name: "e2e",
+    settings: {
       autoCheck: false,
       grammar: true,
       spelling: true,
@@ -45,7 +29,8 @@ async function launch() {
       termCasing: true,
       termSlang: true,
       ignoredWords: ""
-    });
+    },
+    args: ["--disable-features=Translate"]
   });
   return { context, worker };
 }

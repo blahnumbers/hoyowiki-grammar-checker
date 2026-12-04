@@ -1,13 +1,7 @@
 import assert from "node:assert/strict";
-import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
-import { chromium } from "playwright-core";
-
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const extensionPath = path.resolve(__dirname, "..", "extension");
-const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), "hwgc-module-title-"));
+import { launchExtension } from "./helpers/extension.mjs";
 
 const entryHtml = `<!doctype html><html lang="ru"><head><title>Test</title></head>
 <body><main class="genshin-entry-page">
@@ -18,28 +12,16 @@ const entryHtml = `<!doctype html><html lang="ru"><head><title>Test</title></hea
   </div>
 </main></body></html>`;
 
-const context = await chromium.launchPersistentContext(userDataDir, {
-  channel: "chromium",
-  headless: true,
-  viewport: { width: 1440, height: 1000 },
-  args: [
-    `--disable-extensions-except=${extensionPath}`,
-    `--load-extension=${extensionPath}`,
-    "--no-first-run",
-    "--no-default-browser-check"
-  ]
-});
-let worker = context.serviceWorkers()[0];
-if (!worker) worker = await context.waitForEvent("serviceworker", { timeout: 20000 });
-await worker.evaluate(async () => {
-  await chrome.storage.sync.set({
+const { context, worker } = await launchExtension({
+  name: "module-title",
+  settings: {
     autoCheck: false,
     grammar: true,
     spelling: true,
     terms: false,
     language: "ru",
     onlyAuthorText: false
-  });
+  }
 });
 await context.addCookies([{ name: "mi18nLang", value: "ru-ru", domain: ".hoyolab.com", path: "/" }]);
 await context.route("https://wiki.hoyolab.com/pc/genshin/entry/9045**", (route) =>

@@ -1,13 +1,6 @@
 import assert from "node:assert/strict";
-import fs from "node:fs";
-import os from "node:os";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
-import { chromium } from "playwright-core";
+import { launchExtension } from "./helpers/extension.mjs";
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const extensionPath = path.resolve(__dirname, "..", "extension");
-const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), "hwgc-domain-audit-"));
 const entryId = "900010";
 
 const baseInfo = (type) =>
@@ -247,21 +240,9 @@ const scores = {
   ]
 };
 
-const context = await chromium.launchPersistentContext(userDataDir, {
-  channel: "chromium",
-  headless: true,
-  viewport: { width: 1440, height: 1000 },
-  args: [
-    `--disable-extensions-except=${extensionPath}`,
-    `--load-extension=${extensionPath}`,
-    "--no-first-run",
-    "--no-default-browser-check"
-  ]
-});
-let worker = context.serviceWorkers()[0];
-if (!worker) worker = await context.waitForEvent("serviceworker", { timeout: 20000 });
-await worker.evaluate(async () => {
-  await chrome.storage.sync.set({ autoCheck: false, grammar: false, spelling: false, terms: false });
+const { context, worker } = await launchExtension({
+  name: "domain-audit",
+  settings: { autoCheck: false, grammar: false, spelling: false, terms: false }
 });
 
 await context.route("https://wiki.hoyolab.com/pc/genshin/audit/**", (route) =>
@@ -332,15 +313,15 @@ async function readAudit(auditId) {
       rows: [...root.querySelectorAll(".hwgc-rw-mod.audit")].map((card) => ({
         title: card.querySelector(".hwgc-rw-mod-title")?.innerText || "",
         score:
-          card.querySelector(".hwgc-rw-audit-controls .hwgc-rw-points")?.innerText ||
+          card.querySelector(".hwgc-rw-audit-controls .hwgc-rw-points")?.getAttribute("data-rw-score") ||
           "",
         type: card.querySelector("[data-rw-audit-type]")?.value || "",
-        loc: card.querySelector(".hwgc-rw-audit-controls .hwgc-rw-loc")?.innerText || ""
+        loc: card.querySelector(".hwgc-rw-audit-controls .hwgc-rw-points")?.getAttribute("data-rw-loc-score") || ""
       })),
       total:
-        root.querySelector("[data-rw='summary'] .hwgc-rw-total")?.innerText || "",
+        root.querySelector("[data-rw='summary'] .hwgc-rw-total")?.getAttribute("data-rw-min") || "",
       totalLoc:
-        root.querySelector("[data-rw='summary'] .hwgc-rw-total.loc")?.innerText ||
+        root.querySelector("[data-rw='summary'] .hwgc-rw-total.loc")?.getAttribute("data-rw-min") ||
         "",
       warnings: root.querySelector("[data-rw='banner']")?.innerText || ""
     };
@@ -367,7 +348,7 @@ for (const [auditId, item] of Object.entries(cases)) {
   );
   if (item.loc != null) {
     assert.equal(
-      Number(String(targetRow.loc).replace(/\D/g, "")) || 0,
+      Number(targetRow.loc) || 0,
       item.loc,
       `${auditId}: локализация ${item.loc}, получено ${targetRow.loc}`
     );
@@ -381,14 +362,14 @@ for (const [auditId, item] of Object.entries(cases)) {
   }
   if (item.total != null) {
     assert.equal(
-      Number(String(result.total).replace(/\D/g, "")) || 0,
+      Number(result.total) || 0,
       item.total,
       `${auditId}: сумма ${item.total}, получено ${result.total}`
     );
   }
   if (item.totalLoc != null) {
     assert.equal(
-      Number(String(result.totalLoc).replace(/\D/g, "")) || 0,
+      Number(result.totalLoc) || 0,
       item.totalLoc,
       `${auditId}: сумма локализации ${item.totalLoc}, получено ${result.totalLoc}`
     );

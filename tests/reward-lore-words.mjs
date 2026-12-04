@@ -1,13 +1,8 @@
 import assert from "node:assert/strict";
-import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
-import { chromium } from "playwright-core";
+import { launchExtension } from "./helpers/extension.mjs";
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const extensionPath = path.resolve(__dirname, "..", "extension");
-const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), "hwgc-lore-words-"));
 const entryId = "901109";
 
 const ruWords = Array.from({ length: 100 }, (_, index) => `слово${index + 1}`).join(" ");
@@ -45,21 +40,9 @@ const apiPage = (lang) => ({
   ]
 });
 
-const context = await chromium.launchPersistentContext(userDataDir, {
-  channel: "chromium",
-  headless: true,
-  viewport: { width: 1440, height: 1000 },
-  args: [
-    `--disable-extensions-except=${extensionPath}`,
-    `--load-extension=${extensionPath}`,
-    "--no-first-run",
-    "--no-default-browser-check"
-  ]
-});
-let worker = context.serviceWorkers()[0];
-if (!worker) worker = await context.waitForEvent("serviceworker", { timeout: 20000 });
-await worker.evaluate(async () => {
-  await chrome.storage.sync.set({ autoCheck: false, grammar: false, spelling: false, terms: false });
+const { context, worker } = await launchExtension({
+  name: "lore-words",
+  settings: { autoCheck: false, grammar: false, spelling: false, terms: false }
 });
 await context.addCookies([{ name: "mi18nLang", value: "ru-ru", domain: ".hoyolab.com", path: "/" }]);
 await context.route(`https://wiki.hoyolab.com/pc/genshin/entry/${entryId}**`, (route) => {
@@ -116,18 +99,18 @@ await page.waitForTimeout(3000);
 const readReward = () =>
   page.evaluate(() => {
     const root = document.querySelector("#hwgc-root")?.shadowRoot;
-    const number = (text) => Number(String(text || "").replace(/[^\d]/g, "")) || 0;
+    const number = (value) => Number(value) || 0;
     const totals = [...root.querySelectorAll(".hwgc-rw-total")].map((node) => ({
       cls: node.className,
-      value: number(node.innerText)
+      value: number(node.getAttribute("data-rw-min"))
     }));
     return {
       original: (totals.find((t) => !/\bloc\b/.test(t.cls)) || {}).value || 0,
       localization: (totals.find((t) => /\bloc\b/.test(t.cls)) || {}).value || 0,
       rows: [...root.querySelectorAll(".hwgc-rw-rule")].map((row) => ({
         name: row.querySelector(".hwgc-rw-rule-name")?.innerText || "",
-        points: number(row.querySelector(".hwgc-rw-points")?.innerText),
-        loc: number(row.querySelector(".hwgc-rw-loc")?.innerText)
+        points: number(row.getAttribute("data-rw-min")),
+        loc: number(row.getAttribute("data-rw-loc-min"))
       }))
     };
   });

@@ -1,13 +1,8 @@
 import assert from "node:assert/strict";
-import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
-import { chromium } from "playwright-core";
+import { launchExtension } from "./helpers/extension.mjs";
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const extensionPath = path.resolve(__dirname, "..", "extension");
-const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), "hwgc-editor-lore-"));
 const entryId = "9096"; // Moon-Prayer Night, lore reward 2100.
 
 const editorHtml = `<!doctype html><html lang="en"><body>
@@ -50,21 +45,9 @@ const apiPage = {
   ]
 };
 
-const context = await chromium.launchPersistentContext(userDataDir, {
-  channel: "chromium",
-  headless: true,
-  viewport: { width: 1440, height: 1000 },
-  args: [
-    `--disable-extensions-except=${extensionPath}`,
-    `--load-extension=${extensionPath}`,
-    "--no-first-run",
-    "--no-default-browser-check"
-  ]
-});
-let worker = context.serviceWorkers()[0];
-if (!worker) worker = await context.waitForEvent("serviceworker", { timeout: 20000 });
-await worker.evaluate(async () => {
-  await chrome.storage.sync.set({ autoCheck: false, grammar: false, spelling: false, terms: false });
+const { context, worker } = await launchExtension({
+  name: "editor-lore",
+  settings: { autoCheck: false, grammar: false, spelling: false, terms: false }
 });
 await context.addCookies([
   { name: "mi18nLang", value: "en-us", domain: ".hoyolab.com", path: "/" }
@@ -118,8 +101,8 @@ await page.evaluate(() => {
 await page.waitForFunction(
   () => {
     const root = document.querySelector("#hwgc-root")?.shadowRoot;
-    const total = root?.querySelector(".hwgc-rw-total")?.innerText || "";
-    return Number(String(total).replace(/\D/g, "")) > 0;
+    const total = root?.querySelector(".hwgc-rw-total")?.getAttribute("data-rw-min");
+    return Number(total) > 0;
   },
   { timeout: 8000 }
 );
@@ -127,15 +110,15 @@ await page.waitForFunction(
 const result = await page.evaluate(() => {
   const root = document.querySelector("#hwgc-root").shadowRoot;
   return {
-    total: root.querySelector(".hwgc-rw-total")?.innerText || "",
+    total: root.querySelector(".hwgc-rw-total")?.getAttribute("data-rw-min"),
     rows: [...root.querySelectorAll(".hwgc-rw-rule")].map((row) => ({
       name: row.querySelector(".hwgc-rw-rule-name")?.innerText || "",
-      points: row.querySelector(".hwgc-rw-points")?.innerText || ""
+      points: row.getAttribute("data-rw-min")
     }))
   };
 });
 console.log("RESULT", JSON.stringify(result));
-const number = (text) => Number(String(text).replace(/[^\d]/g, "")) || 0;
+const number = (value) => Number(value) || 0;
 
 assert.equal(number(result.total), 2100, `Events lore reward must be 2100: ${result.total}`);
 assert.ok(

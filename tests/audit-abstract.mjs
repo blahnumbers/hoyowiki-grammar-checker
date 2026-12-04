@@ -1,13 +1,5 @@
 import assert from "node:assert/strict";
-import fs from "node:fs";
-import os from "node:os";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
-import { chromium } from "playwright-core";
-
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const extensionPath = path.resolve(__dirname, "..", "extension");
-const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), "hwgc-audit-abstract-"));
+import { launchExtension } from "./helpers/extension.mjs";
 
 const oldPage = {
   id: "9096",
@@ -41,21 +33,9 @@ const scoreData = {
   ]
 };
 
-const context = await chromium.launchPersistentContext(userDataDir, {
-  channel: "chromium",
-  headless: true,
-  viewport: { width: 1440, height: 1000 },
-  args: [
-    `--disable-extensions-except=${extensionPath}`,
-    `--load-extension=${extensionPath}`,
-    "--no-first-run",
-    "--no-default-browser-check"
-  ]
-});
-let worker = context.serviceWorkers()[0];
-if (!worker) worker = await context.waitForEvent("serviceworker", { timeout: 20000 });
-await worker.evaluate(async () => {
-  await chrome.storage.sync.set({ autoCheck: false, grammar: false, spelling: false, terms: false });
+const { context, worker } = await launchExtension({
+  name: "audit-abstract",
+  settings: { autoCheck: false, grammar: false, spelling: false, terms: false }
 });
 
 await context.route("https://wiki.hoyolab.com/pc/genshin/audit/**", (route) =>
@@ -112,14 +92,14 @@ const result = await page.evaluate(() => {
     rows: [...root.querySelectorAll(".hwgc-rw-mod.audit")].map((row) => ({
       title: row.querySelector(".hwgc-rw-mod-title")?.innerText || "",
       type: row.querySelector(".hwgc-rw-audit-type")?.innerText || "",
-      score: row.querySelector(".hwgc-rw-points")?.innerText || ""
+      score: row.querySelector(".hwgc-rw-points")?.getAttribute("data-rw-score")
     }))
   };
 });
 console.log(JSON.stringify(result, null, 1));
 const abstract = result.rows.find((row) => /abstract/i.test(row.title));
 assert.ok(abstract, "строка Abstract не найдена");
-assert.equal(Number(abstract.score.replace(/[^\d]/g, "")), 10, "Abstract: 10 за изменение тега");
+assert.equal(Number(abstract.score), 10, "Abstract: 10 за изменение тега");
 assert.deepEqual(pageErrors, [], `ошибки страницы: ${pageErrors.join("; ")}`);
 await context.close();
 console.log("audit abstract OK");

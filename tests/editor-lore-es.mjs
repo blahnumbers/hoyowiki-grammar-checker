@@ -1,13 +1,8 @@
 import assert from "node:assert/strict";
-import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
-import { chromium } from "playwright-core";
+import { launchExtension } from "./helpers/extension.mjs";
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const extensionPath = path.resolve(__dirname, "..", "extension");
-const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), "hwgc-editor-lore-es-"));
 const entryId = "909996";
 
 const words = Array.from({ length: 100 }, (_, index) => `word${index + 1}`).join(" ");
@@ -37,21 +32,9 @@ const apiPage = {
   ]
 };
 
-const context = await chromium.launchPersistentContext(userDataDir, {
-  channel: "chromium",
-  headless: true,
-  viewport: { width: 1440, height: 1000 },
-  args: [
-    `--disable-extensions-except=${extensionPath}`,
-    `--load-extension=${extensionPath}`,
-    "--no-first-run",
-    "--no-default-browser-check"
-  ]
-});
-let worker = context.serviceWorkers()[0];
-if (!worker) worker = await context.waitForEvent("serviceworker", { timeout: 20000 });
-await worker.evaluate(async () => {
-  await chrome.storage.sync.set({ autoCheck: false, grammar: false, spelling: false, terms: false });
+const { context, worker } = await launchExtension({
+  name: "editor-lore-es",
+  settings: { autoCheck: false, grammar: false, spelling: false, terms: false }
 });
 await context.addCookies([{ name: "mi18nLang", value: "es-es", domain: ".hoyolab.com", path: "/" }]);
 await context.route("https://wiki.hoyolab.com/pc/genshin/editor/**", (route) =>
@@ -106,12 +89,12 @@ await page.waitForTimeout(2400);
 
 const result = await page.evaluate(() => {
   const root = document.querySelector("#hwgc-root").shadowRoot;
-  const number = (text) => Number(String(text || "").replace(/[^\d]/g, "")) || 0;
+  const number = (value) => Number(value) || 0;
   return {
-    total: number(root.querySelector(".hwgc-rw-total")?.innerText),
+    total: number(root.querySelector(".hwgc-rw-total")?.getAttribute("data-rw-min")),
     rows: [...root.querySelectorAll(".hwgc-rw-rule")].map((row) => ({
       name: row.querySelector(".hwgc-rw-rule-name")?.innerText || "",
-      points: number(row.querySelector(".hwgc-rw-points")?.innerText)
+      points: number(row.getAttribute("data-rw-min"))
     })),
     counts: [...root.querySelectorAll(".hwgc-rw-mod .hwgc-rw-counts")].map(
       (node) => node.innerText || ""

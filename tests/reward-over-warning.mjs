@@ -1,13 +1,7 @@
 import assert from "node:assert/strict";
-import fs from "node:fs";
 import os from "node:os";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
-import { chromium } from "playwright-core";
+import { launchExtension, parseRangeText } from "./helpers/extension.mjs";
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const extensionPath = path.resolve(__dirname, "..", "extension");
-const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), "hwgc-over-warning-"));
 const entryId = "900705";
 
 const editorHtml = `<!doctype html><html lang="ru"><body>
@@ -58,21 +52,9 @@ const dialogHtml = (total) => `
     <div><span>Итоговый результат</span><span id="self-total">${total}</span></div>
   </div>`;
 
-const context = await chromium.launchPersistentContext(userDataDir, {
-  channel: "chromium",
-  headless: true,
-  viewport: { width: 1440, height: 1000 },
-  args: [
-    `--disable-extensions-except=${extensionPath}`,
-    `--load-extension=${extensionPath}`,
-    "--no-first-run",
-    "--no-default-browser-check"
-  ]
-});
-let worker = context.serviceWorkers()[0];
-if (!worker) worker = await context.waitForEvent("serviceworker", { timeout: 20000 });
-await worker.evaluate(async () => {
-  await chrome.storage.sync.set({ autoCheck: false, grammar: false, spelling: false, terms: false });
+const { context, worker } = await launchExtension({
+  name: "over-warning",
+  settings: { autoCheck: false, grammar: false, spelling: false, terms: false }
 });
 
 await context.route("https://wiki.hoyolab.com/pc/genshin/editor/**", (route) =>
@@ -144,7 +126,7 @@ const over = await bannerState();
 console.log("OVER", JSON.stringify(over));
 assert.equal(over.hidden, false, "предупреждение о завышенной награде не показано");
 assert.equal(
-  Number(String(over.text).replace(/\D/g, "").slice(0, 6)),
+  parseRangeText(over.text.match(/\d[\d\s\u00a0\u202f]*\d|\d/)?.[0]).min,
   999999,
   `в предупреждении нет выбранной суммы: ${over.text}`
 );

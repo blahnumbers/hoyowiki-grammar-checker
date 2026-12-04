@@ -1,13 +1,8 @@
 import assert from "node:assert/strict";
-import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
-import { chromium } from "playwright-core";
+import { launchExtension } from "./helpers/extension.mjs";
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const extensionPath = path.resolve(__dirname, "..", "extension");
-const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), "hwgc-draft-new-module-"));
 const entryId = "900705";
 
 // Before the import the editor only has the Text module.
@@ -65,21 +60,9 @@ const apiPage = {
   ]
 };
 
-const context = await chromium.launchPersistentContext(userDataDir, {
-  channel: "chromium",
-  headless: true,
-  viewport: { width: 1440, height: 1000 },
-  args: [
-    `--disable-extensions-except=${extensionPath}`,
-    `--load-extension=${extensionPath}`,
-    "--no-first-run",
-    "--no-default-browser-check"
-  ]
-});
-let worker = context.serviceWorkers()[0];
-if (!worker) worker = await context.waitForEvent("serviceworker", { timeout: 20000 });
-await worker.evaluate(async () => {
-  await chrome.storage.sync.set({ autoCheck: false, grammar: false, spelling: false, terms: false });
+const { context, worker } = await launchExtension({
+  name: "draft-new-module",
+  settings: { autoCheck: false, grammar: false, spelling: false, terms: false }
 });
 await context.addCookies([
   { name: "mi18nLang", value: "ru-ru", domain: ".hoyolab.com", path: "/" }
@@ -127,18 +110,18 @@ const read = () =>
   page.evaluate(() => {
     const root = document.querySelector("#hwgc-root").shadowRoot;
     return {
-      total: root.querySelector(".hwgc-rw-total")?.innerText || "",
+      total: root.querySelector(".hwgc-rw-total")?.getAttribute("data-rw-min"),
       modules: [...root.querySelectorAll(".hwgc-rw-mod")].map((card) => ({
         title: card.querySelector(".hwgc-rw-mod-title")?.innerText || "",
         rows: [...card.querySelectorAll(".hwgc-rw-rule")].map((row) => ({
           name: row.querySelector(".hwgc-rw-rule-name")?.innerText || "",
-          qty: row.querySelector(".hwgc-rw-qty-static")?.innerText || "",
-          points: row.querySelector(".hwgc-rw-points")?.innerText || ""
+          qty: row.getAttribute("data-rw-qty"),
+          points: row.getAttribute("data-rw-min")
         }))
       }))
     };
   });
-const number = (text) => Number(String(text).replace(/[^\d]/g, "")) || 0;
+const number = (value) => Number(value) || 0;
 
 const before = await read();
 console.log("BEFORE", JSON.stringify(before));
@@ -179,8 +162,8 @@ await page.evaluate((html) => {
 await page.waitForFunction(
   () => {
     const root = document.querySelector("#hwgc-root")?.shadowRoot;
-    const total = root?.querySelector(".hwgc-rw-total")?.innerText || "";
-    return Number(String(total).replace(/\D/g, "")) >= 60;
+    const total = root?.querySelector(".hwgc-rw-total")?.getAttribute("data-rw-min");
+    return Number(total) >= 60;
   },
   { timeout: 12000 }
 );

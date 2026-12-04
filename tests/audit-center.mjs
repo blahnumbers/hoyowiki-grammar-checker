@@ -1,13 +1,7 @@
 import assert from "node:assert/strict";
-import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
-import { chromium } from "playwright-core";
-
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const extensionPath = path.resolve(__dirname, "..", "extension");
-const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), "hwgc-audit-center-"));
+import { launchExtension } from "./helpers/extension.mjs";
 
 const rows = Array.from(
   { length: 8 },
@@ -30,21 +24,9 @@ const pageHtml = `<!doctype html><html lang="ru"><head><title>Центр про�
   <tbody>${rows}</tbody></table>
 </main></body></html>`;
 
-const context = await chromium.launchPersistentContext(userDataDir, {
-  channel: "chromium",
-  headless: true,
-  viewport: { width: 1440, height: 1000 },
-  args: [
-    `--disable-extensions-except=${extensionPath}`,
-    `--load-extension=${extensionPath}`,
-    "--no-first-run",
-    "--no-default-browser-check"
-  ]
-});
-let worker = context.serviceWorkers()[0];
-if (!worker) worker = await context.waitForEvent("serviceworker", { timeout: 20000 });
-await worker.evaluate(async () => {
-  await chrome.storage.sync.set({ autoCheck: false, grammar: false, spelling: false, terms: false });
+const { context, worker } = await launchExtension({
+  name: "audit-center",
+  settings: { autoCheck: false, grammar: false, spelling: false, terms: false }
 });
 await context.addCookies([
   { name: "mi18nLang", value: "ru-ru", domain: ".hoyolab.com", path: "/" }
@@ -90,17 +72,17 @@ await page.waitForTimeout(2200);
 const result = await page.evaluate(() => {
   const root = document.querySelector("#hwgc-root")?.shadowRoot;
   if (!root) return null;
-  const number = (text) => Number(String(text || "").replace(/[^\d]/g, "")) || 0;
+  const number = (value) => Number(value) || 0;
   const totals = [...root.querySelectorAll(".hwgc-rw-total")].map((node) => ({
     cls: node.className,
-    value: number(node.innerText)
+    value: number(node.getAttribute("data-rw-min"))
   }));
   return {
     original: (totals.find((t) => !/\bloc\b/.test(t.cls)) || {}).value || 0,
     localization: (totals.find((t) => /\bloc\b/.test(t.cls)) || {}).value || 0,
     modules: [...root.querySelectorAll(".hwgc-rw-mod")].map((card) => ({
       title: card.querySelector(".hwgc-rw-mod-title")?.innerText || "",
-      points: number(card.querySelector(".hwgc-rw-points")?.innerText),
+      points: number(card.querySelector(".hwgc-rw-rule")?.getAttribute("data-rw-min")),
       virtual: card.classList.contains("virtual")
     })),
     rows: [...root.querySelectorAll(".hwgc-rw-rule")].length

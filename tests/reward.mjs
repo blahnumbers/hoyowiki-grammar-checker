@@ -1,30 +1,13 @@
 import assert from "node:assert/strict";
-import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { chromium } from "playwright-core";
+import { launchExtension } from "./helpers/extension.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const extensionPath = path.resolve(__dirname, "..", "extension");
-const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), "hwgc-reward-"));
 
-const context = await chromium.launchPersistentContext(userDataDir, {
-  channel: "chromium",
-  headless: true,
-  viewport: { width: 1440, height: 1000 },
-  args: [
-    `--disable-extensions-except=${extensionPath}`,
-    `--load-extension=${extensionPath}`,
-    "--no-first-run",
-    "--no-default-browser-check"
-  ]
-});
-
-let worker = context.serviceWorkers()[0];
-if (!worker) worker = await context.waitForEvent("serviceworker", { timeout: 20000 });
-await worker.evaluate(async () => {
-  await chrome.storage.sync.set({ autoCheck: false, grammar: false, spelling: false, terms: false });
+const { context, worker } = await launchExtension({
+  name: "reward",
+  settings: { autoCheck: false, grammar: false, spelling: false, terms: false }
 });
 
 const page = await context.newPage();
@@ -57,10 +40,14 @@ async function read() {
     const root = document.querySelector("#hwgc-root").shadowRoot;
     const modules = [...root.querySelectorAll(".hwgc-rw-mod")];
     const totals = [...root.querySelectorAll(".hwgc-rw-total")];
+    const totalRange = (node) => ({
+      min: Number(node?.getAttribute("data-rw-min")) || 0,
+      max: Number(node?.getAttribute("data-rw-max")) || 0
+    });
     return {
       title: root.querySelector("[data-rw='sub']")?.innerText || "",
-      total: totals[0]?.innerText || "",
-      localization: totals[1]?.innerText || "",
+      total: totalRange(totals[0]),
+      localization: totalRange(totals[1]),
       note: root.querySelector("[data-rw='note-text']")?.textContent || "",
       banner: root.querySelector(".hwgc-rw-banner")?.innerText || "",
       modules: modules.length,
@@ -69,19 +56,11 @@ async function read() {
   });
 }
 
-function totalNumber(text) {
-  const match = text.replace(/\u00a0/g, " ").match(/([\d ]+)(?:–([\d ]+))?/);
-  assert.ok(match, `не удалось разобрать итог: ${text}`);
-  const min = Number(match[1].replace(/\s/g, ""));
-  const max = match[2] ? Number(match[2].replace(/\s/g, "")) : min;
-  return { min, max };
-}
-
 const first = await read();
 assert.ok(first.modules >= 7, `ожидалось не меньше 7 модулей, получено ${first.modules}`);
 assert.ok(first.rows >= 7, `ожидалось не меньше 7 строк правил, получено ${first.rows}`);
 assert.ok(first.title.includes("Character Archive"), `категория не определена: ${first.title}`);
-const firstTotal = totalNumber(first.total);
+const firstTotal = first.total;
 assert.ok(firstTotal.min > 0, "первичная оценка должна быть больше нуля");
 
 await page.evaluate(() => {
@@ -89,10 +68,10 @@ await page.evaluate(() => {
 });
 await page.waitForTimeout(300);
 const add = await read();
-const addTotal = totalNumber(add.total);
+const addTotal = add.total;
 assert.ok(
   addTotal.max >= firstTotal.max,
-  `добавление контента (${add.total}) не должно быть меньше первичного (${first.total})`
+  `добавление контента (${add.total.max}) не должно быть меньше первичного (${first.total.max})`
 );
 
 await page.evaluate(() => {
@@ -100,7 +79,7 @@ await page.evaluate(() => {
 });
 await page.waitForTimeout(300);
 const error = await read();
-assert.ok(totalNumber(error.total).min > 0, "исправление ошибок должно быть больше нуля");
+assert.ok(error.total.min > 0, "исправление ошибок должно быть больше нуля");
 
 await page.evaluate(() => {
   const root = document.querySelector("#hwgc-root").shadowRoot;
@@ -109,7 +88,7 @@ await page.evaluate(() => {
 await page.waitForTimeout(300);
 const localized = await read();
 assert.ok(
-  totalNumber(localized.localization).min > 0,
+  localized.localization.min > 0,
   "локализационная награда должна считаться отдельно"
 );
 assert.ok(

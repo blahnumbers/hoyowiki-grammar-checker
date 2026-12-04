@@ -1,13 +1,7 @@
 import assert from "node:assert/strict";
-import fs from "node:fs";
 import os from "node:os";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
-import { chromium } from "playwright-core";
+import { launchExtension } from "./helpers/extension.mjs";
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const extensionPath = path.resolve(__dirname, "..", "extension");
-const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), "hwgc-editor-small-links-"));
 const entryId = "900501";
 
 const rows = (count) =>
@@ -53,21 +47,9 @@ const apiPage = {
   ]
 };
 
-const context = await chromium.launchPersistentContext(userDataDir, {
-  channel: "chromium",
-  headless: true,
-  viewport: { width: 1440, height: 1000 },
-  args: [
-    `--disable-extensions-except=${extensionPath}`,
-    `--load-extension=${extensionPath}`,
-    "--no-first-run",
-    "--no-default-browser-check"
-  ]
-});
-let worker = context.serviceWorkers()[0];
-if (!worker) worker = await context.waitForEvent("serviceworker", { timeout: 20000 });
-await worker.evaluate(async () => {
-  await chrome.storage.sync.set({ autoCheck: false, grammar: false, spelling: false, terms: false });
+const { context, worker } = await launchExtension({
+  name: "editor-small-links",
+  settings: { autoCheck: false, grammar: false, spelling: false, terms: false }
 });
 
 await context.route("https://wiki.hoyolab.com/pc/genshin/editor/**", (route) =>
@@ -111,15 +93,15 @@ const read = () =>
   page.evaluate(() => {
     const root = document.querySelector("#hwgc-root").shadowRoot;
     return {
-      total: root.querySelector(".hwgc-rw-total")?.innerText || "",
+      total: root.querySelector(".hwgc-rw-total")?.getAttribute("data-rw-min"),
       rows: [...root.querySelectorAll(".hwgc-rw-rule")].map((row) => ({
         name: row.querySelector(".hwgc-rw-rule-name")?.innerText || "",
-        qty: row.querySelector(".hwgc-rw-qty-static")?.innerText || "",
-        points: row.querySelector(".hwgc-rw-points")?.innerText || ""
+        qty: row.getAttribute("data-rw-qty"),
+        points: row.getAttribute("data-rw-min")
       }))
     };
   });
-const number = (text) => Number(String(text).replace(/[^\d]/g, "")) || 0;
+const number = (value) => Number(value) || 0;
 
 const before = await read();
 assert.equal(number(before.total), 0, `до изменений награда должна быть 0: ${before.total}`);
@@ -145,8 +127,8 @@ await page.evaluate(() => {
 await page.waitForFunction(
   () => {
     const root = document.querySelector("#hwgc-root")?.shadowRoot;
-    const total = root?.querySelector(".hwgc-rw-total")?.innerText || "";
-    return Number(String(total).replace(/\D/g, "")) > 0;
+    const total = root?.querySelector(".hwgc-rw-total")?.getAttribute("data-rw-min");
+    return Number(total) > 0;
   },
   { timeout: 8000 }
 );

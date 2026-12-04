@@ -1,13 +1,9 @@
 import assert from "node:assert/strict";
-import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { chromium } from "playwright-core";
+import { launchExtension } from "./helpers/extension.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const extensionPath = path.resolve(__dirname, "..", "extension");
-const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), "hwgc-sidepanel-"));
 
 const articleHtml = `<!doctype html><html lang="en"><head><title>Side panel test</title></head>
 <body><main class="genshin-entry-page">
@@ -18,19 +14,16 @@ const articleHtml = `<!doctype html><html lang="en"><head><title>Side panel test
   <p>This sentence is written correctly and should not produce any issue at all.</p>
 </main></body></html>`;
 
-const context = await chromium.launchPersistentContext(userDataDir, {
-  channel: "chromium",
-  headless: true,
-  viewport: { width: 1440, height: 1000 },
-  args: [
-    `--disable-extensions-except=${extensionPath}`,
-    `--load-extension=${extensionPath}`,
-    "--no-first-run",
-    "--no-default-browser-check"
-  ]
+const { context, worker } = await launchExtension({
+  name: "sidepanel",
+  settings: {
+    autoCheck: false,
+    grammar: false,
+    spelling: true,
+    terms: false,
+    language: "auto"
+  }
 });
-let worker = context.serviceWorkers()[0];
-if (!worker) worker = await context.waitForEvent("serviceworker", { timeout: 20000 });
 const extensionId = worker.url().split("/")[2];
 const panelBehavior = await worker.evaluate(() => chrome.sidePanel.getPanelBehavior());
 assert.equal(
@@ -38,15 +31,6 @@ assert.equal(
   true,
   "иконка расширения должна открывать боковую панель"
 );
-await worker.evaluate(async () => {
-  await chrome.storage.sync.set({
-    autoCheck: false,
-    grammar: false,
-    spelling: true,
-    terms: false,
-    language: "auto"
-  });
-});
 
 await context.route("https://wiki.hoyolab.com/pc/genshin/entry/**", (route) =>
   route.fulfill({

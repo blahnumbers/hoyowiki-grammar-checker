@@ -1,13 +1,8 @@
 import assert from "node:assert/strict";
-import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
-import { chromium } from "playwright-core";
+import { launchExtension } from "./helpers/extension.mjs";
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const extensionPath = path.resolve(__dirname, "..", "extension");
-const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), "hwgc-media-blank-"));
 const entryId = "11163";
 
 const entryHtml = (index) => `
@@ -46,21 +41,9 @@ const apiPage = (name) => ({
   ]
 });
 
-const context = await chromium.launchPersistentContext(userDataDir, {
-  channel: "chromium",
-  headless: true,
-  viewport: { width: 1440, height: 1000 },
-  args: [
-    `--disable-extensions-except=${extensionPath}`,
-    `--load-extension=${extensionPath}`,
-    "--no-first-run",
-    "--no-default-browser-check"
-  ]
-});
-let worker = context.serviceWorkers()[0];
-if (!worker) worker = await context.waitForEvent("serviceworker", { timeout: 20000 });
-await worker.evaluate(async () => {
-  await chrome.storage.sync.set({ autoCheck: false, grammar: false, spelling: false, terms: false });
+const { context, worker } = await launchExtension({
+  name: "media-blank",
+  settings: { autoCheck: false, grammar: false, spelling: false, terms: false }
 });
 await context.addCookies([
   { name: "mi18nLang", value: "ru-ru", domain: ".hoyolab.com", path: "/" }
@@ -115,10 +98,10 @@ await page.waitForTimeout(2200);
 const result = await page.evaluate(() => {
   const root = document.querySelector("#hwgc-root")?.shadowRoot;
   if (!root) return null;
-  const number = (text) => Number(String(text || "").replace(/[^\d]/g, "")) || 0;
+  const number = (value) => Number(value) || 0;
   const totals = [...root.querySelectorAll(".hwgc-rw-total")].map((node) => ({
     cls: node.className,
-    value: number(node.innerText)
+    value: number(node.getAttribute("data-rw-min"))
   }));
   const card = [...root.querySelectorAll(".hwgc-rw-mod")].find(
     (module) => /^(Медиа|Media)$/i.test((module.querySelector(".hwgc-rw-mod-title")?.innerText || "").trim())
@@ -129,8 +112,8 @@ const result = await page.evaluate(() => {
     card: card
       ? {
           title: card.querySelector(".hwgc-rw-mod-title")?.innerText || "",
-          points: number(card.querySelector(".hwgc-rw-points")?.innerText),
-          loc: number(card.querySelector(".hwgc-rw-loc")?.innerText)
+          points: number(card.querySelector(".hwgc-rw-rule")?.getAttribute("data-rw-min")),
+          loc: number(card.querySelector(".hwgc-rw-rule")?.getAttribute("data-rw-loc-min"))
         }
       : null
   };

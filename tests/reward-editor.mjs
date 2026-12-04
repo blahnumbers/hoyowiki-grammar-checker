@@ -1,13 +1,10 @@
 import assert from "node:assert/strict";
-import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { chromium } from "playwright-core";
+import { launchExtension } from "./helpers/extension.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const extensionPath = path.resolve(__dirname, "..", "extension");
-const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), "hwgc-editor-"));
 
 // ASCII-only markup keeps this fixture independent of file encoding.  The
 // production page uses Russian labels; the translation map is covered by the
@@ -26,23 +23,9 @@ const html = `<!doctype html><html><body>
 <div class="ed-module" id="68_customize"><div class="ed-module-title">Properties</div><div class="ed-module-content"><h3>Relationships</h3><ul><li>Relation 1</li><li>Relation 2</li></ul><h3>Related Quests</h3><p>Quest 1</p><h3>Related Items</h3><p>Item 1</p></div></div>
 </body></html>`;
 
-const context = await chromium.launchPersistentContext(userDataDir, {
-  channel: "chromium",
-  headless: true,
-  viewport: { width: 1440, height: 1000 },
-  locale: "ru-RU",
-  args: [
-    `--disable-extensions-except=${extensionPath}`,
-    `--load-extension=${extensionPath}`,
-    "--no-first-run",
-    "--no-default-browser-check"
-  ]
-});
-
-let worker = context.serviceWorkers()[0];
-if (!worker) worker = await context.waitForEvent("serviceworker", { timeout: 20000 });
-await worker.evaluate(async () => {
-  await chrome.storage.sync.set({ autoCheck: false, grammar: false, spelling: false, terms: false });
+const { context, worker } = await launchExtension({
+  name: "editor",
+  settings: { autoCheck: false, grammar: false, spelling: false, terms: false }
 });
 
 await context.route("https://wiki.hoyolab.com/pc/genshin/editor/**", (route) =>
@@ -122,13 +105,13 @@ const result = await page.evaluate(() => {
   const root = document.querySelector("#hwgc-root").shadowRoot;
   return {
     sub: root.querySelector("[data-rw='sub']")?.innerText || "",
-    total: root.querySelector(".hwgc-rw-total")?.innerText || "",
+    total: root.querySelector(".hwgc-rw-total")?.getAttribute("data-rw-min"),
     modules: [...root.querySelectorAll(".hwgc-rw-mod")].map((card) => ({
       title: card.querySelector(".hwgc-rw-mod-title")?.innerText || "",
       cap: card.querySelector(".hwgc-rw-cap")?.innerText || "",
       rows: [...card.querySelectorAll(".hwgc-rw-rule")].map((row) => ({
         name: row.querySelector(".hwgc-rw-rule-name")?.innerText || "",
-        points: row.querySelector(".hwgc-rw-points")?.innerText || ""
+        points: row.getAttribute("data-rw-min")
       })),
       subs: [...card.querySelectorAll(".hwgc-rw-subhead")].map((head) => head.innerText)
     }))
@@ -151,7 +134,7 @@ assert.deepEqual(
   "внутри Properties должны быть три отдельных раздела"
 );
 assert.equal(byTitle("Properties").rows.length, 3, "каждый раздел Properties — отдельная строка");
-assert.ok(Number(result.total.replace(/\D/g, "")) >= 210, `итог слишком мал: ${result.total}`);
+assert.ok(Number(result.total) >= 210, `итог слишком мал: ${result.total}`);
 
 await page.screenshot({ path: path.resolve(__dirname, "reward-editor.png") });
 await context.close();

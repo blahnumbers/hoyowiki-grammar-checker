@@ -1,13 +1,6 @@
 import assert from "node:assert/strict";
-import fs from "node:fs";
 import os from "node:os";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
-import { chromium } from "playwright-core";
-
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const extensionPath = path.resolve(__dirname, "..", "extension");
-const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), "hwgc-side-editor-"));
+import { launchExtension } from "./helpers/extension.mjs";
 
 const articleHtml = `<!doctype html><html lang="en"><head><title>Side panel editor test</title></head>
 <body><main class="genshin-entry-page">
@@ -19,23 +12,11 @@ const articleHtml = `<!doctype html><html lang="en"><head><title>Side panel edit
 const editorHtml = `<!doctype html><html lang="en"><head><title>Editor</title></head>
 <body><main class="genshin-entry-page"><h1>Editor</h1><p>Edit entries here.</p></main></body></html>`;
 
-const context = await chromium.launchPersistentContext(userDataDir, {
-  channel: "chromium",
-  headless: true,
-  viewport: { width: 1440, height: 1000 },
-  args: [
-    `--disable-extensions-except=${extensionPath}`,
-    `--load-extension=${extensionPath}`,
-    "--no-first-run",
-    "--no-default-browser-check"
-  ]
+const { context, worker } = await launchExtension({
+  name: "side-editor",
+  settings: { autoCheck: false, grammar: false, spelling: false, terms: false }
 });
-let worker = context.serviceWorkers()[0];
-if (!worker) worker = await context.waitForEvent("serviceworker", { timeout: 20000 });
 const extensionId = worker.url().split("/")[2];
-await worker.evaluate(async () => {
-  await chrome.storage.sync.set({ autoCheck: false, grammar: false, spelling: false, terms: false });
-});
 
 await context.route("https://wiki.hoyolab.com/pc/genshin/entry/**", (route) =>
   route.fulfill({ status: 200, contentType: "text/html; charset=utf-8", body: articleHtml })

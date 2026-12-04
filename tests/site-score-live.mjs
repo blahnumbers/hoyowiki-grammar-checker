@@ -1,13 +1,8 @@
 import assert from "node:assert/strict";
-import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
-import { chromium } from "playwright-core";
+import { launchExtension } from "./helpers/extension.mjs";
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const extensionPath = path.resolve(__dirname, "..", "extension");
-const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), "hwgc-site-score-"));
 const entryId = "900907";
 const auditId = "sitescore1";
 
@@ -108,21 +103,9 @@ const scorePopup = (total, audit) => `
     </div>
   </div>`;
 
-const context = await chromium.launchPersistentContext(userDataDir, {
-  channel: "chromium",
-  headless: true,
-  viewport: { width: 1440, height: 1000 },
-  args: [
-    `--disable-extensions-except=${extensionPath}`,
-    `--load-extension=${extensionPath}`,
-    "--no-first-run",
-    "--no-default-browser-check"
-  ]
-});
-let worker = context.serviceWorkers()[0];
-if (!worker) worker = await context.waitForEvent("serviceworker", { timeout: 20000 });
-await worker.evaluate(async () => {
-  await chrome.storage.sync.set({ autoCheck: false, grammar: false, spelling: false, terms: false });
+const { context, worker } = await launchExtension({
+  name: "site-score",
+  settings: { autoCheck: false, grammar: false, spelling: false, terms: false }
 });
 await context.addCookies([
   { name: "mi18nLang", value: "ru-ru", domain: ".hoyolab.com", path: "/" }
@@ -287,14 +270,12 @@ await editor.page.waitForTimeout(2500);
 const editorTotal = await editor.page.evaluate(() => {
   const root = document.querySelector("#hwgc-root")?.shadowRoot;
   return {
-    totals: [...(root?.querySelectorAll(".hwgc-rw-total") || [])].map((x) => x.innerText.replace(/\s+/g, " ")),
+    totals: [...(root?.querySelectorAll(".hwgc-rw-total") || [])].map((x) => x.getAttribute("data-rw-min")),
     menu: root?.querySelector("[data-rw='menu']")?.value || ""
   };
 });
 console.log("EDITOR TOTAL", JSON.stringify(editorTotal));
-const wholeReward = Number(
-  String(editorTotal.totals[0] || "").replace(/[^\d]/g, "")
-) || 0;
+const wholeReward = Number(editorTotal.totals[0]) || 0;
 await editor.page.evaluate(() => {
   const root = document.querySelector("#hwgc-root")?.shadowRoot;
   root?.querySelector("[data-rw-action='editor-delta']")?.click();
@@ -311,8 +292,7 @@ await editor.page.evaluate(() => {
 await editor.page.waitForTimeout(2200);
 const editReward = await editor.page.evaluate(() => {
   const root = document.querySelector("#hwgc-root")?.shadowRoot;
-  const text = root?.querySelector(".hwgc-rw-total.orig")?.innerText || "";
-  return Number(String(text).replace(/[^\d]/g, "")) || 0;
+  return Number(root?.querySelector(".hwgc-rw-total.orig")?.getAttribute("data-rw-min")) || 0;
 });
 console.log("EDIT REWARD", editReward, "WHOLE", wholeReward);
 assert.ok(editReward > 0, `правка не дала награду: ${editReward}`);

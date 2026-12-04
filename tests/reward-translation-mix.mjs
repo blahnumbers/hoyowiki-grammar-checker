@@ -1,13 +1,8 @@
 import assert from "node:assert/strict";
-import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
-import { chromium } from "playwright-core";
+import { launchExtension } from "./helpers/extension.mjs";
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const extensionPath = path.resolve(__dirname, "..", "extension");
-const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), "hwgc-translation-mix-"));
 const entryId = "900902";
 
 const pageHtml = `<!doctype html><html><head><title>Святилище мастерства - Genshin Impact - HoYoWiki</title></head>
@@ -42,21 +37,9 @@ const apiPage = {
   ]
 };
 
-const context = await chromium.launchPersistentContext(userDataDir, {
-  channel: "chromium",
-  headless: true,
-  viewport: { width: 1440, height: 1000 },
-  args: [
-    `--disable-extensions-except=${extensionPath}`,
-    `--load-extension=${extensionPath}`,
-    "--no-first-run",
-    "--no-default-browser-check"
-  ]
-});
-let worker = context.serviceWorkers()[0];
-if (!worker) worker = await context.waitForEvent("serviceworker", { timeout: 20000 });
-await worker.evaluate(async () => {
-  await chrome.storage.sync.set({ autoCheck: false, grammar: false, spelling: false, terms: false });
+const { context, worker } = await launchExtension({
+  name: "translation-mix",
+  settings: { autoCheck: false, grammar: false, spelling: false, terms: false }
 });
 await context.addCookies([
   { name: "mi18nLang", value: "ru-ru", domain: ".hoyolab.com", path: "/" }
@@ -105,18 +88,18 @@ await page.waitForFunction(
 );
 await page.waitForTimeout(900);
 
-const number = (text) => Number(String(text).replace(/[^\d]/g, "")) || 0;
+const number = (value) => Number(value) || 0;
 const read = () =>
   page.evaluate(() => {
     const root = document.querySelector("#hwgc-root").shadowRoot;
     const totals = [...root.querySelectorAll(".hwgc-rw-total")].map((item) => ({
-      value: item.innerText,
+      value: item.getAttribute("data-rw-min"),
       label: item.querySelector("small")?.innerText || "",
       className: item.className
     }));
     const modules = [...root.querySelectorAll(".hwgc-rw-mod")].map((card) => ({
       title: card.querySelector(".hwgc-rw-mod-title")?.innerText || "",
-      points: [...card.querySelectorAll(".hwgc-rw-points")].map((item) => item.innerText),
+      points: [...card.querySelectorAll(".hwgc-rw-rule")].map((item) => item.getAttribute("data-rw-min")),
       pointsColor: (() => {
         const node = card.querySelector(".hwgc-rw-points");
         return node ? getComputedStyle(node).color : "";
