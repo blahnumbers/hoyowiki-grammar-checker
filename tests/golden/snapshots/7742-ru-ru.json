@@ -5,7 +5,7 @@
    "module": "Характеристики",
    "included": true,
    "name": "Attributes",
-   "ruleId": "base-10",
+   "ruleId": "base-attributes",
    "qty": 1,
    "min": 10,
    "max": 10,

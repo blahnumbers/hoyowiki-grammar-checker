@@ -57,6 +57,17 @@
    "locMax": 1370
   },
   {
+   "module": "Члены ордена",
+   "included": true,
+   "name": "Members of the Narzissenkreuz Ordo",
+   "ruleId": "base-edit",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
    "module": "Медиа",
    "included": true,
    "name": "Media",
@@ -92,12 +103,12 @@
  ],
  "totals": {
   "orig": {
-   "min": 2980,
-   "max": 2980
+   "min": 2990,
+   "max": 2990
   },
   "loc": {
-   "min": 2080,
-   "max": 2080
+   "min": 2090,
+   "max": 2090
   }
  }
 }

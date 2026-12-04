@@ -68,12 +68,12 @@ const cases = {
   specialaudit1: {
     oldPage: makePage("Особое подземелье", "1", ""),
     newPage: makePage("Особое подземелье", "2", "Победите всех врагов на арене."),
-    expected: 0
+    expected: 10 // Trials have no rate in this type: base edit reward (owner, 2026-12-05)
   },
   questaudit1: {
     oldPage: makePage("Сюжетное подземелье", "1", ""),
     newPage: makePage("Сюжетное подземелье", "2", "Победите всех врагов на арене."),
-    expected: 0
+    expected: 10 // Trials have no rate in this type: base edit reward (owner, 2026-12-05)
   },
   questcharsaudit1: {
     oldPage: makePage("Сюжетное подземелье", "1", "", [

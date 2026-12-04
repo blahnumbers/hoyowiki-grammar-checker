@@ -4058,9 +4058,8 @@
         existingSection &&
         hasAnyDelta(subsectionDelta)
       ) {
-        // No rate matched the added row/section, but the section already
-        // existed.  Pay a small content edit instead of treating the whole
-        // section as a new one.
+        // No rate matched a change in an existing section: the base edit
+        // reward (textEditAmounts).
         const textEdit = textEditAmounts(rules, baseSubsection.content);
         const key = `edit|${subsection.key}|existing-section-edit`;
         subsectionRows.push({
@@ -4095,6 +4094,29 @@
       }
     }
 
+    // A container module scored section by section: every other changed
+    // section with content gets the base edit reward.  (Without paid
+    // sections the module-level rates apply first, as in the article view.)
+    if (subsectionRows.length && isContainerModule(module)) {
+      for (const subsection of module.subsections || []) {
+        if (subsectionRows.some((row) => row.subsection === subsection)) continue;
+        if (!contentHasData(subsection.content)) continue;
+        if (
+          analysis.menu === "Action Cards" &&
+          isActionCardSourceTitle(subsection.titleEn || subsection.title)
+        ) {
+          continue;
+        }
+        const baseSubsection = base.subsections[subsection.key] || { content: emptyContent() };
+        const sectionDelta = cachedDiffUnits(baseSubsection.content, subsection.content, "custom");
+        if (!hasAnyDelta(sectionDelta)) continue;
+        const row = baseEditRow(subsection);
+        if (row) {
+          subsectionRows.push({ ...row, key: `edit|${subsection.key}|base-edit`, subsection, delta: sectionDelta });
+        }
+      }
+    }
+
     const moduleTitle = String(module.titleEn || module.title || "").trim();
     const correctionsOnly = correctionOnlyModule(base.content, moduleDelta);
     if (subsectionRows.length) {
@@ -4113,7 +4135,7 @@
     ) {
       // A change to filled Attributes is one edit worth 10, like any
       // Abstract change, also where filling them is worth more (TCG 20).
-      const row = flatRow(module, "edit-attributes-10", "Attributes", 1, 10, 10);
+      const row = flatRow(module, "edit-attributes", "Attributes", 1, ATTRIBUTES_RATE.reward, ATTRIBUTES_RATE.localization);
       if (row) rows.push({ ...row, delta: moduleDelta });
     } else if (
       analysis.menu === "Echo" &&
@@ -4145,19 +4167,6 @@
       if (result) rows.push({ ...result, key: `edit|${module.key}|${result.rule.id}`, delta: moduleDelta });
     } else if (table && !correctionsOnly) {
       rows.push(...editorTableRows(table, module, domainType, base, moduleDelta));
-      if (
-        !rows.length &&
-        hasAnyDelta(moduleDelta) &&
-        contentHasData(module.content) &&
-        !table.isContainer(module.titleEn, module.title) &&
-        !table.sectionForModule(module.id, module.titleEn, module.title)
-      ) {
-        // Text in a module that is no section of the table (a "Blank"
-        // module): a content edit worth 10, not nothing.  A known section
-        // that this type does not pay (Trials of a Special domain) stays 0.
-        const row = flatRow(module, "edit-content-10", "Content edit", 1, 10, 10);
-        if (row) rows.push({ ...row, delta: moduleDelta });
-      }
     } else if (!correctionsOnly) {
       let rules = findRulesForModule(module, candidates, analysis.modules);
       if (mediaModule) {
@@ -4273,29 +4282,6 @@
           delta: moduleDelta
         });
       }
-      if (
-        !rows.length &&
-        contentHasData(base.content) &&
-        hasAnyDelta(moduleDelta) &&
-        !correctionsOnly
-      ) {
-        // The module existed before, but no rate matched the addition (for
-        // example a renamed or parser-specific table).  Pay a small content
-        // edit instead of dropping the change or treating the module as new.
-        rows.push({
-          rule: {
-            id: "existing-section-edit",
-            sections: [module.titleEn || module.title || "Edit"],
-            reward: { variants: [{ unit: "flat", min: 10, max: 10 }] },
-            localization: { variants: [{ unit: "flat", min: 5, max: 5 }] }
-          },
-          key: `edit|${module.key}|existing-section-edit`,
-          quantity: 1,
-          reward: { min: 10, max: 10 },
-          localization: { min: 5, max: 5 },
-          delta: moduleDelta
-        });
-      }
     }
 
     // Any change in Abstract (even a new tag) is one addition worth 10.
@@ -4308,15 +4294,17 @@
       const rule = {
         id: "abstract-change",
         sections: ["Icons & Description"],
-        reward: { variants: [{ unit: "flat", min: 10, max: 10 }] },
-        localization: { variants: [{ unit: "flat", min: 10, max: 10 }] }
+        reward: { variants: [{ unit: "flat", min: ABSTRACT_RATE.reward, max: ABSTRACT_RATE.reward }] },
+        localization: {
+          variants: [{ unit: "flat", min: ABSTRACT_RATE.localization, max: ABSTRACT_RATE.localization }]
+        }
       };
       rows.push({
         rule,
         key: "edit|abstract",
         quantity: 1,
-        reward: { min: 10, max: 10 },
-        localization: { min: 10, max: 10 },
+        reward: { min: ABSTRACT_RATE.reward, max: ABSTRACT_RATE.reward },
+        localization: { min: ABSTRACT_RATE.localization, max: ABSTRACT_RATE.localization },
         delta: moduleDelta
       });
     }
@@ -4329,16 +4317,26 @@
       (hasAnyDelta(moduleDelta) || signatureChanged)
     ) {
       if (isAttributesModule(module)) {
-        const row = flatRow(module, "edit-attributes-10", "Attributes", 1, 10, 10);
+        const row = flatRow(module, "edit-attributes", "Attributes", 1, ATTRIBUTES_RATE.reward, ATTRIBUTES_RATE.localization);
         if (row) rows.push({ ...row, delta: moduleDelta });
       }
     }
 
-    // A couple of links added to an existing table are a small edit: 10.
-    if (!rows.length && isLinkModuleTitle(module) && isSmallEditDelta(moduleDelta, base.content)) {
-      rows.length = 0;
-      const row = flatRow(module, "edit-small-10", "Small edit", 1, 10, 10);
-      if (row) rows.push({ ...row, delta: moduleDelta });
+    // Anything else that changed: the base edit reward.  Not for a gallery
+    // (paid per added image; new URLs from lazy loading are no edit), lore
+    // (paid by words or the check list once the writer picks the mode) or
+    // the whole-page fallback of an article without modules.
+    if (
+      !rows.length &&
+      !correctionsOnly &&
+      !module.fallback &&
+      !isGalleryModule(module) &&
+      !moduleLoreKind({ module }, analysis.menu) &&
+      (hasAnyDelta(moduleDelta) || signatureChanged) &&
+      contentHasData(current)
+    ) {
+      const row = baseEditRow(module);
+      if (row) rows.push({ ...row, key: `edit|${module.key}|base-edit`, delta: moduleDelta });
     }
 
     return { rows, moduleDelta, signatureChanged, correctionsOnly };
@@ -5730,14 +5728,9 @@
 
   // An already filled table section that only got text (a sentence or a wiki
   // link inside a row) is a content edit, worth 10, capped by the first fill.
-  function textEditAmounts(rules, baseContent) {
-    const firstFill = sectionFirstFillAmounts(rules, baseContent);
-    const original = Math.min(10, firstFill.original || 10);
-    const localization = Math.max(
-      0,
-      Math.min(original, firstFill.localization || original)
-    );
-    return { original, localization };
+  // A content edit that adds no paid unit: the base edit reward.
+  function textEditAmounts() {
+    return { original: BASE_EDIT_RATE.reward, localization: BASE_EDIT_RATE.localization };
   }
 
   function structuredSectionBase(content) {
@@ -8204,7 +8197,9 @@
   }
 
   // [{ item, section }] to pay for one module of the article/editor analysis.
-  function tableItems(table, module) {
+  // The parts of a module and their sections.  With `all`, sections that
+  // match no table section are kept too (section: null).
+  function tableItems(table, module, { all = false } = {}) {
     const own = tableModuleSection(table, module, module.titleEn, module.title);
     if (own) return [{ item: module, section: own }];
     const subsections = module.subsections || [];
@@ -8212,7 +8207,7 @@
     if (bare) return [{ item: module, section: bare }];
     return subsections
       .map((item) => ({ item, section: table.sectionFor(item.titleEn, item.title) }))
-      .filter((entry) => entry.section);
+      .filter((entry) => all || entry.section);
   }
 
   // Units of a section as published (article view).
@@ -8246,10 +8241,19 @@
   // the generic rules.
   function tableRows(table, module, type) {
     const rows = [];
-    for (const { item, section } of tableItems(table, module)) {
-      const key = `${item.key}|${table.name}/${section.id}`;
-      const quantity = state.qty[key] != null ? state.qty[key] : tablePageUnits(item, section);
-      const row = tableRow(table, section, type, key, quantity);
+    for (const { item, section } of tableItems(table, module, { all: true })) {
+      let row = null;
+      if (section) {
+        const key = `${item.key}|${table.name}/${section.id}`;
+        const quantity = state.qty[key] != null ? state.qty[key] : tablePageUnits(item, section);
+        row = tableRow(table, section, type, key, quantity);
+      }
+      // A section the table does not know (Related Domains) or does not pay
+      // in this type (Trials of a Quest domain): the base edit reward.
+      if (!row && item !== module && contentHasData(item.content)) {
+        row = baseEditRow(item);
+        if (row) row = { ...row, subsection: item };
+      }
       if (row) rows.push(row);
     }
     return rows.length ? rows : false;
@@ -8270,8 +8274,8 @@
       const times = (value) => ({ min: value.min * units, max: value.max * units });
       return { rule, quantity: units, reward: times(rate.reward), localization: times(rate.localization) };
     }
-    if (!contentHasData(baseContent) || !hasAnyDelta(delta)) return null;
-    const edit = textEditAmounts(rule ? [rule] : [], baseContent);
+    if (!hasAnyDelta(delta) || !contentHasData(delta.newContent)) return null;
+    const edit = textEditAmounts();
     return {
       rule: {
         id: "content-edit",
@@ -8288,11 +8292,42 @@
   }
 
   function tableEditAmounts(table, section, type, delta, baseContent) {
+    // A section with no rate in this type (Trials of a Quest domain) or no
+    // section at all gets the base edit reward from ruleEditAmounts.
     const rule = section ? table.ruleFor(section, type) : null;
-    if (section && !rule) return null; // not paid in this (domain) type
     return ruleEditAmounts(rule, rule && table.rateFor(section, type), delta, baseContent, {
       rowFallback: Boolean(section && section.unit === "row")
     });
+  }
+
+  // Base edit reward (owner, 2026-12-05): any change that no specific rate
+  // pays earns this, in every mode and for new content too.  Once per changed
+  // module; inside a container module (Properties/Details) once per changed
+  // section.  Specific rates (the sheet, the decisions in
+  // docs/scoring-notes.md) are the cases that pay more.
+  const BASE_EDIT_RATE = Object.freeze({ reward: 10, localization: 10 });
+  // Abstract and Attributes have their own amounts so they can change
+  // independently of the base edit reward.
+  const ABSTRACT_RATE = Object.freeze({ reward: 10, localization: 10 });
+  const ATTRIBUTES_RATE = Object.freeze({ reward: 10, localization: 10 });
+
+  const CONTAINER_TITLE = /^(properties|details|подробности|свойства)$/i;
+  function isContainerModule(module) {
+    return [module && module.titleEn, module && module.title].some((title) =>
+      CONTAINER_TITLE.test(String(title || "").trim())
+    );
+  }
+
+  // A row paying the base edit reward for `owner` (a module or a section).
+  function baseEditRow(owner, label) {
+    return flatRow(
+      owner,
+      "base-edit",
+      label || owner.titleEn || owner.title || "Edit",
+      1,
+      BASE_EDIT_RATE.reward,
+      BASE_EDIT_RATE.localization
+    );
   }
 
   // Timeline (quests): not in the sheet; the team pays 100 / 100 in every
@@ -10581,34 +10616,69 @@
                 localization: { min: 20, max: 20 }
               });
             }
+
+            // Inside a container module scored section by section, every
+            // section with content counts: one that no row covers gets the
+            // base edit reward.  Last, after the category passes above.
+            if (isContainerModule(module) && rows.some((row) => row.subsection)) {
+              for (const subsection of module.subsections || []) {
+                if (!contentHasData(subsection.content)) continue;
+                const title = subsection.titleEn || subsection.title || "";
+                const name = normalise(title);
+                const covered = rows.some(
+                  (row) =>
+                    row.subsection === subsection ||
+                    (row.rule &&
+                      (row.rule.sections || []).some((section) => {
+                        const label = normalise(section);
+                        return Boolean(label) && (name.includes(label) || label.includes(name));
+                      }))
+                );
+                if (covered) continue;
+                if (analysis.menu === "Action Cards" && isActionCardSourceTitle(title)) continue;
+                const row = baseEditRow(subsection);
+                if (!row) continue;
+                moduleMin += row.reward.min;
+                moduleMax += row.reward.max;
+                moduleLocMin += row.localization.min;
+                moduleLocMax += row.localization.max;
+                rows.push({ ...row, subsection });
+              }
+            }
           }
         }
       }
 
-      // Base content is worth points in every article, even when the rule
-      // sheet has no entry for the category: Abstract 10, Attributes 10,
-      // Gallery 10 per image.
-      if (included && !staffZero && hasContent && !rows.length) {
+      // Content no rate pays is still worth points: Abstract and Attributes
+      // their own amounts, Gallery 10 per image, anything else the base edit
+      // reward (owner, 2026-12-05).  Lore paid from the check list is filled
+      // in below.
+      let baseFallback = false;
+      if (
+        included &&
+        !staffZero &&
+        hasContent &&
+        !rows.length &&
+        mode.useRules &&
+        !isLoreModule &&
+        !module.fallback
+      ) {
         const title = String(module.titleEn || module.title || "").trim();
-        let label = "";
-        let quantity = 1;
-        let unit = "flat";
+        let row = null;
         if (
           module.abstract ||
           String(module.id) === "0" ||
           /^(icons?\s*(&|and)\s*description|abstract)$/i.test(title)
         ) {
-          label = "Icons & Description";
+          row = flatRow(module, "base-abstract", "Icons & Description", 1, ABSTRACT_RATE.reward, ABSTRACT_RATE.localization);
         } else if (isAttributesModule(module)) {
-          label = "Attributes";
+          row = flatRow(module, "base-attributes", "Attributes", 1, ATTRIBUTES_RATE.reward, ATTRIBUTES_RATE.localization);
         } else if (/^gallery$/i.test(title)) {
-          label = "Gallery";
-          quantity = module.images || module.galleryItems || 0;
-          unit = "image";
+          row = flatRow(module, "base-10", "Gallery", module.images || module.galleryItems || 0, 10, 10, "image");
+        } else {
+          row = baseEditRow(module);
+          baseFallback = Boolean(row);
         }
-        const row = label
-          ? flatRow(module, "base-10", label, quantity, 10, 10, unit)
-          : null;
         if (row) {
           moduleMin += row.reward.min;
           moduleMax += row.reward.max;
@@ -10631,7 +10701,7 @@
       if (
         included &&
         hasContent &&
-        !rows.length &&
+        (baseFallback || !rows.length) &&
         !module.virtual &&
         (module.textLength || 0) > 0 &&
         !module.abstract &&

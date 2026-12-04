@@ -46,6 +46,17 @@
    "locMax": 10
   },
   {
+   "module": "Подробности",
+   "included": true,
+   "name": "Related Entries",
+   "ruleId": "base-edit",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
    "module": "Abstract",
    "included": true,
    "name": "Icons & Description / Attributes",
@@ -70,12 +81,12 @@
  ],
  "totals": {
   "orig": {
-   "min": 410,
-   "max": 410
+   "min": 420,
+   "max": 420
   },
   "loc": {
-   "min": 280,
-   "max": 280
+   "min": 290,
+   "max": 290
   }
  }
 }

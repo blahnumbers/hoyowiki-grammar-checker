@@ -59,6 +59,17 @@
   {
    "module": "Подробности",
    "included": true,
+   "name": "Связанные подземелья",
+   "ruleId": "base-edit",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Подробности",
+   "included": true,
    "name": "Location",
    "ruleId": "domain/location",
    "qty": 1,
@@ -81,12 +92,12 @@
  ],
  "totals": {
   "orig": {
-   "min": 110,
-   "max": 110
+   "min": 120,
+   "max": 120
   },
   "loc": {
-   "min": 80,
-   "max": 80
+   "min": 90,
+   "max": 90
   }
  }
 }

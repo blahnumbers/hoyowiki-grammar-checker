@@ -162,10 +162,12 @@ await page.evaluate((html) => {
 await page.waitForTimeout(2200);
 const after = await read();
 console.log("AFTER", JSON.stringify(after));
+// Rewards: 3 rows x 20 = 60.  "Связи" and "Связанные предметы" are no domain
+// sections: the base edit reward, 10 each (owner, 2026-12-05).
 assert.equal(
   number(after.total),
-  60,
-  `вставленные подробности: 3 строки наград × 20 = 60: ${after.total}`
+  80,
+  `вставленные подробности: 3 строки наград × 20 + 2 раздела × 10 = 80: ${after.total}`
 );
 assert.ok(
   after.modules.some((module) => /Подробности/i.test(module.title) && module.rows.length > 0),
@@ -185,8 +187,8 @@ const afterLoot = await read();
 console.log("AFTER LOOT", JSON.stringify(afterLoot));
 assert.equal(
   number(afterLoot.total),
-  80,
-  `трофеи должны добавить 20 к 60: ${afterLoot.total}`
+  100,
+  `трофеи должны добавить 20 к 80: ${afterLoot.total}`
 );
 assert.ok(
   afterLoot.modules.some(

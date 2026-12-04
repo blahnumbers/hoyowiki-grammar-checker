@@ -31,12 +31,24 @@ Decisions are dated; add new ones at the end of the relevant section.
 - Teyvat's Resources Tutorials "10/Tutorial": one tutorial per table row.
   (2026-12-05, sheet)
 - An edit to filled Attributes is 10 / 10, like any Abstract change, also in
-  TCG where filling them is 20. (2026-12-05, from the audit's existing
-  behaviour; **not yet confirmed by owner**)
-- Domains: new text in a module that is no domain section (a "Blank"
-  module) is a content edit, 10 / 10. A known section that the domain type
-  does not pay (Trials of a Special domain) stays 0. (2026-12-05, from the
-  audit's existing behaviour; **not yet confirmed by owner**)
+  TCG where filling them is 20. (owner, 2026-12-05)
+- **Base edit reward: 10 / 10.** Any change that no specific rate pays earns
+  the base edit reward, in every mode and for new content too. There are no
+  "this pays nothing here" cases; the sheet rates and the decisions in this
+  file are the cases that pay more. (owner, 2026-12-05)
+  - Once per changed module. Inside a container module (Properties /
+    Details) scored section by section, once per changed section that no
+    rate pays. A container with no paid section is one module: its
+    module-level rates apply first (an Overview pays per row), then the base.
+  - Examples: Trials of a Quest or Special domain (no Trials rate in those
+    types), "Related Domains" in a domain's Properties, "Related Entries" in
+    Definitions Properties, an Affiliation's members module.
+  - Not paid by the base: a gallery (10 per added image; new picture URLs
+    alone are no edit), lore paid by words or the check list (waits for the
+    writer's choice), an article without modules (only its name).
+  - Abstract (Icons & Description) and Attributes keep their own amounts
+    (`ABSTRACT_RATE`, `ATTRIBUTES_RATE`, both 10 / 10 today), separate from
+    `BASE_EDIT_RATE` so each can change on its own.
 
 ## Overview
 
