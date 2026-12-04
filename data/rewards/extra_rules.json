@@ -1,0 +1,609 @@
+{
+ "_comment": "Hand-maintained rules that are not in the spreadsheet (Domains). Ids are generated from categories/sections by normalize_rewards.py.",
+ "rules": [
+  {
+   "row": 148,
+   "table": "domain",
+   "heading": "Domains (Подземелья)",
+   "categories": [
+    "Domain"
+   ],
+   "subcategories": [],
+   "sections": [
+    "Icons & Description",
+    "Attributes"
+   ],
+   "sectionNorm": [
+    "icons and description",
+    "attributes"
+   ],
+   "sectionTokens": [
+    [
+     "icons",
+     "description"
+    ],
+    [
+     "attributes"
+    ]
+   ],
+   "reward": {
+    "raw": "10/Section",
+    "variants": [
+     {
+      "unit": "section",
+      "min": 10.0,
+      "max": 10.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": null,
+   "note": ""
+  },
+  {
+   "row": 149,
+   "table": "domain",
+   "heading": "Domains (Подземелья)",
+   "categories": [
+    "Domain"
+   ],
+   "subcategories": [],
+   "sections": [
+    "Gallery"
+   ],
+   "sectionNorm": [
+    "gallery"
+   ],
+   "sectionTokens": [
+    [
+     "gallery"
+    ]
+   ],
+   "reward": {
+    "raw": "10/Image",
+    "variants": [
+     {
+      "unit": "image",
+      "min": 10.0,
+      "max": 10.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": null,
+   "note": ""
+  },
+  {
+   "row": 150,
+   "table": "domain",
+   "heading": "Domains (Подземелья)",
+   "categories": [
+    "Domain"
+   ],
+   "subcategories": [],
+   "sections": [
+    "Additional Information"
+   ],
+   "sectionNorm": [
+    "additional information"
+   ],
+   "sectionTokens": [
+    [
+     "information"
+    ]
+   ],
+   "reward": {
+    "raw": "10/Module",
+    "variants": [
+     {
+      "unit": "module",
+      "min": 10.0,
+      "max": 10.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": null,
+   "note": "10 за модуль; блоки внутри не удваиваются"
+  },
+  {
+   "row": 151,
+   "table": "domain",
+   "heading": "Domains (Подземелья)",
+   "categories": [
+    "Domain"
+   ],
+   "subcategories": [],
+   "sections": [
+    "Loot",
+    "Trophies"
+   ],
+   "sectionNorm": [
+    "loot",
+    "trophies"
+   ],
+   "sectionTokens": [
+    [
+     "loot"
+    ],
+    [
+     "trophies"
+    ]
+   ],
+   "reward": {
+    "raw": "20",
+    "variants": [
+     {
+      "unit": "flat",
+      "min": 20.0,
+      "max": 20.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": null,
+   "note": ""
+  },
+  {
+   "row": 152,
+   "table": "domain",
+   "heading": "Domains (Подземелья)",
+   "categories": [
+    "Domain"
+   ],
+   "subcategories": [],
+   "sections": [
+    "Trials",
+    "Trial"
+   ],
+   "sectionNorm": [
+    "trials",
+    "trial"
+   ],
+   "sectionTokens": [
+    [
+     "trials"
+    ],
+    [
+     "trial"
+    ]
+   ],
+   "reward": {
+    "raw": "150",
+    "variants": [
+     {
+      "unit": "flat",
+      "min": 150.0,
+      "max": 150.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": {
+    "raw": "80",
+    "variants": [
+     {
+      "unit": "flat",
+      "min": 80.0,
+      "max": 80.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "note": "150 для воли и мастерства / 80 для благословения и наказания"
+  },
+  {
+   "row": 153,
+   "table": "domain",
+   "heading": "Domains (Подземелья)",
+   "categories": [
+    "Domain"
+   ],
+   "subcategories": [],
+   "sections": [
+    "Recommended Elements",
+    "Recommended Element"
+   ],
+   "sectionNorm": [
+    "recommended elements",
+    "recommended element"
+   ],
+   "sectionTokens": [
+    [
+     "recommended",
+     "elements"
+    ],
+    [
+     "recommended",
+     "element"
+    ]
+   ],
+   "reward": {
+    "raw": "20",
+    "variants": [
+     {
+      "unit": "flat",
+      "min": 20.0,
+      "max": 20.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": {
+    "raw": "10",
+    "variants": [
+     {
+      "unit": "flat",
+      "min": 10.0,
+      "max": 10.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "note": ""
+  },
+  {
+   "row": 154,
+   "table": "domain",
+   "heading": "Domains (Подземелья)",
+   "categories": [
+    "Domain"
+   ],
+   "subcategories": [],
+   "sections": [
+    "Monster List",
+    "Monsters"
+   ],
+   "sectionNorm": [
+    "monster list",
+    "monsters"
+   ],
+   "sectionTokens": [
+    [
+     "monster",
+     "list"
+    ],
+    [
+     "monsters"
+    ]
+   ],
+   "reward": {
+    "raw": "20/Row",
+    "variants": [
+     {
+      "unit": "row",
+      "min": 20.0,
+      "max": 20.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": {
+    "raw": "10/Row",
+    "variants": [
+     {
+      "unit": "row",
+      "min": 10.0,
+      "max": 10.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "note": ""
+  },
+  {
+   "row": 155,
+   "table": "domain",
+   "heading": "Domains (Подземелья)",
+   "categories": [
+    "Domain"
+   ],
+   "subcategories": [],
+   "sections": [
+    "Location",
+    "Locations"
+   ],
+   "sectionNorm": [
+    "location",
+    "locations"
+   ],
+   "sectionTokens": [
+    [
+     "location"
+    ],
+    [
+     "locations"
+    ]
+   ],
+   "reward": {
+    "raw": "20",
+    "variants": [
+     {
+      "unit": "flat",
+      "min": 20.0,
+      "max": 20.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": {
+    "raw": "10",
+    "variants": [
+     {
+      "unit": "flat",
+      "min": 10.0,
+      "max": 10.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "note": ""
+  },
+  {
+   "row": 156,
+   "table": "domain",
+   "heading": "Domains (Подземелья)",
+   "categories": [
+    "Domain"
+   ],
+   "subcategories": [],
+   "sections": [
+    "Trial Features",
+    "Challenge Features"
+   ],
+   "sectionNorm": [
+    "trial features",
+    "challenge features"
+   ],
+   "sectionTokens": [
+    [
+     "trial",
+     "features"
+    ],
+    [
+     "challenge",
+     "features"
+    ]
+   ],
+   "reward": {
+    "raw": "10",
+    "variants": [
+     {
+      "unit": "flat",
+      "min": 10.0,
+      "max": 10.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": null,
+   "note": ""
+  },
+  {
+   "row": 157,
+   "table": "domain",
+   "heading": "Domains (Подземелья)",
+   "categories": [
+    "Domain"
+   ],
+   "subcategories": [],
+   "sections": [
+    "Ley Line Disorder",
+    "Ley Line Anomaly"
+   ],
+   "sectionNorm": [
+    "ley line disorder",
+    "ley line anomaly"
+   ],
+   "sectionTokens": [
+    [
+     "ley",
+     "line",
+     "disorder"
+    ],
+    [
+     "ley",
+     "line",
+     "anomaly"
+    ]
+   ],
+   "reward": {
+    "raw": "10",
+    "variants": [
+     {
+      "unit": "flat",
+      "min": 10.0,
+      "max": 10.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": null,
+   "note": ""
+  },
+  {
+   "row": 158,
+   "table": "domain",
+   "heading": "Domains (Подземелья)",
+   "categories": [
+    "Domain"
+   ],
+   "subcategories": [],
+   "sections": [
+    "Trial Description",
+    "Challenge Description"
+   ],
+   "sectionNorm": [
+    "trial description",
+    "challenge description"
+   ],
+   "sectionTokens": [
+    [
+     "trial",
+     "description"
+    ],
+    [
+     "challenge",
+     "description"
+    ]
+   ],
+   "reward": {
+    "raw": "10",
+    "variants": [
+     {
+      "unit": "flat",
+      "min": 10.0,
+      "max": 10.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": null,
+   "note": ""
+  },
+  {
+   "row": 169,
+   "table": "domain",
+   "heading": "Domains (Подземелья)",
+   "categories": [
+    "Domain"
+   ],
+   "subcategories": [],
+   "sections": [
+    "Rewards"
+   ],
+   "sectionNorm": [
+    "rewards"
+   ],
+   "sectionTokens": [
+    [
+     "rewards"
+    ]
+   ],
+   "reward": {
+    "raw": "20/Row",
+    "variants": [
+     {
+      "unit": "row",
+      "min": 20.0,
+      "max": 20.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": {
+    "raw": "10/Row",
+    "variants": [
+     {
+      "unit": "row",
+      "min": 10.0,
+      "max": 10.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "note": "??????? ? ????????????: 20 ?? ??????, ??????????? 10 ?? ??????"
+  },
+  {
+   "row": 170,
+   "table": "domain",
+   "heading": "Domains (Подземелья)",
+   "categories": [
+    "Domain"
+   ],
+   "subcategories": [],
+   "sections": [
+    "Trial Characters"
+   ],
+   "sectionNorm": [
+    "trial characters"
+   ],
+   "sectionTokens": [
+    [
+     "trial",
+     "characters"
+    ]
+   ],
+   "reward": {
+    "raw": "20",
+    "variants": [
+     {
+      "unit": "flat",
+      "min": 20.0,
+      "max": 20.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": {
+    "raw": "10",
+    "variants": [
+     {
+      "unit": "flat",
+      "min": 10.0,
+      "max": 10.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "note": "Пробные персонажи: 20 / 10"
+  }
+ ]
+}

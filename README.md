@@ -601,7 +601,8 @@ variants/                    Firefox, Opera and Yandex build notes
 npm test
 npm run test:reward
 
-# rebuild rewards data
+# rebuild rewards data (the xlsx path is a required argument)
+python tools/parse_rewards.py "C:\path\to\Rewards.xlsx"
 python tools/normalize_rewards.py
 python tools/build_reward_caps.py
 

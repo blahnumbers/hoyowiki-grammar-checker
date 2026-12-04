@@ -1,7 +1,7 @@
 {
  "version": "2.2",
- "source": "D:\\Загрузки\\Rewards.xlsx",
- "generated_at": "2026-11-27T13:56:10",
+ "source": "Rewards (1).xlsx",
+ "generated_by": "tools/normalize_rewards.py (do not edit by hand)",
  "menus": {
   "Character Archive": [
    [
@@ -193,18 +193,10 @@
     "Costumes"
    ]
   ],
-  "Domain": [
+  "Enemy and Monster Cards": [
    [
-    "Domain",
-    "Domains of Will"
-   ]
-  ],
-  "Firearm": [],
-  "Prime Ice Construct Appearance": [],
-  "Secret Tsarist Assignment": [
-   [
-    "Quests",
-    "Quests"
+    "Genius Invokation TCG",
+    "Enemy Cards"
    ]
   ],
   "Story Quests": [
@@ -231,16 +223,24 @@
     "Quests"
    ]
   ],
-  "Enemy and Monster Cards": [
+  "Secret Tsarist Assignment": [
    [
-    "Genius Invokation TCG",
-    "Enemy Cards"
+    "Quests",
+    "Quests"
    ]
-  ]
+  ],
+  "Domain": [
+   [
+    "Domain",
+    "Domain"
+   ]
+  ],
+  "Firearm": [],
+  "Prime Ice Construct Appearance": []
  },
  "rules": [
   {
-   "id": "2.2-r17",
+   "id": "2.2/character-cards+action-cards+enemy-cards/icons-description+attributes",
    "row": 17,
    "table": "basic",
    "heading": "The following is the most basic entry content, most of them can be automatically uploaded by staff",
@@ -286,7 +286,7 @@
    "localization": null
   },
   {
-   "id": "2.2-r18",
+   "id": "2.2/genius-invokation-tcg-group/gallery",
    "row": 18,
    "table": "basic",
    "heading": "The following is the most basic entry content, most of them can be automatically uploaded by staff",
@@ -327,7 +327,7 @@
    "localization": null
   },
   {
-   "id": "2.2-r19",
+   "id": "2.2/character-cards+enemy-cards/skills",
    "row": 19,
    "table": "basic",
    "heading": "The following is the most basic entry content, most of them can be automatically uploaded by staff",
@@ -366,7 +366,7 @@
    "localization": null
   },
   {
-   "id": "2.2-r20",
+   "id": "2.2/action-cards/skills",
    "row": 20,
    "table": "basic",
    "heading": "The following is the most basic entry content, most of them can be automatically uploaded by staff",
@@ -404,7 +404,7 @@
    "localization": null
   },
   {
-   "id": "2.2-r21",
+   "id": "2.2/card-box/icons-description+attributes",
    "row": 21,
    "table": "basic",
    "heading": "The following is the most basic entry content, most of them can be automatically uploaded by staff",
@@ -448,7 +448,7 @@
    "localization": null
   },
   {
-   "id": "2.2-r22",
+   "id": "2.2/card-box/gallery",
    "row": 22,
    "table": "basic",
    "heading": "The following is the most basic entry content, most of them can be automatically uploaded by staff",
@@ -486,7 +486,7 @@
    "localization": null
   },
   {
-   "id": "2.2-r23",
+   "id": "2.2/character-archive+npc/icon-description+attributes",
    "row": 23,
    "table": "basic",
    "heading": "The following is the most basic entry content, most of them can be automatically uploaded by staff",
@@ -531,7 +531,7 @@
    "localization": null
   },
   {
-   "id": "2.2-r24",
+   "id": "2.2/character-archive+npc/gallery",
    "row": 24,
    "table": "basic",
    "heading": "The following is the most basic entry content, most of them can be automatically uploaded by staff",
@@ -570,7 +570,7 @@
    "localization": null
   },
   {
-   "id": "2.2-r25",
+   "id": "2.2/character-archive/ascend",
    "row": 25,
    "table": "basic",
    "heading": "The following is the most basic entry content, most of them can be automatically uploaded by staff",
@@ -609,7 +609,7 @@
     "raw": "70.0",
     "variants": [
      {
-      "unit": "flat",
+      "unit": "section",
       "min": 70.0,
       "max": 70.0,
       "note": ""
@@ -621,7 +621,7 @@
    }
   },
   {
-   "id": "2.2-r26",
+   "id": "2.2/character-archive/constellation",
    "row": 26,
    "table": "basic",
    "heading": "The following is the most basic entry content, most of them can be automatically uploaded by staff",
@@ -659,7 +659,7 @@
    "localization": null
   },
   {
-   "id": "2.2-r27",
+   "id": "2.2/character-archive/talents",
    "row": 27,
    "table": "basic",
    "heading": "The following is the most basic entry content, most of them can be automatically uploaded by staff",
@@ -697,7 +697,7 @@
    "localization": null
   },
   {
-   "id": "2.2-r28",
+   "id": "2.2/character-archive/character-stories",
    "row": 28,
    "table": "basic",
    "heading": "The following is the most basic entry content, most of them can be automatically uploaded by staff",
@@ -737,7 +737,7 @@
    "localization": null
   },
   {
-   "id": "2.2-r29",
+   "id": "2.2/character-archive/voice-over",
    "row": 29,
    "table": "basic",
    "heading": "The following is the most basic entry content, most of them can be automatically uploaded by staff",
@@ -777,7 +777,7 @@
    "localization": null
   },
   {
-   "id": "2.2-r30",
+   "id": "2.2/weapons+artifacts/icon-description+attributes",
    "row": 30,
    "table": "basic",
    "heading": "The following is the most basic entry content, most of them can be automatically uploaded by staff",
@@ -822,7 +822,7 @@
    "localization": null
   },
   {
-   "id": "2.2-r31",
+   "id": "2.2/artifacts/set",
    "row": 31,
    "table": "basic",
    "heading": "The following is the most basic entry content, most of them can be automatically uploaded by staff",
@@ -860,7 +860,7 @@
    "localization": null
   },
   {
-   "id": "2.2-r32",
+   "id": "2.2/weapons/gallery",
    "row": 32,
    "table": "basic",
    "heading": "The following is the most basic entry content, most of them can be automatically uploaded by staff",
@@ -898,7 +898,7 @@
    "localization": null
   },
   {
-   "id": "2.2-r33",
+   "id": "2.2/weapons/ascend",
    "row": 33,
    "table": "basic",
    "heading": "The following is the most basic entry content, most of them can be automatically uploaded by staff",
@@ -949,7 +949,7 @@
    }
   },
   {
-   "id": "2.2-r34",
+   "id": "2.2/weapons/story",
    "row": 34,
    "table": "basic",
    "heading": "The following is the most basic entry content, most of them can be automatically uploaded by staff",
@@ -988,7 +988,7 @@
    "localization": null
   },
   {
-   "id": "2.2-r35",
+   "id": "2.2/artifacts/story",
    "row": 35,
    "table": "basic",
    "heading": "The following is the most basic entry content, most of them can be automatically uploaded by staff",
@@ -1027,7 +1027,7 @@
    "localization": null
   },
   {
-   "id": "2.2-r36",
+   "id": "2.2/dressing-group/icons-description+attributes",
    "row": 36,
    "table": "basic",
    "heading": "The following is the most basic entry content, most of them can be automatically uploaded by staff",
@@ -1078,7 +1078,7 @@
    "localization": null
   },
   {
-   "id": "2.2-r37",
+   "id": "2.2/dressing-group/gallery",
    "row": 37,
    "table": "basic",
    "heading": "The following is the most basic entry content, most of them can be automatically uploaded by staff",
@@ -1123,7 +1123,7 @@
    "localization": null
   },
   {
-   "id": "2.2-r38",
+   "id": "2.2/wildlife+enemies-monsters/icons-description+attributes",
    "row": 38,
    "table": "basic",
    "heading": "The following is the most basic entry content, most of them can be automatically uploaded by staff",
@@ -1168,7 +1168,7 @@
    "localization": null
   },
   {
-   "id": "2.2-r39",
+   "id": "2.2/enemies-monsters/loot",
    "row": 39,
    "table": "basic",
    "heading": "The following is the most basic entry content, most of them can be automatically uploaded by staff",
@@ -1206,7 +1206,7 @@
    "localization": null
   },
   {
-   "id": "2.2-r40",
+   "id": "2.2/wildlife+enemies-monsters/gallery",
    "row": 40,
    "table": "basic",
    "heading": "The following is the most basic entry content, most of them can be automatically uploaded by staff",
@@ -1245,7 +1245,7 @@
    "localization": null
   },
   {
-   "id": "2.2-r41",
+   "id": "2.2/teyvats-resources/icons-description+attributes",
    "row": 41,
    "table": "basic",
    "heading": "The following is the most basic entry content, most of them can be automatically uploaded by staff",
@@ -1289,7 +1289,7 @@
    "localization": null
   },
   {
-   "id": "2.2-r42",
+   "id": "2.2/books/icons-description+attributes",
    "row": 42,
    "table": "basic",
    "heading": "The following is the most basic entry content, most of them can be automatically uploaded by staff",
@@ -1333,7 +1333,7 @@
    "localization": null
   },
   {
-   "id": "2.2-r43",
+   "id": "2.2/books/text",
    "row": 43,
    "table": "basic",
    "heading": "The following is the most basic entry content, most of them can be automatically uploaded by staff",
@@ -1371,7 +1371,7 @@
    "localization": null
   },
   {
-   "id": "2.2-r44",
+   "id": "2.2/tutorial+offering/icons-description+attributes",
    "row": 44,
    "table": "basic",
    "heading": "The following is the most basic entry content, most of them can be automatically uploaded by staff",
@@ -1416,7 +1416,7 @@
    "localization": null
   },
   {
-   "id": "2.2-r45",
+   "id": "2.2/tutorial+offering/gallery",
    "row": 45,
    "table": "basic",
    "heading": "The following is the most basic entry content, most of them can be automatically uploaded by staff",
@@ -1455,7 +1455,7 @@
    "localization": null
   },
   {
-   "id": "2.2-r46",
+   "id": "2.2/nation+affiliation/icons-description+attributes",
    "row": 46,
    "table": "basic",
    "heading": "The following is the most basic entry content, most of them can be automatically uploaded by staff",
@@ -1500,7 +1500,7 @@
    "localization": null
   },
   {
-   "id": "2.2-r47",
+   "id": "2.2/nation+affiliation/gallery",
    "row": 47,
    "table": "basic",
    "heading": "The following is the most basic entry content, most of them can be automatically uploaded by staff",
@@ -1539,7 +1539,7 @@
    "localization": null
   },
   {
-   "id": "2.2-r48",
+   "id": "2.2/definitions/icons-description+attributes",
    "row": 48,
    "table": "basic",
    "heading": "The following is the most basic entry content, most of them can be automatically uploaded by staff",
@@ -1583,7 +1583,7 @@
    "localization": null
   },
   {
-   "id": "2.2-r49",
+   "id": "2.2/definitions/gallery",
    "row": 49,
    "table": "basic",
    "heading": "The following is the most basic entry content, most of them can be automatically uploaded by staff",
@@ -1621,7 +1621,7 @@
    "localization": null
   },
   {
-   "id": "2.2-r55",
+   "id": "2.2/character-cards/properties-dynamic-skin",
    "row": 55,
    "table": "featured",
    "heading": "The following is featured content on HoYoWiki",
@@ -1674,7 +1674,7 @@
    }
   },
   {
-   "id": "2.2-r56",
+   "id": "2.2/character-cards/character-invitation-challenge",
    "row": 56,
    "table": "featured",
    "heading": "The following is featured content on HoYoWiki",
@@ -1724,10 +1724,17 @@
     "tiers": [],
     "thresholds": [],
     "note": ""
-   }
+   },
+   "comments": [
+    {
+     "cell": "E56",
+     "column": "reward",
+     "text": "Friendly Fracas and Serious Showdown for 150 (not each)"
+    }
+   ]
   },
   {
-   "id": "2.2-r57",
+   "id": "2.2/character-cards/properties-guest-challenge",
    "row": 57,
    "table": "featured",
    "heading": "The following is featured content on HoYoWiki",
@@ -1780,7 +1787,7 @@
    }
   },
   {
-   "id": "2.2-r58",
+   "id": "2.2/character-cards/related-cards",
    "row": 58,
    "table": "featured",
    "heading": "The following is featured content on HoYoWiki",
@@ -1820,7 +1827,7 @@
     "raw": "10.0",
     "variants": [
      {
-      "unit": "flat",
+      "unit": "table",
       "min": 10.0,
       "max": 10.0,
       "note": ""
@@ -1832,7 +1839,7 @@
    }
   },
   {
-   "id": "2.2-r59",
+   "id": "2.2/action-cards/skin",
    "row": 59,
    "table": "featured",
    "heading": "The following is featured content on HoYoWiki",
@@ -1883,7 +1890,7 @@
    }
   },
   {
-   "id": "2.2-r60",
+   "id": "2.2/action-cards/source",
    "row": 60,
    "table": "featured",
    "heading": "The following is featured content on HoYoWiki",
@@ -1927,10 +1934,17 @@
     "tiers": [],
     "thresholds": [],
     "note": ""
-   }
+   },
+   "comments": [
+    {
+     "cell": "E60",
+     "column": "reward",
+     "text": "30 for challenge cards, 20 for shop"
+    }
+   ]
   },
   {
-   "id": "2.2-r61",
+   "id": "2.2/action-cards/related-cards",
    "row": 61,
    "table": "featured",
    "heading": "The following is featured content on HoYoWiki",
@@ -1970,7 +1984,7 @@
     "raw": "10.0",
     "variants": [
      {
-      "unit": "flat",
+      "unit": "table",
       "min": 10.0,
       "max": 10.0,
       "note": ""
@@ -1982,7 +1996,7 @@
    }
   },
   {
-   "id": "2.2-r62",
+   "id": "2.2/card-box/shop",
    "row": 62,
    "table": "featured",
    "heading": "The following is featured content on HoYoWiki",
@@ -2033,7 +2047,7 @@
    }
   },
   {
-   "id": "2.2-r63",
+   "id": "2.2/character-archive/weapon-recommendations",
    "row": 63,
    "table": "featured",
    "heading": "The following is featured content on HoYoWiki",
@@ -2085,7 +2099,7 @@
    }
   },
   {
-   "id": "2.2-r64",
+   "id": "2.2/character-archive/artifact-recommendations",
    "row": 64,
    "table": "featured",
    "heading": "The following is featured content on HoYoWiki",
@@ -2137,7 +2151,7 @@
    }
   },
   {
-   "id": "2.2-r65",
+   "id": "2.2/character-archive/artifact-recommendations-2-2-set",
    "row": 65,
    "table": "featured",
    "heading": "The following is featured content on HoYoWiki",
@@ -2203,10 +2217,17 @@
     "tiers": [],
     "thresholds": [],
     "note": ""
-   }
+   },
+   "comments": [
+    {
+     "cell": "E65",
+     "column": "reward",
+     "text": "If you have all artifacts in one table, it's 50"
+    }
+   ]
   },
   {
-   "id": "2.2-r66",
+   "id": "2.2/character-archive/team-recommendations",
    "row": 66,
    "table": "featured",
    "heading": "The following is featured content on HoYoWiki",
@@ -2258,7 +2279,7 @@
    }
   },
   {
-   "id": "2.2-r67",
+   "id": "2.2/character-archive/video-collection",
    "row": 67,
    "table": "featured",
    "heading": "The following is featured content on HoYoWiki",
@@ -2310,7 +2331,7 @@
    }
   },
   {
-   "id": "2.2-r68",
+   "id": "2.2/character-archive/relationship",
    "row": 68,
    "table": "featured",
    "heading": "The following is featured content on HoYoWiki",
@@ -2332,12 +2353,12 @@
     ]
    ],
    "reward": {
-    "raw": "80 per Character",
+    "raw": "40 per Relationship",
     "variants": [
      {
-      "unit": "character",
-      "min": 80.0,
-      "max": 80.0,
+      "unit": "relationship",
+      "min": 40.0,
+      "max": 40.0,
       "note": ""
      }
     ],
@@ -2346,12 +2367,12 @@
     "note": ""
    },
    "localization": {
-    "raw": "60 per Character",
+    "raw": "20 per Character",
     "variants": [
      {
       "unit": "character",
-      "min": 60.0,
-      "max": 60.0,
+      "min": 20.0,
+      "max": 20.0,
       "note": ""
      }
     ],
@@ -2361,7 +2382,7 @@
    }
   },
   {
-   "id": "2.2-r69",
+   "id": "2.2/character-archive/quest-description",
    "row": 69,
    "table": "featured",
    "heading": "The following is featured content on HoYoWiki",
@@ -2413,7 +2434,7 @@
    }
   },
   {
-   "id": "2.2-r70",
+   "id": "2.2/character-archive/talent-overview",
    "row": 70,
    "table": "featured",
    "heading": "The following is featured content on HoYoWiki",
@@ -2465,7 +2486,7 @@
    }
   },
   {
-   "id": "2.2-r71",
+   "id": "2.2/character-archive/media",
    "row": 71,
    "table": "featured",
    "heading": "The following is featured content on HoYoWiki",
@@ -2528,7 +2549,7 @@
    }
   },
   {
-   "id": "2.2-r72",
+   "id": "2.2/npc/additional-information",
    "row": 72,
    "table": "featured",
    "heading": "The following is featured content on HoYoWiki",
@@ -2561,10 +2582,23 @@
     "thresholds": [],
     "note": ""
    },
-   "localization": null
+   "localization": {
+    "raw": "20.0",
+    "variants": [
+     {
+      "unit": "module",
+      "min": 20.0,
+      "max": 20.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   }
   },
   {
-   "id": "2.2-r73",
+   "id": "2.2/npc/voice-over",
    "row": 73,
    "table": "featured",
    "heading": "The following is featured content on HoYoWiki",
@@ -2603,7 +2637,7 @@
    "localization": null
   },
   {
-   "id": "2.2-r74",
+   "id": "2.2/npc/dialogue",
    "row": 74,
    "table": "featured",
    "heading": "The following is featured content on HoYoWiki",
@@ -2641,7 +2675,7 @@
    "localization": null
   },
   {
-   "id": "2.2-r75",
+   "id": "2.2/npc/shop",
    "row": 75,
    "table": "featured",
    "heading": "The following is featured content on HoYoWiki",
@@ -2705,7 +2739,7 @@
    }
   },
   {
-   "id": "2.2-r76",
+   "id": "2.2/npc/guest-challenge",
    "row": 76,
    "table": "featured",
    "heading": "The following is featured content on HoYoWiki",
@@ -2757,7 +2791,7 @@
    }
   },
   {
-   "id": "2.2-r77",
+   "id": "2.2/npc/genius-invokation-tcg-stage",
    "row": 77,
    "table": "featured",
    "heading": "The following is featured content on HoYoWiki",
@@ -2811,7 +2845,7 @@
    }
   },
   {
-   "id": "2.2-r78",
+   "id": "2.2/npc/relationships",
    "row": 78,
    "table": "featured",
    "heading": "The following is featured content on HoYoWiki",
@@ -2862,7 +2896,7 @@
    }
   },
   {
-   "id": "2.2-r79",
+   "id": "2.2/npc/related-items-related-quests",
    "row": 79,
    "table": "featured",
    "heading": "The following is featured content on HoYoWiki",
@@ -2915,7 +2949,7 @@
    }
   },
   {
-   "id": "2.2-r80",
+   "id": "2.2/npc/mentions",
    "row": 80,
    "table": "featured",
    "heading": "The following is featured content on HoYoWiki",
@@ -2966,7 +3000,7 @@
    }
   },
   {
-   "id": "2.2-r81",
+   "id": "2.2/npc/media",
    "row": 81,
    "table": "featured",
    "heading": "The following is featured content on HoYoWiki",
@@ -3029,7 +3063,7 @@
    }
   },
   {
-   "id": "2.2-r82",
+   "id": "2.2/npc/video-collection",
    "row": 82,
    "table": "featured",
    "heading": "The following is featured content on HoYoWiki",
@@ -3081,7 +3115,7 @@
    }
   },
   {
-   "id": "2.2-r83",
+   "id": "2.2/weapons/recommended-characters",
    "row": 83,
    "table": "featured",
    "heading": "The following is featured content on HoYoWiki",
@@ -3133,7 +3167,7 @@
    }
   },
   {
-   "id": "2.2-r84",
+   "id": "2.2/weapons/banners",
    "row": 84,
    "table": "featured",
    "heading": "The following is featured content on HoYoWiki",
@@ -3184,7 +3218,7 @@
    }
   },
   {
-   "id": "2.2-r85",
+   "id": "2.2/artifacts/recommended-characters",
    "row": 85,
    "table": "featured",
    "heading": "The following is featured content on HoYoWiki",
@@ -3233,10 +3267,17 @@
     "tiers": [],
     "thresholds": [],
     "note": ""
-   }
+   },
+   "comments": [
+    {
+     "cell": "E85",
+     "column": "reward",
+     "text": "If all your characters (more than 2) are in one cell with a single recommendation, it's 100"
+    }
+   ]
   },
   {
-   "id": "2.2-r86",
+   "id": "2.2/artifacts/effect-overview",
    "row": 86,
    "table": "featured",
    "heading": "The following is featured content on HoYoWiki",
@@ -3288,8 +3329,60 @@
    }
   },
   {
-   "id": "2.2-r87",
+   "id": "2.2/firearm/firearm-customization",
    "row": 87,
+   "table": "featured",
+   "heading": "The following is featured content on HoYoWiki",
+   "categories": [
+    "Equipment"
+   ],
+   "subcategories": [
+    "Firearm"
+   ],
+   "sections": [
+    "Firearm Customization"
+   ],
+   "sectionNorm": [
+    "firearm customization"
+   ],
+   "sectionTokens": [
+    [
+     "customization",
+     "firearm"
+    ]
+   ],
+   "reward": {
+    "raw": "50.0",
+    "variants": [
+     {
+      "unit": "flat",
+      "min": 50.0,
+      "max": 50.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": {
+    "raw": "40.0",
+    "variants": [
+     {
+      "unit": "flat",
+      "min": 40.0,
+      "max": 40.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   }
+  },
+  {
+   "id": "2.2/dressing-group/shop",
+   "row": 88,
    "table": "featured",
    "heading": "The following is featured content on HoYoWiki",
    "categories": [
@@ -3346,8 +3439,8 @@
    }
   },
   {
-   "id": "2.2-r88",
-   "row": 88,
+   "id": "2.2/echoes/challenge-information",
+   "row": 89,
    "table": "featured",
    "heading": "The following is featured content on HoYoWiki",
    "categories": [
@@ -3384,8 +3477,8 @@
    "localization": null
   },
   {
-   "id": "2.2-r89",
-   "row": 89,
+   "id": "2.2/dressing-group/media",
+   "row": 90,
    "table": "featured",
    "heading": "The following is featured content on HoYoWiki",
    "categories": [
@@ -3454,8 +3547,8 @@
    }
   },
   {
-   "id": "2.2-r90",
-   "row": 90,
+   "id": "2.2/wildlife+enemies-monsters/properties",
+   "row": 91,
    "table": "featured",
    "heading": "The following is featured content on HoYoWiki",
    "categories": [
@@ -3496,8 +3589,8 @@
    "localization": null
   },
   {
-   "id": "2.2-r91",
-   "row": 91,
+   "id": "2.2/enemies-monsters/guide",
+   "row": 92,
    "table": "featured",
    "heading": "The following is featured content on HoYoWiki",
    "categories": [
@@ -3544,11 +3637,18 @@
     "tiers": [],
     "thresholds": [],
     "note": ""
-   }
+   },
+   "comments": [
+    {
+     "cell": "D92",
+     "column": "section",
+     "text": "Do not confuse guide with a tutorial!"
+    }
+   ]
   },
   {
-   "id": "2.2-r92",
-   "row": 92,
+   "id": "2.2/wildlife+enemies-monsters/animations",
+   "row": 93,
    "table": "featured",
    "heading": "The following is featured content on HoYoWiki",
    "categories": [
@@ -3586,8 +3686,8 @@
    "localization": null
   },
   {
-   "id": "2.2-r93",
-   "row": 93,
+   "id": "2.2/teyvats-resources/cooking-alchemy-forging",
+   "row": 94,
    "table": "featured",
    "heading": "The following is featured content on HoYoWiki",
    "categories": [
@@ -3634,11 +3734,23 @@
     "tiers": [],
     "thresholds": [],
     "note": ""
-   }
+   },
+   "comments": [
+    {
+     "cell": "E94",
+     "column": "reward",
+     "text": "Reward for cooking in Cooking Ingredients (RU) is the amount of tables/2"
+    },
+    {
+     "cell": "F94",
+     "column": "localization",
+     "text": "Reward for cooking in Cooking Ingredients (RU) is the amount of tables/3"
+    }
+   ]
   },
   {
-   "id": "2.2-r94",
-   "row": 94,
+   "id": "2.2/teyvats-resources/properties",
+   "row": 95,
    "table": "featured",
    "heading": "The following is featured content on HoYoWiki",
    "categories": [
@@ -3648,12 +3760,10 @@
     "Teyvat's Resources"
    ],
    "sections": [
-    "Properties (Source, Acension, Location, Related Items, Animations/OST/Shop...)",
-    "Tutorials"
+    "Properties (Source, Acension, Location, Related Items, Animations/OST/Shop...)"
    ],
    "sectionNorm": [
-    "properties source acension location related items animations/ost/shop",
-    "tutorials"
+    "properties source acension location related items animations/ost/shop"
    ],
    "sectionTokens": [
     [
@@ -3664,9 +3774,6 @@
      "properties",
      "related",
      "source"
-    ],
-    [
-     "tutorials"
     ]
    ],
    "reward": {
@@ -3699,8 +3806,59 @@
    }
   },
   {
-   "id": "2.2-r95",
-   "row": 95,
+   "id": "2.2/teyvats-resources/tutorials",
+   "row": 96,
+   "table": "featured",
+   "heading": "The following is featured content on HoYoWiki",
+   "categories": [
+    "Materials"
+   ],
+   "subcategories": [
+    "Teyvat's Resources"
+   ],
+   "sections": [
+    "Tutorials"
+   ],
+   "sectionNorm": [
+    "tutorials"
+   ],
+   "sectionTokens": [
+    [
+     "tutorials"
+    ]
+   ],
+   "reward": {
+    "raw": "10/Tutorial",
+    "variants": [
+     {
+      "unit": "tutorial",
+      "min": 10.0,
+      "max": 10.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": {
+    "raw": "10.0",
+    "variants": [
+     {
+      "unit": "tutorial",
+      "min": 10.0,
+      "max": 10.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   }
+  },
+  {
+   "id": "2.2/teyvats-resources/events",
+   "row": 97,
    "table": "featured",
    "heading": "The following is featured content on HoYoWiki",
    "categories": [
@@ -3750,8 +3908,8 @@
    }
   },
   {
-   "id": "2.2-r96",
-   "row": 96,
+   "id": "2.2/teyvats-resources/additional-information",
+   "row": 98,
    "table": "featured",
    "heading": "The following is featured content on HoYoWiki",
    "categories": [
@@ -3799,8 +3957,8 @@
    }
   },
   {
-   "id": "2.2-r97",
-   "row": 97,
+   "id": "2.2/offering/properties",
+   "row": 99,
    "table": "featured",
    "heading": "The following is featured content on HoYoWiki",
    "categories": [
@@ -3821,17 +3979,27 @@
     ]
    ],
    "reward": {
-    "raw": "100-200 (depending on the size)",
-    "variants": [
+    "raw": "100/150/200 (5-10/10-15/15+ levels)",
+    "variants": [],
+    "tiers": [
+     100.0,
+     150.0,
+     200.0
+    ],
+    "thresholds": [
      {
-      "unit": "flat",
-      "min": 100.0,
-      "max": 200.0,
-      "note": ""
+      "min": 5.0,
+      "max": 10.0
+     },
+     {
+      "min": 10.0,
+      "max": 15.0
+     },
+     {
+      "min": 15.0,
+      "max": null
      }
     ],
-    "tiers": [],
-    "thresholds": [],
     "note": ""
    },
    "localization": {
@@ -3850,8 +4018,115 @@
    }
   },
   {
-   "id": "2.2-r98",
-   "row": 98,
+   "id": "2.2/offering/meeting-points",
+   "row": 100,
+   "table": "featured",
+   "heading": "The following is featured content on HoYoWiki",
+   "categories": [
+    "Adventure Guide"
+   ],
+   "subcategories": [
+    "Offering"
+   ],
+   "sections": [
+    "Meeting Points (World Quests)"
+   ],
+   "sectionNorm": [
+    "meeting points world quests"
+   ],
+   "sectionTokens": [
+    [
+     "meeting",
+     "points",
+     "quests",
+     "world"
+    ]
+   ],
+   "reward": {
+    "raw": "10/quest",
+    "variants": [
+     {
+      "unit": "quest",
+      "min": 10.0,
+      "max": 10.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": {
+    "raw": "5/quest",
+    "variants": [
+     {
+      "unit": "quest",
+      "min": 5.0,
+      "max": 5.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   }
+  },
+  {
+   "id": "2.2/offering/meeting-points-chronicles",
+   "row": 101,
+   "table": "featured",
+   "heading": "The following is featured content on HoYoWiki",
+   "categories": [
+    "Adventure Guide"
+   ],
+   "subcategories": [
+    "Offering"
+   ],
+   "sections": [
+    "Meeting Points Chronicles"
+   ],
+   "sectionNorm": [
+    "meeting points chronicles"
+   ],
+   "sectionTokens": [
+    [
+     "chronicles",
+     "meeting",
+     "points"
+    ]
+   ],
+   "reward": {
+    "raw": "20.0",
+    "variants": [
+     {
+      "unit": "flat",
+      "min": 20.0,
+      "max": 20.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   },
+   "localization": {
+    "raw": "10.0",
+    "variants": [
+     {
+      "unit": "flat",
+      "min": 10.0,
+      "max": 10.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": ""
+   }
+  },
+  {
+   "id": "2.2/nations/overview",
+   "row": 102,
    "table": "featured",
    "heading": "The following is featured content on HoYoWiki",
    "categories": [
@@ -3872,12 +4147,12 @@
     ]
    ],
    "reward": {
-    "raw": "100-200 (depending on the size)",
+    "raw": "20/table",
     "variants": [
      {
-      "unit": "flat",
-      "min": 100.0,
-      "max": 200.0,
+      "unit": "table",
+      "min": 20.0,
+      "max": 20.0,
       "note": ""
      }
     ],
@@ -3886,12 +4161,12 @@
     "note": ""
    },
    "localization": {
-    "raw": "70-140",
+    "raw": "10/table",
     "variants": [
      {
-      "unit": "flat",
-      "min": 70.0,
-      "max": 140.0,
+      "unit": "table",
+      "min": 10.0,
+      "max": 10.0,
       "note": ""
      }
     ],
@@ -3901,8 +4176,8 @@
    }
   },
   {
-   "id": "2.2-r99",
-   "row": 99,
+   "id": "2.2/nations+affiliation/relationships",
+   "row": 103,
    "table": "featured",
    "heading": "The following is featured content on HoYoWiki",
    "categories": [
@@ -3953,8 +4228,8 @@
    }
   },
   {
-   "id": "2.2-r100",
-   "row": 100,
+   "id": "2.2/nations+affiliation/related-items",
+   "row": 104,
    "table": "featured",
    "heading": "The following is featured content on HoYoWiki",
    "categories": [
@@ -4006,8 +4281,8 @@
    }
   },
   {
-   "id": "2.2-r101",
-   "row": 101,
+   "id": "2.2/nations+affiliation/media",
+   "row": 105,
    "table": "featured",
    "heading": "The following is featured content on HoYoWiki",
    "categories": [
@@ -4070,8 +4345,8 @@
    }
   },
   {
-   "id": "2.2-r102",
-   "row": 102,
+   "id": "2.2/nations+affiliation/additional-information",
+   "row": 106,
    "table": "featured",
    "heading": "The following is featured content on HoYoWiki",
    "categories": [
@@ -4120,8 +4395,8 @@
    }
   },
   {
-   "id": "2.2-r103",
-   "row": 103,
+   "id": "2.2/nations+affiliation/video-collection",
+   "row": 107,
    "table": "featured",
    "heading": "The following is featured content on HoYoWiki",
    "categories": [
@@ -4173,8 +4448,8 @@
    }
   },
   {
-   "id": "2.2-r104",
-   "row": 104,
+   "id": "2.2/definitions/overview",
+   "row": 108,
    "table": "featured",
    "heading": "The following is featured content on HoYoWiki",
    "categories": [
@@ -4195,12 +4470,12 @@
     ]
    ],
    "reward": {
-    "raw": "100-200 (depending on the size)",
+    "raw": "20/table",
     "variants": [
      {
-      "unit": "flat",
-      "min": 100.0,
-      "max": 200.0,
+      "unit": "table",
+      "min": 20.0,
+      "max": 20.0,
       "note": ""
      }
     ],
@@ -4209,12 +4484,12 @@
     "note": ""
    },
    "localization": {
-    "raw": "70-140",
+    "raw": "10/table",
     "variants": [
      {
-      "unit": "flat",
-      "min": 70.0,
-      "max": 140.0,
+      "unit": "table",
+      "min": 10.0,
+      "max": 10.0,
       "note": ""
      }
     ],
@@ -4224,8 +4499,8 @@
    }
   },
   {
-   "id": "2.2-r105",
-   "row": 105,
+   "id": "2.2/definitions/relationships",
+   "row": 109,
    "table": "featured",
    "heading": "The following is featured content on HoYoWiki",
    "categories": [
@@ -4275,8 +4550,8 @@
    }
   },
   {
-   "id": "2.2-r106",
-   "row": 106,
+   "id": "2.2/definitions/related-items",
+   "row": 110,
    "table": "featured",
    "heading": "The following is featured content on HoYoWiki",
    "categories": [
@@ -4327,8 +4602,8 @@
    }
   },
   {
-   "id": "2.2-r107",
-   "row": 107,
+   "id": "2.2/definitions/media",
+   "row": 111,
    "table": "featured",
    "heading": "The following is featured content on HoYoWiki",
    "categories": [
@@ -4378,8 +4653,8 @@
    }
   },
   {
-   "id": "2.2-r108",
-   "row": 108,
+   "id": "2.2/definitions/additional-information",
+   "row": 112,
    "table": "featured",
    "heading": "The following is featured content on HoYoWiki",
    "categories": [
@@ -4427,8 +4702,8 @@
    }
   },
   {
-   "id": "2.2-r109",
-   "row": 109,
+   "id": "2.2/definitions/video-collection",
+   "row": 113,
    "table": "featured",
    "heading": "The following is featured content on HoYoWiki",
    "categories": [
@@ -4479,8 +4754,8 @@
    }
   },
   {
-   "id": "2.2-r110",
-   "row": 110,
+   "id": "2.2/quests/properties",
+   "row": 114,
    "table": "featured",
    "heading": "The following is featured content on HoYoWiki",
    "categories": [
@@ -4530,8 +4805,8 @@
    }
   },
   {
-   "id": "2.2-r111",
-   "row": 111,
+   "id": "2.2/quests/rewards",
+   "row": 115,
    "table": "featured",
    "heading": "The following is featured content on HoYoWiki",
    "categories": [
@@ -4583,8 +4858,8 @@
    }
   },
   {
-   "id": "2.2-r112",
-   "row": 112,
+   "id": "2.2/quests/starting-location+additional-location",
+   "row": 116,
    "table": "featured",
    "heading": "The following is featured content on HoYoWiki",
    "categories": [
@@ -4640,8 +4915,8 @@
    }
   },
   {
-   "id": "2.2-r113",
-   "row": 113,
+   "id": "2.2/quests/achievements",
+   "row": 117,
    "table": "featured",
    "heading": "The following is featured content on HoYoWiki",
    "categories": [
@@ -4691,8 +4966,8 @@
    }
   },
   {
-   "id": "2.2-r114",
-   "row": 114,
+   "id": "2.2/quests/quest-objectives",
+   "row": 118,
    "table": "featured",
    "heading": "The following is featured content on HoYoWiki",
    "categories": [
@@ -4730,8 +5005,8 @@
    "localization": null
   },
   {
-   "id": "2.2-r115",
-   "row": 115,
+   "id": "2.2/quests/related-npcs-affiliations-regions-items",
+   "row": 119,
    "table": "featured",
    "heading": "The following is featured content on HoYoWiki",
    "categories": [
@@ -4782,8 +5057,8 @@
    }
   },
   {
-   "id": "2.2-r116",
-   "row": 116,
+   "id": "2.2/quests/dialogues",
+   "row": 120,
    "table": "featured",
    "heading": "The following is featured content on HoYoWiki",
    "categories": [
@@ -4834,8 +5109,8 @@
    }
   },
   {
-   "id": "2.2-r117",
-   "row": 117,
+   "id": "2.2/quests/videos",
+   "row": 121,
    "table": "featured",
    "heading": "The following is featured content on HoYoWiki",
    "categories": [
@@ -4885,8 +5160,8 @@
    }
   },
   {
-   "id": "2.2-r118",
-   "row": 118,
+   "id": "2.2/quests/media",
+   "row": 122,
    "table": "featured",
    "heading": "The following is featured content on HoYoWiki",
    "categories": [
@@ -4948,8 +5223,8 @@
    }
   },
   {
-   "id": "2.2-r119",
-   "row": 119,
+   "id": "2.2/quests/gallery",
+   "row": 123,
    "table": "featured",
    "heading": "The following is featured content on HoYoWiki",
    "categories": [
@@ -4999,8 +5274,8 @@
    }
   },
   {
-   "id": "2.2-r120",
-   "row": 120,
+   "id": "2.2/quests/walkthrough",
+   "row": 124,
    "table": "featured",
    "heading": "The following is featured content on HoYoWiki",
    "categories": [
@@ -5038,7 +5313,7 @@
     "raw": "40.0",
     "variants": [
      {
-      "unit": "flat",
+      "unit": "step",
       "min": 40.0,
       "max": 40.0,
       "note": ""
@@ -5050,8 +5325,8 @@
    }
   },
   {
-   "id": "2.2-r121",
-   "row": 121,
+   "id": "2.2/quests/additional-information",
+   "row": 125,
    "table": "featured",
    "heading": "The following is featured content on HoYoWiki",
    "categories": [
@@ -5095,8 +5370,8 @@
    "localization": null
   },
   {
-   "id": "2.2-r132",
-   "row": 132,
+   "id": "2.2/workflow-optimisation/google-drive",
+   "row": 136,
    "table": "bonus",
    "heading": "Article 3: Bonus",
    "categories": [
@@ -5134,8 +5409,8 @@
    "localization": null
   },
   {
-   "id": "2.2-r133",
-   "row": 133,
+   "id": "2.2/workflow-optimisation/dc-operational-processes",
+   "row": 137,
    "table": "bonus",
    "heading": "Article 3: Bonus",
    "categories": [
@@ -5174,8 +5449,8 @@
    "localization": null
   },
   {
-   "id": "2.2-r134",
-   "row": 134,
+   "id": "2.2/wiki-content/record-and-provide-wiki-content-for-the-team",
+   "row": 138,
    "table": "bonus",
    "heading": "Article 3: Bonus",
    "categories": [
@@ -5216,8 +5491,8 @@
    "localization": null
   },
   {
-   "id": "2.2-r135",
-   "row": 135,
+   "id": "2.2/wiki-content/help-the-team-to-provide-or-modify-the-format-and-template-of-the-entry-sections",
+   "row": 139,
    "table": "bonus",
    "heading": "Article 3: Bonus",
    "categories": [
@@ -5260,8 +5535,8 @@
    "localization": null
   },
   {
-   "id": "2.2-r141",
-   "row": 141,
+   "id": "2.2/combat-mechanics-map-collections/map-data-table",
+   "row": 145,
    "table": "localized",
    "heading": "Note：entry submission for localized content already in the drive：10~100(refer to the reward for copying existing info into new format)",
    "categories": [
@@ -5313,8 +5588,8 @@
    }
   },
   {
-   "id": "2.2-r142",
-   "row": 142,
+   "id": "2.2/combat-mechanics-map-collections/map-reward-table",
+   "row": 146,
    "table": "localized",
    "heading": "Note：entry submission for localized content already in the drive：10~100(refer to the reward for copying existing info into new format)",
    "categories": [
@@ -5366,8 +5641,8 @@
    }
   },
   {
-   "id": "2.2-r143",
-   "row": 143,
+   "id": "2.2/combat-mechanics/mechanism-description",
+   "row": 147,
    "table": "localized",
    "heading": "Note：entry submission for localized content already in the drive：10~100(refer to the reward for copying existing info into new format)",
    "categories": [
@@ -5418,8 +5693,8 @@
    }
   },
   {
-   "id": "2.2-r144",
-   "row": 144,
+   "id": "2.2/combat-mechanics/formula-calculation-and-description",
+   "row": 148,
    "table": "localized",
    "heading": "Note：entry submission for localized content already in the drive：10~100(refer to the reward for copying existing info into new format)",
    "categories": [
@@ -5471,8 +5746,8 @@
    }
   },
   {
-   "id": "2.2-r145",
-   "row": 145,
+   "id": "2.2/combat-mechanics/formula-table-list-of-characters-enemies",
+   "row": 149,
    "table": "localized",
    "heading": "Note：entry submission for localized content already in the drive：10~100(refer to the reward for copying existing info into new format)",
    "categories": [
@@ -5525,8 +5800,8 @@
    }
   },
   {
-   "id": "2.2-r146",
-   "row": 146,
+   "id": "2.2/combat-mechanics/formulas-combat-basis-factor-tables",
+   "row": 150,
    "table": "localized",
    "heading": "Note：entry submission for localized content already in the drive：10~100(refer to the reward for copying existing info into new format)",
    "categories": [
@@ -5579,7 +5854,7 @@
    }
   },
   {
-   "id": "2.2-domain-1",
+   "id": "2.2/domain/icons-description+attributes",
    "row": 148,
    "table": "domain",
    "heading": "Domains (Подземелья)",
@@ -5622,7 +5897,7 @@
    "note": ""
   },
   {
-   "id": "2.2-domain-2",
+   "id": "2.2/domain/gallery",
    "row": 149,
    "table": "domain",
    "heading": "Domains (Подземелья)",
@@ -5659,7 +5934,7 @@
    "note": ""
   },
   {
-   "id": "2.2-domain-3",
+   "id": "2.2/domain/additional-information",
    "row": 150,
    "table": "domain",
    "heading": "Domains (Подземелья)",
@@ -5696,7 +5971,7 @@
    "note": "10 за модуль; блоки внутри не удваиваются"
   },
   {
-   "id": "2.2-domain-4",
+   "id": "2.2/domain/loot+trophies",
    "row": 151,
    "table": "domain",
    "heading": "Domains (Подземелья)",
@@ -5738,7 +6013,7 @@
    "note": ""
   },
   {
-   "id": "2.2-domain-5",
+   "id": "2.2/domain/trials+trial",
    "row": 152,
    "table": "domain",
    "heading": "Domains (Подземелья)",
@@ -5793,7 +6068,7 @@
    "note": "150 для воли и мастерства / 80 для благословения и наказания"
   },
   {
-   "id": "2.2-domain-6",
+   "id": "2.2/domain/recommended-elements+recommended-element",
    "row": 153,
    "table": "domain",
    "heading": "Domains (Подземелья)",
@@ -5850,7 +6125,7 @@
    "note": ""
   },
   {
-   "id": "2.2-domain-7",
+   "id": "2.2/domain/monster-list+monsters",
    "row": 154,
    "table": "domain",
    "heading": "Domains (Подземелья)",
@@ -5906,7 +6181,7 @@
    "note": ""
   },
   {
-   "id": "2.2-domain-8",
+   "id": "2.2/domain/location+locations",
    "row": 155,
    "table": "domain",
    "heading": "Domains (Подземелья)",
@@ -5961,7 +6236,7 @@
    "note": ""
   },
   {
-   "id": "2.2-domain-9",
+   "id": "2.2/domain/trial-features+challenge-features",
    "row": 156,
    "table": "domain",
    "heading": "Domains (Подземелья)",
@@ -6005,7 +6280,7 @@
    "note": ""
   },
   {
-   "id": "2.2-domain-10",
+   "id": "2.2/domain/ley-line-disorder+ley-line-anomaly",
    "row": 157,
    "table": "domain",
    "heading": "Domains (Подземелья)",
@@ -6051,7 +6326,7 @@
    "note": ""
   },
   {
-   "id": "2.2-domain-11",
+   "id": "2.2/domain/trial-description+challenge-description",
    "row": 158,
    "table": "domain",
    "heading": "Domains (Подземелья)",
@@ -6095,7 +6370,7 @@
    "note": ""
   },
   {
-   "id": "2.2-domain-12",
+   "id": "2.2/domain/rewards",
    "row": 169,
    "table": "domain",
    "heading": "Domains (Подземелья)",
@@ -6145,7 +6420,7 @@
    "note": "??????? ? ????????????: 20 ?? ??????, ??????????? 10 ?? ??????"
   },
   {
-   "id": "2.2-domain-13",
+   "id": "2.2/domain/trial-characters",
    "row": 170,
    "table": "domain",
    "heading": "Domains (Подземелья)",

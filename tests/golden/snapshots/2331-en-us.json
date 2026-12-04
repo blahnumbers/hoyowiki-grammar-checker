@@ -5,7 +5,7 @@
    "module": "Attributes",
    "included": true,
    "name": "Icons & Description / Attributes",
-   "ruleId": "2.2-r42",
+   "ruleId": "2.2/books/icons-description+attributes",
    "qty": 1,
    "min": 10,
    "max": 10,

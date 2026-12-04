@@ -1,5 +1,5 @@
 {
- "path": "D:\\Загрузки\\Rewards.xlsx",
+ "path": "Rewards (1).xlsx",
  "sheets": [
   {
    "title": "工作表1",
@@ -586,7 +586,14 @@
        "subcategory": "",
        "section": "Guide",
        "reward": "100.0",
-       "localization": "70.0"
+       "localization": "70.0",
+       "comments": [
+        {
+         "cell": "C93",
+         "column": "section",
+         "text": "Don't consider and ordinary ingame tutorial as a guide"
+        }
+       ]
       },
       {
        "row": 94,
@@ -803,7 +810,34 @@
        "subcategory": "",
        "section": "Dialogues",
        "reward": "5 per row (organising)",
-       "localization": "5 per row * 0.7 (submitting)"
+       "localization": "5 per row * 0.7 (submitting)",
+       "comments": [
+        {
+         "cell": "D140",
+         "column": "reward",
+         "text": "Don't count empty lines, headings, and language line\nYou need the Resource Contribution sheet"
+        },
+        {
+         "cell": "D140",
+         "column": "reward",
+         "text": "If you both organise texts and submit them, you get both rewards"
+        },
+        {
+         "cell": "F140",
+         "column": "other",
+         "text": "If you organise texts and submit entries, you get both rewards"
+        },
+        {
+         "cell": "D140",
+         "column": "reward",
+         "text": "Reward goes here: [link removed]\nDon't count empty lines and language line"
+        },
+        {
+         "cell": "E140",
+         "column": "localization",
+         "text": "Don't count empty lines, headings, and language line"
+        }
+       ]
       },
       {
        "row": 141,
@@ -867,8 +901,11 @@
      "Enemy & Monster Cards": 1,
      "Tutorial": 1,
      "Offering System": 1
-    }
-   }
+    },
+    "comments": 6,
+    "comments_attached": 6
+   },
+   "unattached_comments": []
   },
   {
    "title": "工作表2",
@@ -1188,7 +1225,14 @@
        "subcategory": "Character Cards",
        "section": "Character Invitation Challenge",
        "reward": "150.0",
-       "localization": "100.0"
+       "localization": "100.0",
+       "comments": [
+        {
+         "cell": "E56",
+         "column": "reward",
+         "text": "Friendly Fracas and Serious Showdown for 150 (not each)"
+        }
+       ]
       },
       {
        "row": 57,
@@ -1220,7 +1264,14 @@
        "subcategory": "Action Cards",
        "section": "Source",
        "reward": "30/20",
-       "localization": "10.0"
+       "localization": "10.0",
+       "comments": [
+        {
+         "cell": "E60",
+         "column": "reward",
+         "text": "30 for challenge cards, 20 for shop"
+        }
+       ]
       },
       {
        "row": 61,
@@ -1260,7 +1311,14 @@
        "subcategory": "Character Archive",
        "section": "Artifact Recommendations: 2+2 set",
        "reward": "50/100/150/200 (depending on the amount:1-2/3-4/5-6/7-8)",
-       "localization": "30-140 (depending on the amount)"
+       "localization": "30-140 (depending on the amount)",
+       "comments": [
+        {
+         "cell": "E65",
+         "column": "reward",
+         "text": "If you have all artifacts in one table, it's 50"
+        }
+       ]
       },
       {
        "row": 66,
@@ -1283,8 +1341,8 @@
        "category": "Characters",
        "subcategory": "Character Archive",
        "section": "Relationship",
-       "reward": "80 per Character",
-       "localization": "60 per Character"
+       "reward": "40 per Relationship",
+       "localization": "20 per Character"
       },
       {
        "row": 69,
@@ -1316,7 +1374,7 @@
        "subcategory": "NPC",
        "section": "Additional Information",
        "reward": "30/Module",
-       "localization": "-"
+       "localization": "20.0"
       },
       {
        "row": 73,
@@ -1420,7 +1478,14 @@
        "subcategory": "Artifacts",
        "section": "Recommended Characters",
        "reward": "50 per Character",
-       "localization": "40 per Character"
+       "localization": "40 per Character",
+       "comments": [
+        {
+         "cell": "E85",
+         "column": "reward",
+         "text": "If all your characters (more than 2) are in one cell with a single recommendation, it's 100"
+        }
+       ]
       },
       {
        "row": 86,
@@ -1432,6 +1497,14 @@
       },
       {
        "row": 87,
+       "category": "Equipment",
+       "subcategory": "Firearm",
+       "section": "Firearm Customization",
+       "reward": "50.0",
+       "localization": "40.0"
+      },
+      {
+       "row": 88,
        "category": "Dressing",
        "subcategory": "Wind Gliders\nNamecards\nThespian Tricks\nCostumes\nRadiant Phantasms\nAvatar Frames\nEchoes\nMusic Scores",
        "section": "Shop",
@@ -1439,7 +1512,7 @@
        "localization": "10.0"
       },
       {
-       "row": 88,
+       "row": 89,
        "category": "Dressing",
        "subcategory": "Echoes",
        "section": "Challenge Information",
@@ -1447,7 +1520,7 @@
        "localization": "-"
       },
       {
-       "row": 89,
+       "row": 90,
        "category": "Dressing",
        "subcategory": "Wind Gliders\nNamecards\nThespian Tricks\nCostumes\nRadiant Phantasms\nAvatar Frames\nEchoes\nMusic Scores",
        "section": "Media",
@@ -1455,7 +1528,7 @@
        "localization": "40 per media info（Image, link and a short description)/10 (just a links)"
       },
       {
-       "row": 90,
+       "row": 91,
        "category": "Living Beings",
        "subcategory": "Wildlife\nEnemies & Monsters",
        "section": "Properties (Tutorial, Location, Achievements, ...)",
@@ -1463,15 +1536,22 @@
        "localization": "-"
       },
       {
-       "row": 91,
+       "row": 92,
        "category": "Living Beings",
        "subcategory": "Enemies & Monsters",
        "section": "Guide",
        "reward": "100.0",
-       "localization": "70.0"
+       "localization": "70.0",
+       "comments": [
+        {
+         "cell": "D92",
+         "column": "section",
+         "text": "Do not confuse guide with a tutorial!"
+        }
+       ]
       },
       {
-       "row": 92,
+       "row": 93,
        "category": "Living Beings",
        "subcategory": "Wildlife\nEnemies & Monsters",
        "section": "Animations",
@@ -1479,23 +1559,43 @@
        "localization": "-"
       },
       {
-       "row": 93,
+       "row": 94,
        "category": "Materials",
        "subcategory": "Teyvat's Resources",
        "section": "Cooking/Alchemy/Forging",
        "reward": "50.0",
-       "localization": "40.0"
+       "localization": "40.0",
+       "comments": [
+        {
+         "cell": "E94",
+         "column": "reward",
+         "text": "Reward for cooking in Cooking Ingredients (RU) is the amount of tables/2"
+        },
+        {
+         "cell": "F94",
+         "column": "localization",
+         "text": "Reward for cooking in Cooking Ingredients (RU) is the amount of tables/3"
+        }
+       ]
       },
       {
-       "row": 94,
+       "row": 95,
        "category": "Materials",
        "subcategory": "Teyvat's Resources",
-       "section": "Properties (Source, Acension, Location, Related Items, Animations/OST/Shop...)/Tutorials",
+       "section": "Properties (Source, Acension, Location, Related Items, Animations/OST/Shop...)",
        "reward": "20/Section",
        "localization": "10/Section"
       },
       {
-       "row": 95,
+       "row": 96,
+       "category": "Materials",
+       "subcategory": "Teyvat's Resources",
+       "section": "Tutorials",
+       "reward": "10/Tutorial",
+       "localization": "10.0"
+      },
+      {
+       "row": 97,
        "category": "Materials",
        "subcategory": "Teyvat's Resources",
        "section": "Events",
@@ -1503,7 +1603,7 @@
        "localization": "70.0"
       },
       {
-       "row": 96,
+       "row": 98,
        "category": "Materials",
        "subcategory": "Teyvat's Resources",
        "section": "Additional Information",
@@ -1511,23 +1611,39 @@
        "localization": "10-20/Module"
       },
       {
-       "row": 97,
+       "row": 99,
        "category": "Adventure Guide",
        "subcategory": "Offering",
        "section": "Properties",
-       "reward": "100-200 (depending on the size)",
+       "reward": "100/150/200 (5-10/10-15/15+ levels)",
        "localization": "70-140"
       },
       {
-       "row": 98,
+       "row": 100,
+       "category": "Adventure Guide",
+       "subcategory": "Offering",
+       "section": "Meeting Points (World Quests)",
+       "reward": "10/quest",
+       "localization": "5/quest"
+      },
+      {
+       "row": 101,
+       "category": "Adventure Guide",
+       "subcategory": "Offering",
+       "section": "Meeting Points Chronicles",
+       "reward": "20.0",
+       "localization": "10.0"
+      },
+      {
+       "row": 102,
        "category": "Geography",
        "subcategory": "Nations",
        "section": "Overview",
-       "reward": "100-200 (depending on the size)",
-       "localization": "70-140"
+       "reward": "20/table",
+       "localization": "10/table"
       },
       {
-       "row": 99,
+       "row": 103,
        "category": "Geography",
        "subcategory": "Nations\nAffiliation",
        "section": "Relationships",
@@ -1535,7 +1651,7 @@
        "localization": "20 per relationship"
       },
       {
-       "row": 100,
+       "row": 104,
        "category": "Geography",
        "subcategory": "Nations\nAffiliation",
        "section": "Related Items",
@@ -1543,7 +1659,7 @@
        "localization": "10/Section"
       },
       {
-       "row": 101,
+       "row": 105,
        "category": "Geography",
        "subcategory": "Nations\nAffiliation",
        "section": "Media",
@@ -1551,7 +1667,7 @@
        "localization": "40 per media info（Image, link and a short description)/10 (just a links)"
       },
       {
-       "row": 102,
+       "row": 106,
        "category": "Geography",
        "subcategory": "Nations\nAffiliation",
        "section": "Additional Information",
@@ -1559,7 +1675,7 @@
        "localization": "20/Module"
       },
       {
-       "row": 103,
+       "row": 107,
        "category": "Geography",
        "subcategory": "Nations\nAffiliation",
        "section": "Video Collection",
@@ -1567,15 +1683,15 @@
        "localization": "10 per video"
       },
       {
-       "row": 104,
+       "row": 108,
        "category": "Teyvat Dictionary",
        "subcategory": "Definitions",
        "section": "Overview",
-       "reward": "100-200 (depending on the size)",
-       "localization": "70-140"
+       "reward": "20/table",
+       "localization": "10/table"
       },
       {
-       "row": 105,
+       "row": 109,
        "category": "Teyvat Dictionary",
        "subcategory": "Definitions",
        "section": "Relationships",
@@ -1583,7 +1699,7 @@
        "localization": "20 per relationship"
       },
       {
-       "row": 106,
+       "row": 110,
        "category": "Teyvat Dictionary",
        "subcategory": "Definitions",
        "section": "Related Items",
@@ -1591,7 +1707,7 @@
        "localization": "10/Section"
       },
       {
-       "row": 107,
+       "row": 111,
        "category": "Teyvat Dictionary",
        "subcategory": "Definitions",
        "section": "Media",
@@ -1599,7 +1715,7 @@
        "localization": "40 per media info（Image, link and a short description"
       },
       {
-       "row": 108,
+       "row": 112,
        "category": "Teyvat Dictionary",
        "subcategory": "Definitions",
        "section": "Additional Information",
@@ -1607,7 +1723,7 @@
        "localization": "20/Module"
       },
       {
-       "row": 109,
+       "row": 113,
        "category": "Teyvat Dictionary",
        "subcategory": "Definitions",
        "section": "Video Collection",
@@ -1615,7 +1731,7 @@
        "localization": "10 per video"
       },
       {
-       "row": 110,
+       "row": 114,
        "category": "Quests",
        "subcategory": "Quests",
        "section": "Properties",
@@ -1623,7 +1739,7 @@
        "localization": "30.0"
       },
       {
-       "row": 111,
+       "row": 115,
        "category": "Quests",
        "subcategory": "Quests",
        "section": "Rewards (for quest chapters)",
@@ -1631,7 +1747,7 @@
        "localization": "5 per quest"
       },
       {
-       "row": 112,
+       "row": 116,
        "category": "Quests",
        "subcategory": "Quests",
        "section": "Starting Location\nAdditional Location",
@@ -1639,7 +1755,7 @@
        "localization": "10.0"
       },
       {
-       "row": 113,
+       "row": 117,
        "category": "Quests",
        "subcategory": "Quests",
        "section": "Achievements",
@@ -1647,7 +1763,7 @@
        "localization": "5 per achievement"
       },
       {
-       "row": 114,
+       "row": 118,
        "category": "Quests",
        "subcategory": "Quests",
        "section": "Quest objectives",
@@ -1655,7 +1771,7 @@
        "localization": "-"
       },
       {
-       "row": 115,
+       "row": 119,
        "category": "Quests",
        "subcategory": "Quests",
        "section": "Related NPCs/Affiliations/Regions/Items",
@@ -1663,7 +1779,7 @@
        "localization": "10 per table"
       },
       {
-       "row": 116,
+       "row": 120,
        "category": "Quests",
        "subcategory": "Quests",
        "section": "Dialogues (including additional)",
@@ -1671,7 +1787,7 @@
        "localization": "5 per row * 0.7 (submitting)"
       },
       {
-       "row": 117,
+       "row": 121,
        "category": "Quests",
        "subcategory": "Quests",
        "section": "Videos",
@@ -1679,7 +1795,7 @@
        "localization": "10 per video"
       },
       {
-       "row": 118,
+       "row": 122,
        "category": "Quests",
        "subcategory": "Quests",
        "section": "Media",
@@ -1687,7 +1803,7 @@
        "localization": "40 per media info（Image, link and a short description)/10 (just a links)"
       },
       {
-       "row": 119,
+       "row": 123,
        "category": "Quests",
        "subcategory": "Quests",
        "section": "Gallery",
@@ -1695,7 +1811,7 @@
        "localization": "10.0"
       },
       {
-       "row": 120,
+       "row": 124,
        "category": "Quests",
        "subcategory": "Quests",
        "section": "Walkthrough",
@@ -1703,7 +1819,7 @@
        "localization": "40.0"
       },
       {
-       "row": 121,
+       "row": 125,
        "category": "Quests",
        "subcategory": "Quests",
        "section": "Additional Information (Quick start, Character Invitation, Limited Event, Post quest info)",
@@ -1713,7 +1829,7 @@
      ]
     },
     {
-     "header_row": 131,
+     "header_row": 135,
      "heading": "Article 3: Bonus",
      "columns": [
       "",
@@ -1730,7 +1846,7 @@
      "localization_idx": null,
      "rules": [
       {
-       "row": 132,
+       "row": 136,
        "category": "Workflow optimisation",
        "subcategory": "",
        "section": "Google Drive",
@@ -1738,7 +1854,7 @@
        "localization": ""
       },
       {
-       "row": 133,
+       "row": 137,
        "category": "Workflow optimisation",
        "subcategory": "",
        "section": "DC operational processes",
@@ -1746,7 +1862,7 @@
        "localization": ""
       },
       {
-       "row": 134,
+       "row": 138,
        "category": "Wiki content",
        "subcategory": "",
        "section": "Record and provide wiki content for the team",
@@ -1754,7 +1870,7 @@
        "localization": ""
       },
       {
-       "row": 135,
+       "row": 139,
        "category": "Wiki content",
        "subcategory": "",
        "section": "Help the team to provide or modify the format and template of the entry sections",
@@ -1764,7 +1880,7 @@
      ]
     },
     {
-     "header_row": 140,
+     "header_row": 144,
      "heading": "Note：entry submission for localized content already in the drive：10~100(refer to the reward for copying existing info into new format)",
      "columns": [
       "",
@@ -1781,7 +1897,7 @@
      "localization_idx": 4,
      "rules": [
       {
-       "row": 141,
+       "row": 145,
        "category": "Combat Mechanics-Map collections",
        "subcategory": "",
        "section": "Map Data Table",
@@ -1789,7 +1905,7 @@
        "localization": "80.0"
       },
       {
-       "row": 142,
+       "row": 146,
        "category": "Combat Mechanics-Map collections",
        "subcategory": "",
        "section": "Map Reward Table",
@@ -1797,7 +1913,7 @@
        "localization": "100.0"
       },
       {
-       "row": 143,
+       "row": 147,
        "category": "Combat Mechanics",
        "subcategory": "",
        "section": "Mechanism Description",
@@ -1805,7 +1921,7 @@
        "localization": "80.0"
       },
       {
-       "row": 144,
+       "row": 148,
        "category": "Combat Mechanics",
        "subcategory": "",
        "section": "Formula Calculation and Description",
@@ -1813,7 +1929,7 @@
        "localization": "100.0"
       },
       {
-       "row": 145,
+       "row": 149,
        "category": "Combat Mechanics",
        "subcategory": "",
        "section": "Formula Table: List of characters/enemies",
@@ -1821,7 +1937,7 @@
        "localization": "80-250"
       },
       {
-       "row": 146,
+       "row": 150,
        "category": "Combat Mechanics",
        "subcategory": "",
        "section": "Formulas/Combat Basis Factor Tables",
@@ -1833,26 +1949,29 @@
    ],
    "stats": {
     "tables": 4,
-    "rules": 110,
-    "with_localization": 67,
+    "rules": 114,
+    "with_localization": 72,
     "categories": {
      "Characters": 27,
      "Genius Invokation TCG": 14,
      "Quests": 12,
-     "Equipment": 10,
+     "Equipment": 11,
      "Geography": 8,
      "Teyvat Dictionary": 8,
      "Living Beings": 6,
+     "Materials": 6,
      "Dressing": 5,
-     "Materials": 5,
+     "Adventure Guide": 5,
      "Combat Mechanics": 4,
-     "Adventure Guide": 3,
      "Library": 2,
      "Workflow optimisation": 2,
      "Wiki content": 2,
      "Combat Mechanics-Map collections": 2
-    }
-   }
+    },
+    "comments": 7,
+    "comments_attached": 7
+   },
+   "unattached_comments": []
   }
  ]
 }

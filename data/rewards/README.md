@@ -1,6 +1,6 @@
 # Rewards.xlsx — разобранные правила
 
-`rewards_rules.json` — структурированная копия файла `D:\Загрузки\Rewards.xlsx`.
+`rewards_rules.json` — структурированная копия таблицы Rewards.xlsx (сам xlsx в репозиторий не кладётся).
 
 ## Что внутри
 
@@ -87,10 +87,17 @@ python tools/build_reward_caps.py
 Скрипты пересборки исходников находятся в `tools/`:
 
 ```powershell
-python tools/parse_rewards.py
+python tools/parse_rewards.py "C:\path\to\Rewards.xlsx"
 python tools/dump_rewards.py
 python tools/inspect_rewards.py
 ```
+
+Путь к xlsx передаётся обязательным аргументом `parse_rewards.py` (необязательно
+`--out` для другого выходного файла). Полный текст комментариев к ячейкам
+(threaded comments) читается прямо из xlsx и сохраняется в `comments` у правила
+той же строки. Правила, которых нет в таблице (Domains), лежат в
+`data/rewards/extra_rules.json`. Идентификаторы правил в нормализованном файле
+не зависят от номера строки: `2.2/<подкатегории>/<секции>`.
 
 Важно: `max_scores.json` не генерируется этим репозиторием. Это срез данных
 живой HoYoWiki; при обновлении правил или появлении новых статей его нужно

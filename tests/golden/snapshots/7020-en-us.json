@@ -5,7 +5,7 @@
    "module": "Abstract",
    "included": true,
    "name": "Icons & Description / Attributes",
-   "ruleId": "2.2-r44",
+   "ruleId": "2.2/tutorial+offering/icons-description+attributes",
    "qty": 1,
    "min": 10,
    "max": 10,
@@ -16,7 +16,7 @@
    "module": "Attributes",
    "included": true,
    "name": "Icons & Description / Attributes",
-   "ruleId": "2.2-r44",
+   "ruleId": "2.2/tutorial+offering/icons-description+attributes",
    "qty": 1,
    "min": 10,
    "max": 10,
@@ -27,7 +27,7 @@
    "module": "Gallery",
    "included": true,
    "name": "Gallery",
-   "ruleId": "2.2-r45",
+   "ruleId": "2.2/tutorial+offering/gallery",
    "qty": 3,
    "min": 30,
    "max": 30,
@@ -38,12 +38,12 @@
    "module": "Properties",
    "included": true,
    "name": "Properties",
-   "ruleId": "2.2-r97",
+   "ruleId": "2.2/offering/properties",
    "qty": 1,
    "min": 100,
-   "max": 200,
+   "max": 100,
    "locMin": 70,
-   "locMax": 140
+   "locMax": 100
   },
   {
    "module": "Electrograna",
@@ -71,11 +71,11 @@
  "totals": {
   "orig": {
    "min": 210,
-   "max": 310
+   "max": 210
   },
   "loc": {
    "min": 150,
-   "max": 220
+   "max": 180
   }
  }
 }

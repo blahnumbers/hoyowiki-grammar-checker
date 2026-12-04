@@ -4573,7 +4573,7 @@
       unique.push(rule);
     }
     return unique.map((rule) =>
-      rule.id === "2.2-r104" ? overviewRuleForSize(module) : rule
+      rule.id === "2.2/definitions/overview" ? overviewRuleForSize(module) : rule
     );
   }
 
@@ -9684,7 +9684,7 @@
 
   function locationOverviewRule() {
     return {
-      id: "2.2-r104-location",
+      id: "2.2/definitions/overview-location",
       sections: ["Overview"],
       reward: {
         raw: "20 per functional row",

@@ -13,13 +13,14 @@ from __future__ import annotations
 
 import json
 import re
-from datetime import datetime
+import unicodedata
 from pathlib import Path
 from typing import Any
 
 
 BASE = Path(__file__).resolve().parent.parent
 SRC = BASE / "data" / "rewards" / "rewards_rules.json"
+EXTRA = BASE / "data" / "rewards" / "extra_rules.json"
 OUT = BASE / "extension" / "data" / "rewards_rules_normalized.json"
 
 TABLE_KIND = {0: "basic", 1: "featured", 2: "bonus", 3: "localized"}
@@ -80,9 +81,10 @@ UNIT_RULES: list[tuple[str, str]] = [
     (r"each\s+introduction|per\s+introduction", "introduction"),
     (r"per\s+relationship", "relationship"),
     (r"per\s+mention", "mention"),
-    (r"per\s+quest", "quest"),
+    (r"per\s+quest|/\s*quest", "quest"),
+    (r"per\s+tutorial|/\s*tutorial", "tutorial"),
     (r"per\s+achievement", "achievement"),
-    (r"per\s+table", "table"),
+    (r"per\s+table|/\s*table", "table"),
     (r"per\s+row", "row"),
     (r"per\s+step", "step"),
     (r"per\s+adoption", "adoption"),
@@ -243,6 +245,50 @@ def parse_reward(raw: str) -> dict[str, Any]:
     }
 
 
+def slug(value: str) -> str:
+    """Short lowercase ascii slug; parenthetical remarks are dropped."""
+    text = re.sub(r"\([^)]*\)?", " ", clean(value))
+    text = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode("ascii")
+    text = text.lower().replace("'", "")
+    return re.sub(r"[^a-z0-9]+", "-", text).strip("-")
+
+
+def stable_id(version: str, categories: list[str], subcategories: list[str], sections: list[str]) -> str:
+    """Row-independent id: "<version>/<subcategories>/<sections>".
+
+    Several subcategories are joined with "+"; a long group (more than three,
+    e.g. all Dressing items) is written as "<category>-group". Rules without a
+    subcategory (workflow / combat tables) fall back to the category.
+    """
+    subs = [slug(item) for item in subcategories if slug(item)]
+    if not subs:
+        subs = [slug(item) for item in categories if slug(item)] or ["general"]
+    if len(subs) > 3:
+        cat = slug(categories[0]) if categories and slug(categories[0]) else subs[0]
+        sub_part = f"{cat}-group"
+    else:
+        sub_part = "+".join(subs)
+    sec_part = "+".join(filter(None, (slug(item) for item in sections))) or "general"
+    return f"{version}/{sub_part}/{sec_part}"
+
+
+def inherit_unit(reward: dict[str, Any], localization: dict[str, Any]) -> dict[str, Any]:
+    """A bare number in the localization column uses the reward's unit.
+
+    "30/Module" with localization "20" means 20 per module, not 20 in total.
+    """
+    units = {variant["unit"] for variant in reward.get("variants", [])}
+    if len(units) != 1 or units == {"flat"}:
+        return localization
+    if not re.fullmatch(r"\d+(\.\d+)?", localization.get("raw", "").strip()):
+        return localization
+    unit = next(iter(units))
+    for variant in localization.get("variants", []):
+        if variant["unit"] == "flat":
+            variant["unit"] = unit
+    return localization
+
+
 def split_sections(value: str) -> list[str]:
     parts = split_multi(value)
     out: list[str] = []
@@ -271,9 +317,10 @@ def main() -> None:
             sections = split_sections(rule.get("section", "")) or [""]
             reward = parse_reward(rule.get("reward", ""))
             localization = parse_reward(rule.get("localization", ""))
+            localization = inherit_unit(reward, localization)
             rules.append(
                 {
-                    "id": f"2.2-r{rule['row']}",
+                    "id": stable_id("2.2", categories, subcategories, sections),
                     "row": rule["row"],
                     "table": kind,
                     "heading": table.get("heading", ""),
@@ -286,6 +333,35 @@ def main() -> None:
                     "localization": localization if localization["variants"] or localization["tiers"] else None,
                 }
             )
+            if rule.get("comments"):
+                rules[-1]["comments"] = rule["comments"]
+
+    # Hand-maintained rules that are not in the spreadsheet (Domains).
+    if EXTRA.exists():
+        for extra in json.loads(EXTRA.read_text(encoding="utf-8"))["rules"]:
+            extra = dict(extra)
+            extra = {
+                "id": stable_id("2.2", extra["categories"], extra["subcategories"], extra["sections"]),
+                **extra,
+            }
+            rules.append(extra)
+
+    # Disambiguate colliding ids deterministically: first by table kind, then
+    # by a numeric suffix in sheet order.
+    counts: dict[str, int] = {}
+    for rule in rules:
+        counts[rule["id"]] = counts.get(rule["id"], 0) + 1
+    seen: set[str] = set()
+    for rule in rules:
+        if counts[rule["id"]] > 1:
+            candidate = f"{rule['id']}@{rule['table']}"
+            n = 2
+            while candidate in seen:
+                candidate = f"{rule['id']}@{rule['table']}-{n}"
+                n += 1
+            print(f"id collision: {rule['id']} (row {rule['row']}) -> {candidate}")
+            rule["id"] = candidate
+        seen.add(rule["id"])
 
     menus: dict[str, list[list[str]]] = {
         "Character Archive": [["Characters", "Character Archive"]],
@@ -319,16 +395,23 @@ def main() -> None:
         "Echo": [["Dressing", "Echoes"]],
         "Music Scores": [["Dressing", "Music Scores"]],
         "Character Outfits": [["Dressing", "Costumes"]],
-        "Domain": [],
+        "Enemy and Monster Cards": [["Genius Invokation TCG", "Enemy Cards"]],
+        "Story Quests": [["Quests", "Quests"]],
+        "Commission Quests": [["Quests", "Quests"]],
+        "Tribal Chronicles": [["Quests", "Quests"]],
+        "Selenic Chronicles": [["Quests", "Quests"]],
+        "Secret Tsarist Assignment": [["Quests", "Quests"]],
+        # Domain rules (data/rewards/extra_rules.json) have no subcategory,
+        # so they match on the category alone.
+        "Domain": [["Domain", "Domain"]],
         "Firearm": [],
         "Prime Ice Construct Appearance": [],
-        "Secret Tsarist Assignment": [],
     }
 
     payload = {
         "version": "2.2",
         "source": source.get("path", ""),
-        "generated_at": datetime.now().isoformat(timespec="seconds"),
+        "generated_by": "tools/normalize_rewards.py (do not edit by hand)",
         "menus": menus,
         "rules": rules,
     }
