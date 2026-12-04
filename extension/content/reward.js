@@ -658,6 +658,11 @@
     editorSettled: false,
     editorSettlePromise: null,
     editorEdits: Object.create(null),
+    // Modules open for editing (pencil clicked, not yet confirmed or
+    // cancelled).  Their score is frozen at the last confirmation: writers
+    // paste large chunks and edit them in place, and a live score would be
+    // misleading (owner, 2026-12-05).
+    editorOpen: Object.create(null),
     editorConfirmed: Object.create(null),
     confirmedRewards: Object.create(null),
     notificationModules: Object.create(null),
@@ -3342,6 +3347,7 @@
     state.diffCache.clear();
     state.draftPreImport = false;
     state.editorEdits = Object.create(null);
+    state.editorOpen = Object.create(null);
     state.editorConfirmed = Object.create(null);
     state.confirmedRewards = Object.create(null);
     state.notificationModules = Object.create(null);
@@ -3766,6 +3772,23 @@
     );
   }
 
+  // The module of an editor element and the child blocks promoted from it.
+  function editorModulesWithin(element) {
+    const analysis = state.analysis || analysePage();
+    return (analysis.modules || []).filter(
+      (module) =>
+        module.element &&
+        (module.element === element || (element.contains && element.contains(module.element)))
+    );
+  }
+
+  function setEditorOpen(element, open) {
+    for (const module of editorModulesWithin(element)) {
+      if (open) state.editorOpen[module.key] = true;
+      else delete state.editorOpen[module.key];
+    }
+  }
+
   function captureEditorEdit(moduleElement) {
     if (!moduleElement) return;
     state.analysis = analysePage();
@@ -3861,6 +3884,26 @@
       // Drafts and rejected articles are compared with the published version.
       const confirmed = draftMode || state.editorConfirmed[module.key] === true;
       if (!confirmed) continue;
+      if (state.editorOpen[module.key]) {
+        // Open for editing: keep the score of the last confirmation.
+        const frozen = state.confirmedRewards[module.key];
+        if (frozen) {
+          totalMin += frozen.min;
+          totalMax += frozen.max;
+          localizationMin += frozen.locMin;
+          localizationMax += frozen.locMax;
+          modules.push({
+            module,
+            rows: frozen.rows || [],
+            delta: frozen.delta || null,
+            min: frozen.min,
+            max: frozen.max,
+            locMin: frozen.locMin,
+            locMax: frozen.locMax
+          });
+        }
+        continue;
+      }
       const editSession = state.editorEdits[module.key] || null;
       // Content loaded from the staff notification is not the writer's work.
       // It only counts if the writer then edits the module themselves.
@@ -4439,7 +4482,8 @@
           max: moduleMax,
           locMin: moduleLocMin,
           locMax: moduleLocMax,
-          rows: rows.slice()
+          rows: rows.slice(),
+          delta: moduleDelta
         };
       }
       totalMin += moduleMin;
@@ -12741,7 +12785,10 @@
     const editButton = target.closest(".ed-module-btn-edit");
     if (editButton) {
       const moduleElement = editButton.closest(".ed-module");
-      if (moduleElement) captureEditorEdit(moduleElement);
+      if (moduleElement) {
+        captureEditorEdit(moduleElement);
+        setEditorOpen(moduleElement, true);
+      }
       return;
     }
     // Module and section ("child block") buttons live inside an .ed-module.
@@ -12757,6 +12804,7 @@
     const child = button.closest(".ed-module-header-child");
     const moduleElement = child || button.closest(".ed-module");
     if (!moduleElement) return;
+    setEditorOpen(button.closest(".ed-module") || moduleElement, false);
     if (isConfirm) {
       markEditorConfirmed(moduleElement);
       // The editor commits the module after the click handler; check twice so
@@ -12977,6 +13025,7 @@
           state.editorBaseline = null;
           state.editorSettled = false;
           state.editorEdits = Object.create(null);
+          state.editorOpen = Object.create(null);
           state.editorConfirmed = Object.create(null);
           state.confirmedRewards = Object.create(null);
           state.notificationModules = Object.create(null);
@@ -13066,6 +13115,7 @@
         state.editorBaseline = null;
         state.editorSettled = false;
         state.editorEdits = Object.create(null);
+        state.editorOpen = Object.create(null);
         state.editorConfirmed = Object.create(null);
         state.confirmedRewards = Object.create(null);
         state.notificationModules = Object.create(null);

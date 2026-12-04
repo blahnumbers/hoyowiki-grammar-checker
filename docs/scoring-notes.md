@@ -150,3 +150,8 @@ Section recognition must work the same in:
 The canonical English section name is used for matching, so the rule must not
 depend on the UI or article language.  Prefer language-independent ids from
 the page JSON (menu_id, filter value ids) over names.
+- Editor: a module's score is calculated only when the writer confirms it.
+  While a module is open (pencil clicked, not yet confirmed or cancelled)
+  the panel keeps the score of its last confirmation. Writers often paste
+  large chunks from other articles and edit them in place, so a live score
+  would be misleading. (owner, 2026-12-05)

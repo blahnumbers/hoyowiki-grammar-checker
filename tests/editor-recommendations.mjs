@@ -176,7 +176,7 @@ async function edit(entryId, change) {
   );
 }
 
-// Reopening a confirmed module (the writer's flow on 11163): while the module
+// Reopening a confirmed module (the writer's flow on 11163).  While the module
 // is open the editor renders entries as .custom-entry-wrapper (name in
 // .common-game-icon-bottom, no name attribute) and the title bar can be
 // empty.  The panel must keep paying what was added, not a row per heading.
@@ -260,6 +260,10 @@ async function edit(entryId, change) {
   await toEditMode();
   await addWeapon("Sword C");
   await toEditMode();
+  await page.waitForTimeout(2400);
+  const firstOpen = await read();
+  console.log("FIRST OPEN", JSON.stringify(firstOpen));
+  assert.equal(firstOpen.original, 0, `nothing is paid before the first confirmation: ${JSON.stringify(firstOpen)}`);
   await confirm();
   await page.waitForTimeout(2400);
   const first = await read();
@@ -288,7 +292,9 @@ async function edit(entryId, change) {
   await page.waitForTimeout(2400);
   const editing = await read();
   console.log("EDITING", JSON.stringify(editing));
-  assert.equal(editing.original, 100, `second weapon while open: ${JSON.stringify(editing)}`);
+  // While the module is open its score stays at the last confirmation
+  // (owner: writers paste and edit in place; a live score misleads).
+  assert.equal(editing.original, 50, `score is frozen while the module is open: ${JSON.stringify(editing)}`);
 
   await confirm();
   await page.waitForTimeout(2400);
