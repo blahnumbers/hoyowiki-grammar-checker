@@ -76,7 +76,7 @@
    "category": "Offering System",
    "review": {
     "status": "partial",
-    "notes": "Properties is paid by size tier from the 2.2 sheet: 100/150/200 for 5-10/10-15/15+ levels. Open question for the owner: the sheet gives localization only as '70-140', so tier 1 shows 70-100."
+    "notes": "Properties by size tier: 100/150/200 for 5-10/10-15/15+ levels, localization 70/100/140 (owner, 2026-12-05). This entry is tier 1: 100/70."
    }
   },
   {
@@ -221,6 +221,42 @@
    "category": "Tutorial",
    "review": {
     "status": "unreviewed"
+   }
+  },
+  {
+   "id": "13627",
+   "lang": "ru-ru",
+   "category": "Firearm",
+   "review": {
+    "status": "partial",
+    "notes": "Firearm Customization 50/40, Gallery 10/image, Attributes and Icons 10/10; Additional Information has no Firearm rate."
+   }
+  },
+  {
+   "id": "11607",
+   "lang": "ru-ru",
+   "category": "Firearm",
+   "review": {
+    "status": "partial",
+    "notes": "Firearm Customization 50/40, Gallery 10/image, Attributes and Icons 10/10; Additional Information has no Firearm rate. Gallery and Customization are empty on this page."
+   }
+  },
+  {
+   "id": "13626",
+   "lang": "ru-ru",
+   "category": "Firearm",
+   "review": {
+    "status": "partial",
+    "notes": "Firearm Customization 50/40, Gallery 10/image, Attributes and Icons 10/10; Additional Information has no Firearm rate."
+   }
+  },
+  {
+   "id": "11602",
+   "lang": "ru-ru",
+   "category": "Firearm",
+   "review": {
+    "status": "partial",
+    "notes": "Firearm Customization 50/40, Gallery 10/image, Attributes and Icons 10/10; Additional Information has no Firearm rate."
    }
   }
  ]

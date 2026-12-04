@@ -17,7 +17,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { launchExtension, clickPanelAction } from "./helpers/extension.mjs";
 
-const UNIFIED = new Set(["Domain"]);
+const UNIFIED = new Set(["Domain", "Firearm"]);
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const goldenDir = path.join(__dirname, "golden");

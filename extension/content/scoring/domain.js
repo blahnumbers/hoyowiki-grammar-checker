@@ -2,14 +2,18 @@
  * Domain reward rules: the single source for the article view, the writer
  * editor and the moderator audit.
  *
- * Plain data plus pure functions: no DOM, no extension state.  Loaded as a
- * classic content script (exposes globalThis.HWGC_DOMAIN) and as a CommonJS
- * module by the Node unit tests (tests/unit/domain.test.mjs).
+ * Data on top of the shared section-table core (sections.js), plus the
+ * domain type.  Loaded as a classic content script after sections.js
+ * (globalThis.HWGC_DOMAIN) and as a CommonJS module by the unit tests.
  *
  * Rates confirmed by the project owner on 2026-12-04; see docs/scoring-notes.md.
  */
 (function (root) {
   "use strict";
+
+  const core =
+    root.HWGC_SECTIONS ||
+    (typeof require === "function" ? require("./sections.js") : null);
 
   // HoYoWiki "Type" filter (filter_values.filter_key_67) of the Domain menu.
   // Ids are the same in every wiki language.
@@ -45,7 +49,7 @@
   //       "record" - per Additional Information record
   // Titles are matched against the canonical English name and the Russian one;
   // other languages reach here through the English reference page.
-  const SECTIONS = Object.freeze([
+  const SECTIONS = [
     {
       id: "icons-description",
       label: "Icons & Description",
@@ -157,18 +161,11 @@
       localization: 10,
       match: /^(rewards?|награды?)$/i
     }
-  ]);
+  ];
 
   // Modules that only hold other sections.  They are never paid themselves;
   // a bare table directly inside them is the domain's rewards table.
   const CONTAINER = /^(properties|details|подробности|свойства)$/i;
-
-  function clean(title) {
-    return String(title == null ? "" : title)
-      .replace(/[ \s]+/g, " ")
-      .replace(/[:：]\s*$/, "")
-      .trim();
-  }
 
   /** Domain type from page JSON (entry_page_v2 / audit page), or "". */
   function typeFromPage(page) {
@@ -198,106 +195,15 @@
     return "";
   }
 
-  /** Section definition for a title (English or Russian), or null. */
-  function sectionFor(...titles) {
-    for (const title of titles) {
-      const text = clean(title);
-      if (!text) continue;
-      const section = SECTIONS.find((candidate) => candidate.match.test(text));
-      if (section) return section;
-    }
-    return null;
-  }
-
-  function isContainer(...titles) {
-    return titles.some((title) => CONTAINER.test(clean(title)));
-  }
-
-  /**
-   * Rate of one section for a domain type:
-   *   { reward: {min, max}, localization: {min, max} } per unit, or null when
-   *   the section is not paid in this type (Trials in Quest/Special domains).
-   * An unknown type ("") gives the range of all types, so the panel shows
-   * 80–150 instead of silently picking one rate.
-   */
-  function rateFor(section, type) {
-    if (!section) return null;
-    const range = (rates, key) => ({
-      min: Math.min(...rates.map((rate) => rate[key])),
-      max: Math.max(...rates.map((rate) => rate[key]))
-    });
-    let rates;
-    if (!section.byType) rates = [section];
-    else if (section.byType[type]) rates = [section.byType[type]];
-    else if (!type) rates = Object.values(section.byType);
-    else return null;
-    return { reward: range(rates, "reward"), localization: range(rates, "localization") };
-  }
-
-  /** Amounts for `quantity` units, or null when nothing is paid. */
-  function amounts(section, type, quantity) {
-    const rate = rateFor(section, type);
-    const count = Number(quantity) || 0;
-    if (!rate || count <= 0) return null;
-    const times = (value) => ({ min: value.min * count, max: value.max * count });
-    return { quantity: count, reward: times(rate.reward), localization: times(rate.localization) };
-  }
-
-  /**
-   * Amounts for one section from unit counts:
-   *   units: { rows, images, records, present }.
-   */
-  function score(section, type, units) {
-    if (!section) return null;
-    const counts = units || {};
-    const quantity = {
-      row: counts.rows,
-      image: counts.images,
-      record: counts.records
-    }[section.unit];
-    return amounts(section, type, section.unit === "flat" ? (counts.present ? 1 : 0) : quantity);
-  }
-
-  // Unit names used by the reward panel (Additional Information records are
-  // counted by its "module" unit).
-  const PANEL_UNIT = { flat: "flat", row: "row", image: "image", record: "module" };
-
-  /** Rule object in the shape the reward panel renders, or null if unpaid. */
-  function ruleFor(section, type) {
-    const rate = rateFor(section, type);
-    if (!rate) return null;
-    const unit = PANEL_UNIT[section.unit] || "flat";
-    const suffix = section.unit === "flat" ? "" : `/${section.unit}`;
-    const text = (value) => (value.min === value.max ? `${value.min}` : `${value.min}-${value.max}`) + suffix;
-    const payload = (value) => ({
-      raw: text(value),
-      variants: [{ unit, min: value.min, max: value.max, note: "" }],
-      tiers: [],
-      thresholds: []
-    });
-    return {
-      id: `domain/${section.id}`,
-      sections: [section.label],
-      heading: "Domain",
-      source: "domain",
-      reward: payload(rate.reward),
-      localization: payload(rate.localization)
-    };
-  }
+  const table = core.create({ name: "domain", sections: SECTIONS, container: CONTAINER });
 
   const api = Object.freeze({
+    ...table,
     TYPE_BY_FILTER_ID,
     TYPE_LABELS,
     TRIALS,
-    SECTIONS,
     typeFromPage,
-    typeFromText,
-    sectionFor,
-    isContainer,
-    rateFor,
-    amounts,
-    score,
-    ruleFor
+    typeFromText
   });
 
   root.HWGC_DOMAIN = api;

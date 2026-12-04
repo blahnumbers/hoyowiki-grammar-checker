@@ -51,10 +51,10 @@
    "name": "Лор (по словам, ID 237301566)",
    "ruleId": "special-lore-words",
    "qty": 1,
-   "min": 1940,
-   "max": 1940,
-   "locMin": 1360,
-   "locMax": 1360
+   "min": 1950,
+   "max": 1950,
+   "locMin": 1370,
+   "locMax": 1370
   },
   {
    "module": "Медиа",
@@ -92,12 +92,12 @@
  ],
  "totals": {
   "orig": {
-   "min": 2970,
-   "max": 2970
+   "min": 2980,
+   "max": 2980
   },
   "loc": {
-   "min": 2070,
-   "max": 2070
+   "min": 2080,
+   "max": 2080
   }
  }
 }

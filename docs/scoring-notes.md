@@ -19,6 +19,8 @@ Decisions are dated; add new ones at the end of the relevant section.
   (used where localizing means writing the section from scratch). (2026-12-04)
 - Moderator audit and writer editor must pay exactly the same; there are no
   audit-only rates. (2026-12-04)
+- Every reward is rounded **up** to a full ten (131 -> 140), including word-based
+  lore and TCG Skills (9 x 15 = 135 -> 140). (2026-12-05)
 
 ## Overview
 
@@ -48,12 +50,26 @@ The section title does not have to be literally "Relationships".
 - Voice-Over: **100** as in Rewards 2.2; 300 is an old 2.1 / site-cap value and
   is never paid. NPC Voice-Over stays 30 each. (2026-12-04)
 - Artifact Recommendations, 2+2 sets: `min(ceil(n / 2) * 50, 200)` for n
-  recommendations (1-2 = 50, 3-4 = 100, 5-6 = 150, 7+ = 200); localization in
+  recommendations (counted like full-set recommendations: unique artifact
+  entries in the 2/2 block) (1-2 = 50, 3-4 = 100, 5-6 = 150, 7+ = 200); localization in
   the same steps: 30 / 70 / 100 / 140. (2026-12-04)
 
 ## Timeline
 
-- **100 / 100** (not in the sheet; team practice). (2026-12-04)
+- **100 / 100** in every mode: article view, editor and audit (not in the
+  sheet; team practice). (2026-12-04, all modes 2026-12-05)
+
+## Offering
+
+- Properties by size: 100 / 150 / 200 for 5-10 / 10-15 / 15+ levels
+  (Rewards 2.2), localization **70 / 100 / 140** (the sheet only says
+  "70-140"). (2026-12-05)
+
+## Firearm
+
+- Rules live in `extension/content/scoring/firearm.js` (all modes); modules
+  are recognised by template id (10162 Attributes, 10163 Gallery, 10164
+  Firearm Customization).  Firearm Customization 50 / 40 (Rewards 2.2).
 
 ## Crafting / Forging tables
 
@@ -67,6 +83,9 @@ The section title does not have to be literally "Relationships".
   Guides are practically no longer written. No automatic Guide detection: a
   Tutorial is always paid as a Tutorial. A manual "this is a Guide" choice may
   be added to the panel later. (2026-12-04)
+- Enemies & Monsters: the sheet keeps a separate Guide rate (100 / 70). On
+  2026-12-05 none of the 427 enemy articles had a Guide section (en-us and
+  ru-ru checked); only a section literally titled "Guide" gets that rate.
 
 ## Domains
 

@@ -1,0 +1,59 @@
+{
+ "entry": "11602-ru-ru",
+ "rows": [
+  {
+   "module": "Abstract",
+   "included": true,
+   "name": "Icons & Description",
+   "ruleId": "firearm/icons-description",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Характеристики",
+   "included": true,
+   "name": "Attributes",
+   "ruleId": "firearm/attributes",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Галерея",
+   "included": true,
+   "name": "Gallery",
+   "ruleId": "firearm/gallery",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Сборка оружия",
+   "included": true,
+   "name": "Firearm Customization",
+   "ruleId": "firearm/firearm-customization",
+   "qty": 1,
+   "min": 50,
+   "max": 50,
+   "locMin": 40,
+   "locMax": 40
+  }
+ ],
+ "totals": {
+  "orig": {
+   "min": 80,
+   "max": 80
+  },
+  "loc": {
+   "min": 70,
+   "max": 70
+  }
+ }
+}

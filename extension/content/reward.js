@@ -1201,9 +1201,11 @@
   }
 
   // The reward always ends in 0; the team rounds to the nearest ten.
+  // Every reward is rounded UP to a full ten (owner, 2026-12-05): 131 -> 140.
+  // The epsilon keeps float noise (100 * 0.7 = 70.00000000000001) at 70.
   function roundReward(value) {
     const number = Number(value) || 0;
-    return Math.round(number / 10) * 10;
+    return number > 0 ? Math.ceil(number / 10 - 1e-9) * 10 : 0;
   }
 
   // ------------------------------------------------------------------ //
@@ -3809,10 +3811,11 @@
       const subsectionRows = [];
       // A Domain module that is one section (Gallery, Additional
       // Information…) is scored whole; its headings are not sections.
-      const domainWhole =
-        analysis.menu === "Domain" &&
-        Boolean(domainModuleSection(module, module.titleEn, module.title));
-      if (!mediaModule && !domainWhole) for (const subsection of module.subsections || []) {
+      const table = sectionTableFor(analysis.menu);
+      const tableWhole =
+        Boolean(table) && Boolean(tableModuleSection(table, module, module.titleEn, module.title));
+      const timeline = isTimelineModule(module);
+      if (!mediaModule && !tableWhole && !timeline) for (const subsection of module.subsections || []) {
         const baseSubsection = base.subsections[subsection.key] || { content: emptyContent() };
         const subsectionDelta = cachedDiffUnits(
           baseSubsection.content,
@@ -3824,9 +3827,10 @@
         if (correctionOnlyModule(baseSubsection.content, subsectionDelta)) {
           continue;
         }
-        if (analysis.menu === "Domain") {
-          const result = domainEditAmounts(
-            DOMAIN.sectionFor(subsection.titleEn, subsection.title),
+        if (table) {
+          const result = tableEditAmounts(
+            table,
+            table.sectionFor(subsection.titleEn, subsection.title),
             domainType,
             subsectionDelta,
             baseSubsection.content
@@ -4032,8 +4036,11 @@
           50
         );
         if (row) rows.push({ ...row, delta: moduleDelta });
-      } else if (analysis.menu === "Domain" && !correctionsOnly) {
-        rows.push(...editorDomainRows(module, domainType, base, moduleDelta));
+      } else if (timeline && !correctionsOnly) {
+        const result = timelineEditAmounts(moduleDelta, base.content);
+        if (result) rows.push({ ...result, key: `edit|${module.key}|${result.rule.id}`, delta: moduleDelta });
+      } else if (table && !correctionsOnly) {
+        rows.push(...editorTableRows(table, module, domainType, base, moduleDelta));
       } else if (!correctionsOnly) {
         let rules = findRulesForModule(module, candidates, analysis.modules);
         if (mediaModule) {
@@ -4492,8 +4499,9 @@
   // English section names offered as a read-only hint when a module was not
   // recognised.  Selecting one never changes the score.
   function hintSectionsFor(menu) {
-    if (translateMenu(menu) === "Domain") {
-      return DOMAIN.SECTIONS.map((section) => section.label).sort((a, b) => a.localeCompare(b));
+    const table = sectionTableFor(menu);
+    if (table) {
+      return table.SECTIONS.map((section) => section.label).sort((a, b) => a.localeCompare(b));
     }
     const candidates = candidatesFor(menu);
     const out = new Set();
@@ -5685,6 +5693,7 @@
       rawMenu;
     const candidates = candidatesFor(menu);
     const domainType = menu === "Domain" ? domainTypeForPage(newPage, oldPage) : "";
+    const table = sectionTableFor(menu);
     const oldModules = new Map((oldPage.modules || []).map((module) => [String(module.id), module]));
     const newModules = new Map((newPage.modules || []).map((module) => [String(module.id), module]));
 
@@ -5797,13 +5806,13 @@
         isOverviewLikeModule(overviewPseudo, menu) &&
         usesLocationOverviewRate(overviewPseudo, menu);
       const sectionRows = [];
-      const domainSection =
-        menu === "Domain"
-          ? domainModuleSection({ id }, moduleNameEn, moduleName) ||
-            domainBareRewards((delta.sections || []).length > 0, moduleNameEn, moduleName)
-          : null;
+      const tableSection = table
+        ? tableModuleSection(table, { id }, moduleNameEn, moduleName) ||
+          tableBareRewards(table, (delta.sections || []).length > 0, moduleNameEn, moduleName)
+        : null;
+      const timelineModule = isTimelineModule({ titleEn: moduleNameEn, title: moduleName });
       for (const sectionDelta of delta.sections || []) {
-        if (placeOverview || domainSection) break;
+        if (placeOverview || tableSection || timelineModule) break;
         const pseudo = {
           title: sectionDelta.title,
           titleEn:
@@ -5858,9 +5867,10 @@
           }
           continue;
         }
-        if (menu === "Domain") {
-          const result = domainEditAmounts(
-            DOMAIN.sectionFor(
+        if (table) {
+          const result = tableEditAmounts(
+            table,
+            table.sectionFor(
               sectionDelta.titleEn || englishSectionName(sectionDelta.title || ""),
               sectionDelta.title
             ),
@@ -5949,7 +5959,10 @@
           const title = String(heading || "").trim();
           if (!title || !trialPattern.test(title)) continue;
           if (sectionRows.some((row) => normalise(row.title) === normalise(title))) continue;
-          sectionRows.push({ title, delta, rules: [], score: 10, localization: 10 });
+          // Audit-only so far: the article view and the editor do not see
+          // headings inside table cells.
+          const rate = DOMAIN.rateFor(DOMAIN.sectionFor(title) || DOMAIN.sectionFor("Trial Features"), domainType);
+          sectionRows.push({ title, delta, rules: [], score: rate.reward.min, localization: rate.localization.min });
         }
       }
       if (menu === "Action Cards") {
@@ -6074,7 +6087,7 @@
           suggested = Math.max(10, suggested || 0);
         }
       }
-      let domainLocalization = null;
+      let fixedLocalization = null;
       // Teyvat's Resources: the Tutorials section is 10 per table row.
       if (menu === "Teyvat's Resources" && hasAnyDelta(delta) && sectionRows.length) {
         let raw = 0;
@@ -6114,26 +6127,33 @@
       ) {
         suggested = 10;
       }
-      // Domains: the same amounts as the editor, with no HoYoWiki limits.
+      // Section-table categories (Domain, Firearm): the same amounts as the
+      // editor, with no HoYoWiki limits.
       // Abstract keeps the common "any change is 10" rule above.
-      if (menu === "Domain" && String(id) !== "0" && hasAnyDelta(delta)) {
-        let domainScore = null;
-        if (domainSection) {
-          const result = domainEditAmounts(domainSection, domainType, delta, oldContent);
-          domainScore = result
+      if (table && String(id) !== "0" && hasAnyDelta(delta)) {
+        let tableScore = null;
+        if (tableSection) {
+          const result = tableEditAmounts(table, tableSection, domainType, delta, oldContent);
+          tableScore = result
             ? { reward: result.reward.min, localization: result.localization.min }
             : { reward: 0, localization: 0 };
         } else if (sectionRows.length) {
-          domainScore = {
+          tableScore = {
             reward: sectionRows.reduce((sum, section) => sum + (section.score || 0), 0),
             localization: sectionRows.reduce((sum, section) => sum + (section.localization || 0), 0)
           };
         }
-        if (domainScore) {
-          suggested = domainScore.reward;
-          domainLocalization = domainScore.localization;
+        if (tableScore) {
+          suggested = tableScore.reward;
+          fixedLocalization = tableScore.localization;
           if (suggested > 0 && type === "Non") type = "AddNewContent";
         }
+      }
+      if (timelineModule && hasAnyDelta(delta)) {
+        const result = timelineEditAmounts(delta, oldContent);
+        suggested = result ? result.reward.min : 0;
+        fixedLocalization = result ? result.localization.min : 0;
+        if (suggested > 0 && type === "Non") type = "AddNewContent";
       }
       let localization =
         sectionRows.reduce((sum, section) => sum + (section.localization || 0), 0) +
@@ -6146,8 +6166,8 @@
       if (String(id) === "0" && suggested > 0 && !localization) {
         localization = suggested;
       }
-      if (domainLocalization != null) {
-        localization = domainLocalization;
+      if (fixedLocalization != null) {
+        localization = fixedLocalization;
       }
       if (topSectionEdit) localization = 10;
       // Categories without their own rate sheet mirror the original.
@@ -6590,8 +6610,7 @@
   }
 
   function roundSkillTotal(value) {
-    const amount = Number(value) || 0;
-    return amount > 0 ? Math.ceil(amount / 10) * 10 : 0;
+    return roundReward(value);
   }
 
   function isAdditionalRule(rule) {
@@ -7319,22 +7338,6 @@
     return /^(lore|лор)$/i.test(String(module.titleEn || module.title || "").trim());
   }
 
-  function isFirearmCustomization(module) {
-    const text = [
-      module.titleEn,
-      module.title,
-      ...(module.headings || [])
-    ]
-      .filter(Boolean)
-      .join(" ");
-    return (
-      String(module.id || "") === "10164" ||
-      /сборка оружия|firearm customization|firearm attachment|personalizzazione arma da fuoco|銃器アタッチメント|총기 장착|montage d.arme|montaje de arma|waffenmontage|montagem de arma|senjata api|lắp ráp vũ khí|tổng quan/i.test(
-        text
-      )
-    );
-  }
-
   function isRecommendationsModule(module) {
     return /рекомендац|recommend/i.test(String(module.titleEn || module.title || ""));
   }
@@ -7716,43 +7719,6 @@
       : null;
   }
 
-  function firearmRows(module) {
-    let label = "";
-    let origRate = 0;
-    let locRate = 0;
-    let quantity = 1;
-    if (isFirearmCustomization(module)) {
-      label = "Firearm Customization";
-      origRate = 50;
-      locRate = 40;
-    } else if (
-      module.abstract ||
-      /icons?\s*(&|and)\s*description/i.test(module.titleEn || "")
-    ) {
-      label = "Icons & Description";
-      origRate = 10;
-      locRate = 10;
-    } else if (/^attributes$/i.test(String(module.titleEn || "").trim())) {
-      label = "Attributes";
-      origRate = 10;
-      locRate = 10;
-    } else if (/^gallery$/i.test(String(module.titleEn || "").trim())) {
-      label = "Gallery";
-      quantity = module.galleryItems || 0;
-      origRate = 10;
-      locRate = 10;
-    }
-    const row = flatRow(
-      module,
-      `firearm-${label.toLowerCase().replace(/\s+/g, "-")}`,
-      label || "Firearm",
-      quantity,
-      origRate,
-      locRate
-    );
-    return row ? [row] : [];
-  }
-
   // ------------------------------------------------------------------ //
   // Domains.  Rates, section names and type ids live in
   // content/scoring/domain.js (HWGC_DOMAIN); the article view, the editor
@@ -7801,34 +7767,44 @@
     return "";
   }
 
+  // Categories whose rates come from a section table (content/scoring/).
+  // The same table drives the article view, the editor and the audit.
+  const SECTION_TABLES = {
+    Domain: DOMAIN,
+    Firearm: globalThis.HWGC_FIREARM
+  };
+  function sectionTableFor(menu) {
+    return SECTION_TABLES[translateMenu(menu)] || SECTION_TABLES[menu] || null;
+  }
+
   // The section a whole module stands for (Gallery, Loot, Trials…), or null
   // for a container (Properties/Details) or an unknown module.
-  function domainModuleSection(module, ...titles) {
+  function tableModuleSection(table, module, ...titles) {
     if (module && (module.abstract || String(module.id) === "0")) {
-      return DOMAIN.sectionFor("Icons & Description");
+      return table.sectionFor("Icons & Description");
     }
-    return DOMAIN.sectionFor(...titles);
+    return table.sectionForModule(module && module.id, ...titles);
   }
 
   // A container without inner headings holds the domain's rewards table.
-  function domainBareRewards(hasSections, ...titles) {
-    return !hasSections && DOMAIN.isContainer(...titles) ? DOMAIN.sectionFor("Rewards") : null;
+  function tableBareRewards(table, hasSections, ...titles) {
+    return !hasSections && table.isContainer(...titles) ? table.sectionFor("Rewards") : null;
   }
 
   // [{ item, section }] to pay for one module of the article/editor analysis.
-  function domainItems(module) {
-    const own = domainModuleSection(module, module.titleEn, module.title);
+  function tableItems(table, module) {
+    const own = tableModuleSection(table, module, module.titleEn, module.title);
     if (own) return [{ item: module, section: own }];
     const subsections = module.subsections || [];
-    const bare = domainBareRewards(subsections.length > 0, module.titleEn, module.title);
+    const bare = tableBareRewards(table, subsections.length > 0, module.titleEn, module.title);
     if (bare) return [{ item: module, section: bare }];
     return subsections
-      .map((item) => ({ item, section: DOMAIN.sectionFor(item.titleEn, item.title) }))
+      .map((item) => ({ item, section: table.sectionFor(item.titleEn, item.title) }))
       .filter((entry) => entry.section);
   }
 
   // Units of a section as published (article view).
-  function domainPageUnits(item, section) {
+  function tablePageUnits(item, section) {
     switch (section.unit) {
       case "row":
         // A section without a table (a list or a line of text) is one row.
@@ -7847,48 +7823,46 @@
     }
   }
 
-  function domainRow(section, type, key, quantity, extra) {
-    const rule = DOMAIN.ruleFor(section, type);
-    const amounts = rule && DOMAIN.amounts(section, type, quantity);
+  function tableRow(table, section, type, key, quantity, extra) {
+    const rule = table.ruleFor(section, type);
+    const amounts = rule && table.amounts(section, type, quantity);
     if (!amounts) return null;
     return { rule, key, quantity, reward: amounts.reward, localization: amounts.localization, ...extra };
   }
 
   // Article view.  Returns rows, or false: a Domain module is never scored by
   // the generic rules.
-  function domainRows(module, type) {
+  function tableRows(table, module, type) {
     const rows = [];
-    for (const { item, section } of domainItems(module)) {
-      const key = `${item.key}|domain/${section.id}`;
-      const quantity = state.qty[key] != null ? state.qty[key] : domainPageUnits(item, section);
-      const row = domainRow(section, type, key, quantity);
+    for (const { item, section } of tableItems(table, module)) {
+      const key = `${item.key}|${table.name}/${section.id}`;
+      const quantity = state.qty[key] != null ? state.qty[key] : tablePageUnits(item, section);
+      const row = tableRow(table, section, type, key, quantity);
       if (row) rows.push(row);
     }
     return rows.length ? rows : false;
   }
 
-  // One section changed by an edit: the same amounts in the editor and in
-  // the moderator audit.  `delta` is a diffUnits() result, `baseContent` the
-  // section before the edit.  New units are paid at the section rate; a
-  // change inside an existing section without new units is a content edit.
-  function domainEditAmounts(section, type, delta, baseContent) {
-    const rule = section ? DOMAIN.ruleFor(section, type) : null;
-    if (section && !rule) return null; // not paid in this domain type
+  // One rule applied to an edit, the same in the editor and in the moderator
+  // audit.  `delta` is a diffUnits() result, `baseContent` the content before
+  // the edit, `rate` the amounts per unit.  New units are paid at the rate; a
+  // change inside existing content without new units is a content edit.
+  // rowFallback: a per-row section filled with text instead of a table (a
+  // list of elements or characters) is one row, as in the article view.
+  function ruleEditAmounts(rule, rate, delta, baseContent, { rowFallback = false } = {}) {
     let units = rule ? editorAddedUnits(rule, delta) : 0;
-    // A per-row section filled with text instead of a table (a list of
-    // elements or characters) is one row, as in the article view.
-    if (!units && rule && section.unit === "row" && !contentHasData(baseContent)) {
+    if (!units && rule && rowFallback && !contentHasData(baseContent)) {
       units = editorAddedUnits({ reward: { variants: [{ unit: "flat" }] } }, delta);
     }
-    if (units > 0) {
-      const amounts = DOMAIN.amounts(section, type, units);
-      return { rule, quantity: units, reward: amounts.reward, localization: amounts.localization };
+    if (units > 0 && rate) {
+      const times = (value) => ({ min: value.min * units, max: value.max * units });
+      return { rule, quantity: units, reward: times(rate.reward), localization: times(rate.localization) };
     }
     if (!contentHasData(baseContent) || !hasAnyDelta(delta)) return null;
     const edit = textEditAmounts(rule ? [rule] : [], baseContent);
     return {
       rule: {
-        id: "domain/content-edit",
+        id: "content-edit",
         sections: [rule ? rule.sections[0] : "Edit"],
         reward: { variants: [{ unit: "flat", min: edit.original, max: edit.original }] },
         localization: {
@@ -7901,14 +7875,37 @@
     };
   }
 
+  function tableEditAmounts(table, section, type, delta, baseContent) {
+    const rule = section ? table.ruleFor(section, type) : null;
+    if (section && !rule) return null; // not paid in this (domain) type
+    return ruleEditAmounts(rule, rule && table.rateFor(section, type), delta, baseContent, {
+      rowFallback: Boolean(section && section.unit === "row")
+    });
+  }
+
+  // Timeline (quests): not in the sheet; the team pays 100 / 100 in every
+  // mode (owner, 2026-12-04).
+  const TIMELINE_RATE = { reward: { min: 100, max: 100 }, localization: { min: 100, max: 100 } };
+  function timelineRule() {
+    return {
+      id: "timeline",
+      sections: ["Timeline"],
+      reward: { variants: [{ unit: "flat", min: 100, max: 100 }] },
+      localization: { variants: [{ unit: "flat", min: 100, max: 100 }] }
+    };
+  }
+  function timelineEditAmounts(delta, baseContent) {
+    return ruleEditAmounts(timelineRule(), TIMELINE_RATE, delta, baseContent);
+  }
+
   // Editor, module level: a module that is one section, or a container's
   // bare rewards table.  Inner sections are scored in the subsection loop.
-  function editorDomainRows(module, type, base, moduleDelta) {
+  function editorTableRows(table, module, type, base, moduleDelta) {
     const section =
-      domainModuleSection(module, module.titleEn, module.title) ||
-      domainBareRewards((module.subsections || []).length > 0, module.titleEn, module.title);
+      tableModuleSection(table, module, module.titleEn, module.title) ||
+      tableBareRewards(table, (module.subsections || []).length > 0, module.titleEn, module.title);
     if (!section) return [];
-    const result = domainEditAmounts(section, type, moduleDelta, base.content);
+    const result = tableEditAmounts(table, section, type, moduleDelta, base.content);
     if (!result) return [];
     const key = `edit|${module.key}|${result.rule.id}`;
     return [{ ...result, key, delta: moduleDelta }];
@@ -9679,8 +9676,8 @@
             special = offeringRows(module, candidates, analysis.modules);
           } else if (analysis.menu === "Echo") {
             special = echoRows(module);
-          } else if (analysis.menu === "Domain") {
-            special = domainRows(module, domainType);
+          } else if (sectionTableFor(analysis.menu)) {
+            special = tableRows(sectionTableFor(analysis.menu), module, domainType);
           } else if (analysis.menu === "Teyvat's Resources") {
             special = resourcesRows(module, candidates, analysis.modules);
           } else if (
@@ -9698,8 +9695,9 @@
           } else if (isDressingMenu(analysis.menu)) {
             special = dressingRows(module, analysis.menu, candidates, analysis.modules);
           } else if (isTimelineModule(module)) {
-            // Not in the sheet; team rate 100 / 100 (owner, 2026-12-04).
-            special = [flatRow(module, "timeline", "Timeline", 1, 100, 100)].filter(Boolean);
+            special = [
+              flatRow(module, "timeline", "Timeline", 1, TIMELINE_RATE.reward.min, TIMELINE_RATE.localization.min)
+            ].filter(Boolean);
           } else if (
             analysis.menu === "Character Archive" &&
             isCharacterLoreModule(module)
@@ -9711,8 +9709,6 @@
           ) {
             // Rewards 2.2: 100.  300 is the old 2.1 / HoYoWiki limit, never paid.
             special = [flatRow(module, "voice-over-full", "Voice-Over", 1, 100, 100)];
-          } else if (analysis.menu === "Firearm") {
-            special = firearmRows(module);
           } else if (
             isOverviewModule(module, analysis.menu) ||
             isOverviewLikeModule(module, analysis.menu)

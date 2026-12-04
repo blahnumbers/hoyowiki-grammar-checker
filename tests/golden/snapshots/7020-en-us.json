@@ -43,7 +43,7 @@
    "min": 100,
    "max": 100,
    "locMin": 70,
-   "locMax": 100
+   "locMax": 70
   },
   {
    "module": "Electrograna",
@@ -75,7 +75,7 @@
   },
   "loc": {
    "min": 150,
-   "max": 180
+   "max": 150
   }
  }
 }

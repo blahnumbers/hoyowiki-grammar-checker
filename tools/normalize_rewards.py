@@ -352,6 +352,25 @@ def main() -> None:
             rule["id"] = candidate
         seen.add(rule["id"])
 
+    # Owner decisions where the sheet is incomplete (docs/scoring-notes.md).
+    # Localization per size tier when the sheet only gives a range.
+    localization_tiers = {
+        "2.2/offering/properties": [70.0, 100.0, 140.0],  # 2026-12-05
+    }
+    for rule in rules:
+        tiers = localization_tiers.get(rule["id"])
+        if not tiers:
+            continue
+        if len(tiers) != len(rule["reward"]["tiers"]):
+            raise SystemExit(f"{rule['id']}: localization tiers do not match reward tiers")
+        rule["localization"] = {
+            "raw": "/".join(f"{value:g}" for value in tiers),
+            "variants": [],
+            "tiers": tiers,
+            "thresholds": rule["reward"]["thresholds"],
+            "note": "owner decision",
+        }
+
     menus: dict[str, list[list[str]]] = {
         "Character Archive": [["Characters", "Character Archive"]],
         "NPC Archive": [["Characters", "NPC"]],

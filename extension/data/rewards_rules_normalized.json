@@ -3998,18 +3998,28 @@
     "note": ""
    },
    "localization": {
-    "raw": "70-140",
-    "variants": [
+    "raw": "70/100/140",
+    "variants": [],
+    "tiers": [
+     70.0,
+     100.0,
+     140.0
+    ],
+    "thresholds": [
      {
-      "unit": "flat",
-      "min": 70.0,
-      "max": 140.0,
-      "note": ""
+      "min": 5.0,
+      "max": 10.0
+     },
+     {
+      "min": 10.0,
+      "max": 15.0
+     },
+     {
+      "min": 15.0,
+      "max": null
      }
     ],
-    "tiers": [],
-    "thresholds": [],
-    "note": ""
+    "note": "owner decision"
    }
   },
   {

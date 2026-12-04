@@ -171,7 +171,8 @@ console.log(JSON.stringify(result, null, 2));
 
 const number = (value) => Number(value) || 0;
 assert.equal(number(result.totals[0]), 1220, "оригинал должен быть 1220");
-assert.equal(number(result.totals[1]), 230, "локализация должна быть 230 (лор-локализация считается по словам английской статьи)");
+// Rewards are rounded up to a full ten (owner, 2026-12-05).
+assert.equal(number(result.totals[1]), 240, "локализация должна быть 240 (лор-локализация считается по словам английской статьи)");
 assert.ok(result.note.includes("нельзя суммировать"), "нет пояснения о взаимоисключающих итогах");
 
 for (const module of result.modules) {

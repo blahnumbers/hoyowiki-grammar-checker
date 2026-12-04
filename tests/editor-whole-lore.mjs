@@ -148,9 +148,9 @@ assert.ok(
 );
 assert.ok(
   result.modules.some((module) =>
-    module.rows.some((row) => /ID 237301566/i.test(row.name) && row.points === 30)
+    module.rows.some((row) => /ID 237301566/i.test(row.name) && row.points === 40)
   ),
-  `Events must be paid as lore too (50 × 0.65 → 30): ${JSON.stringify(result)}`
+  `Events must be paid as lore too (50 × 0.65 = 32.5, rounded up → 40): ${JSON.stringify(result)}`
 );
 assert.ok(
   result.modules.some((module) =>
@@ -158,7 +158,7 @@ assert.ok(
   ),
   `localization must be 70% of the original: ${JSON.stringify(result)}`
 );
-assert.equal(result.total, 100, `whole article total must be 70 + 30: ${JSON.stringify(result)}`);
+assert.equal(result.total, 110, `whole article total must be 70 + 40: ${JSON.stringify(result)}`);
 assert.deepEqual(errors, [], `page errors: ${errors.join("; ")}`);
 
 await context.close();

@@ -147,18 +147,19 @@ await page.evaluate(() => {
 await page.waitForTimeout(3000);
 const english = await readReward();
 console.log("LORE WORDS EN", JSON.stringify(english));
+// Rewards are rounded up to a full ten (owner, 2026-12-05).
 assert.equal(
   english.original,
-  30,
-  `50 words × 0.65 = 32.5 → 30: ${JSON.stringify(english)}`
+  40,
+  `50 words × 0.65 = 32.5 → 40: ${JSON.stringify(english)}`
 );
 assert.equal(
   english.localization,
-  20,
-  `50 words × 0.65 × 0.7 = 22.75 → 20: ${JSON.stringify(english)}`
+  30,
+  `localization 70% of 40 = 28 → 30: ${JSON.stringify(english)}`
 );
 assert.ok(
-  english.rows.some((row) => row.points === 30 && row.loc === 20),
+  english.rows.some((row) => row.points === 40 && row.loc === 30),
   `English lore word row missing: ${JSON.stringify(english.rows)}`
 );
 assert.deepEqual(errors, [], `page errors: ${errors.join("; ")}`);
