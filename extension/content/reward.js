@@ -6477,7 +6477,7 @@
             ? `<div class="hwgc-rw-audit-sections">${row.sectionRows
                 .map(
                   (section) =>
-                    `<div class="hwgc-rw-audit-section"><span>${escapeHtml(section.title)}</span><span class="hwgc-rw-rate">${escapeHtml(auditDeltaText(section.delta))}</span>${section.localization ? `<span class="hwgc-rw-loc">${fmt(section.localization)} loc</span>` : ""}<b>${fmt(section.score)}</b></div>`
+                    `<div class="hwgc-rw-audit-section" data-rw-score="${escapeAttr(String(Number(section.score) || 0))}" data-rw-loc-score="${escapeAttr(String(Number(section.localization) || 0))}"><span>${escapeHtml(section.title)}</span><span class="hwgc-rw-rate">${escapeHtml(auditDeltaText(section.delta))}</span>${section.localization ? `<span class="hwgc-rw-loc">${fmt(section.localization)} loc</span>` : ""}<b>${fmt(section.score)}</b></div>`
                 )
                 .join("")}</div>`
             : ""
@@ -6500,7 +6500,7 @@
               )
               .join("")}
           </select>
-          <span class="hwgc-rw-points">${fmt(row.score)}</span>
+          <span class="hwgc-rw-points" data-rw-score="${escapeAttr(String(Number(row.score) || 0))}" data-rw-loc-score="${escapeAttr(String(Number(row.localization) || 0))}">${fmt(row.score)}</span>
           ${
             row.localization
               ? `<span class="hwgc-rw-loc">${fmt(row.localization)} loc</span>`
@@ -6508,6 +6508,10 @@
           }
         </div>
       </article>`;
+  }
+
+  function auditLocalizationTotal(computed) {
+    return computed.rows.reduce((sum, row) => sum + (Number(row.localization) || 0), 0);
   }
 
   function renderAudit() {
@@ -6567,15 +6571,15 @@
       .join(" · ");
 
     summary.innerHTML = `
-      <div class="hwgc-rw-total">${fmt(computed.total)}<small>${
+      <div class="hwgc-rw-total" data-rw-min="${Number(computed.total) || 0}" data-rw-max="${Number(computed.total) || 0}">${fmt(computed.total)}<small>${
         computed.rows.some((row) => row.localization)
           ? escapeHtml(t("res.original", "оригинал"))
           : escapeHtml(t("audit.points", "баллов"))
       }</small></div>
       ${
         computed.rows.some((row) => row.localization)
-          ? `<div class="hwgc-rw-total loc">${fmt(
-              computed.rows.reduce((sum, row) => sum + (row.localization || 0), 0)
+          ? `<div class="hwgc-rw-total loc" data-rw-min="${auditLocalizationTotal(computed)}" data-rw-max="${auditLocalizationTotal(computed)}">${fmt(
+              auditLocalizationTotal(computed)
             )}<small>${escapeHtml(t("res.localization", "локализация"))}</small></div>`
           : ""
       }
@@ -11011,6 +11015,21 @@
       .join("")}</select>`;
   }
 
+  function numericDataAttributes(rule, quantity, points, loc) {
+    const number = (value) => String(Number(value) || 0);
+    const attrs = {
+      "data-rw-rule-id": rule && rule.id != null ? String(rule.id) : "",
+      "data-rw-qty": number(quantity),
+      "data-rw-min": number(points && points.min),
+      "data-rw-max": number(points && points.max),
+      "data-rw-loc-min": number(loc && loc.min),
+      "data-rw-loc-max": number(loc && loc.max)
+    };
+    return Object.entries(attrs)
+      .map(([name, value]) => `${name}="${escapeAttr(value)}"`)
+      .join(" ");
+  }
+
   function ruleRow(module, rule, computed) {
     const key = `${module.key}|${rule.id}`;
     const quantity = computed.quantity;
@@ -11053,8 +11072,12 @@
       .filter(Boolean)
       .join(" · ");
 
+    // Machine-readable values for tests and tooling; the visible text is
+    // locale-formatted ("1 050", "3,5", "100–200") and must not be parsed.
+    const dataValues = numericDataAttributes(rule, quantity, points, loc);
+
     return `
-      <div class="hwgc-rw-rule" data-rw-row="${escapeAttr(key)}" title="${escapeAttr(why)}">
+      <div class="hwgc-rw-rule" data-rw-row="${escapeAttr(key)}" ${dataValues} title="${escapeAttr(why)}">
         <div class="hwgc-rw-rule-main">
           <span class="hwgc-rw-rule-name">${escapeHtml((rule.sections || []).join(" / ") || rule.heading || rule.id)}</span>
           <span class="hwgc-rw-rate" data-rw-rate="${escapeAttr(key)}">${escapeHtml(rateLabel(rule, key))}${tierControl(rule, key, quantity)}</span>
@@ -11336,21 +11359,21 @@
       .join(" · ");
 
     const summaryTotal = computed.anyTranslation
-      ? `<div class="hwgc-rw-total sum">${fmtRange(
+      ? `<div class="hwgc-rw-total sum" data-rw-min="${Number(computed.mixedMin) || 0}" data-rw-max="${Number(computed.mixedMax) || 0}">${fmtRange(
           computed.mixedMin,
           computed.mixedMax
         )}<small>${escapeHtml(t("res.sum", "Сумма"))}</small></div>`
       : "";
     summary.innerHTML = `
       ${summaryTotal}
-      <div class="hwgc-rw-total orig">${fmtRange(
-        computed.totalMin,
-        computed.totalMax
-      )}<small>${escapeHtml(t("res.original", "Оригинал"))}</small></div>
-      <div class="hwgc-rw-total loc">${fmtRange(
-        computed.localizationMin,
-        computed.localizationMax
-      )}<small>${escapeHtml(t("res.localization", "Локализация"))}</small></div>
+      <div class="hwgc-rw-total orig" data-rw-min="${Number(computed.totalMin) || 0}" data-rw-max="${Number(computed.totalMax) || 0}">${fmtRange(
+          computed.totalMin,
+          computed.totalMax
+        )}<small>${escapeHtml(t("res.original", "Оригинал"))}</small></div>
+      <div class="hwgc-rw-total loc" data-rw-min="${Number(computed.localizationMin) || 0}" data-rw-max="${Number(computed.localizationMax) || 0}">${fmtRange(
+          computed.localizationMin,
+          computed.localizationMax
+        )}<small>${escapeHtml(t("res.localization", "Локализация"))}</small></div>
       <div class="hwgc-rw-break">
         <span>${escapeHtml(t("editor.modules", "Модулей с добавлениями"))}: <b>${computed.modules.length}</b></span>
         <span>${escapeHtml(t("editor.baseline", "База"))}: <b>${escapeHtml(
@@ -11678,7 +11701,7 @@
 
     if (computed.checklistOnly) {
       summary.innerHTML = `
-        <div class="hwgc-rw-total loc">${fmtRange(
+        <div class="hwgc-rw-total loc" data-rw-min="${Number(computed.localizationMin) || 0}" data-rw-max="${Number(computed.localizationMax) || 0}">${fmtRange(
           computed.localizationMin,
           computed.localizationMax
         )}<small>${escapeHtml(t("res.localization", "локализация"))}</small></div>
@@ -11696,17 +11719,17 @@
       summary.innerHTML = `
         ${
           computed.anyTranslation
-            ? `<div class="hwgc-rw-total sum">${fmtRange(
-                computed.mixedMin,
-                computed.mixedMax
-              )}<small>${escapeHtml(t("res.sum", "Сумма"))}</small></div>`
+            ? `<div class="hwgc-rw-total sum" data-rw-min="${Number(computed.mixedMin) || 0}" data-rw-max="${Number(computed.mixedMax) || 0}">${fmtRange(
+          computed.mixedMin,
+          computed.mixedMax
+        )}<small>${escapeHtml(t("res.sum", "Сумма"))}</small></div>`
             : ""
         }
-        <div class="hwgc-rw-total orig">${fmtRange(
+        <div class="hwgc-rw-total orig" data-rw-min="${Number(computed.originalMin) || 0}" data-rw-max="${Number(computed.originalMax) || 0}">${fmtRange(
           computed.originalMin,
           computed.originalMax
         )}<small>${escapeHtml(t("res.original", "оригинал"))}</small></div>
-        <div class="hwgc-rw-total loc">${fmtRange(
+        <div class="hwgc-rw-total loc" data-rw-min="${Number(computed.localizationMin) || 0}" data-rw-max="${Number(computed.localizationMax) || 0}">${fmtRange(
           computed.localizationMin,
           computed.localizationMax
         )}<small>${escapeHtml(t("res.localization", "локализация"))}</small></div>`;

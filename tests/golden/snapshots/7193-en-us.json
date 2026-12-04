@@ -1,0 +1,114 @@
+{
+ "entry": "7193-en-us",
+ "rows": [
+  {
+   "module": "Abstract",
+   "included": true,
+   "name": "Icons & Description / Attributes",
+   "ruleId": "2.2-r41",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Attributes",
+   "included": true,
+   "name": "Icons & Description / Attributes",
+   "ruleId": "2.2-r41",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Properties",
+   "included": true,
+   "name": "Obtaining",
+   "ruleId": "resource-source-1",
+   "qty": 1,
+   "min": 20,
+   "max": 20,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Properties",
+   "included": true,
+   "name": "Location",
+   "ruleId": "resource-location-2",
+   "qty": 1,
+   "min": 20,
+   "max": 20,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Properties",
+   "included": true,
+   "name": "Exchange",
+   "ruleId": "resource-exchange-3",
+   "qty": 1,
+   "min": 20,
+   "max": 20,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Properties",
+   "included": true,
+   "name": "Forging",
+   "ruleId": "resource-forging-4",
+   "qty": 1,
+   "min": 50,
+   "max": 50,
+   "locMin": 40,
+   "locMax": 40
+  },
+  {
+   "module": "Properties",
+   "included": true,
+   "name": "Weapon Ascension",
+   "ruleId": "resource-weapon-asc-6",
+   "qty": 1,
+   "min": 20,
+   "max": 20,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Properties",
+   "included": true,
+   "name": "Forging",
+   "ruleId": "resource-forging-7",
+   "qty": 1,
+   "min": 50,
+   "max": 50,
+   "locMin": 40,
+   "locMax": 40
+  },
+  {
+   "module": "Properties",
+   "included": true,
+   "name": "Related Items",
+   "ruleId": "resource-related-9",
+   "qty": 1,
+   "min": 20,
+   "max": 20,
+   "locMin": 10,
+   "locMax": 10
+  }
+ ],
+ "totals": {
+  "orig": {
+   "min": 220,
+   "max": 220
+  },
+  "loc": {
+   "min": 150,
+   "max": 150
+  }
+ }
+}

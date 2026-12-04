@@ -1,0 +1,81 @@
+{
+ "entry": "9348-ru-ru",
+ "rows": [
+  {
+   "module": "Abstract",
+   "included": true,
+   "name": "Icons & Description / Attributes",
+   "ruleId": "2.2-r41",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Характеристики",
+   "included": true,
+   "name": "Icons & Description / Attributes",
+   "ruleId": "2.2-r41",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Подробности",
+   "included": true,
+   "name": "Events",
+   "ruleId": "resource-event-reward-0",
+   "qty": 1,
+   "min": 100,
+   "max": 100,
+   "locMin": 70,
+   "locMax": 70
+  },
+  {
+   "module": "Подробности",
+   "included": true,
+   "name": "Exchange",
+   "ruleId": "resource-exchange-1",
+   "qty": 1,
+   "min": 20,
+   "max": 20,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Подробности",
+   "included": true,
+   "name": "Exchange",
+   "ruleId": "resource-exchange-2",
+   "qty": 1,
+   "min": 20,
+   "max": 20,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Подробности",
+   "included": true,
+   "name": "Exchange",
+   "ruleId": "resource-exchange-3",
+   "qty": 1,
+   "min": 20,
+   "max": 20,
+   "locMin": 10,
+   "locMax": 10
+  }
+ ],
+ "totals": {
+  "orig": {
+   "min": 180,
+   "max": 180
+  },
+  "loc": {
+   "min": 120,
+   "max": 120
+  }
+ }
+}

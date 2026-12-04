@@ -1,0 +1,92 @@
+{
+ "entry": "8845-en-us",
+ "rows": [
+  {
+   "module": "Abstract",
+   "included": true,
+   "name": "Icons & Description",
+   "ruleId": "base-10",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Attributes",
+   "included": true,
+   "name": "Attributes",
+   "ruleId": "base-10",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Quest Information",
+   "included": true,
+   "name": "Properties",
+   "ruleId": "2.2-r110",
+   "qty": 1,
+   "min": 50,
+   "max": 50,
+   "locMin": 30,
+   "locMax": 30
+  },
+  {
+   "module": "Quest Information",
+   "included": true,
+   "name": "Starting Location / Additional Location",
+   "ruleId": "2.2-r112",
+   "qty": 1,
+   "min": 20,
+   "max": 20,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Quest Information",
+   "included": true,
+   "name": "Quest objectives",
+   "ruleId": "2.2-r114",
+   "qty": 1,
+   "min": 10,
+   "max": 50,
+   "locMin": 10,
+   "locMax": 50
+  },
+  {
+   "module": "Quest Guide",
+   "included": true,
+   "name": "Walkthrough",
+   "ruleId": "quest-walkthrough",
+   "qty": 1,
+   "min": 50,
+   "max": 50,
+   "locMin": 40,
+   "locMax": 40
+  },
+  {
+   "module": "Диалоги (чек-лист)",
+   "included": true,
+   "name": "Dialogue (check list)",
+   "ruleId": "checklist-dialogue",
+   "qty": 1,
+   "min": 290,
+   "max": 290,
+   "locMin": 290,
+   "locMax": 290
+  }
+ ],
+ "totals": {
+  "orig": {
+   "min": 440,
+   "max": 480
+  },
+  "loc": {
+   "min": 400,
+   "max": 440
+  }
+ }
+}

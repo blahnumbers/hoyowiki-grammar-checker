@@ -1,0 +1,59 @@
+{
+ "entry": "10548-en-us",
+ "rows": [
+  {
+   "module": "Abstract",
+   "included": true,
+   "name": "Icons & Description / Attributes",
+   "ruleId": "2.2-r38",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Attributes",
+   "included": true,
+   "name": "Icons & Description / Attributes",
+   "ruleId": "2.2-r38",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Gallery",
+   "included": true,
+   "name": "Gallery",
+   "ruleId": "2.2-r40",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Teyvat Interactive Map",
+   "included": true,
+   "name": "Teyvat Interactive Map",
+   "ruleId": "wildlife-map",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  }
+ ],
+ "totals": {
+  "orig": {
+   "min": 40,
+   "max": 40
+  },
+  "loc": {
+   "min": 40,
+   "max": 40
+  }
+ }
+}

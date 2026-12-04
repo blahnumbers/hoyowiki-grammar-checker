@@ -1,0 +1,81 @@
+{
+ "entry": "7020-en-us",
+ "rows": [
+  {
+   "module": "Abstract",
+   "included": true,
+   "name": "Icons & Description / Attributes",
+   "ruleId": "2.2-r44",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Attributes",
+   "included": true,
+   "name": "Icons & Description / Attributes",
+   "ruleId": "2.2-r44",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Gallery",
+   "included": true,
+   "name": "Gallery",
+   "ruleId": "2.2-r45",
+   "qty": 3,
+   "min": 30,
+   "max": 30,
+   "locMin": 30,
+   "locMax": 30
+  },
+  {
+   "module": "Properties",
+   "included": true,
+   "name": "Properties",
+   "ruleId": "2.2-r97",
+   "qty": 1,
+   "min": 100,
+   "max": 200,
+   "locMin": 70,
+   "locMax": 140
+  },
+  {
+   "module": "Electrograna",
+   "included": true,
+   "name": "Electrograna",
+   "ruleId": "offering-electrograna",
+   "qty": 1,
+   "min": 20,
+   "max": 20,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Miscellaneous",
+   "included": true,
+   "name": "Miscellaneous",
+   "ruleId": "offering-miscellaneous",
+   "qty": 2,
+   "min": 40,
+   "max": 40,
+   "locMin": 20,
+   "locMax": 20
+  }
+ ],
+ "totals": {
+  "orig": {
+   "min": 210,
+   "max": 310
+  },
+  "loc": {
+   "min": 150,
+   "max": 220
+  }
+ }
+}

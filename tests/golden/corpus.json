@@ -1,87 +1,92 @@
 {
-  "entries": [
-    {
-      "id": "7742",
-      "lang": "ru-ru",
-      "expect": [
-        { "name": "Quest Information", "count": 3 },
-        { "name": "Location", "count": 3 },
-        { "name": "Dialogue", "count": 3 },
-        { "name": "Chronicle Log", "count": 3 }
-      ]
-    },
-    {
-      "id": "7193",
-      "lang": "en-us",
-      "expect": [
-        { "name": "Forging", "count": 2 },
-        { "name": "Weapon Ascension", "points": 20 },
-        { "name": "Related Items", "points": 20 }
-      ]
-    },
-    {
-      "id": "2034",
-      "lang": "en-us",
-      "expect": [
-        { "name": "Source", "points": 20 },
-        { "name": "Forging", "points": 20 },
-        { "name": "Related Weapons", "points": 20 }
-      ]
-    },
-    {
-      "id": "2331",
-      "lang": "en-us",
-      "expect": [{ "name": "Text", "points": 60 }]
-    },
-    {
-      "id": "3197",
-      "lang": "en-us",
-      "expect": [
-        { "name": "Shop", "points": 20 },
-        { "name": "Properties-Dynamic Skin", "points": 30 }
-      ]
-    },
-    {
-      "id": "9348",
-      "lang": "ru-ru",
-      "expect": [
-        { "name": "Events", "points": 100 },
-        { "name": "Exchange", "count": 3 }
-      ]
-    },
-    {
-      "id": "4239",
-      "lang": "en-us",
-      "expect": [{ "name": "Location", "points": 20 }]
-    },
-    {
-      "id": "7020",
-      "lang": "en-us",
-      "expect": [
-        { "name": "Electrograna", "points": 20 },
-        { "name": "Miscellaneous", "count": 1, "points": 40 }
-      ]
-    },
-    {
-      "id": "8845",
-      "lang": "en-us",
-      "expect": [
-        { "name": "Walkthrough", "points": 50 },
-        { "name": "Quest objectives", "points": 1050 }
-      ]
-    },
-    {
-      "id": "10548",
-      "lang": "en-us",
-      "expect": [{ "name": "Teyvat Interactive Map", "points": 10 }]
-    },
-    {
-      "id": "7193",
-      "lang": "it-it",
-      "expect": [
-        { "name": "Location", "points": 20 },
-        { "name": "Forging", "points": 50 }
-      ]
-    }
-  ]
+ "about": "Real HoYoWiki articles replayed offline by tests/golden-corpus.mjs. Snapshots record current output; 'review' records what was checked against the rules (Rewards 2.2 + owner decisions in docs/scoring-notes.md). 'knownWrong' rows are expected to change when the rule is fixed; update the snapshot in the same commit as the fix.",
+ "entries": [
+  {
+   "id": "7742",
+   "lang": "ru-ru",
+   "category": "Travelers' Tales",
+   "review": { "status": "unreviewed" }
+  },
+  {
+   "id": "7193",
+   "lang": "en-us",
+   "category": "Teyvat's Resources",
+   "review": {
+    "status": "partial",
+    "notes": "Anomalous entry: two Crafting tables in Properties. Each is paid separately at the Cooking/Alchemy/Forging rate 50/40 (confirmed by owner)."
+   }
+  },
+  {
+   "id": "7193",
+   "lang": "it-it",
+   "category": "Teyvat's Resources",
+   "review": {
+    "status": "partial",
+    "notes": "Same article as 7193-en-us in Italian; scoring must not depend on the article language."
+   }
+  },
+  {
+   "id": "2034",
+   "lang": "en-us",
+   "category": "Weapons",
+   "review": {
+    "status": "partial",
+    "notes": "Story (pushed) 60/60 is correct: '-' localization means same as original.",
+    "knownWrong": [
+     { "row": "Forging", "now": "20/10", "should": "50/40", "why": "Owner decision: crafting/forging tables are 50/40 everywhere, weapons included." }
+    ]
+   }
+  },
+  {
+   "id": "2331",
+   "lang": "en-us",
+   "category": "Books",
+   "review": { "status": "reviewed", "notes": "Text 60/60 ('-' localization = same)." }
+  },
+  {
+   "id": "3197",
+   "lang": "en-us",
+   "category": "Character Cards",
+   "review": {
+    "status": "unreviewed",
+    "notes": "Skills: 9 x 15 = 135 shown as 140 because the code rounds TCG skill totals up to a full ten. Not stated in the sheet; needs owner confirmation."
+   }
+  },
+  {
+   "id": "9348",
+   "lang": "ru-ru",
+   "category": "Teyvat's Resources",
+   "review": { "status": "unreviewed" }
+  },
+  {
+   "id": "4239",
+   "lang": "en-us",
+   "category": "Teyvat's Resources",
+   "review": { "status": "unreviewed" }
+  },
+  {
+   "id": "7020",
+   "lang": "en-us",
+   "category": "Offering System",
+   "review": {
+    "status": "partial",
+    "notes": "Offering Properties tiers by size are correct per owner (2026-12-04)."
+   }
+  },
+  {
+   "id": "8845",
+   "lang": "en-us",
+   "category": "World Quests",
+   "review": {
+    "status": "unreviewed",
+    "notes": "Quest objectives is a 10–50 range (the old test read it as 1050)."
+   }
+  },
+  {
+   "id": "10548",
+   "lang": "en-us",
+   "category": "Wildlife",
+   "review": { "status": "unreviewed" }
+  }
+ ]
 }

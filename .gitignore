@@ -20,7 +20,6 @@ tests/*.png
 tests/*-result.json
 tests/e2e-ru.json
 tests/e2e-en.json
-tests/golden/fixtures/
 tests/probe-result.json
 *.log
 

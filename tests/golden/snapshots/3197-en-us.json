@@ -1,0 +1,92 @@
+{
+ "entry": "3197-en-us",
+ "rows": [
+  {
+   "module": "Abstract",
+   "included": true,
+   "name": "Icons & Description / Attributes",
+   "ruleId": "2.2-r17",
+   "qty": 1,
+   "min": 20,
+   "max": 20,
+   "locMin": 20,
+   "locMax": 20
+  },
+  {
+   "module": "Attributes",
+   "included": true,
+   "name": "Icons & Description / Attributes",
+   "ruleId": "2.2-r17",
+   "qty": 1,
+   "min": 20,
+   "max": 20,
+   "locMin": 20,
+   "locMax": 20
+  },
+  {
+   "module": "Skills",
+   "included": true,
+   "name": "Skills",
+   "ruleId": "2.2-r19",
+   "qty": 9,
+   "min": 140,
+   "max": 140,
+   "locMin": 140,
+   "locMax": 140
+  },
+  {
+   "module": "Gallery",
+   "included": true,
+   "name": "Gallery",
+   "ruleId": "2.2-r18",
+   "qty": 4,
+   "min": 40,
+   "max": 40,
+   "locMin": 40,
+   "locMax": 40
+  },
+  {
+   "module": "Properties",
+   "included": true,
+   "name": "Properties-Dynamic Skin",
+   "ruleId": "2.2-r55",
+   "qty": 1,
+   "min": 30,
+   "max": 30,
+   "locMin": 20,
+   "locMax": 20
+  },
+  {
+   "module": "Properties",
+   "included": true,
+   "name": "Properties-Guest Challenge",
+   "ruleId": "2.2-r57",
+   "qty": 1,
+   "min": 80,
+   "max": 80,
+   "locMin": 50,
+   "locMax": 50
+  },
+  {
+   "module": "Properties",
+   "included": true,
+   "name": "Shop",
+   "ruleId": "cc-shop-50::card-shop-prince",
+   "qty": 1,
+   "min": 20,
+   "max": 20,
+   "locMin": 10,
+   "locMax": 10
+  }
+ ],
+ "totals": {
+  "orig": {
+   "min": 350,
+   "max": 350
+  },
+  "loc": {
+   "min": 300,
+   "max": 300
+  }
+ }
+}
