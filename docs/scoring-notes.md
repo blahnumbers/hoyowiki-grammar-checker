@@ -59,6 +59,15 @@ The section title does not have to be literally "Relationships".
   Works for one table per suggestion (English: a 2-piece/2-piece table with
   four sets is one suggestion) and several per table (Russian). Examples:
   11827 (1 suggestion), 2850 ru (4), 2850 en (1).
+- Weapon recommendations are paid per unique weapon: a weapon listed under
+  two roles (support and main DPS) is paid once. Example: 2850 ru lists 16,
+  11 unique. (2026-12-05)
+- Editor and audit pay only recommendations added since the baseline (new
+  weapons, sets, 2+2 suggestions, teams, a new Talent Overview). The 2+2 rate
+  is tiered by the total, so an edit pays the step between the old and new
+  tier: a third suggestion pays 100 - 50 = 50 / 70 - 30 = 40, a second pays 0.
+  A change that adds no recommendation (notes, stats) is a content edit.
+  (2026-12-05, step rule not yet confirmed by owner)
 
 ## Timeline
 

@@ -72,11 +72,11 @@
    "included": true,
    "name": "Weapon Recommendations",
    "ruleId": "2.2/character-archive/weapon-recommendations",
-   "qty": 16,
-   "min": 800,
-   "max": 800,
-   "locMin": 640,
-   "locMax": 640
+   "qty": 11,
+   "min": 550,
+   "max": 550,
+   "locMin": 440,
+   "locMax": 440
   },
   {
    "module": "Рекомендации по оружию, артефактам и отрядам",
@@ -158,12 +158,12 @@
  ],
  "totals": {
   "orig": {
-   "min": 4050,
-   "max": 4050
+   "min": 3800,
+   "max": 3800
   },
   "loc": {
-   "min": 3290,
-   "max": 3290
+   "min": 3090,
+   "max": 3090
   }
  }
 }

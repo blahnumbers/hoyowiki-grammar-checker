@@ -1495,80 +1495,115 @@
     return quotes + stories + descriptions;
   }
 
-  // Entries that open the first cell of a table row: the recommended
-  // artifacts of a "head" row.  A row that starts with text ("Бонусы:",
-  // "Set Bonus", notes) is a description row, even when it links sets.
-  function leadingEntries(row) {
+  // ------------------------------------------------------------------ //
+  // Character Archive "Weapon and Artifact Recommendations".
+  // The module is reduced to keys (what is recommended); the article view
+  // pays all keys, the editor and the audit pay keys that are new since the
+  // baseline.  Rates come from the sheet rules of the same name.
+  // ------------------------------------------------------------------ //
+  const ENTRY_SELECTOR = "custom-entry, .custom-entry-wrapper";
+
+  function entryName(node) {
+    return String(
+      node.getAttribute("name") || node.getAttribute("epid") || node.textContent || ""
+    ).trim();
+  }
+
+  // Entries that open the first cell of a table row: what a recommendation
+  // "head" row recommends.  A row that starts with text ("Бонусы:", "Set
+  // Bonus", notes, "where to find") is a description row, even when it links
+  // entries.
+  function leadingEntryNames(row) {
     const cell = row.querySelector("td, th");
-    if (!cell) return 0;
-    const names = new Set();
+    if (!cell) return [];
+    const names = [];
     const walker = cell.ownerDocument.createTreeWalker(cell, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
       if (node.nodeType === 1) {
-        if (node.tagName.toLowerCase() === "custom-entry") {
-          names.add(node.getAttribute("name") || node.getAttribute("epid") || String(names.size));
+        if (
+          node.matches(ENTRY_SELECTOR) &&
+          !(node.parentElement && node.parentElement.closest(ENTRY_SELECTOR))
+        ) {
+          const name = entryName(node);
+          if (name && !names.includes(name)) names.push(name);
         }
         continue;
       }
       if (!String(node.textContent || "").trim()) continue;
-      if (node.parentElement && node.parentElement.closest("custom-entry")) continue;
-      // Text before any entry: a description row.  Text after the entries
-      // is the recommendation title ("A + B").
-      break;
+      if (node.parentElement && node.parentElement.closest(ENTRY_SELECTOR)) continue;
+      break; // text before the entries, or the title after them
     }
-    return names.size;
+    return names;
   }
 
-  // Artifact recommendations, counted by head rows in the artifact block
-  // (under a heading about artifacts, until a weapon/team/talent heading):
-  // one entry = a full set, two or more = one 2+2 / 2-piece combination.
-  // The same in every layout: one table per recommendation (English) or
-  // several recommendations in one table (Russian).
-  function artifactRecommendationCounts(doc) {
-    const counts = { sets: 0, combos: 0 };
+  // Keys of a recommendations module, or null when it has no recommendation
+  // blocks.  Blocks start at a heading about talents, weapons, artifacts or
+  // teams and last until the next such heading.
+  //   weapons: unique weapons of all lists (a weapon listed for two roles is
+  //            paid once, owner 2026-12-05)
+  //   sets:    full sets (a head row with one artifact)
+  //   combos:  2+2 suggestions (a head row with two or more artifacts; one
+  //            table per suggestion in English, several per table in Russian)
+  //   teams:   rows of the team examples table
+  function recommendationKeys(root) {
+    if (!root || typeof root.querySelectorAll !== "function") return null;
+    const weapons = new Set();
+    const sets = new Set();
+    const combos = new Set();
+    const teams = new Set();
+    let talentOverview = false;
     let block = "";
-    for (const node of doc.body.querySelectorAll("h1, h2, h3, h4, table")) {
+    let teamExamples = false;
+    let found = false;
+    for (const node of root.querySelectorAll("h1, h2, h3, h4, table")) {
       if (node.tagName.toLowerCase() !== "table") {
         const title = String(node.textContent || "").toLowerCase();
-        if (/артефакт|artifact/.test(title)) block = "artifact";
-        else if (/оруж|weapon|отряд|team|талант|talent/.test(title)) block = "";
+        if (/обзор талантов|talent overview/.test(title)) {
+          talentOverview = true;
+          block = "talent";
+          found = true;
+        } else if (/артефакт|artifact/.test(title)) {
+          block = "artifact";
+          found = true;
+        } else if (/оруж|weapon/.test(title)) {
+          block = "weapon";
+          found = true;
+        } else if (/отряд|team/.test(title)) {
+          block = "team";
+          found = true;
+        }
+        teamExamples = /примеры отрядов|team examples/.test(title);
         continue;
       }
-      if (block !== "artifact") continue;
       for (const row of node.querySelectorAll("tr")) {
-        const entries = leadingEntries(row);
-        if (entries === 1) counts.sets += 1;
-        else if (entries > 1) counts.combos += 1;
+        if (block === "weapon" || block === "artifact") {
+          const names = leadingEntryNames(row);
+          if (!names.length) continue;
+          if (block === "weapon") names.forEach((name) => weapons.add(name));
+          else if (names.length === 1) sets.add(names[0]);
+          else combos.add([...names].sort().join(" + "));
+        } else if (teamExamples) {
+          const names = [...row.querySelectorAll(ENTRY_SELECTOR)].map(entryName).filter(Boolean);
+          const key = names.length
+            ? [...names].sort().join(" + ")
+            : String(row.textContent || "").replace(/\s+/g, " ").trim();
+          if (key) teams.add(key);
+        }
       }
     }
-    return counts;
+    if (!found) return null;
+    return {
+      talentOverview,
+      weapons: [...weapons],
+      sets: [...sets],
+      combos: [...combos],
+      teams: [...teams]
+    };
   }
 
-  function recommendationCounts(html) {
-    const doc = new DOMParser().parseFromString(html || "", "text/html");
-    const counts = { weapons: 0, ...artifactRecommendationCounts(doc), teams: 0, talentOverview: 0 };
-    for (const heading of doc.querySelectorAll("h1,h2,h3")) {
-      const title = (heading.textContent || "").trim().toLowerCase();
-      const nodes = [];
-      let node = heading.nextSibling;
-      while (node) {
-        if (node.nodeType === 1 && /^H[1-3]$/.test(node.tagName)) break;
-        nodes.push(node);
-        node = node.nextSibling;
-      }
-      const holder = doc.createElement("div");
-      for (const part of nodes) holder.appendChild(part.cloneNode(true));
-      const entries = [...holder.querySelectorAll("custom-entry")]
-        .map((entry) => entry.getAttribute("name"))
-        .filter(Boolean);
-      const unique = new Set(entries).size;
-      if (/обзор талантов|talent overview/.test(title)) counts.talentOverview = 1;
-      if (/(3★|4★|5★|оружие|weapon)/.test(title) && unique) counts.weapons += unique;
-      if (/примеры отрядов|team examples/.test(title)) {
-        counts.teams += holder.querySelectorAll("table tr").length;
-      }
-    }
-    return counts;
+  function recommendationKeysFromHtml(html) {
+    if (!html || !/custom-entry|<h[1-4]/i.test(html)) return null;
+    return recommendationKeys(new DOMParser().parseFromString(html, "text/html").body);
   }
 
   function countQuestDescriptions(html) {
@@ -1746,7 +1781,7 @@
                 };
               }
               if (/рекомендац|recommend/.test(name)) {
-                entry.recommendations = recommendationCounts(payload.data);
+                entry.recommendations = recommendationKeysFromHtml(payload.data);
               }
             }
           }
@@ -2466,7 +2501,8 @@
       rows: root.querySelectorAll("table tbody tr").length,
       dataRows: tableDataRows(root),
       relationshipRows: relationshipRowsInElement(root),
-      rawLength: (root.innerHTML || "").length
+      rawLength: (root.innerHTML || "").length,
+      recommendations: root.querySelector(ENTRY_SELECTOR) ? recommendationKeys(root) : null
     });
     return content;
   }
@@ -3862,7 +3898,9 @@
       const tableWhole =
         Boolean(table) && Boolean(tableModuleSection(table, module, module.titleEn, module.title));
       const timeline = isTimelineModule(module);
-      if (!mediaModule && !tableWhole && !timeline) for (const subsection of module.subsections || []) {
+      const recommendations =
+        analysis.menu === "Character Archive" && isRecommendationsModule(module);
+      if (!mediaModule && !tableWhole && !timeline && !recommendations) for (const subsection of module.subsections || []) {
         const baseSubsection = base.subsections[subsection.key] || { content: emptyContent() };
         const subsectionDelta = cachedDiffUnits(
           baseSubsection.content,
@@ -4083,6 +4121,16 @@
           50
         );
         if (row) rows.push({ ...row, delta: moduleDelta });
+      } else if (recommendations && !correctionsOnly) {
+        for (const row of recommendationEditResult(
+          candidates,
+          base.content,
+          module.content,
+          moduleDelta,
+          `edit|${module.key}`
+        )) {
+          rows.push({ ...row, delta: moduleDelta });
+        }
       } else if (timeline && !correctionsOnly) {
         const result = timelineEditAmounts(moduleDelta, base.content);
         if (result) rows.push({ ...result, key: `edit|${module.key}|${result.rule.id}`, delta: moduleDelta });
@@ -4821,7 +4869,8 @@
       additionalEntries: 0,
       mediaRich: 0,
       mediaLink: 0,
-      rawLength: 0
+      rawLength: 0,
+      recommendations: null
     };
   }
 
@@ -4922,6 +4971,7 @@
         content.videos.push(...units.videos);
         content.blocks.push(...units.blocks);
         content.sections.push(...htmlSections(payload.data));
+        content.recommendations = recommendationKeysFromHtml(payload.data) || content.recommendations;
         content.tables += units.tables;
         content.linkedTables += units.linkedTables || 0;
         content.linkedRows += units.linkedRows || 0;
@@ -5822,7 +5872,14 @@
             english
           ).name
         : "";
-      const moduleNameEn = englishSectionName(englishName || moduleName);
+      // A title with a known translation is authoritative: the English page
+      // can name the same module id differently (11163: module 34 is
+      // "Media" in English).  The reference only names unknown titles.
+      const knownEnglish = translateModule(String(moduleName || "").trim());
+      const moduleNameEn =
+        knownEnglish && knownEnglish !== String(moduleName || "").trim()
+          ? knownEnglish
+          : englishSectionName(englishName || moduleName);
       const overviewPseudo = {
         key: `audit-${id}`,
         title: moduleName,
@@ -5858,8 +5915,11 @@
           tableBareRewards(table, (delta.sections || []).length > 0, moduleNameEn, moduleName)
         : null;
       const timelineModule = isTimelineModule({ titleEn: moduleNameEn, title: moduleName });
+      const recommendationsModule =
+        menu === "Character Archive" &&
+        isRecommendationsModule({ titleEn: moduleNameEn, title: moduleName });
       for (const sectionDelta of delta.sections || []) {
-        if (placeOverview || tableSection || timelineModule) break;
+        if (placeOverview || tableSection || timelineModule || recommendationsModule) break;
         const pseudo = {
           title: sectionDelta.title,
           titleEn:
@@ -6179,6 +6239,21 @@
           fixedLocalization = tableScore.localization;
           if (suggested > 0 && type === "Non") type = "AddNewContent";
         }
+      }
+      if (recommendationsModule && hasAnyDelta(delta)) {
+        const recommendationRowsAdded = recommendationEditResult(
+          candidates,
+          oldContent,
+          newContent,
+          delta,
+          `audit|${id}`
+        );
+        suggested = recommendationRowsAdded.reduce((sum, row) => sum + row.reward.min, 0);
+        fixedLocalization = recommendationRowsAdded.reduce(
+          (sum, row) => sum + row.localization.min,
+          0
+        );
+        if (suggested > 0 && type === "Non") type = "AddNewContent";
       }
       if (timelineModule && hasAnyDelta(delta)) {
         const result = timelineEditAmounts(delta, oldContent);
@@ -6842,9 +6917,7 @@
     return original;
   }
 
-  // Character Archive "Weapon and Artifact Recommendations": every rate comes
-  // from the sheet rule of the same name; only the counts are detected here.
-  const RECOMMENDATION_COUNTS = [
+  const RECOMMENDATION_FIELDS = [
     ["Talent Overview", "talentOverview"],
     ["Weapon Recommendations", "weapons"],
     ["Artifact Recommendations", "sets"],
@@ -6852,28 +6925,68 @@
     ["Team Recommendations", "teams"]
   ];
 
-  function recommendationRows(module, candidates) {
-    const counts = module.recommendations;
-    if (!counts) return null;
+  function recommendationTotal(keys, field) {
+    if (!keys) return 0;
+    if (field === "talentOverview") return keys.talentOverview ? 1 : 0;
+    return (keys[field] || []).length;
+  }
+
+  // Rows for recommendations added between two key sets (old = null for the
+  // article view: everything is new).  Per-unit rules pay the new keys; a
+  // tiered rule (2+2) pays the step from the old total to the new one.
+  function recommendationEditRows(candidates, oldKeys, newKeys, keyPrefix) {
+    if (!newKeys) return [];
     const rules = ((state.data && state.data.content) || []).filter((rule) =>
       ruleMatchesMenu(rule, candidates)
     );
     const rows = [];
-    for (const [section, field] of RECOMMENDATION_COUNTS) {
+    for (const [section, field] of RECOMMENDATION_FIELDS) {
       const rule = rules.find((candidate) =>
         (candidate.sections || []).some((name) => normalise(name) === normalise(section))
       );
-      const quantity = Number(counts[field]) || 0;
-      if (!rule || !quantity) continue;
-      const key = `${module.key}|${rule.id}`;
-      rows.push({
-        rule,
-        key,
-        quantity,
-        reward: amountFor(rule, quantity, false, key),
-        localization: localizationAmountFor(rule, quantity, key, module)
-      });
+      if (!rule) continue;
+      const before = recommendationTotal(oldKeys, field);
+      const added =
+        field === "talentOverview"
+          ? newKeys.talentOverview && !(oldKeys && oldKeys.talentOverview) ? 1 : 0
+          : (newKeys[field] || []).filter(
+              (key) => !((oldKeys && oldKeys[field]) || []).includes(key)
+            ).length;
+      if (!added) continue;
+      const key = `${keyPrefix}|${rule.id}`;
+      let reward;
+      let localization;
+      if ((rule.reward.tiers || []).length) {
+        const tier = (count, loc) => (count > 0 ? amountFor(rule, count, loc, key).min : 0);
+        const step = (loc) => Math.max(0, tier(before + added, loc) - tier(before, loc));
+        reward = { min: step(false), max: step(false) };
+        localization = { min: step(true), max: step(true) };
+      } else {
+        reward = amountFor(rule, added, false, key);
+        localization = localizationAmountFor(rule, added, key, null);
+      }
+      rows.push({ rule, key, quantity: added, reward, localization });
     }
+    return rows;
+  }
+
+  // Editor and audit: the recommendations added by an edit.  A change that
+  // adds no recommendation (a note, a stat line) is a content edit.
+  function recommendationEditResult(candidates, oldContent, newContent, delta, keyPrefix) {
+    const rows = recommendationEditRows(
+      candidates,
+      oldContent && oldContent.recommendations,
+      newContent && newContent.recommendations,
+      keyPrefix
+    );
+    if (rows.length) return rows;
+    const edit = ruleEditAmounts(null, null, delta, oldContent);
+    return edit ? [{ ...edit, key: `${keyPrefix}|${edit.rule.id}` }] : [];
+  }
+
+  function recommendationRows(module, candidates) {
+    const keys = module.recommendations || (module.content && module.content.recommendations);
+    const rows = recommendationEditRows(candidates, null, keys, module.key);
     return rows.length ? rows : false;
   }
 
@@ -9722,7 +9835,7 @@
           } else if (
             analysis.menu === "Character Archive" &&
             isRecommendationsModule(module) &&
-            module.recommendations
+            (module.recommendations || (module.content && module.content.recommendations))
           ) {
             special = recommendationRows(module, candidates);
           } else if (

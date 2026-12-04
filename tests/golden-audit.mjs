@@ -5,8 +5,10 @@
 // page.  The audit totals must equal the article-view totals recorded in the
 // golden snapshot.
 //
-// Only categories whose scoring is unified across modes are checked
-// (UNIFIED below); add a category here when it moves to a shared rule module.
+// Only scoring that is unified across modes is checked.  UNIFIED lists whole
+// categories (totals must match); UNIFIED_MODULES lists modules of other
+// categories (that module's amounts must match).  Add to them when scoring
+// moves to shared code.
 //
 //   node tests/golden-audit.mjs                 all unified entries
 //   node tests/golden-audit.mjs --only 11990-ru-ru
@@ -18,6 +20,9 @@ import { fileURLToPath } from "node:url";
 import { launchExtension, clickPanelAction } from "./helpers/extension.mjs";
 
 const UNIFIED = new Set(["Domain", "Firearm"]);
+const UNIFIED_MODULES = {
+  "Character Archive": /рекомендац|recommend/i
+};
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const goldenDir = path.join(__dirname, "golden");
@@ -29,7 +34,8 @@ const key = (entry) => `${entry.id}-${entry.lang}`;
 const readJson = (file) => JSON.parse(fs.readFileSync(file, "utf8"));
 
 const entries = corpus.entries.filter(
-  (entry) => UNIFIED.has(entry.category) && (!ONLY || key(entry) === ONLY)
+  (entry) =>
+    (UNIFIED.has(entry.category) || UNIFIED_MODULES[entry.category]) && (!ONLY || key(entry) === ONLY)
 );
 if (!entries.length) throw new Error(`No unified corpus entry matches ${ONLY || "(all)"}`);
 
@@ -157,8 +163,16 @@ for (const entry of entries) {
   }
   await page.close();
 
-  const expected = { orig: snapshot.totals.orig, loc: snapshot.totals.loc };
-  const actual = { orig: audit.orig, loc: audit.loc };
+  let expected = { orig: snapshot.totals.orig, loc: snapshot.totals.loc };
+  let actual = { orig: audit.orig, loc: audit.loc };
+  const modulePattern = UNIFIED.has(entry.category) ? null : UNIFIED_MODULES[entry.category];
+  if (modulePattern) {
+    const rows = snapshot.rows.filter((row) => row.included && modulePattern.test(row.module));
+    const sum = (field) => rows.reduce((total, row) => total + row[field], 0);
+    expected = { module: rows[0]?.module || "", orig: sum("min"), loc: sum("locMin") };
+    const audited = audit.modules.find((module) => modulePattern.test(module.title));
+    actual = { module: audited?.title || "", orig: audited?.score || 0, loc: audited?.loc || 0 };
+  }
   if (errors.length) failures.push(`${key(entry)}: page errors: ${errors.join("; ")}`);
   if (JSON.stringify(expected) !== JSON.stringify(actual)) {
     failures.push(
