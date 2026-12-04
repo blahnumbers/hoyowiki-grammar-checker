@@ -1,0 +1,81 @@
+{
+ "entry": "11670-ru-ru",
+ "rows": [
+  {
+   "module": "Характеристики",
+   "included": true,
+   "name": "Icons & Description / Attributes",
+   "ruleId": "2.2-r48",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Галерея",
+   "included": true,
+   "name": "Gallery",
+   "ruleId": "2.2-r49",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Подробности",
+   "included": true,
+   "name": "Relationships",
+   "ruleId": "2.2-r105",
+   "qty": 8,
+   "min": 240,
+   "max": 240,
+   "locMin": 160,
+   "locMax": 160
+  },
+  {
+   "module": "Подробности",
+   "included": true,
+   "name": "Related Items",
+   "ruleId": "2.2-r106",
+   "qty": 1,
+   "min": 20,
+   "max": 20,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Abstract",
+   "included": true,
+   "name": "Icons & Description / Attributes",
+   "ruleId": "2.2-r48",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Additional Information",
+   "included": true,
+   "name": "Additional Information",
+   "ruleId": "2.2-r108",
+   "qty": 4,
+   "min": 120,
+   "max": 120,
+   "locMin": 80,
+   "locMax": 80
+  }
+ ],
+ "totals": {
+  "orig": {
+   "min": 410,
+   "max": 410
+  },
+  "loc": {
+   "min": 280,
+   "max": 280
+  }
+ }
+}

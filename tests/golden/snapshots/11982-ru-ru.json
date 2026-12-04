@@ -1,0 +1,114 @@
+{
+ "entry": "11982-ru-ru",
+ "rows": [
+  {
+   "module": "Характеристики",
+   "included": true,
+   "name": "Attributes",
+   "ruleId": "domain-attributes",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Галерея",
+   "included": true,
+   "name": "Gallery",
+   "ruleId": "domain-gallery",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Трофеи",
+   "included": true,
+   "name": "Loot",
+   "ruleId": "domain-loot",
+   "qty": 1,
+   "min": 20,
+   "max": 20,
+   "locMin": 20,
+   "locMax": 20
+  },
+  {
+   "module": "Подробности",
+   "included": true,
+   "name": "Trials / Trial",
+   "ruleId": "2.2-domain-5",
+   "qty": 1,
+   "min": 150,
+   "max": 150,
+   "locMin": 80,
+   "locMax": 80
+  },
+  {
+   "module": "Подробности",
+   "included": true,
+   "name": "Recommended Elements / Recommended Element",
+   "ruleId": "2.2-domain-6",
+   "qty": 1,
+   "min": 20,
+   "max": 20,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Подробности",
+   "included": true,
+   "name": "Monster List / Monsters",
+   "ruleId": "2.2-domain-7",
+   "qty": 4,
+   "min": 80,
+   "max": 80,
+   "locMin": 40,
+   "locMax": 40
+  },
+  {
+   "module": "Подробности",
+   "included": true,
+   "name": "Location / Locations",
+   "ruleId": "2.2-domain-8",
+   "qty": 1,
+   "min": 20,
+   "max": 20,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Abstract",
+   "included": true,
+   "name": "Icons & Description",
+   "ruleId": "domain-abstract",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Additional Information",
+   "included": true,
+   "name": "Additional Information",
+   "ruleId": "domain-additional",
+   "qty": 3,
+   "min": 30,
+   "max": 30,
+   "locMin": 30,
+   "locMax": 30
+  }
+ ],
+ "totals": {
+  "orig": {
+   "min": 350,
+   "max": 350
+  },
+  "loc": {
+   "min": 220,
+   "max": 220
+  }
+ }
+}

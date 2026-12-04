@@ -1,0 +1,26 @@
+{
+ "entry": "7786-ru-ru",
+ "rows": [
+  {
+   "module": "Game Mechanics — вся статья",
+   "included": true,
+   "name": "Game Mechanics — вся статья",
+   "ruleId": "checklist-Game Mechanics",
+   "qty": 1,
+   "min": 2480,
+   "max": 2480,
+   "locMin": 2480,
+   "locMax": 2480
+  }
+ ],
+ "totals": {
+  "orig": {
+   "min": 2480,
+   "max": 2480
+  },
+  "loc": {
+   "min": 2480,
+   "max": 2480
+  }
+ }
+}

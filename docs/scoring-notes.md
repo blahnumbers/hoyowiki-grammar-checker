@@ -1,7 +1,24 @@
 # Reward scoring notes
 
-These notes record rule decisions that override the older 2.2 spreadsheet
-wording. The extension code is the source of truth.
+**Source of truth:** the Rewards 2.2 tab of the team's rewards spreadsheet
+(including its cell comments), imported by `tools/parse_rewards.py`, plus the
+decisions below.  The decisions record what the spreadsheet does not say, or
+where the team pays differently from its wording.  Every number in the code
+must come from one of the two; a number with no source here or in the sheet
+is a bug.
+
+HoYoWiki's own per-module caps (`default_module_score`, `data/rewards/max_scores.json`)
+are **not** a source of rewards: the backend is rarely updated and still holds
+old 2.1 values (e.g. Character Archive Voice-Over 300).
+
+Decisions are dated; add new ones at the end of the relevant section.
+
+## General
+
+- A `-` in the sheet's localization column means **localization = original**
+  (used where localizing means writing the section from scratch). (2026-12-04)
+- Moderator audit and writer editor must pay exactly the same; there are no
+  audit-only rates. (2026-12-04)
 
 ## Overview
 
@@ -10,6 +27,8 @@ wording. The extension code is the source of truth.
 - A words-only header row is not a functional row.
 - This applies to Overview/Properties/Details modules in NPC, Geography
   (Nations), Groups (Affiliations) and Definitions articles.
+- Confirmed as correct current behaviour on 2026-12-04, although the sheet now
+  says "20/table".
 
 ## Relationships
 
@@ -19,8 +38,68 @@ section is treated as **Relationships** when it looks like a two-column table:
 - left column: names or wiki links / entries;
 - right column: text.
 
-The section title does not have to be literally "Relationships". The normal
-Relationships reward is **30 per relationship** (localization: **20**).
+The section title does not have to be literally "Relationships".
+
+- NPC, Nations/Affiliations, Definitions: **30 per relationship** (localization **20**).
+- Character Archive: **40 per relationship** (localization **20**). (2026-12-04)
+
+## Character Archive
+
+- Voice-Over: **100** as in Rewards 2.2; 300 is an old 2.1 / site-cap value and
+  is never paid. NPC Voice-Over stays 30 each. (2026-12-04)
+- Artifact Recommendations, 2+2 sets: `min(ceil(n / 2) * 50, 200)` for n
+  recommendations (1-2 = 50, 3-4 = 100, 5-6 = 150, 7+ = 200); localization in
+  the same steps: 30 / 70 / 100 / 140. (2026-12-04)
+
+## Timeline
+
+- **100 / 100** (not in the sheet; team practice). (2026-12-04)
+
+## Crafting / Forging tables
+
+- Every Crafting/Forging table is paid **50 / 40** (sheet: Cooking/Alchemy/Forging),
+  in materials and weapons alike. Several tables are paid separately (article
+  7193 is an example of this unusual layout). (2026-12-04)
+
+## Guide vs Tutorial
+
+- The extension cannot tell a writer-made Guide from an in-game Tutorial;
+  Guides are practically no longer written. No automatic Guide detection: a
+  Tutorial is always paid as a Tutorial. A manual "this is a Guide" choice may
+  be added to the panel later. (2026-12-04)
+
+## Domains
+
+Rules live in `extension/content/scoring/domain.js` and are used by all three
+modes. The domain type comes from the page's Type filter id
+(`filter_values.filter_key_67`), which is the same in every language:
+
+| id | type | Trials |
+|---|---|---|
+| 4391 | Domain of Forgery | 150 / 80 |
+| 4389 | Domain of Mastery | 150 / 80 |
+| 4390 | Domain of Blessing | 80 / 40 |
+| 4392 | Trounce Domain | 80 / 40 |
+| 4393 | Quest Domain | — (no Trials) |
+| 4394 | Special Domain | — (no Trials) |
+
+Other sections, the same in every domain type (2026-12-04):
+
+| section | reward / localization |
+|---|---|
+| Recommended Elements | 20 / 10 per row |
+| Trial Characters | 20 / 10 per row |
+| Monster List | 20 / 10 per row |
+| Rewards (any domain, incl. a bare rewards table in Properties) | 20 / 10 per row |
+| Location | 20 / 10 |
+| Trial Features, Ley Line Disorder, Trial Description | 10 / 10 each |
+| Loot | 20 / 20 |
+| Icons & Description, Attributes | 10 / 10 each |
+| Additional Information | 10 / 10 per record |
+| Gallery | 10 per image |
+
+The Russian name of Domain of Forgery is «Подземелье воли»; there is no
+"Domain of Will".
 
 ## Modes and languages
 
@@ -31,4 +110,5 @@ Section recognition must work the same in:
 3. the moderator audit.
 
 The canonical English section name is used for matching, so the rule must not
-depend on the UI or article language.
+depend on the UI or article language.  Prefer language-independent ids from
+the page JSON (menu_id, filter value ids) over names.

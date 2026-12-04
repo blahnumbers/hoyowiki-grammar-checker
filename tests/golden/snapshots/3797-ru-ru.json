@@ -1,0 +1,103 @@
+{
+ "entry": "3797-ru-ru",
+ "rows": [
+  {
+   "module": "Характеристики",
+   "included": true,
+   "name": "Icons & Description / Attributes",
+   "ruleId": "2.2-r46",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Галерея",
+   "included": true,
+   "name": "Gallery",
+   "ruleId": "2.2-r47",
+   "qty": 65,
+   "min": 650,
+   "max": 650,
+   "locMin": 650,
+   "locMax": 650
+  },
+  {
+   "module": "Видео",
+   "included": true,
+   "name": "Video Collection",
+   "ruleId": "2.2-r103",
+   "qty": 61,
+   "min": 610,
+   "max": 610,
+   "locMin": 610,
+   "locMax": 610
+  },
+  {
+   "module": "Подробности",
+   "included": true,
+   "name": "Лор (по словам, ID 237301566)",
+   "ruleId": "special-lore-words",
+   "qty": 1,
+   "min": 500,
+   "max": 500,
+   "locMin": 350,
+   "locMax": 350
+  },
+  {
+   "module": "Задания Архонтов",
+   "included": true,
+   "name": "Лор (по словам, ID 237301566)",
+   "ruleId": "special-lore-words",
+   "qty": 1,
+   "min": 1720,
+   "max": 1720,
+   "locMin": 1200,
+   "locMax": 1200
+  },
+  {
+   "module": "Медиа",
+   "included": true,
+   "name": "Media",
+   "ruleId": "media-module",
+   "qty": 9,
+   "min": 450,
+   "max": 450,
+   "locMin": 360,
+   "locMax": 360
+  },
+  {
+   "module": "Abstract",
+   "included": true,
+   "name": "Icons & Description / Attributes",
+   "ruleId": "2.2-r46",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Additional Information",
+   "included": true,
+   "name": "Additional Information",
+   "ruleId": "2.2-r102",
+   "qty": 7,
+   "min": 210,
+   "max": 210,
+   "locMin": 140,
+   "locMax": 140
+  }
+ ],
+ "totals": {
+  "orig": {
+   "min": 4160,
+   "max": 4160
+  },
+  "loc": {
+   "min": 3330,
+   "max": 3330
+  }
+ }
+}

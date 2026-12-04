@@ -1,0 +1,70 @@
+{
+ "entry": "13728-ru-ru",
+ "rows": [
+  {
+   "module": "Характеристики",
+   "included": true,
+   "name": "Icons & Description / Attributes",
+   "ruleId": "2.2-r17",
+   "qty": 1,
+   "min": 20,
+   "max": 20,
+   "locMin": 20,
+   "locMax": 20
+  },
+  {
+   "module": "Навык",
+   "included": true,
+   "name": "Skills",
+   "ruleId": "2.2-r20",
+   "qty": 6,
+   "min": 90,
+   "max": 90,
+   "locMin": 90,
+   "locMax": 90
+  },
+  {
+   "module": "Подробности",
+   "included": true,
+   "name": "Skin",
+   "ruleId": "2.2-r59",
+   "qty": 1,
+   "min": 30,
+   "max": 30,
+   "locMin": 20,
+   "locMax": 20
+  },
+  {
+   "module": "Подробности",
+   "included": true,
+   "name": "Shop",
+   "ruleId": "ac-shop",
+   "qty": 1,
+   "min": 20,
+   "max": 20,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Abstract",
+   "included": true,
+   "name": "Icons & Description / Attributes",
+   "ruleId": "2.2-r17",
+   "qty": 1,
+   "min": 20,
+   "max": 20,
+   "locMin": 20,
+   "locMax": 20
+  }
+ ],
+ "totals": {
+  "orig": {
+   "min": 180,
+   "max": 180
+  },
+  "loc": {
+   "min": 160,
+   "max": 160
+  }
+ }
+}

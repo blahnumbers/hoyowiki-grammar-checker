@@ -1,0 +1,158 @@
+{
+ "entry": "11163-ru-ru",
+ "rows": [
+  {
+   "module": "Характеристики",
+   "included": true,
+   "name": "Icon & Description / Attributes",
+   "ruleId": "2.2-r23",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Возвысить",
+   "included": true,
+   "name": "Ascend",
+   "ruleId": "2.2-r25",
+   "qty": 1,
+   "min": 100,
+   "max": 100,
+   "locMin": 70,
+   "locMax": 70
+  },
+  {
+   "module": "Галерея",
+   "included": true,
+   "name": "Gallery",
+   "ruleId": "2.2-r24",
+   "qty": 8,
+   "min": 80,
+   "max": 80,
+   "locMin": 80,
+   "locMax": 80
+  },
+  {
+   "module": "Таланты",
+   "included": true,
+   "name": "Talents",
+   "ruleId": "2.2-r27",
+   "qty": 1,
+   "min": 200,
+   "max": 200,
+   "locMin": 200,
+   "locMax": 200
+  },
+  {
+   "module": "Созвездие",
+   "included": true,
+   "name": "Constellation",
+   "ruleId": "2.2-r26",
+   "qty": 1,
+   "min": 100,
+   "max": 100,
+   "locMin": 100,
+   "locMax": 100
+  },
+  {
+   "module": "Видео",
+   "included": true,
+   "name": "Video Collection",
+   "ruleId": "2.2-r67",
+   "qty": 4,
+   "min": 40,
+   "max": 40,
+   "locMin": 40,
+   "locMax": 40
+  },
+  {
+   "module": "Рекомендации по оружию, артефактам и отрядам",
+   "included": true,
+   "name": "Weapon Recommendations",
+   "ruleId": "2.2-r63",
+   "qty": 11,
+   "min": 550,
+   "max": 550,
+   "locMin": 440,
+   "locMax": 440
+  },
+  {
+   "module": "Рекомендации по оружию, артефактам и отрядам",
+   "included": true,
+   "name": "Artifact Recommendations",
+   "ruleId": "2.2-r64",
+   "qty": 2,
+   "min": 100,
+   "max": 100,
+   "locMin": 80,
+   "locMax": 80
+  },
+  {
+   "module": "Лор",
+   "included": true,
+   "name": "Relationship",
+   "ruleId": "char-relationship",
+   "qty": 7,
+   "min": 280,
+   "max": 280,
+   "locMin": 210,
+   "locMax": 210
+  },
+  {
+   "module": "Медиа",
+   "included": true,
+   "name": "Media",
+   "ruleId": "media-module",
+   "qty": 6,
+   "min": 300,
+   "max": 300,
+   "locMin": 240,
+   "locMax": 240
+  },
+  {
+   "module": "Abstract",
+   "included": true,
+   "name": "Icon & Description / Attributes",
+   "ruleId": "2.2-r23",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Description",
+   "included": true,
+   "name": "Character Stories (pushed)",
+   "ruleId": "2.2-r28",
+   "qty": 1,
+   "min": 100,
+   "max": 100,
+   "locMin": 100,
+   "locMax": 100
+  },
+  {
+   "module": "Voice-Over",
+   "included": true,
+   "name": "Voice-Over",
+   "ruleId": "voice-over-full",
+   "qty": 1,
+   "min": 300,
+   "max": 300,
+   "locMin": 300,
+   "locMax": 300
+  }
+ ],
+ "totals": {
+  "orig": {
+   "min": 2170,
+   "max": 2170
+  },
+  "loc": {
+   "min": 1880,
+   "max": 1880
+  }
+ }
+}

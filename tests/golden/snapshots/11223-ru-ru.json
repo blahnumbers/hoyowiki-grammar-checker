@@ -1,0 +1,59 @@
+{
+ "entry": "11223-ru-ru",
+ "rows": [
+  {
+   "module": "Характеристики",
+   "included": true,
+   "name": "Icon & Description / Attributes",
+   "ruleId": "2.2-r30",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Комплект",
+   "included": true,
+   "name": "Set",
+   "ruleId": "2.2-r31",
+   "qty": 1,
+   "min": 20,
+   "max": 20,
+   "locMin": 20,
+   "locMax": 20
+  },
+  {
+   "module": "Рекомендации по персонажам",
+   "included": true,
+   "name": "Recommended Characters",
+   "ruleId": "recommended-characters",
+   "qty": 4,
+   "min": 200,
+   "max": 200,
+   "locMin": 160,
+   "locMax": 160
+  },
+  {
+   "module": "Description",
+   "included": true,
+   "name": "Story (pushed)",
+   "ruleId": "2.2-r35",
+   "qty": 1,
+   "min": 100,
+   "max": 100,
+   "locMin": 100,
+   "locMax": 100
+  }
+ ],
+ "totals": {
+  "orig": {
+   "min": 330,
+   "max": 330
+  },
+  "loc": {
+   "min": 290,
+   "max": 290
+  }
+ }
+}

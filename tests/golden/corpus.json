@@ -5,7 +5,9 @@
    "id": "7742",
    "lang": "ru-ru",
    "category": "Travelers' Tales",
-   "review": { "status": "unreviewed" }
+   "review": {
+    "status": "unreviewed"
+   }
   },
   {
    "id": "7193",
@@ -33,7 +35,12 @@
     "status": "partial",
     "notes": "Story (pushed) 60/60 is correct: '-' localization means same as original.",
     "knownWrong": [
-     { "row": "Forging", "now": "20/10", "should": "50/40", "why": "Owner decision: crafting/forging tables are 50/40 everywhere, weapons included." }
+     {
+      "row": "Forging",
+      "now": "20/10",
+      "should": "50/40",
+      "why": "Owner decision: crafting/forging tables are 50/40 everywhere, weapons included."
+     }
     ]
    }
   },
@@ -41,7 +48,10 @@
    "id": "2331",
    "lang": "en-us",
    "category": "Books",
-   "review": { "status": "reviewed", "notes": "Text 60/60 ('-' localization = same)." }
+   "review": {
+    "status": "reviewed",
+    "notes": "Text 60/60 ('-' localization = same)."
+   }
   },
   {
    "id": "3197",
@@ -56,13 +66,17 @@
    "id": "9348",
    "lang": "ru-ru",
    "category": "Teyvat's Resources",
-   "review": { "status": "unreviewed" }
+   "review": {
+    "status": "unreviewed"
+   }
   },
   {
    "id": "4239",
    "lang": "en-us",
    "category": "Teyvat's Resources",
-   "review": { "status": "unreviewed" }
+   "review": {
+    "status": "unreviewed"
+   }
   },
   {
    "id": "7020",
@@ -86,7 +100,151 @@
    "id": "10548",
    "lang": "en-us",
    "category": "Wildlife",
-   "review": { "status": "unreviewed" }
+   "review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "id": "11990",
+   "lang": "ru-ru",
+   "category": "Domain",
+   "review": {
+    "status": "unreviewed",
+    "notes": "Domain of Forgery (type id 4391). Expected amounts: docs/scoring-notes.md#domains."
+   }
+  },
+  {
+   "id": "11982",
+   "lang": "ru-ru",
+   "category": "Domain",
+   "review": {
+    "status": "unreviewed",
+    "notes": "Domain of Mastery (4389). Expected amounts: docs/scoring-notes.md#domains."
+   }
+  },
+  {
+   "id": "11974",
+   "lang": "ru-ru",
+   "category": "Domain",
+   "review": {
+    "status": "unreviewed",
+    "notes": "Domain of Blessing (4390). Expected amounts: docs/scoring-notes.md#domains.",
+    "knownWrong": [
+     {
+      "row": "Trials",
+      "now": "150/80",
+      "should": "80/40",
+      "why": "Trials are paid by domain type; Blessing and Trounce are 80/40."
+     }
+    ]
+   }
+  },
+  {
+   "id": "11952",
+   "lang": "ru-ru",
+   "category": "Domain",
+   "review": {
+    "status": "unreviewed",
+    "notes": "Trounce Domain (4392). Expected amounts: docs/scoring-notes.md#domains.",
+    "knownWrong": [
+     {
+      "row": "Trials",
+      "now": "150/80",
+      "should": "80/40",
+      "why": "Trials are paid by domain type; Blessing and Trounce are 80/40."
+     }
+    ]
+   }
+  },
+  {
+   "id": "11917",
+   "lang": "ru-ru",
+   "category": "Domain",
+   "review": {
+    "status": "unreviewed",
+    "notes": "Special Domain (4394); has a 'Related Domains' (Связанные подземелья) section with no rule yet. Expected amounts: docs/scoring-notes.md#domains."
+   }
+  },
+  {
+   "id": "11885",
+   "lang": "ru-ru",
+   "category": "Domain",
+   "review": {
+    "status": "unreviewed",
+    "notes": "Quest Domain (4393). Expected amounts: docs/scoring-notes.md#domains."
+   }
+  },
+  {
+   "id": "11163",
+   "lang": "ru-ru",
+   "category": "Character Archive",
+   "review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "id": "10809",
+   "lang": "ru-ru",
+   "category": "NPC Archive",
+   "review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "id": "11670",
+   "lang": "ru-ru",
+   "category": "Definitions",
+   "review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "id": "3797",
+   "lang": "ru-ru",
+   "category": "Nations",
+   "review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "id": "4599",
+   "lang": "ru-ru",
+   "category": "Affiliations",
+   "review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "id": "11223",
+   "lang": "ru-ru",
+   "category": "Artifacts",
+   "review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "id": "13732",
+   "lang": "ru-ru",
+   "category": "Enemies and Monsters",
+   "review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "id": "13728",
+   "lang": "ru-ru",
+   "category": "Action Cards",
+   "review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "id": "7786",
+   "lang": "ru-ru",
+   "category": "Tutorial",
+   "review": {
+    "status": "unreviewed"
+   }
   }
  ]
 }
