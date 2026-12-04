@@ -12,6 +12,8 @@
 //
 //   node tests/golden-audit.mjs                 all unified entries
 //   node tests/golden-audit.mjs --only 11990-ru-ru
+//   node tests/golden-audit.mjs --report        every entry, per-module
+//                                               differences, never fails
 
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -30,12 +32,14 @@ const corpus = JSON.parse(fs.readFileSync(path.join(goldenDir, "corpus.json"), "
 const argv = process.argv.slice(2);
 const onlyIndex = argv.indexOf("--only");
 const ONLY = onlyIndex >= 0 ? argv[onlyIndex + 1] : "";
+const REPORT = argv.includes("--report");
 const key = (entry) => `${entry.id}-${entry.lang}`;
 const readJson = (file) => JSON.parse(fs.readFileSync(file, "utf8"));
 
 const entries = corpus.entries.filter(
   (entry) =>
-    (UNIFIED.has(entry.category) || UNIFIED_MODULES[entry.category]) && (!ONLY || key(entry) === ONLY)
+    (REPORT || UNIFIED.has(entry.category) || UNIFIED_MODULES[entry.category]) &&
+    (!ONLY || key(entry) === ONLY)
 );
 if (!entries.length) throw new Error(`No unified corpus entry matches ${ONLY || "(all)"}`);
 
@@ -163,6 +167,30 @@ for (const entry of entries) {
   }
   await page.close();
 
+  if (REPORT) {
+    // Article-view amounts per module (snapshot rows) next to the audit's.
+    const article = new Map();
+    for (const row of snapshot.rows.filter((item) => item.included)) {
+      const current = article.get(row.module) || { orig: 0, loc: 0 };
+      current.orig += row.min;
+      current.loc += row.locMin;
+      article.set(row.module, current);
+    }
+    const lines = [];
+    const audited = new Map(audit.modules.map((module) => [module.title, module]));
+    for (const title of new Set([...article.keys(), ...audited.keys()])) {
+      const a = article.get(title) || { orig: 0, loc: 0 };
+      const b = audited.get(title) || { score: 0, loc: 0 };
+      if (a.orig !== b.score || a.loc !== b.loc) {
+        lines.push(`    ${title}: article ${a.orig}/${a.loc}, audit ${b.score}/${b.loc}`);
+      }
+    }
+    const totals = `article ${snapshot.totals.orig.min}/${snapshot.totals.loc.min}, audit ${audit.orig?.min}/${audit.loc?.min}`;
+    console.log(`${lines.length ? "DIFF" : "same"} ${key(entry)} (${entry.category}): ${totals}`);
+    if (lines.length) console.log(lines.join("\n"));
+    if (errors.length) console.log(`    page errors: ${errors.join("; ")}`);
+    continue;
+  }
   let expected = { orig: snapshot.totals.orig, loc: snapshot.totals.loc };
   let actual = { orig: audit.orig, loc: audit.loc };
   const modulePattern = UNIFIED.has(entry.category) ? null : UNIFIED_MODULES[entry.category];
