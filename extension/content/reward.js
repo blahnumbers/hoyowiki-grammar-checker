@@ -1495,9 +1495,58 @@
     return quotes + stories + descriptions;
   }
 
+  // Entries that open the first cell of a table row: the recommended
+  // artifacts of a "head" row.  A row that starts with text ("Бонусы:",
+  // "Set Bonus", notes) is a description row, even when it links sets.
+  function leadingEntries(row) {
+    const cell = row.querySelector("td, th");
+    if (!cell) return 0;
+    const names = new Set();
+    const walker = cell.ownerDocument.createTreeWalker(cell, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      if (node.nodeType === 1) {
+        if (node.tagName.toLowerCase() === "custom-entry") {
+          names.add(node.getAttribute("name") || node.getAttribute("epid") || String(names.size));
+        }
+        continue;
+      }
+      if (!String(node.textContent || "").trim()) continue;
+      if (node.parentElement && node.parentElement.closest("custom-entry")) continue;
+      // Text before any entry: a description row.  Text after the entries
+      // is the recommendation title ("A + B").
+      break;
+    }
+    return names.size;
+  }
+
+  // Artifact recommendations, counted by head rows in the artifact block
+  // (under a heading about artifacts, until a weapon/team/talent heading):
+  // one entry = a full set, two or more = one 2+2 / 2-piece combination.
+  // The same in every layout: one table per recommendation (English) or
+  // several recommendations in one table (Russian).
+  function artifactRecommendationCounts(doc) {
+    const counts = { sets: 0, combos: 0 };
+    let block = "";
+    for (const node of doc.body.querySelectorAll("h1, h2, h3, h4, table")) {
+      if (node.tagName.toLowerCase() !== "table") {
+        const title = String(node.textContent || "").toLowerCase();
+        if (/артефакт|artifact/.test(title)) block = "artifact";
+        else if (/оруж|weapon|отряд|team|талант|talent/.test(title)) block = "";
+        continue;
+      }
+      if (block !== "artifact") continue;
+      for (const row of node.querySelectorAll("tr")) {
+        const entries = leadingEntries(row);
+        if (entries === 1) counts.sets += 1;
+        else if (entries > 1) counts.combos += 1;
+      }
+    }
+    return counts;
+  }
+
   function recommendationCounts(html) {
     const doc = new DOMParser().parseFromString(html || "", "text/html");
-    const counts = { weapons: 0, sets: 0, combos: 0, teams: 0, talentOverview: 0 };
+    const counts = { weapons: 0, ...artifactRecommendationCounts(doc), teams: 0, talentOverview: 0 };
     for (const heading of doc.querySelectorAll("h1,h2,h3")) {
       const title = (heading.textContent || "").trim().toLowerCase();
       const nodes = [];
@@ -1515,8 +1564,6 @@
       const unique = new Set(entries).size;
       if (/обзор талантов|talent overview/.test(title)) counts.talentOverview = 1;
       if (/(3★|4★|5★|оружие|weapon)/.test(title) && unique) counts.weapons += unique;
-      if (/(полные комплекты|full sets)/.test(title) && unique) counts.sets += unique;
-      if (/(комбинация 2\/2|2\/2)/.test(title) && unique) counts.combos += unique;
       if (/примеры отрядов|team examples/.test(title)) {
         counts.teams += holder.querySelectorAll("table tr").length;
       }
@@ -5949,22 +5996,6 @@
         section.localization = score > 0 ? Math.min(localization, score) : 0;
       }
       if (placeOverview) sectionRows.length = 0;
-      // Domain "Properties" often keeps "Trial Features"/"Trial Description"
-      // headings inside table cells.  htmlSections skips those (to avoid media
-      // card titles), but the Domain rules pay them 10 each.
-      if (menu === "Domain" && /^(properties|details)$/i.test(moduleNameEn)) {
-        const trialPattern =
-          /trial features|challenge features|trial description|challenge description|особенности испытани|описание испытани|подробности испытани/i;
-        for (const heading of delta.headings.added || []) {
-          const title = String(heading || "").trim();
-          if (!title || !trialPattern.test(title)) continue;
-          if (sectionRows.some((row) => normalise(row.title) === normalise(title))) continue;
-          // Audit-only so far: the article view and the editor do not see
-          // headings inside table cells.
-          const rate = DOMAIN.rateFor(DOMAIN.sectionFor(title) || DOMAIN.sectionFor("Trial Features"), domainType);
-          sectionRows.push({ title, delta, rules: [], score: rate.reward.min, localization: rate.localization.min });
-        }
-      }
       if (menu === "Action Cards") {
         for (let index = sectionRows.length - 1; index >= 0; index -= 1) {
           if (isActionCardSourceTitle(sectionRows[index].title)) {
@@ -6811,49 +6842,39 @@
     return original;
   }
 
-  function recommendationAmounts(rule, module) {
+  // Character Archive "Weapon and Artifact Recommendations": every rate comes
+  // from the sheet rule of the same name; only the counts are detected here.
+  const RECOMMENDATION_COUNTS = [
+    ["Talent Overview", "talentOverview"],
+    ["Weapon Recommendations", "weapons"],
+    ["Artifact Recommendations", "sets"],
+    ["Artifact Recommendations: 2+2 set", "combos"],
+    ["Team Recommendations", "teams"]
+  ];
+
+  function recommendationRows(module, candidates) {
     const counts = module.recommendations;
     if (!counts) return null;
-    if (ruleHasSection(rule, "Weapon Recommendations") && counts.weapons) {
-      return {
-        quantity: counts.weapons,
-        reward: { min: counts.weapons * 50, max: counts.weapons * 50 },
-        localization: { min: counts.weapons * 40, max: counts.weapons * 40 }
-      };
+    const rules = ((state.data && state.data.content) || []).filter((rule) =>
+      ruleMatchesMenu(rule, candidates)
+    );
+    const rows = [];
+    for (const [section, field] of RECOMMENDATION_COUNTS) {
+      const rule = rules.find((candidate) =>
+        (candidate.sections || []).some((name) => normalise(name) === normalise(section))
+      );
+      const quantity = Number(counts[field]) || 0;
+      if (!rule || !quantity) continue;
+      const key = `${module.key}|${rule.id}`;
+      rows.push({
+        rule,
+        key,
+        quantity,
+        reward: amountFor(rule, quantity, false, key),
+        localization: localizationAmountFor(rule, quantity, key, module)
+      });
     }
-    if (ruleHasSection(rule, "Artifact Recommendations: 2+2 set") && counts.combos) {
-      // 50 per started pair of recommendations, at most 200 (1-2: 50,
-      // 3-4: 100, 5-6: 150, 7+: 200); localization 30/70/100/140.
-      const step = Math.min(Math.ceil(counts.combos / 2), 4);
-      const localization = [0, 30, 70, 100, 140][step];
-      return {
-        quantity: counts.combos,
-        reward: { min: step * 50, max: step * 50 },
-        localization: { min: localization, max: localization }
-      };
-    }
-    if (ruleHasSection(rule, "Artifact Recommendations") && counts.sets) {
-      return {
-        quantity: counts.sets,
-        reward: { min: counts.sets * 50, max: counts.sets * 50 },
-        localization: { min: counts.sets * 40, max: counts.sets * 40 }
-      };
-    }
-    if (ruleHasSection(rule, "Team Recommendations") && counts.teams) {
-      return {
-        quantity: counts.teams,
-        reward: { min: counts.teams * 30, max: counts.teams * 30 },
-        localization: { min: counts.teams * 20, max: counts.teams * 20 }
-      };
-    }
-    if (ruleHasSection(rule, "Talent Overview") && counts.talentOverview) {
-      return {
-        quantity: 1,
-        reward: { min: 80, max: 80 },
-        localization: { min: 60, max: 60 }
-      };
-    }
-    return null;
+    return rows.length ? rows : false;
   }
 
   function mediaAmounts(module) {
@@ -9700,6 +9721,12 @@
             ].filter(Boolean);
           } else if (
             analysis.menu === "Character Archive" &&
+            isRecommendationsModule(module) &&
+            module.recommendations
+          ) {
+            special = recommendationRows(module, candidates);
+          } else if (
+            analysis.menu === "Character Archive" &&
             isCharacterLoreModule(module)
           ) {
             special = characterLoreRows(module);
@@ -9886,24 +9913,15 @@
                 }
                 const key = `${subsection.key}|${rule.id}`;
                 const media = isMediaRule(rule) ? mediaAmounts(subsection) : null;
-                const recommendation = media ? null : recommendationAmounts(rule, module);
                 let quantity = media
                   ? media.quantity
-                  : recommendation
-                    ? recommendation.quantity
-                    : state.qty[key] != null
-                      ? state.qty[key]
-                      : suggestQuantity(rule, subsection, null);
-                let reward = media
-                  ? media.reward
-                  : recommendation
-                    ? recommendation.reward
-                    : amountFor(rule, quantity, false, key);
+                  : state.qty[key] != null
+                    ? state.qty[key]
+                    : suggestQuantity(rule, subsection, null);
+                let reward = media ? media.reward : amountFor(rule, quantity, false, key);
                 let localization = media
                   ? media.localization
-                  : recommendation
-                    ? recommendation.localization
-                    : localizationAmountFor(rule, quantity, key, module);
+                  : localizationAmountFor(rule, quantity, key, module);
                 if (isOverviewRule(rule)) {
                   const overview = overviewRowFor(module, analysis.menu);
                   if (overview) {
@@ -10017,29 +10035,16 @@
                   continue;
                 }
                 const key = `${module.key}|${rule.id}`;
-                const recommendation = recommendationAmounts(rule, module);
-                const media = recommendation
-                  ? null
-                  : isMediaRule(rule)
-                    ? mediaAmounts(module)
-                    : null;
-                let quantity = recommendation
-                  ? recommendation.quantity
-                  : media
-                    ? media.quantity
-                    : state.qty[key] != null
-                      ? state.qty[key]
-                      : suggestQuantity(rule, module, null);
-                let reward = recommendation
-                  ? recommendation.reward
-                  : media
-                    ? media.reward
-                    : amountFor(rule, quantity, false, key);
-                let localization = recommendation
-                  ? recommendation.localization
-                  : media
-                    ? media.localization
-                    : localizationAmountFor(rule, quantity, key, module);
+                const media = isMediaRule(rule) ? mediaAmounts(module) : null;
+                let quantity = media
+                  ? media.quantity
+                  : state.qty[key] != null
+                    ? state.qty[key]
+                    : suggestQuantity(rule, module, null);
+                let reward = media ? media.reward : amountFor(rule, quantity, false, key);
+                let localization = media
+                  ? media.localization
+                  : localizationAmountFor(rule, quantity, key, module);
                 if (isOverviewRule(rule)) {
                   const overview = overviewRowFor(module, analysis.menu);
                   if (overview) {

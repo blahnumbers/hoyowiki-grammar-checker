@@ -356,6 +356,7 @@ def main() -> None:
     # Localization per size tier when the sheet only gives a range.
     localization_tiers = {
         "2.2/offering/properties": [70.0, 100.0, 140.0],  # 2026-12-05
+        "2.2/character-archive/artifact-recommendations-2-2-set": [30.0, 70.0, 100.0, 140.0],  # 2026-12-04
     }
     for rule in rules:
         tiers = localization_tiers.get(rule["id"])

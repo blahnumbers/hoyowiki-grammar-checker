@@ -50,9 +50,15 @@ The section title does not have to be literally "Relationships".
 - Voice-Over: **100** as in Rewards 2.2; 300 is an old 2.1 / site-cap value and
   is never paid. NPC Voice-Over stays 30 each. (2026-12-04)
 - Artifact Recommendations, 2+2 sets: `min(ceil(n / 2) * 50, 200)` for n
-  recommendations (counted like full-set recommendations: unique artifact
-  entries in the 2/2 block) (1-2 = 50, 3-4 = 100, 5-6 = 150, 7+ = 200); localization in
+  suggestions (1-2 = 50, 3-4 = 100, 5-6 = 150, 7+ = 200); localization in
   the same steps: 30 / 70 / 100 / 140. (2026-12-04)
+- Counting artifact recommendations (2026-12-05): in the artifact block, a
+  recommendation is a table row whose first cell starts with artifact
+  entries. One entry = a full set; two or more = one 2+2 suggestion. Rows
+  that start with text (bonuses, notes, "where to find") are not counted.
+  Works for one table per suggestion (English: a 2-piece/2-piece table with
+  four sets is one suggestion) and several per table (Russian). Examples:
+  11827 (1 suggestion), 2850 ru (4), 2850 en (1).
 
 ## Timeline
 
@@ -88,6 +94,10 @@ The section title does not have to be literally "Relationships".
   ru-ru checked); only a section literally titled "Guide" gets that rate.
 
 ## Domains
+
+- Additional Information: each entry is 10 / 10, whatever its free-form title
+  (trial features, trial description, ley line disorder…). Example: 11970.
+  (2026-12-05)
 
 Rules live in `extension/content/scoring/domain.js` and are used by all three
 modes. The domain type comes from the page's Type filter id

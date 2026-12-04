@@ -156,7 +156,7 @@
    "category": "Character Archive",
    "review": {
     "status": "partial",
-    "notes": "Relationship 40/20 each and Voice-Over 100 checked against Rewards 2.2 + owner decisions (2026-12-04)."
+    "notes": "Relationship 40/20 each and Voice-Over 100 checked against Rewards 2.2 + owner decisions (2026-12-04). Recommendations: 2 full sets, 2 combos (2+2 = 50/30), talent overview and teams now counted."
    }
   },
   {
@@ -257,6 +257,42 @@
    "review": {
     "status": "partial",
     "notes": "Firearm Customization 50/40, Gallery 10/image, Attributes and Icons 10/10; Additional Information has no Firearm rate."
+   }
+  },
+  {
+   "id": "11970",
+   "lang": "ru-ru",
+   "category": "Domain",
+   "review": {
+    "status": "partial",
+    "notes": "Additional Information: each entry (free-form title, e.g. trial features) is 10/10; 3 entries = 30 (owner, 2026-12-05)."
+   }
+  },
+  {
+   "id": "11827",
+   "lang": "ru-ru",
+   "category": "Character Archive",
+   "review": {
+    "status": "partial",
+    "notes": "Artifact recommendations: 3 full sets (150/120) and one 2+2 suggestion (50/30), confirmed by owner."
+   }
+  },
+  {
+   "id": "2850",
+   "lang": "ru-ru",
+   "category": "Character Archive",
+   "review": {
+    "status": "partial",
+    "notes": "Four 2+2 suggestions in one table = 100/70, confirmed by owner. Weapons are counted per heading (support and main DPS lists), so a weapon listed for both roles counts twice: unconfirmed."
+   }
+  },
+  {
+   "id": "2850",
+   "lang": "en-us",
+   "category": "Character Archive",
+   "review": {
+    "status": "partial",
+    "notes": "One 2-piece/2-piece table = one 2+2 suggestion (50/30), confirmed by owner."
    }
   }
  ]

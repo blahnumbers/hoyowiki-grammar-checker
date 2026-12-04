@@ -2200,18 +2200,33 @@
     "note": ""
    },
    "localization": {
-    "raw": "30-140 (depending on the amount)",
-    "variants": [
+    "raw": "30/70/100/140",
+    "variants": [],
+    "tiers": [
+     30.0,
+     70.0,
+     100.0,
+     140.0
+    ],
+    "thresholds": [
      {
-      "unit": "flat",
-      "min": 30.0,
-      "max": 140.0,
-      "note": ""
+      "min": 1.0,
+      "max": 2.0
+     },
+     {
+      "min": 3.0,
+      "max": 4.0
+     },
+     {
+      "min": 5.0,
+      "max": 6.0
+     },
+     {
+      "min": 7.0,
+      "max": 8.0
      }
     ],
-    "tiers": [],
-    "thresholds": [],
-    "note": ""
+    "note": "owner decision"
    },
    "comments": [
     {

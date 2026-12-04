@@ -1,0 +1,169 @@
+{
+ "entry": "2850-ru-ru",
+ "rows": [
+  {
+   "module": "Характеристики",
+   "included": true,
+   "name": "Icon & Description / Attributes",
+   "ruleId": "2.2/character-archive+npc/icon-description+attributes",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Возвысить",
+   "included": true,
+   "name": "Ascend",
+   "ruleId": "2.2/character-archive/ascend",
+   "qty": 1,
+   "min": 100,
+   "max": 100,
+   "locMin": 70,
+   "locMax": 70
+  },
+  {
+   "module": "Галерея",
+   "included": true,
+   "name": "Gallery",
+   "ruleId": "2.2/character-archive+npc/gallery",
+   "qty": 7,
+   "min": 70,
+   "max": 70,
+   "locMin": 70,
+   "locMax": 70
+  },
+  {
+   "module": "Таланты",
+   "included": true,
+   "name": "Talents",
+   "ruleId": "2.2/character-archive/talents",
+   "qty": 1,
+   "min": 200,
+   "max": 200,
+   "locMin": 200,
+   "locMax": 200
+  },
+  {
+   "module": "Созвездие",
+   "included": true,
+   "name": "Constellation",
+   "ruleId": "2.2/character-archive/constellation",
+   "qty": 1,
+   "min": 100,
+   "max": 100,
+   "locMin": 100,
+   "locMax": 100
+  },
+  {
+   "module": "Рекомендации по оружию, артефактам и отрядам",
+   "included": true,
+   "name": "Talent Overview",
+   "ruleId": "2.2/character-archive/talent-overview",
+   "qty": 1,
+   "min": 80,
+   "max": 80,
+   "locMin": 60,
+   "locMax": 60
+  },
+  {
+   "module": "Рекомендации по оружию, артефактам и отрядам",
+   "included": true,
+   "name": "Weapon Recommendations",
+   "ruleId": "2.2/character-archive/weapon-recommendations",
+   "qty": 16,
+   "min": 800,
+   "max": 800,
+   "locMin": 640,
+   "locMax": 640
+  },
+  {
+   "module": "Рекомендации по оружию, артефактам и отрядам",
+   "included": true,
+   "name": "Artifact Recommendations",
+   "ruleId": "2.2/character-archive/artifact-recommendations",
+   "qty": 3,
+   "min": 150,
+   "max": 150,
+   "locMin": 120,
+   "locMax": 120
+  },
+  {
+   "module": "Рекомендации по оружию, артефактам и отрядам",
+   "included": true,
+   "name": "Artifact Recommendations: 2+2 set",
+   "ruleId": "2.2/character-archive/artifact-recommendations-2-2-set",
+   "qty": 4,
+   "min": 100,
+   "max": 100,
+   "locMin": 70,
+   "locMax": 70
+  },
+  {
+   "module": "Рекомендации по оружию, артефактам и отрядам",
+   "included": true,
+   "name": "Team Recommendations",
+   "ruleId": "2.2/character-archive/team-recommendations",
+   "qty": 11,
+   "min": 330,
+   "max": 330,
+   "locMin": 220,
+   "locMax": 220
+  },
+  {
+   "module": "Медиа",
+   "included": true,
+   "name": "Media",
+   "ruleId": "media-module",
+   "qty": 38,
+   "min": 1900,
+   "max": 1900,
+   "locMin": 1520,
+   "locMax": 1520
+  },
+  {
+   "module": "Abstract",
+   "included": true,
+   "name": "Icon & Description / Attributes",
+   "ruleId": "2.2/character-archive+npc/icon-description+attributes",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Description",
+   "included": true,
+   "name": "Character Stories (pushed)",
+   "ruleId": "2.2/character-archive/character-stories",
+   "qty": 1,
+   "min": 100,
+   "max": 100,
+   "locMin": 100,
+   "locMax": 100
+  },
+  {
+   "module": "Voice-Over",
+   "included": true,
+   "name": "Voice-Over",
+   "ruleId": "voice-over-full",
+   "qty": 1,
+   "min": 100,
+   "max": 100,
+   "locMin": 100,
+   "locMax": 100
+  }
+ ],
+ "totals": {
+  "orig": {
+   "min": 4050,
+   "max": 4050
+  },
+  "loc": {
+   "min": 3290,
+   "max": 3290
+  }
+ }
+}

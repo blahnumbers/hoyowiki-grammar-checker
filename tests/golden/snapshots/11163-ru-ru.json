@@ -70,6 +70,17 @@
   {
    "module": "Рекомендации по оружию, артефактам и отрядам",
    "included": true,
+   "name": "Talent Overview",
+   "ruleId": "2.2/character-archive/talent-overview",
+   "qty": 1,
+   "min": 80,
+   "max": 80,
+   "locMin": 60,
+   "locMax": 60
+  },
+  {
+   "module": "Рекомендации по оружию, артефактам и отрядам",
+   "included": true,
    "name": "Weapon Recommendations",
    "ruleId": "2.2/character-archive/weapon-recommendations",
    "qty": 11,
@@ -88,6 +99,28 @@
    "max": 100,
    "locMin": 80,
    "locMax": 80
+  },
+  {
+   "module": "Рекомендации по оружию, артефактам и отрядам",
+   "included": true,
+   "name": "Artifact Recommendations: 2+2 set",
+   "ruleId": "2.2/character-archive/artifact-recommendations-2-2-set",
+   "qty": 2,
+   "min": 50,
+   "max": 50,
+   "locMin": 30,
+   "locMax": 30
+  },
+  {
+   "module": "Рекомендации по оружию, артефактам и отрядам",
+   "included": true,
+   "name": "Team Recommendations",
+   "ruleId": "2.2/character-archive/team-recommendations",
+   "qty": 3,
+   "min": 90,
+   "max": 90,
+   "locMin": 60,
+   "locMax": 60
   },
   {
    "module": "Лор",
@@ -147,12 +180,12 @@
  ],
  "totals": {
   "orig": {
-   "min": 1970,
-   "max": 1970
+   "min": 2190,
+   "max": 2190
   },
   "loc": {
-   "min": 1610,
-   "max": 1610
+   "min": 1760,
+   "max": 1760
   }
  }
 }
