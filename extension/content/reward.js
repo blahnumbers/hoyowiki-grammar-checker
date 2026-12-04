@@ -96,7 +96,48 @@
     "Подземелье воли": "Domain",
     "Подземелья воли": "Domain",
     "Огнестрельное оружие": "Firearm",
-    "Костюмы персонажей": "Character Outfits"
+    "Костюмы персонажей": "Character Outfits",
+
+    "Definiciones": "Definitions",
+    "Erl?uterung der Begriffe": "Definitions",
+    "D?finitions": "Definitions",
+    "Definizioni": "Definitions",
+    "Defini??es": "Definitions",
+    "Tan?mlar": "Definitions",
+    "????": "Definitions",
+    "????": "Definitions",
+    "????": "Definitions",
+    "?? ??": "Definitions",
+    "Glosarium": "Definitions",
+    "???????????": "Definitions",
+    "Gi?i Th?ch T? Ng?": "Definitions",
+    "Naciones": "Nations",
+    "Regionen": "Nations",
+    "Nations": "Nations",
+    "Nazione": "Nations",
+    "Na??o": "Nations",
+    "Uluslar": "Nations",
+    "??": "Nations",
+    "??": "Nations",
+    "?": "Nations",
+    "??": "Nations",
+    "Bangsa": "Nations",
+    "????????": "Nations",
+    "??t N??c": "Nations",
+    "Groups": "Affiliations",
+    "Organizaciones": "Affiliations",
+    "Organisationen": "Affiliations",
+    "Organisations": "Affiliations",
+    "Organizzazioni": "Affiliations",
+    "Organiza??es": "Affiliations",
+    "Kurulu?lar": "Affiliations",
+    "??": "Affiliations",
+    "??": "Affiliations",
+    "??": "Affiliations",
+    "Organisasi": "Affiliations",
+    "??????": "Affiliations",
+    "T? Ch?c": "Affiliations",
+
   };
 
   const MODULE_RU = {
@@ -256,7 +297,96 @@
     "ร้านค้า": "Shop",
     "Cửa Hàng": "Shop",
     "Negozio": "Shop",
-    "商店": "Shop"
+    "商店": "Shop",
+
+    // Lore-kind module titles across all wiki languages.  Ambiguous words
+    // (French "Histoire", Portuguese "Hist?ria", Indonesian "Kisah",
+    // Vietnamese "C?u Chuy?n") are intentionally absent: the English API by
+    // module order handles those without misclassifying Description.
+    "Geschichte": "Lore",
+    "Storia": "Lore",
+    "??": "Lore",
+    "??": "Lore",
+    "??": "Lore",
+    "??? ? ??": "Lore",
+    "?????????": "Lore",
+    "Eventos": "Event",
+    "Eventi": "Event",
+    "Aktionen": "Event",
+    "?v?nements": "Event",
+    "Etkinlikler": "Event",
+    "??": "Event",
+    "??": "Event",
+    "????": "Event",
+    "??": "Event",
+    "???????": "Event",
+    "S? Ki?n": "Event",
+    "Misiones de Arconte": "Archon Quests",
+    "Archontenauftrag": "Archon Quests",
+    "Qu?tes d'Archons": "Archon Quests",
+    "Missioni dell'Archon": "Archon Quests",
+    "Miss?o do Arconte": "Archon Quests",
+    "H?k?mdar G?revleri": "Archon Quests",
+    "????": "Archon Quests",
+    "????": "Archon Quests",
+    "?? ??": "Archon Quests",
+    "Quest Archon": "Archon Quests",
+    "?????????????": "Archon Quests",
+    "Nhi?m V? Ma Th?n": "Archon Quests",
+    "???????": "Areas",
+    "?reas": "Areas",
+    "Gebiete": "Areas",
+    "Zones": "Areas",
+    "Aree": "Areas",
+    "B?lgeler": "Areas",
+    "??": "Areas",
+    "??": "Areas",
+    "??": "Areas",
+    "??": "Areas",
+    "Area": "Areas",
+    "???????": "Areas",
+    "Khu V?c": "Areas",
+    "Ubicaciones": "Locations",
+    "Orte": "Locations",
+    "Lieux": "Locations",
+    "Luoghi": "Locations",
+    "Locais": "Locations",
+    "Konumlar": "Locations",
+    "??": "Locations",
+    "??": "Locations",
+    "??": "Locations",
+    "??": "Locations",
+    "Lokasi": "Locations",
+    "???????": "Locations",
+    "??a ?i?m": "Locations",
+    "Edificios": "Buildings",
+    "Geb?ude": "Buildings",
+    "B?timents": "Buildings",
+    "Edifici": "Buildings",
+    "Edif?cios": "Buildings",
+    "Binalar": "Buildings",
+    "??": "Buildings",
+    "??": "Buildings",
+    "???": "Buildings",
+    "??": "Buildings",
+    "Bangunan": "Buildings",
+    "????????????": "Buildings",
+    "C?ng Tr?nh": "Buildings",
+    "??????????????? ???????????": "Government Structure",
+    "Estructura de gobierno": "Government Structure",
+    "Regierungsstruktur": "Government Structure",
+    "Structure gouvernementale": "Government Structure",
+    "Struttura governativa": "Government Structure",
+    "Estrutura de Governo": "Government Structure",
+    "H?k?met Yap?s?": "Government Structure",
+    "????": "Government Structure",
+    "????": "Government Structure",
+    "????": "Government Structure",
+    "?? ??": "Government Structure",
+    "Struktur Pemerintahan": "Government Structure",
+    "???????????????": "Government Structure",
+    "C?u Tr?c Ch?nh Quy?n": "Government Structure",
+
   };
 
   const UNIT_LABELS = {
@@ -519,6 +649,7 @@
     audit: null,
     auditData: null,
     auditRows: [],
+    auditTranslations: { ids: new Set(), titles: new Set() },
     auditTypes: Object.create(null),
     auditScores: Object.create(null),
     auditOpen: Object.create(null),
@@ -793,6 +924,63 @@
     return text;
   }
 
+  // Canonical English name for a module/section title.  Localized module names
+  // are translated through MODULE_RU first, then through the wider SECTION_EN
+  // map (German, French, Spanish, ...).  This keeps section matching identical
+  // in every article language.
+  function englishSectionName(value) {
+    const text = String(value || "").trim();
+    if (!text) return "";
+    const translated = translateModule(text);
+    if (translated !== text) return translated;
+    const canonical = sectionEnglish(text);
+    // sectionEnglish() lowercases its result; keep the original casing when
+    // the title was already English so reports show "Additional Information"
+    // rather than "additional information".
+    if (canonical && canonical !== text.toLowerCase()) return canonical;
+    return text;
+  }
+
+  // Pick the English reference name/markup for a localized module.  Module
+  // order and ids are usually stable, but the editor may omit a module and
+  // shift all later positions.  Compare the canonical titles so "Mentions"
+  // never borrows the name or structure of the module that follows it.
+  function englishReferenceForModule(module, reference) {
+    if (!reference || !module) return { name: "", markup: "" };
+    const id = String(module.id || "");
+    const canonical = normalise(
+      englishSectionName(module.titleEn || module.title || "")
+    );
+    const byIdName = (id && reference.names && reference.names[id]) || "";
+    const byIndexName =
+      (reference.namesByIndex && reference.namesByIndex[module.index]) || "";
+    const nameMatches = (name) =>
+      Boolean(name) &&
+      normalise(englishSectionName(name)) === canonical;
+    if (nameMatches(byIdName)) {
+      return {
+        name: byIdName,
+        markup: (id && reference.html && reference.html[id]) || ""
+      };
+    }
+    if (nameMatches(byIndexName)) {
+      return {
+        name: byIndexName,
+        markup:
+          (reference.htmlByIndex &&
+            reference.htmlByIndex[module.index]) ||
+          ""
+      };
+    }
+    return {
+      name: byIdName || byIndexName,
+      markup:
+        (id && reference.html && reference.html[id]) ||
+        (reference.htmlByIndex && reference.htmlByIndex[module.index]) ||
+        ""
+    };
+  }
+
   function clampQuantity(value) {
     const number = Math.floor(Number(value));
     if (!Number.isFinite(number) || number < 0) return 0;
@@ -893,8 +1081,15 @@
   // The category check uses the English menu name, so it works on any UI
   // language.
   function loreSectionKind(title, menu) {
-    const value = String(title || "").trim().toLowerCase();
-    const menuValue = String(menu || "").trim().toLowerCase();
+    // Canonicalize localized titles and menus first: a section must be paid
+    // the same way in every wiki language, in the article view, the editor and
+    // the moderator audit.
+    const value = String(englishSectionName(title) || title)
+      .trim()
+      .toLowerCase();
+    const menuValue = String(translateMenu(menu) || menu)
+      .trim()
+      .toLowerCase();
     if (!value) return "";
     if (/^lore$/.test(value) || /\blore\b/.test(value)) return "lore";
     if (
@@ -1094,7 +1289,20 @@
 
   function pageLang() {
     const params = new URLSearchParams(location.search);
-    return params.get("lang") || params.get("audit_lang") || "ru-ru";
+    const fromUrl = params.get("lang") || params.get("audit_lang") || "";
+    if (fromUrl) return fromUrl;
+    // The wiki keeps the selected language in a cookie; <html lang> and the
+    // interface language are fallbacks.  Without this an English article
+    // without ?lang=... was treated as Russian and paid at the RU lore rate.
+    const cookie = String(document.cookie || "").match(
+      /(?:^|;\s*)mi18nLang=([^;]+)/i
+    );
+    if (cookie) return decodeURIComponent(cookie[1]);
+    const htmlLang = document.documentElement && document.documentElement.lang;
+    if (htmlLang) return htmlLang;
+    const uiLang = window.__HWGC_I18N__ && window.__HWGC_I18N__.lang;
+    if (uiLang) return uiLang;
+    return "ru-ru";
   }
 
   function rowIsCharacterLink(row) {
@@ -1384,21 +1592,29 @@
       if (!page) return;
       const names = {};
       const html = {};
-      for (const module of page.modules || []) {
+      const namesByIndex = {};
+      const htmlByIndex = {};
+      (page.modules || []).forEach((module, index) => {
         const id = String(module.id || "");
         names[id] = module.name || "";
+        namesByIndex[index] = module.name || "";
         let markup = "";
         for (const component of module.components || []) {
           if (component.component_id !== "customize") continue;
           const payload = parseComponentData(component);
           if (payload && typeof payload.data === "string") markup += payload.data;
         }
-        if (markup) html[id] = markup;
-      }
+        if (markup) {
+          html[id] = markup;
+          htmlByIndex[index] = markup;
+        }
+      });
       state.entryEnglish = {
         page,
         names,
         html,
+        namesByIndex,
+        htmlByIndex,
         menu: page.menu_name || ""
       };
       state.entryEnglishKey = entryId;
@@ -1652,6 +1868,52 @@
     for (const table of root.querySelectorAll("table")) {
       const rows = [...table.querySelectorAll("tr")];
       if (!rows.length) continue;
+      total += Math.max(0, rows.length - (rowLooksLikeHeader(rows[0]) ? 1 : 0));
+    }
+    return total;
+  }
+
+  // A Relationships table is a two-column table: names/links on the left and
+  // text on the right.  This structure is used in NPC, Geography (Nations),
+  // Groups (Affiliations) and Definitions articles even when the section title
+  // is not literally "Relationships".
+  function tableLooksLikeRelationships(table) {
+    if (!table || typeof table.querySelectorAll !== "function") return false;
+    const rows = [...table.querySelectorAll("tr")];
+    if (rows.length < 2) return false;
+    let dataRows = 0;
+    let matching = 0;
+    for (let index = 0; index < rows.length; index += 1) {
+      const row = rows[index];
+      const cells = [...row.children].filter(
+        (cell) => cell.tagName === "TD" || cell.tagName === "TH"
+      );
+      if (cells.length !== 2) continue;
+      if (index === 0 && rowLooksLikeHeader(row)) continue;
+      const left = cells[0];
+      const right = cells[1];
+      const rightText = (right.innerText || right.textContent || "").trim();
+      if (!rightText) continue;
+      dataRows += 1;
+      const leftHasEntry = Boolean(
+        left.querySelector(
+          "custom-entry, .custom-entry-wrapper, a[href], [data-epid], [data-entry-id], img"
+        )
+      );
+      const leftText = (left.innerText || left.textContent || "").trim();
+      if (leftHasEntry || (leftText && leftText.length <= 80 && !/[.!?]$/.test(leftText))) {
+        matching += 1;
+      }
+    }
+    return dataRows > 0 && matching >= Math.max(1, Math.ceil(dataRows * 0.8));
+  }
+
+  function relationshipRowsInElement(root) {
+    if (!root || typeof root.querySelectorAll !== "function") return 0;
+    let total = 0;
+    for (const table of root.querySelectorAll("table")) {
+      if (!tableLooksLikeRelationships(table)) continue;
+      const rows = [...table.querySelectorAll("tr")];
       total += Math.max(0, rows.length - (rowLooksLikeHeader(rows[0]) ? 1 : 0));
     }
     return total;
@@ -2031,6 +2293,7 @@
       linkedRows: linkedRowCount(root),
       rows,
       dataRows: tableDataRows(root),
+      relationshipRows: relationshipRowsInElement(root),
       maxColumns: tableMaxColumns(root),
       listItems,
       gifs,
@@ -2153,6 +2416,7 @@
       linkedRows: linkedRowCount(root),
       rows: root.querySelectorAll("table tbody tr").length,
       dataRows: tableDataRows(root),
+      relationshipRows: relationshipRowsInElement(root),
       rawLength: (root.innerHTML || "").length
     });
     return content;
@@ -2190,7 +2454,7 @@
       result.push({
         key: `${moduleKey}::${slug(title)}`,
         title,
-        titleEn: translateModule(title),
+        titleEn: englishSectionName(title),
         headings: [title],
         element: null,
         content,
@@ -2295,26 +2559,42 @@
       ""
     ).trim().replace(/\s+/g, " ");
 
-    const contentRoot =
+    let contentRoot =
       element.querySelector(".ed-module-content") ||
-      element.querySelector(".et-custom-editor") ||
-      element;
+      element.querySelector(".et-custom-editor");
+    // Some editor modules (for example an empty Timeline) have no content
+    // container at all.  Falling back to the whole .ed-module would count the
+    // title and the Edit/Confirm buttons as text and pay the module as if it
+    // had content.  Strip that chrome before measuring instead.
+    if (!contentRoot && element.classList.contains("ed-module")) {
+      const clone = element.cloneNode(true);
+      for (const chrome of clone.querySelectorAll(
+        ".ed-module-top, .ed-module-title, .ed-module-btn, .ed-module-btn-edit, .ed-module-actions, [class*='module-title']"
+      )) {
+        chrome.remove();
+      }
+      contentRoot = clone;
+    }
+    if (!contentRoot) contentRoot = element;
     const counts = measureElement(contentRoot);
     const moduleKey = moduleId || `module-${index}`;
-    const englishName =
-      moduleId &&
-      state.entryEnglish &&
-      state.entryEnglish.names &&
-      state.entryEnglishKey === entryIdFromUrl()
-        ? state.entryEnglish.names[moduleId] || ""
-        : "";
+    const englishReference =
+      state.entryEnglish && state.entryEnglishKey === entryIdFromUrl()
+        ? state.entryEnglish
+        : null;
+    const englishName = englishReference
+      ? englishReferenceForModule(
+          { id: moduleId, index, title },
+          englishReference
+        ).name
+      : "";
     const titleEn = (() => {
       // Prefer the localised title when it maps to a known English section.
       // English names are keyed by module id, and some languages reorder the
       // optional modules (for example Vietnamese puts the Shop in id 68).
       const translatedTitle = translateModule(title);
       if (translatedTitle && translatedTitle !== title) return translatedTitle;
-      return translateModule(englishName || title);
+      return englishSectionName(englishName || title);
     })();
     // ID 0 and the English title are language-independent; the first module
     // of the editor is also the Abstract when a translated title is unknown.
@@ -2324,6 +2604,29 @@
       index === 0;
 
     const content = extractDomContent(contentRoot);
+    let placeholderOnly = false;
+    if (
+      element.classList.contains("ed-module") &&
+      isEditorPlaceholderText(content.text) &&
+      !counts.images &&
+      !counts.videos &&
+      !counts.tables &&
+      !counts.dataRows &&
+      !counts.skills &&
+      !content.entries.length &&
+      !content.images.length &&
+      !content.videos.length
+    ) {
+      placeholderOnly = true;
+      counts.textLength = 0;
+      counts.sections = 0;
+      counts.headingCount = 0;
+      counts.headings = [];
+      content.text = "";
+      content.textLen = 0;
+      content.blocks = [];
+      content.rawLength = 0;
+    }
     const isAdditional =
       /^additional information$/i.test(String(titleEn || "").trim()) ||
       /^дополнительно$/i.test(String(title || "").trim()) ||
@@ -2347,6 +2650,7 @@
       signature: isAbstractModule
         ? `${editorModuleSignature(element)}##${editorFilterSignature(element)}`
         : "",
+      emptyEditor: placeholderOnly,
       ...counts,
       subsections: buildSubsections(contentRoot, moduleKey)
     };
@@ -2361,9 +2665,18 @@
       return null;
     }
     const moduleId = String(module.id || "");
-    const markup = reference.html[moduleId];
+    const english = englishReferenceForModule(
+      {
+        id: moduleId,
+        index: module.index,
+        title: module.title,
+        titleEn: module.titleEn
+      },
+      reference
+    );
+    const markup = english.markup;
     if (!markup) return null;
-    const cacheKey = `${entryId}|${moduleId}`;
+    const cacheKey = `${entryId}|${module.index}|${moduleId}|${english.name}`;
     let wrapper = state.englishModuleCache.get(cacheKey);
     if (!wrapper) {
       wrapper = document.createElement("div");
@@ -2371,7 +2684,7 @@
       wrapper.id = `${moduleId}_english`;
       const title = document.createElement("div");
       title.className = "entry-common-module-title";
-      title.textContent = reference.names[moduleId] || "";
+      title.textContent = english.name || "";
       const editor = document.createElement("div");
       editor.className = "et-custom-editor";
       editor.innerHTML = markup;
@@ -2559,7 +2872,7 @@
       for (const child of children) {
         const title = (child.querySelector(".ed-module-header-child-title")?.innerText || "").trim();
         if (!title) continue;
-        const translated = translateModule(title);
+        const translated = englishSectionName(title);
         const capRow =
           capsEntry && capsEntry.modules
             ? capsEntry.modules.find(
@@ -2678,7 +2991,7 @@
             state.entryEnglish &&
             state.entryEnglish.names &&
             state.entryEnglish.names[String(module.id)];
-          module.titleEn = translateModule(english || remote.name);
+          module.titleEn = englishSectionName(english || remote.name);
         }
         // The editor draft is the source of truth for counts; the public API
         // only enriches the viewer.
@@ -2844,6 +3157,13 @@
           skills: 0,
           subsections: []
         });
+    }
+
+    for (const module of modules) {
+      module.analysisMenu = menu;
+      for (const subsection of module.subsections || []) {
+        subsection.analysisMenu = menu;
+      }
     }
 
     return {
@@ -3042,6 +3362,17 @@
     };
   }
 
+  // Editor placeholders are not article text.  The wiki shows "Empty"/"Пусто"
+  // inside an unfilled module, and counting it made an empty Timeline look like
+  // a finished section worth 100 points.
+  function isEditorPlaceholderText(text) {
+    const value = String(text || "").trim().toLowerCase().replace(/\s+/g, " ");
+    if (!value) return true;
+    return /^(empty|no data|no content|enter content|add content|enter text|пусто|нет данных|нет содержимого|добавить контент|добавить|введите текст)$/i.test(
+      value
+    );
+  }
+
   function contentHasData(content) {
     if (!content) return false;
     return Boolean(
@@ -3192,17 +3523,18 @@
           ? Math.max(1, delta.entries.added.length + delta.items.added.length)
           : 0;
       case "module":
-        if (
-          delta.newContent.additionalEntries != null ||
-          delta.oldContent.additionalEntries != null
-        ) {
-          return Math.max(
+        {
+          const records = Math.max(
             0,
             (delta.newContent.additionalEntries || 0) -
               (delta.oldContent.additionalEntries || 0)
           );
+          if (records > 0) return records;
+          // Additional Information is always initialised with
+          // additionalEntries: 0, so a real edit whose record markup was not
+          // recognised must still count as one module edit.
+          return delta.volume > 0.01 || delta.addedTextChars >= 20 ? 1 : 0;
         }
-        return delta.volume > 0.01 ? 1 : 0;
       default:
         return delta.volume > 0.01 ? 1 : 0;
     }
@@ -3359,13 +3691,24 @@
   }
 
   function markEditorConfirmed(moduleElement) {
-    const module = editorModuleForElement(moduleElement);
-    if (!module) return;
-    state.editorConfirmed[module.key] = true;
+    const analysis = state.analysis || analysePage();
+    // Confirming Abstract also confirms its child blocks (Description,
+    // Additional Information, Voice-Over).  The writer edits them inside the
+    // parent module and never sees a separate confirm button for the child.
+    const targets = (analysis.modules || []).filter(
+      (module) =>
+        module.element &&
+        (module.element === moduleElement ||
+          (moduleElement.contains && moduleElement.contains(module.element)))
+    );
+    if (!targets.length) return;
+    const confirmed = { ...(state.editorConfirmed || {}) };
+    for (const module of targets) confirmed[module.key] = true;
+    state.editorConfirmed = confirmed;
     if (state.editorBaseline && state.editorBaseline.entryId === entryIdFromUrl()) {
       state.editorBaseline.confirmed = {
         ...(state.editorBaseline.confirmed || {}),
-        [module.key]: true
+        ...Object.fromEntries(targets.map((module) => [module.key, true]))
       };
       saveEditorBaseline(state.editorBaseline);
     }
@@ -3600,6 +3943,45 @@
             subsection,
             delta: subsectionDelta
           });
+        } else if (
+          subsectionRows.length === subsectionRowsBefore &&
+          existingSection &&
+          hasAnyDelta(subsectionDelta)
+        ) {
+          // No rate matched the added row/section, but the section already
+          // existed.  Pay a small content edit instead of treating the whole
+          // section as a new one.
+          const textEdit = textEditAmounts(rules, baseSubsection.content);
+          const key = `edit|${subsection.key}|existing-section-edit`;
+          subsectionRows.push({
+            rule: {
+              id: "existing-section-edit",
+              sections: [subsection.titleEn || subsection.title || "Edit"],
+              reward: {
+                variants: [
+                  { unit: "flat", min: textEdit.original, max: textEdit.original }
+                ]
+              },
+              localization: {
+                variants: [
+                  {
+                    unit: "flat",
+                    min: textEdit.localization,
+                    max: textEdit.localization
+                  }
+                ]
+              }
+            },
+            key,
+            quantity: 1,
+            reward: { min: textEdit.original, max: textEdit.original },
+            localization: {
+              min: textEdit.localization,
+              max: textEdit.localization
+            },
+            subsection,
+            delta: subsectionDelta
+          });
         }
       }
 
@@ -3745,6 +4127,29 @@
             delta: moduleDelta
           });
         }
+        if (
+          !rows.length &&
+          contentHasData(base.content) &&
+          hasAnyDelta(moduleDelta) &&
+          !correctionsOnly
+        ) {
+          // The module existed before, but no rate matched the addition (for
+          // example a renamed or parser-specific table).  Pay a small content
+          // edit instead of dropping the change or treating the module as new.
+          rows.push({
+            rule: {
+              id: "existing-section-edit",
+              sections: [module.titleEn || module.title || "Edit"],
+              reward: { variants: [{ unit: "flat", min: 10, max: 10 }] },
+              localization: { variants: [{ unit: "flat", min: 5, max: 5 }] }
+            },
+            key: `edit|${module.key}|existing-section-edit`,
+            quantity: 1,
+            reward: { min: 10, max: 10 },
+            localization: { min: 5, max: 5 },
+            delta: moduleDelta
+          });
+        }
       }
 
       // Any change in Abstract (even a new tag) is one addition worth 10.
@@ -3811,14 +4216,13 @@
           continue;
         }
         // Lore sections may have no 2.2 rule of their own; still keep the
-        // module so the check-list value can be assigned below.  The special
-        // lore author is paid by words even before the article appears in the
-        // check list, so this must not require a check-list row.
+        // module so the check-list value can be assigned below.  Keep it even
+        // when neither the check list nor the author detection is ready yet:
+        // the card carries the "paid by words" toggle, and without the card
+        // that toggle could never be turned on for a new article.
         const isLoreChange =
           hasAnyDelta(moduleDelta) &&
-          Boolean(moduleLoreKind({ module }, analysis.menu)) &&
-          (isSpecialLoreAuthor() ||
-            (editorLoreChecklist && editorLoreChecklist.kind === "lore"));
+          Boolean(moduleLoreKind({ module }, analysis.menu));
         if (!isLoreChange) continue;
       }
       let moduleMin = 0;
@@ -3960,7 +4364,7 @@
         (row) => !row.kind || row.kind === "lore"
       );
       const loreLabel = isSpecialLoreAuthor()
-        ? t("checklist.loreWords", "Лор (по словам 237301566)")
+        ? t("checklist.loreWords", "Lore (by words, ID 237301566)")
         : t("checklist.lore", "Lore (check list)");
       for (const item of modules) {
         if (item.module.virtual) continue;
@@ -3978,7 +4382,7 @@
         if (!addedWords) continue;
         let value = 0;
         if (isSpecialLoreAuthor()) {
-          value = roundReward(addedWords * specialLoreRate());
+          value = roundReward(addedWords * specialLoreRate(item.module));
         } else {
           const full = roundReward(loreSheetTotal(loreRows, kind));
           if (!full) continue;
@@ -4130,6 +4534,18 @@
       seen.add(rule.id);
       result.push(rule);
     }
+    if (
+      !result.length &&
+      !(module.subsections || []).length &&
+      moduleLooksLikeRelationships(module, module.analysisMenu)
+    ) {
+      const relationshipRule = rules.find(
+        (rule) =>
+          ruleMatchesMenu(rule, candidates) &&
+          ruleHasSection(rule, "Relationships")
+      );
+      if (relationshipRule) result.push(relationshipRule);
+    }
     // A place Overview is one module-level unit.  Returning the per-section
     // "Related Items" rule together with it would pay the same rows twice.
     const definitionCandidates = (candidates || []).some(
@@ -4157,9 +4573,7 @@
       unique.push(rule);
     }
     return unique.map((rule) =>
-      rule.id === "2.2-r104" && usesLocationOverviewRate(module)
-        ? locationOverviewRule()
-        : rule
+      rule.id === "2.2-r104" ? overviewRuleForSize(module) : rule
     );
   }
 
@@ -4198,6 +4612,9 @@
     );
     const newPage = (newData && newData.page) || null;
     const entryId = audit.entryId || (newPage && newPage.id) || "";
+    // English names/menu are the canonical structure for the moderator audit
+    // too, so Events/Lore/Locations are recognised in every article language.
+    await ensureEnglishReference(entryId, audit.lang);
     if (!entryId) throw new Error("В данных аудита нет entry_page_id.");
     const [oldData, scoreData] = await Promise.all([
       fetchApi(`entry_page_v2?entry_page_id=${entryId}&lang=${lang}`, audit.lang),
@@ -4258,6 +4675,7 @@
       linkedRows: linkedRowCount(doc),
       rows: doc.querySelectorAll("tr").length,
       dataRows: tableDataRows(doc),
+      relationshipRows: relationshipRowsInElement(doc),
       mentionRows: countMentionRowsInDoc(doc)
     };
   }
@@ -4290,7 +4708,7 @@
       occurrences.set(titleNorm, occurrence + 1);
       sections.push({
         title,
-        titleEn: translateModule(title),
+        titleEn: englishSectionName(title),
         occurrence,
         ...units,
         items: [],
@@ -4318,6 +4736,7 @@
       linkedRows: 0,
       rows: 0,
       dataRows: 0,
+      relationshipRows: 0,
       mentionRows: 0,
       additionalEntries: 0,
       mediaRich: 0,
@@ -4428,6 +4847,7 @@
         content.linkedRows += units.linkedRows || 0;
         content.rows += units.rows;
         content.dataRows += units.dataRows || 0;
+        content.relationshipRows += units.relationshipRows || 0;
         content.mediaRich += units.mediaRich || 0;
         content.mediaLink += units.mediaLink || 0;
         if (/mention|упоминан/i.test(module.name || "")) {
@@ -4934,17 +5354,15 @@
           ? Math.max(1, delta.entries.added.length + delta.items.added.length)
           : 0;
       case "module":
-        if (
-          delta.newContent.additionalEntries != null ||
-          delta.oldContent.additionalEntries != null
-        ) {
-          return Math.max(
+        {
+          const records = Math.max(
             0,
             (delta.newContent.additionalEntries || 0) -
               (delta.oldContent.additionalEntries || 0)
           );
+          if (records > 0) return records;
+          return delta.volume > 0 || delta.addedTextChars >= 20 ? 1 : 0;
         }
-        return delta.volume > 0 ? 1 : 0;
       case "flat":
         return delta.volume > 0 ? 1 : 0;
       default:
@@ -4966,14 +5384,27 @@
 
   function relationshipAddedUnits(delta) {
     if (!delta) return 0;
-    const rows = addedTableRows(delta);
-    if (rows > 0) return rows;
     const oldTables = (delta.oldContent && delta.oldContent.tables) || 0;
     const newTables = (delta.newContent && delta.newContent.tables) || 0;
+    const rows = Math.max(
+      addedTableRows(delta),
+      Math.max(
+        0,
+        (Number(delta.addedRows) || 0) - (Number(delta.addedTables) || 0)
+      )
+    );
+    const entries = (delta.entries && delta.entries.added
+      ? delta.entries.added.length
+      : 0) + (delta.items && delta.items.added ? delta.items.added.length : 0);
+    // New rows are the reliable signal.  When the table parser misses a row
+    // but the new rows carry wiki entries, use the larger count; a link added
+    // inside an existing row has no row delta and must not be paid as a new
+    // relationship.
+    if (rows > 0) return Math.max(rows, entries);
     // List-style relationships (no table) still count added list items.
     if (!oldTables && !newTables) {
       return delta.volume > 0
-        ? Math.max(1, delta.entries.added.length + delta.items.added.length)
+        ? Math.max(1, entries)
         : 0;
     }
     return 0;
@@ -5217,7 +5648,16 @@
     const oldPage = data.oldPage || { modules: [], desc: "", version: "0" };
     const newPage = data.newPage || { modules: [], desc: "", version: "0" };
     const scoreConfig = data.scores || [];
-    const menu = translateMenu(newPage.menu_name || oldPage.menu_name || "");
+    const entryId = data.entryId || (newPage && newPage.id) || (oldPage && oldPage.id) || "";
+    const english =
+      state.entryEnglish && state.entryEnglishKey === entryId
+        ? state.entryEnglish
+        : null;
+    const rawMenu = newPage.menu_name || oldPage.menu_name || "";
+    const menu =
+      (english && english.menu && (translateMenu(english.menu) || english.menu)) ||
+      translateMenu(rawMenu) ||
+      rawMenu;
     const candidates = candidatesFor(menu);
     const oldModules = new Map((oldPage.modules || []).map((module) => [String(module.id), module]));
     const newModules = new Map((newPage.modules || []).map((module) => [String(module.id), module]));
@@ -5285,11 +5725,28 @@
       newContent.textLen = newContent.text.length;
 
       const delta = diffContent(oldContent, newContent, id === "0" ? "list" : kind);
-      const moduleName = auditModuleName(newModule || oldModule, config);
+      const module = newModule || oldModule;
+      const moduleName = auditModuleName(module, config);
+      const moduleIndex = module ? (newPage.modules || []).indexOf(module) : -1;
+      const oldIndex = module ? (oldPage.modules || []).indexOf(module) : -1;
+      const englishIndex = moduleIndex >= 0 ? moduleIndex : oldIndex;
+      const englishName = english
+        ? englishReferenceForModule(
+            {
+              id: String((module && module.id) || ""),
+              index: englishIndex,
+              title: moduleName
+            },
+            english
+          ).name
+        : "";
+      const moduleNameEn = englishSectionName(englishName || moduleName);
       const overviewPseudo = {
         key: `audit-${id}`,
         title: moduleName,
-        titleEn: translateModule(moduleName),
+        titleEn: moduleNameEn,
+        analysisMenu: menu,
+        relationshipRows: newContent.relationshipRows || 0,
         headings: newContent.headings || [],
         headingCount: (newContent.headings || []).length,
         tables: newContent.tables,
@@ -5319,7 +5776,11 @@
         const pseudo = {
           title: sectionDelta.title,
           titleEn:
-            sectionDelta.titleEn || translateModule(sectionDelta.title || ""),
+            sectionDelta.titleEn ||
+            englishSectionName(sectionDelta.title || ""),
+          analysisMenu: menu,
+          relationshipRows:
+            (sectionDelta.newContent && sectionDelta.newContent.relationshipRows) || 0,
           headings: [sectionDelta.title],
           images: sectionDelta.newContent.images.length,
           tables: sectionDelta.newContent.tables,
@@ -5327,14 +5788,14 @@
           listItems: sectionDelta.newContent.items.length
         };
         const existingSection = contentHasData(sectionDelta.oldSection);
-        const achievementSection = /achievement|достижени/i.test(
-          sectionDelta.titleEn || sectionDelta.title || ""
+        const achievementSection = /achievement/i.test(
+          englishSectionName(sectionDelta.titleEn || sectionDelta.title || "")
         );
         const rules = findRulesForModule(pseudo, candidates, []);
         // Inside the NPC Mentions module the "Dialogues" heading belongs to
         // Mentions (40 / 30), not to the separate NPC Dialogue rate.
         let sectionRules = rules;
-        if (menu === "NPC Archive" && /^mentions?$/i.test(translateModule(moduleName || ""))) {
+        if (menu === "NPC Archive" && /^mentions?$/i.test(moduleNameEn)) {
           sectionRules = rules.filter((rule) => !ruleHasSection(rule, "Dialogue"));
           if (!sectionRules.length) {
             sectionRules = findRulesForModule(overviewPseudo, candidates, []).filter(
@@ -5369,7 +5830,7 @@
         if (menu === "Domain") {
           const title = String(sectionDelta.title || "");
           const titleEn = String(
-            sectionDelta.titleEn || translateModule(title) || ""
+            sectionDelta.titleEn || englishSectionName(title) || ""
           );
           const newSection = sectionDelta.newSection || {};
           const rows =
@@ -5474,7 +5935,7 @@
       // Domain "Properties" often keeps "Trial Features"/"Trial Description"
       // headings inside table cells.  htmlSections skips those (to avoid media
       // card titles), but the Domain rules pay them 10 each.
-      if (menu === "Domain" && /^(properties|details)$/i.test(translateModule(moduleName || ""))) {
+      if (menu === "Domain" && /^(properties|details)$/i.test(moduleNameEn)) {
         const trialPattern =
           /trial features|challenge features|trial description|challenge description|особенности испытани|описание испытани|подробности испытани/i;
         for (const heading of delta.headings.added || []) {
@@ -5577,7 +6038,7 @@
         // rule for the module title so 20/section is still applied.
         suggested = moduleRuleScore;
       }
-      const topSectionNameEn = String(translateModule(moduleName || "") || "").trim();
+      const topSectionNameEn = String(moduleNameEn || "").trim();
       const topSectionEdit =
         !firstFill &&
         (String(id) === "0" || /^attributes$/i.test(topSectionNameEn)) &&
@@ -5612,7 +6073,6 @@
       let domainLocalization = null;
       if (menu === "Domain" && hasAnyDelta(delta)) {
         const domainKind = domainKindForPage(newPage);
-        const moduleNameEn = String(translateModule(moduleName || "") || "").trim();
         if (/^additional information$/i.test(moduleNameEn)) {
           // Each record is a separate 10-point module (the Domain sheet says
           // 10/Module).  First fill counts all records; an edit counts only
@@ -5675,7 +6135,7 @@
       // when the Attributes table was edited.
       if (
         menu === "Domain" &&
-        /^attributes$/i.test(translateModule(moduleName || "")) &&
+        /^attributes$/i.test(moduleNameEn) &&
         type !== "Non" &&
         hasAnyDelta(delta) &&
         !sectionRows.length &&
@@ -5703,7 +6163,6 @@
       // Categories without their own rate sheet still get the base rules:
       // Abstract 10, Attributes 10, Gallery 10 per added image.
       if (!candidates.length && hasAnyDelta(delta)) {
-        const moduleNameEn = String(translateModule(moduleName || "") || "").trim();
         if (/^attributes$/i.test(moduleNameEn)) {
           suggested = 10;
         } else if (/^gallery$/i.test(moduleNameEn)) {
@@ -5744,13 +6203,18 @@
         localization = suggested;
       }
       let specialLoreWords = 0;
-      const isLoreRow =
-        String(id) === "68" || /^(lore|лор)$/i.test(String(moduleName || "").trim());
-      if (isSpecialLoreAuthor() && isLoreRow) {
+      // Events (Definitions), Locations/Areas and Archon Quests are paid as
+      // lore too, not only the module literally named "Lore".
+      const loreKind =
+        loreSectionKind(moduleNameEn, menu) ||
+        loreSectionKind(String(moduleName || "").trim(), menu);
+      if (isSpecialLoreAuthor() && loreKind) {
         const words = addedLoreWords(delta);
         if (words > 0) {
           specialLoreWords = words;
-          const rate = specialLoreRate();
+          const rate = specialLoreRate({
+            content: (delta && delta.newContent) || null
+          });
           suggested = roundReward(words * rate);
           localization = roundReward(suggested * 0.7);
         }
@@ -5762,14 +6226,14 @@
         localization = 0;
       }
       let score = state.auditScores[id] != null ? Number(state.auditScores[id]) : suggested;
-      if (isSpecialLoreAuthor() && isLoreRow && state.auditScores[id] == null) {
+      if (isSpecialLoreAuthor() && loreKind && state.auditScores[id] == null) {
         score = suggested;
       }
 
       rows.push({
         id,
         name: moduleName,
-        nameEn: translateModule(moduleName),
+        nameEn: moduleNameEn,
         components: ((newModule || oldModule || {}).components || []).map(
           (component) => component.component_id
         ),
@@ -5992,6 +6456,15 @@
           <span class="hwgc-rw-mod-title">${escapeHtml(
             row.name || t("audit.module", "Модуль")
           )}</span>
+          ${
+            state.auditTranslations &&
+            (state.auditTranslations.ids.has(String(row.id)) ||
+              state.auditTranslations.titles.has(normalise(row.name || "")))
+              ? `<span class="hwgc-rw-cap">${escapeHtml(
+                  t("toggle.translationShort", "loc")
+                )}</span>`
+              : ""
+          }
           ${config ? `<span class="hwgc-rw-cap">${escapeHtml(AUDIT_TYPES[row.type] || row.type)}</span>` : ""}
         </div>
         <div class="hwgc-rw-counts">${escapeHtml(
@@ -6735,8 +7208,30 @@
     return /^en(?:-|$)/i.test(String(pageLang() || ""));
   }
 
-  // Original lore: Russian words use 0.8, English words use 0.65.
-  function specialLoreRate() {
+  function textScriptRatio(text) {
+    const value = String(text || "");
+    const latin = (value.match(/[A-Za-z]/g) || []).length;
+    const cyrillic = (value.match(/[А-Яа-яЁё]/g) || []).length;
+    return { latin, cyrillic };
+  }
+
+  // Original lore: Russian words use 0.8, English words use 0.65.  The text
+  // itself is the most reliable signal: the interface language and the URL can
+  // differ from the article language, and an English article without ?lang was
+  // being paid at the Russian rate.  Fall back to the page language only when
+  // the text is too short or mixed to decide.
+  function specialLoreRate(module) {
+    const text =
+      (module && module.content && module.content.text) ||
+      (module && module.text) ||
+      "";
+    const { latin, cyrillic } = textScriptRatio(text);
+    if (latin > 0 && latin >= Math.max(20, cyrillic * 3)) {
+      return SPECIAL_LORE_RATE_EN;
+    }
+    if (cyrillic > 0 && cyrillic >= Math.max(20, latin * 3)) {
+      return SPECIAL_LORE_RATE_RU;
+    }
     return isEnglishWikiPage()
       ? SPECIAL_LORE_RATE_EN
       : SPECIAL_LORE_RATE_RU;
@@ -8923,7 +9418,8 @@
 
 
   function isOverviewModule(module, menu) {
-    if (menu !== "Nations" && menu !== "Definitions") return false;
+    if (!isOverviewMenu(menu)) return false;
+    if (moduleLooksLikeRelationships(module, menu)) return false;
     if (!isPropertiesModule(module)) return false;
     const subsections = module.subsections || [];
     const hasRelations = subsections.some((subsection) =>
@@ -8940,13 +9436,11 @@
   }
 
   function overviewRow(module) {
-    const big =
-      (module.subsections || []).length >= 10 ||
-      (module.headingCount || 0) >= 10 ||
-      (module.sections || 0) >= 10 ||
-      (module.listItems || 0) > 60 ||
-      (module.textLength || 0) > 8000;
-    return flatRow(module, "overview", "Overview", 1, big ? 200 : 100, big ? 140 : 70);
+    // The 2.2 Overview reward was changed from the old size tiers (100/200)
+    // to 20 per functional table row (10 localization).  Keep one row per
+    // functional row; do not fall back to the size-based amount.
+    const rows = Math.max(1, overviewPlateCount(module));
+    return flatRow(module, "overview", "Overview", rows, 20, 10, "tableRow");
   }
 
   // Teyvat Dictionary → Definitions → Locations (filter "Название места"):
@@ -9061,6 +9555,13 @@
     );
   }
 
+  function isOverviewMenu(menu) {
+    const value = translateMenu(menu) || menu || "";
+    return /^(npc archive|nations|geography|affiliations|groups|definitions|teyvat'?s dictionary)$/i.test(
+      String(value).trim()
+    );
+  }
+
   // The Overview unit is a functional table row, not a whole table: a table
   // may hold a words-only title row plus several rows with entries.
   function overviewPlateCount(module) {
@@ -9096,6 +9597,27 @@
     );
   }
 
+  function isRelationshipShapeMenu(menu) {
+    const value = translateMenu(menu) || menu || "";
+    return /^(npc archive|nations|geography|affiliations|groups|definitions|teyvat'?s dictionary)$/i.test(
+      String(value).trim()
+    );
+  }
+
+  // The wiki often titles a section by a place/person and puts a two-column
+  // "name/link -> description" table under it.  In NPC, Geography, Groups and
+  // Definitions articles that structure is a Relationships section even when
+  // the heading itself is not "Relationships".
+  function moduleLooksLikeRelationships(module, menu) {
+    if (!module || !isRelationshipShapeMenu(menu || module.analysisMenu)) {
+      return false;
+    }
+    const rows =
+      Number(module.relationshipRows) ||
+      (module.element ? relationshipRowsInElement(module.element) : 0);
+    return rows > 0;
+  }
+
   // A place definition's Overview is a list of functional tables (one per
   // section).  This structure, not the localised module name, identifies the
   // section.  Heading-only helper tables and editor placeholders are not
@@ -9107,8 +9629,9 @@
   }
 
   function isOverviewLikeModule(module, menu) {
-    if (!isDefinitionsMenu(menu)) return false;
+    if (!isOverviewMenu(menu)) return false;
     if (moduleHasRelationsSection(module)) return false;
+    if (moduleLooksLikeRelationships(module, menu)) return false;
     const title = String(module.titleEn || module.title || "").trim();
     if (
       /^(media|video collection|gallery|attributes|timeline|additional information|related items|related quests|related npcs|related regions|related affiliations|relationships)\b/i.test(
@@ -9124,18 +9647,25 @@
     if ((Number(module.mediaRich) || 0) > 0) {
       return false;
     }
+    // Properties/Details/Overview is the module that gets the Overview rate in
+    // every supported menu (NPC, Geography, Groups, Definitions).
+    if (isPropertiesModule(module) || /^(properties|details|overview)$/i.test(title)) {
+      return true;
+    }
+    // Structural fallbacks apply to Definitions only.  A Shop or another
+    // table-heavy NPC module has many linked rows but is not an Overview.
+    if (!isDefinitionsMenu(menu)) return false;
     // A known place-name definition: any table in the module is an Overview
     // plate, including a small module that the structural threshold misses.
     if (isLocationDefinitionArticle() && overviewPlateCount(module) > 0) return true;
     if (isTableBasedOverview(module)) return true;
-    if (/^(properties|details|overview)$/i.test(title)) return true;
-    if (isPropertiesModule(module)) return true;
     // Large prose Overview with an unknown localised title.
     return overviewHeadingCount(module) >= 5 || (Number(module.textLength) || 0) > 5000;
   }
 
   function usesLocationOverviewRate(module, menu) {
-    if (menu != null && !isDefinitionsMenu(menu)) return false;
+    if (menu != null && !isOverviewMenu(menu)) return false;
+    if (moduleLooksLikeRelationships(module, menu)) return false;
     const filter = placeNameFilterState();
     if (filter === "no") return false;
     if (isTableBasedOverview(module)) return true;
@@ -9143,28 +9673,9 @@
   }
 
   function overviewRuleForSize(module) {
-    const big =
-      overviewHeadingCount(module) >= 10 ||
-      overviewPlateCount(module) >= 10 ||
-      (Number(module.textLength) || 0) > 8000;
-    const original = big ? 200 : 100;
-    const localization = big ? 140 : 70;
-    return {
-      id: "2.2-r104",
-      sections: ["Overview"],
-      reward: {
-        raw: String(original),
-        variants: [{ unit: "flat", min: original, max: original, note: "" }],
-        tiers: [],
-        thresholds: []
-      },
-      localization: {
-        raw: String(localization),
-        variants: [{ unit: "flat", min: localization, max: localization, note: "" }],
-        tiers: [],
-        thresholds: []
-      }
-    };
+    // Kept as a compatibility alias: the old 100/200 size tiers are cancelled
+    // and every Overview now uses 20 per functional table row.
+    return locationOverviewRule();
   }
 
   function locationOverviewRule() {
@@ -9302,21 +9813,6 @@
     const specialLore = isSpecialLoreAuthor();
     const domainKind =
       analysis.menu === "Domain" ? domainKindForAnalysis(analysis) : "";
-    let loreModule =
-      analysis.menu === "Character Archive"
-        ? null
-        : analysis.modules.find((module) => isLoreModuleTitle(module)) ||
-          loreModuleFromEnglish(analysis.modules) ||
-          null;
-    // For nations the lore text lives in the Archon Quests module; the empty
-    // "Lore" placeholder is not the actual text.
-    if (!loreModule || countLoreWords(loreModule) === 0) {
-      const archon = analysis.modules.find((module) =>
-        /^archon quests$/i.test(String(module.titleEn || "").trim())
-      );
-      if (archon) loreModule = archon;
-    }
-
     for (const module of analysis.modules) {
       if (isQuestMenu(analysis.menu) && isDialogueModule(module)) continue;
       const included = state.include[module.key] !== false;
@@ -9330,11 +9826,10 @@
       let moduleLocMin = 0;
       let moduleLocMax = 0;
       let challengeAdded = false;
+      const loreKind = moduleLoreKind({ module }, analysis.menu);
       const isLoreModule = Boolean(
-        (checklist &&
-          checklist.kind === "lore" &&
-          isLoreModuleTitle(module)) ||
-          (specialLore && module === loreModule)
+        loreKind &&
+          ((checklist && checklist.kind === "lore") || specialLore)
       );
       const hasContent = moduleHasContent(module);
       const staffZero =
@@ -10091,10 +10586,11 @@
           if (item.module.virtual || !item.included || !moduleHasContent(item.module)) {
             continue;
           }
-          // The special lore author is paid by words, not by the sheet value.
-          if (specialLore && item.module === loreModule) continue;
           const kind = moduleLoreKind(item, analysis.menu);
           if (!kind) continue;
+          // The special lore author is paid by words, not by the sheet value.
+          // Skip every lore-kind section, not only the module named "Lore".
+          if (specialLore) continue;
           // Each sheet row is paid once, to the first matching lore section.
           let chosen = loreRowsForKind(loreRows, kind).filter(
             (row) => !usedRows.has(row)
@@ -10217,69 +10713,43 @@
     }
 
     // The lore author 237301566 writes lore before it appears in the check
-    // list, so their lore is paid by words: words × 0.8 (Russian) or × 0.65
-    // (English) for the original, and the English words × 0.65 × 0.7 for the
-    // localization.
-    if (specialLore && loreModule) {
-      const words = countLoreWords(loreModule);
-      if (words > 0) {
-        const rate = specialLoreRate();
-        const original = roundReward(words * rate);
+    // list, so all of their lore-kind sections are paid by words: RU ×0.8,
+    // EN ×0.65, and the localization is always 70% of the original.
+    if (specialLore) {
+      const label = t("checklist.loreWords", "Lore (by words, ID 237301566)");
+      for (const item of modules) {
+        if (item.module.virtual || !moduleHasContent(item.module)) continue;
+        if (!moduleLoreKind(item, analysis.menu)) continue;
+        const words = countLoreWords(item.module);
+        if (!words) continue;
+        const original = roundReward(words * specialLoreRate(item.module));
         const localization = roundReward(original * 0.7);
         const rule = {
           id: "special-lore-words",
-          sections: [t("checklist.loreWords", "Лор (по словам 237301566)")],
+          sections: [label],
           reward: { variants: [{ unit: "flat", min: original, max: original }] },
-          localization: { variants: [{ unit: "flat", min: localization, max: localization }] }
+          localization: {
+            variants: [{ unit: "flat", min: localization, max: localization }]
+          }
         };
-        const loreItem = modules.find((item) => item.module === loreModule);
-        if (loreItem) {
-          contentMin -= loreItem.min;
-          contentMax -= loreItem.max;
-          localizationMin -= loreItem.locMin;
-          localizationMax -= loreItem.locMax;
-          loreItem.rows = [
-            {
-              rule,
-              key: "special-lore-words",
-              quantity: 1,
-              reward: { min: original, max: original },
-              localization: { min: localization, max: localization }
-            }
-          ];
-          loreItem.min = original;
-          loreItem.max = original;
-          loreItem.locMin = localization;
-          loreItem.locMax = localization;
-          loreItem.checklist = true;
-        } else {
-          const module = {
-            key: "special-lore-words",
-            id: "",
-            virtual: true,
-            title: "Лор (по словам автора)",
-            titleEn: "Lore",
-            subsections: []
-          };
-          modules.push({
-            module,
-            included: true,
-            rows: [
-              {
-                rule,
-                key: "special-lore-words",
-                quantity: 1,
-                reward: { min: original, max: original },
-                localization: { min: localization, max: localization }
-              }
-            ],
-            min: original,
-            max: original,
-            locMin: localization,
-            locMax: localization,
-            checklist: true
-          });
-        }
+        contentMin -= item.min;
+        contentMax -= item.max;
+        localizationMin -= item.locMin;
+        localizationMax -= item.locMax;
+        item.rows = [
+          {
+            rule,
+            key: `special-lore-words|${item.module.key}`,
+            quantity: 1,
+            reward: { min: original, max: original },
+            localization: { min: localization, max: localization }
+          }
+        ];
+        item.min = original;
+        item.max = original;
+        item.locMin = localization;
+        item.locMax = localization;
+        item.checklist = true;
         contentMin += original;
         contentMax += original;
         localizationMin += localization;
@@ -10731,11 +11201,16 @@
               : ""
           }
           ${
-            isLoreModuleTitle(module) ||
+            Boolean(
+              moduleLoreKind(
+                { module },
+                state.analysis && state.analysis.menu
+              )
+            ) ||
             (state.analysis &&
               state.analysis.menu === "Nations" &&
               /^archon quests$/i.test(String(module.titleEn || "").trim()))
-              ? `<label class="hwgc-rw-toggle"><input type="checkbox" data-rw-kind="special-lore"${isSpecialLoreAuthor() ? " checked" : ""}> ${escapeHtml(t("toggle.lore", "лор ID 237301566 (по словам)"))}</label>`
+              ? `<label class="hwgc-rw-toggle"><input type="checkbox" data-rw-kind="special-lore"${isSpecialLoreAuthor() ? " checked" : ""}> ${escapeHtml(t("toggle.lore", "Lore by words (ID 237301566)"))}</label>`
               : ""
           }
         </div>
@@ -10795,6 +11270,15 @@
         </div>
         <div class="hwgc-rw-flags">
           <label class="hwgc-rw-toggle hwgc-rw-translation" title="${escapeAttr(t("toggle.translationHint", "Использован перевод: награда модуля считается локализационной"))}"><input type="checkbox" data-rw-kind="translation" data-rw-key="${escapeAttr(module.key)}"${translation ? " checked" : ""}> ${escapeHtml(t("toggle.translationShort", "перевод"))}</label>
+          ${
+            moduleLoreKind({ module }, state.analysis && state.analysis.menu)
+              ? `<label class="hwgc-rw-toggle"><input type="checkbox" data-rw-kind="special-lore" data-rw-key="${escapeAttr(
+                  module.key
+                )}"${isSpecialLoreAuthor() ? " checked" : ""}> ${escapeHtml(
+                  t("toggle.lore", "Lore by words (ID 237301566)")
+                )}</label>`
+              : ""
+          }
         </div>
         <div class="hwgc-rw-counts">${escapeHtml(editorDeltaSummary(moduleComputed.delta, moduleComputed.module))}</div>
         ${rows}
@@ -11453,6 +11937,72 @@
   // Events
   // ------------------------------------------------------------------ //
 
+  function translationStorageKey(entryId) {
+    return `hwgcTranslation:${entryId}`;
+  }
+
+  // The translation checkbox is local to the panel.  Persist it per article so
+  // a moderator opening the same article in the same browser profile can see
+  // which modules the writer marked as localization, and include it in the
+  // copied report that can be sent to a moderator on another machine.
+  async function saveTranslationFlags() {
+    const entryId = entryIdFromUrl();
+    if (!entryId || !chrome.storage || !chrome.storage.local) return;
+    const modules = (state.analysis && state.analysis.modules ? state.analysis.modules : [])
+      .filter((module) => state.translation[module.key] === true)
+      .map((module) => ({
+        id: String(module.id || ""),
+        title: module.title || module.titleEn || ""
+      }));
+    try {
+      await chrome.storage.local.set({
+        [translationStorageKey(entryId)]: {
+          flags: { ...state.translation },
+          modules
+        }
+      });
+    } catch (_) {
+      /* storage may be unavailable */
+    }
+  }
+
+  async function loadTranslationFlags(entryId) {
+    if (!entryId || !chrome.storage || !chrome.storage.local) return;
+    try {
+      const key = translationStorageKey(entryId);
+      const stored = await chrome.storage.local.get(key);
+      const value = stored && stored[key];
+      if (!value) return;
+      if (value.flags && typeof value.flags === "object") {
+        state.translation = { ...value.flags };
+      } else if (typeof value === "object") {
+        // Older builds stored the flags object directly.
+        state.translation = { ...value };
+      }
+    } catch (_) {
+      /* storage may be unavailable */
+    }
+  }
+
+  async function loadAuditTranslations(entryId) {
+    state.auditTranslations = { ids: new Set(), titles: new Set() };
+    if (!entryId || !chrome.storage || !chrome.storage.local) return;
+    try {
+      const key = translationStorageKey(entryId);
+      const stored = await chrome.storage.local.get(key);
+      const value = stored && stored[key];
+      const modules = value && Array.isArray(value.modules) ? value.modules : [];
+      for (const module of modules) {
+        if (module && module.id) state.auditTranslations.ids.add(String(module.id));
+        if (module && module.title) {
+          state.auditTranslations.titles.add(normalise(module.title));
+        }
+      }
+    } catch (_) {
+      /* storage may be unavailable */
+    }
+  }
+
   function scoreSnapshot() {
     return {
       at: Date.now(),
@@ -11629,13 +12179,15 @@
     }
     if (kind === "translation") {
       state.translation[key] = target.checked;
+      saveTranslationFlags();
       if (isEditorPage() && state.editorView === "delta") renderEditorDelta();
       else render();
       return;
     }
     if (kind === "special-lore") {
       state.specialLore = target.checked;
-      render();
+      if (isEditorPage() && state.editorView === "delta") renderEditorDelta();
+      else render();
       return;
     }
     if (kind === "include") {
@@ -11815,6 +12367,12 @@
     lines.push(`URL: ${location.href}`);
     lines.push("");
     lines.push(`Итого за правку: ${fmtRange(computed.totalMin, computed.totalMax)} баллов`);
+    const localizedModules = computed.modules
+      .filter((moduleComputed) => state.translation[moduleComputed.module.key] === true)
+      .map((moduleComputed) => moduleComputed.module.title);
+    if (localizedModules.length) {
+      lines.push(`Отмечено как локализация: ${localizedModules.join(", ")}`);
+    }
     lines.push("");
     for (const moduleComputed of computed.modules) {
       lines.push(`${moduleComputed.module.title}: ${fmtRange(moduleComputed.min, moduleComputed.max)}`);
@@ -11871,6 +12429,12 @@
       lines.push(`Оригинал: ${fmtRange(computed.originalMin, computed.originalMax)}`);
       lines.push(`Локализация: ${fmtRange(computed.localizationMin, computed.localizationMax)}`);
       lines.push("Оригинал и локализация — взаимоисключающие варианты, не сумма.");
+    }
+    const localizedModules = computed.modules
+      .filter((moduleComputed) => state.translation[moduleComputed.module.key] === true)
+      .map((moduleComputed) => moduleComputed.module.title);
+    if (localizedModules.length) {
+      lines.push(`Отмечено как локализация: ${localizedModules.join(", ")}`);
     }
     lines.push("");
     for (const moduleComputed of computed.modules) {
@@ -12574,6 +13138,7 @@
       state.lastPageKey = pageKey;
       resetQuantities();
       loadScoreHistory();
+      loadTranslationFlags(entryIdFromUrl());
     }
     if (!state.data) {
       state.host.querySelector("[data-rw='list']").innerHTML =
@@ -12610,6 +13175,9 @@
         try {
           await loadAuditData(audit);
           await loadAuthorIds();
+          await loadAuditTranslations(
+            (state.auditData && state.auditData.entryId) || audit.entryId
+          );
         } catch (error) {
           state.host.querySelector("[data-rw='banner']").hidden = false;
           state.host.querySelector("[data-rw='banner']").innerHTML =

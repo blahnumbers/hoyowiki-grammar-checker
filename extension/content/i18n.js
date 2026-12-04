@@ -100,7 +100,7 @@
       "module.virtual": "module exists in the HoYoWiki database · not shown in the current view",
       "toggle.ascend": "content from another language",
       "toggle.staff": "from staff notice",
-      "toggle.lore": "lore ID 237301566 (by words)",
+      "toggle.lore": "Lore paid by words (ID 237301566)",
       "bonus.title": "Extra articles (Article 3 and localization)",
       "hint.edit": "Fixed per-module rates",
       "hint.hybrid": "Hybrid calculation: check the quantities",
@@ -2134,7 +2134,7 @@
       "not shown in the current view",
       "content from another language",
       "from staff notice",
-      "lore ID 237301566 (by words)",
+      "Lore by words (ID 237301566)",
       "Extra articles (Article 3 and localization)",
       "Fixed per-module rates",
       "Hybrid calculation: check the quantities",
@@ -2202,7 +2202,7 @@
       "не найден в текущем представлении",
       "контент с другого языка",
       "из уведомления",
-      "лор ID 237301566 (по словам)",
+      "Лор по словам (ID 237301566)",
       "Бонусные статьи (Article 3 и локализация)",
       "Фиксированные ставки по модулям",
       "Гибридный расчёт: проверьте количества",
@@ -3632,21 +3632,21 @@
   }
 
   const LORE_WORDS_LABEL = {
-    "en-us": ["Lore (words, 237301566)"],
-    "ru-ru": ["Лор (по словам 237301566)"],
-    "es-es": ["Lore (por palabras, 237301566)"],
-    "de-de": ["Handlung (nach Wörtern, 237301566)"],
-    "fr-fr": ["Lore (au mot, 237301566)"],
-    "it-it": ["Lore (a parola, 237301566)"],
-    "pt-pt": ["Lore (por palavras, 237301566)"],
-    "tr-tr": ["Lore (kelime başına 237301566)"],
-    "zh-cn": ["剧情（按词数 237301566）"],
-    "zh-tw": ["劇情（依字數 237301566）"],
-    "ja-jp": ["伝承（単語数 237301566）"],
-    "ko-kr": ["설정 (단어 수 237301566)"],
-    "id-id": ["Lore (per kata, 237301566)"],
-    "th-th": ["ตำนาน (ตามจำนวนคำ 237301566)"],
-    "vi-vn": ["Cốt truyện (theo số từ 237301566)"]
+    "en-us": ["Lore (by words, ID 237301566)"],
+    "ru-ru": ["Лор (по словам, ID 237301566)"],
+    "es-es": ["Lore (por palabras, ID 237301566)"],
+    "de-de": ["Handlung (nach Wörtern, ID 237301566)"],
+    "fr-fr": ["Lore (au mot, ID 237301566)"],
+    "it-it": ["Lore (a parola, ID 237301566)"],
+    "pt-pt": ["Lore (por palavras, ID 237301566)"],
+    "tr-tr": ["Lore (kelime başına, ID 237301566)"],
+    "zh-cn": ["剧情（按词数，ID 237301566）"],
+    "zh-tw": ["劇情（依字數，ID 237301566）"],
+    "ja-jp": ["伝承（単語数, ID 237301566）"],
+    "ko-kr": ["설정 (단어 수, ID 237301566)"],
+    "id-id": ["Lore (per kata, ID 237301566)"],
+    "th-th": ["ตำนาน (ตามจำนวนคำ, ID 237301566)"],
+    "vi-vn": ["Cốt truyện (theo số từ, ID 237301566)"]
   };
   for (const [code, values] of Object.entries(LORE_WORDS_LABEL)) {
     if (DICTS[code] && values[0]) DICTS[code]["checklist.loreWords"] = values[0];

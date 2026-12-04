@@ -219,16 +219,22 @@ async function read(page) {
   await page.close();
 }
 
-// A definition without the place-name filter keeps the size-based Overview rate.
+// Overview now always pays 20 per functional table row, even without the
+// place-name filter; the old 100/200 size tiers are cancelled.
 {
   const { page, errors } = await openReward(personId);
   const result = await read(page);
   console.log("PERSON", JSON.stringify(result));
   assert.ok(result?.details, "нет модуля Подробности");
-  assert.match(
-    result.details.pointsText,
-    /^100(–200)?$/,
-    `обычное определение должно остаться 100–200: ${result.details.pointsText}`
+  assert.equal(
+    result.details.points,
+    120,
+    `6 функциональных строк × 20 = 120: ${JSON.stringify(result.details)}`
+  );
+  assert.equal(
+    result.details.loc,
+    60,
+    `локализация 6 × 10 = 60: ${JSON.stringify(result.details)}`
   );
   assert.deepEqual(errors, [], `ошибки страницы: ${errors.join("; ")}`);
   await page.close();

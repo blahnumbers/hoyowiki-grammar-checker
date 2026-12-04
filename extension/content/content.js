@@ -1753,7 +1753,89 @@
   // LanguageTool result mapping
   // ------------------------------------------------------------------ //
 
-  function mapLanguageTool(matches, text) {
+  function isParagraphEndPunctuationRule(ruleId, message, shortMessage) {
+    if (/^PUNCTUATION_PARAGRAPH_END2?$/i.test(ruleId)) return true;
+    const description = `${message || ""} ${shortMessage || ""}`.toLowerCase();
+    return (
+      /(punctuation|period|full stop).*(end of|paragraph)/i.test(description) ||
+      /(end of|paragraph).*(punctuation|period|full stop)/i.test(description) ||
+      /знак[а-яё]*\s+препинания.*(конц|абзац)/i.test(description) ||
+      /(конц|абзац).*знак[а-яё]*\s+препинания/i.test(description)
+    );
+  }
+
+  // Table cells, module titles and similar labels are often a word or a short
+  // phrase.  A missing final period there is not a sentence error.
+  function isHeadingElement(element) {
+    if (!element || !element.closest) return false;
+    return Boolean(
+      element.closest(
+        "h1, h2, h3, h4, h5, h6, summary, label, button, " +
+          "[role='heading'], .entry-common-module-title, .ed-module-title, " +
+          ".ed-module-header-child-title"
+      )
+    );
+  }
+
+  function isTableCellElement(element) {
+    if (!element || !element.closest) return false;
+    if (
+      element.closest(
+        "td, th, [role='columnheader'], [role='rowheader']"
+      )
+    ) {
+      return true;
+    }
+    const table = element.closest(
+      "[class*='table'], [class*='Table'], [class*='cell'], [class*='Cell']"
+    );
+    return Boolean(table && !element.closest("p"));
+  }
+
+  function isStandaloneLabelText(value) {
+    const text = String(value || "").trim();
+    if (!text) return true;
+    if (/[.!?…:;]$/.test(text)) return false;
+    const words = text.match(/[\p{L}\p{N}]+/gu) || [];
+    if (!words.length) return true;
+    // A short line is a heading, a table cell or a label, not a sentence.
+    if (words.length <= 5) return true;
+    const tokens = text.split(/\s+/).filter(Boolean);
+    const capitalised = tokens.filter((token) => /^\p{Lu}/u.test(token)).length;
+    if (tokens.length >= 2 && capitalised / tokens.length >= 0.7) return true;
+    return false;
+  }
+
+  function shouldIgnoreParagraphEnd(match, text, offsetBase) {
+    if (!isParagraphEndPunctuationRule(match.rule && match.rule.id, match.message, match.shortMessage)) {
+      return false;
+    }
+    const absolute = (offsetBase || 0) + match.offset;
+    const lineStart = text.lastIndexOf("\n", match.offset - 1) + 1;
+    const lineEnd = text.indexOf("\n", match.offset);
+    const line = text.slice(
+      lineStart,
+      lineEnd < 0 ? text.length : lineEnd
+    );
+    const extraction = state.extraction;
+    if (extraction && extraction.segments && extraction.segments.length) {
+      const map = extraction.map || [];
+      const raw = map.length
+        ? map[Math.min(Math.max(absolute, 0), map.length - 1)]
+        : absolute;
+      const found = findSegment(extraction, raw, true);
+      if (found && found.segment && found.segment.node) {
+        const element = found.segment.node.parentElement;
+        // Headings and labels never take a final period.  A table cell keeps
+        // the sentence/label check: a real sentence there is still reported.
+        if (isHeadingElement(element)) return true;
+        if (isTableCellElement(element)) return isStandaloneLabelText(line);
+      }
+    }
+    return isStandaloneLabelText(line);
+  }
+
+  function mapLanguageTool(matches, text, offsetBase = 0) {
     const issues = [];
 
     const isRussianDashRule = (ruleId, message, shortMessage) => {
@@ -1823,6 +1905,11 @@
           /[а-яё][А-ЯЁ]/.test(matchedText);
         if (hasProperName) continue;
       }
+
+      // A missing final period is valid for headings, table cells and short
+      // labels.  Check the DOM context (or the line itself for copied text)
+      // before reporting it as a sentence error.
+      if (shouldIgnoreParagraphEnd(match, text, offsetBase)) continue;
 
       // Hunspell handles spelling with the article glossary and proper-name
       // exclusions; LanguageTool's dictionary flags too many Genshin names.
@@ -3564,7 +3651,8 @@
         if (grammarResponse && grammarResponse.ok) {
           grammarIssues = mapLanguageTool(
             grammarResponse.matches || [],
-            chunk.text
+            chunk.text,
+            chunk.offset
           ).map(shift);
         } else if (grammarResponse && grammarResponse.error) {
           state.lastError = /HTTP 5\d\d|Failed to fetch/i.test(
