@@ -67,7 +67,7 @@ The section title does not have to be literally "Relationships".
   is tiered by the total, so an edit pays the step between the old and new
   tier: a third suggestion pays 100 - 50 = 50 / 70 - 30 = 40, a second pays 0.
   A change that adds no recommendation (notes, stats) is a content edit.
-  (2026-12-05, step rule not yet confirmed by owner)
+  (2026-12-05, confirmed by owner)
 
 ## Timeline
 
