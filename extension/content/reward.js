@@ -3852,6 +3852,463 @@
     }
   }
 
+  // Rows for one module changed from `base` to `module.content`: what the
+  // editor pays for an edit, and what the moderator audit pays for the same
+  // change (owner: the audit scores exactly like the editor).
+  //   module: { key, id, title, titleEn, content, subsections, signature,
+  //             mediaRich, mediaLink, abstract }
+  //   base:   { content, subsections (by subsection key), signature,
+  //             mediaRich, mediaLink }
+  //   menu, modules (all modules of the page), candidates (rules of the
+  //   menu), domainType
+  function scoreModuleEdit({ module, base, menu, modules, candidates, domainType }) {
+    const analysis = { menu, modules: modules || [module] };
+    const current = module.content || emptyContent();
+    const kind = editorKind(module);
+    const moduleDelta = cachedDiffUnits(base.content, current, kind);
+    // Abstract filters/tags live outside the description text.  A signature
+    // change (for example a new filter) is still an Abstract change, but
+    // only when measured against the state at the Edit click.
+    const signatureBase = base.signature;
+    const signatureChanged = Boolean(
+      module.signature &&
+        signatureBase != null &&
+        signatureBase !== module.signature
+    );
+    const rows = [];
+
+    const mediaModule = isMediaModule(module);
+    const subsectionRows = [];
+    // A Domain module that is one section (Gallery, Additional
+    // Information…) is scored whole; its headings are not sections.
+    const table = sectionTableFor(analysis.menu);
+    const tableWhole =
+      Boolean(table) && Boolean(tableModuleSection(table, module, module.titleEn, module.title));
+    const timeline = isTimelineModule(module);
+    const recommendations =
+      analysis.menu === "Character Archive" && isRecommendationsModule(module);
+    if (!mediaModule && !tableWhole && !timeline && !recommendations) for (const subsection of module.subsections || []) {
+      const baseSubsection = base.subsections[subsection.key] || { content: emptyContent() };
+      const subsectionDelta = cachedDiffUnits(
+        baseSubsection.content,
+        subsection.content || emptyContent(),
+        "custom"
+      );
+      // A rejected import is a fix of moderator findings: corrections inside
+      // an existing section are not rewarded, only new rows/sections.
+      if (correctionOnlyModule(baseSubsection.content, subsectionDelta)) {
+        continue;
+      }
+      if (table) {
+        const result = tableEditAmounts(
+          table,
+          table.sectionFor(subsection.titleEn, subsection.title),
+          domainType,
+          subsectionDelta,
+          baseSubsection.content
+        );
+        if (result) {
+          subsectionRows.push({
+            ...result,
+            key: `edit|${subsection.key}|${result.rule.id}`,
+            subsection,
+            delta: subsectionDelta
+          });
+        }
+        continue;
+      }
+      // A section that was already filled is not paid as a new whole
+      // section.  For Achievements (e.g. inside an enemy/Blank module) pay
+      // only for the changed achievements: 10 / 5 each.
+      const existingSection = contentHasData(baseSubsection.content);
+      const achievementSection = /achievement|достижени/i.test(
+        subsection.titleEn || subsection.title || ""
+      );
+      const rules = findRulesForModule(subsection, candidates, analysis.modules);
+      if (
+        analysis.menu === "Action Cards" &&
+        isActionCardSourceTitle(subsection.titleEn || subsection.title)
+      ) {
+        continue;
+      }
+      if (existingSection && achievementSection) {
+        const added = sectionChangeUnits(subsectionDelta);
+        if (added > 0) {
+          const rule = existingAchievementRule(subsection);
+          const firstFill = sectionFirstFillAmounts(
+            rules,
+            baseSubsection.content
+          );
+          // A change to an already filled section cannot exceed the reward
+          // for filling that section from scratch.  Cap the paid units too,
+          // so the row does not show "7 × 10 = 10".
+          const maxUnits =
+            firstFill.original > 0
+              ? Math.max(1, Math.floor(firstFill.original / 10))
+              : added;
+          const paidUnits = Math.min(added, maxUnits);
+          const key = `edit|${subsection.key}|existing-achievements`;
+          const quantity =
+            state.qty[key] != null ? state.qty[key] : paidUnits;
+          const reward = amountFor(rule, quantity, false, key);
+          const localization = localizationAmountFor(
+            rule,
+            quantity,
+            key,
+            subsection
+          );
+          subsectionRows.push({
+            rule,
+            key,
+            quantity,
+            reward,
+            localization,
+            subsection,
+            delta: subsectionDelta
+          });
+        }
+        continue;
+      }
+      const subsectionRowsBefore = subsectionRows.length;
+      for (const rule of rules) {
+        const media = isMediaRule(rule)
+          ? mediaAdded(subsection, {
+              mediaRich:
+                (baseSubsection.content && baseSubsection.content.mediaRich) ||
+                baseSubsection.mediaRich ||
+                0,
+              mediaLink:
+                (baseSubsection.content && baseSubsection.content.mediaLink) ||
+                baseSubsection.mediaLink ||
+                0
+            })
+          : null;
+        let units = media ? media.quantity : editorAddedUnits(rule, subsectionDelta);
+        if (!units) continue;
+        const key = `edit|${subsection.key}|${rule.id}`;
+        const quantity = state.qty[key] != null ? state.qty[key] : units;
+        const reward = media ? media.reward : amountFor(rule, quantity, false, key);
+        const localization = media
+          ? media.localization
+          : localizationAmountFor(rule, quantity, key, subsection);
+        subsectionRows.push({
+          rule,
+          key,
+          quantity,
+          reward,
+          localization,
+          subsection,
+          delta: subsectionDelta
+        });
+      }
+      if (
+        subsectionRows.length === subsectionRowsBefore &&
+        existingSection &&
+        structuredSectionBase(baseSubsection.content) &&
+        !deltaAddsNewStructure(subsectionDelta) &&
+        hasAnyDelta(subsectionDelta)
+      ) {
+        // Text added inside an existing table row (a sentence or a wiki
+        // link): a content edit worth 10, not a new row.
+        const textEdit = textEditAmounts(rules, baseSubsection.content);
+        const key = `edit|${subsection.key}|text-edit`;
+        subsectionRows.push({
+          rule: {
+            id: "existing-text-edit",
+            sections: [subsection.titleEn || subsection.title || "Edit"],
+            reward: {
+              variants: [
+                { unit: "flat", min: textEdit.original, max: textEdit.original }
+              ]
+            },
+            localization: {
+              variants: [
+                {
+                  unit: "flat",
+                  min: textEdit.localization,
+                  max: textEdit.localization
+                }
+              ]
+            }
+          },
+          key,
+          quantity: 1,
+          reward: { min: textEdit.original, max: textEdit.original },
+          localization: {
+            min: textEdit.localization,
+            max: textEdit.localization
+          },
+          subsection,
+          delta: subsectionDelta
+        });
+      } else if (
+        subsectionRows.length === subsectionRowsBefore &&
+        existingSection &&
+        hasAnyDelta(subsectionDelta)
+      ) {
+        // No rate matched the added row/section, but the section already
+        // existed.  Pay a small content edit instead of treating the whole
+        // section as a new one.
+        const textEdit = textEditAmounts(rules, baseSubsection.content);
+        const key = `edit|${subsection.key}|existing-section-edit`;
+        subsectionRows.push({
+          rule: {
+            id: "existing-section-edit",
+            sections: [subsection.titleEn || subsection.title || "Edit"],
+            reward: {
+              variants: [
+                { unit: "flat", min: textEdit.original, max: textEdit.original }
+              ]
+            },
+            localization: {
+              variants: [
+                {
+                  unit: "flat",
+                  min: textEdit.localization,
+                  max: textEdit.localization
+                }
+              ]
+            }
+          },
+          key,
+          quantity: 1,
+          reward: { min: textEdit.original, max: textEdit.original },
+          localization: {
+            min: textEdit.localization,
+            max: textEdit.localization
+          },
+          subsection,
+          delta: subsectionDelta
+        });
+      }
+    }
+
+    const moduleTitle = String(module.titleEn || module.title || "").trim();
+    const correctionsOnly = correctionOnlyModule(base.content, moduleDelta);
+    if (subsectionRows.length) {
+      rows.push(...subsectionRows);
+    } else if (isGalleryModule(module)) {
+      const added = editorGalleryAdded(module, base);
+      const row = added
+        ? flatRow(module, "edit-gallery-10", "Gallery", added, 10, 10, "image")
+        : null;
+      if (row) rows.push({ ...row, delta: moduleDelta });
+    } else if (
+      analysis.menu === "Echo" &&
+      !correctionsOnly &&
+      isPropertiesModule(module) &&
+      (hasAnyDelta(moduleDelta) || signatureChanged)
+    ) {
+      const row = flatRow(
+        module,
+        "edit-echo-challenge",
+        "Challenge Information",
+        1,
+        50,
+        50
+      );
+      if (row) rows.push({ ...row, delta: moduleDelta });
+    } else if (recommendations && !correctionsOnly) {
+      for (const row of recommendationEditResult(
+        candidates,
+        base.content,
+        module.content,
+        moduleDelta,
+        `edit|${module.key}`
+      )) {
+        rows.push({ ...row, delta: moduleDelta });
+      }
+    } else if (timeline && !correctionsOnly) {
+      const result = timelineEditAmounts(moduleDelta, base.content);
+      if (result) rows.push({ ...result, key: `edit|${module.key}|${result.rule.id}`, delta: moduleDelta });
+    } else if (table && !correctionsOnly) {
+      rows.push(...editorTableRows(table, module, domainType, base, moduleDelta));
+    } else if (!correctionsOnly) {
+      let rules = findRulesForModule(module, candidates, analysis.modules);
+      if (mediaModule) {
+        rules = [mediaModuleRule()];
+      } else if (!rules.length && isOverviewLikeModule(module, analysis.menu)) {
+        rules.push(
+          usesLocationOverviewRate(module, analysis.menu)
+            ? locationOverviewRule()
+            : overviewRuleForSize(module)
+        );
+      }
+      const rowsBefore = rows.length;
+      for (const rule of rules) {
+        const baseMedia = {
+          mediaRich: base.mediaRich || 0,
+          mediaLink: base.mediaLink || 0,
+          tables: (base.content && base.content.tables) || 0
+        };
+        const media = isMediaRule(rule)
+          ? mediaModule
+            ? mediaModuleAdded(module, baseMedia)
+            : mediaAdded(module, baseMedia)
+          : null;
+        const units = media ? media.quantity : editorAddedUnits(rule, moduleDelta);
+        if (!units) continue;
+        const key = `edit|${module.key}|${rule.id}`;
+        const quantity = state.qty[key] != null ? state.qty[key] : units;
+        const reward = media ? media.reward : amountFor(rule, quantity, false, key);
+        const localization = media
+          ? media.localization
+          : localizationAmountFor(rule, quantity, key, module);
+        rows.push({ rule, key, quantity, reward, localization, delta: moduleDelta });
+      }
+      const additionalRules = rules.filter(isAdditionalRule);
+      if (
+        rows.length === rowsBefore &&
+        additionalRules.length &&
+        contentHasData(base.content) &&
+        hasAnyDelta(moduleDelta) &&
+        !deltaAddsRecords(moduleDelta)
+      ) {
+        // A line added inside an existing Additional Information record:
+        // a content edit worth 10, not a new record.
+        const textEdit = textEditAmounts(additionalRules, base.content);
+        const key = `edit|${module.key}|text-edit`;
+        rows.push({
+          rule: {
+            id: "existing-text-edit",
+            sections: ["Additional Information"],
+            reward: {
+              variants: [
+                { unit: "flat", min: textEdit.original, max: textEdit.original }
+              ]
+            },
+            localization: {
+              variants: [
+                {
+                  unit: "flat",
+                  min: textEdit.localization,
+                  max: textEdit.localization
+                }
+              ]
+            }
+          },
+          key,
+          quantity: 1,
+          reward: { min: textEdit.original, max: textEdit.original },
+          localization: {
+            min: textEdit.localization,
+            max: textEdit.localization
+          },
+          delta: moduleDelta
+        });
+      }
+      // A text change inside an existing Relationships / Related Items /
+      // Mentions section is worth 10, not another row/mention.
+      const npcSectionRules = rules.filter(isNpcExistingSectionRule);
+      if (
+        rows.length === rowsBefore &&
+        npcSectionRules.length &&
+        contentHasData(base.content) &&
+        hasAnyDelta(moduleDelta) &&
+        !deltaAddsRecords(moduleDelta) &&
+        !deltaAddsNewStructure(moduleDelta)
+      ) {
+        const textEdit = textEditAmounts(npcSectionRules, base.content);
+        rows.push({
+          rule: {
+            id: "existing-text-edit",
+            sections: [module.titleEn || module.title || "Edit"],
+            reward: {
+              variants: [
+                { unit: "flat", min: textEdit.original, max: textEdit.original }
+              ]
+            },
+            localization: {
+              variants: [
+                {
+                  unit: "flat",
+                  min: textEdit.localization,
+                  max: textEdit.localization
+                }
+              ]
+            }
+          },
+          key: `edit|${module.key}|text-edit`,
+          quantity: 1,
+          reward: { min: textEdit.original, max: textEdit.original },
+          localization: {
+            min: textEdit.localization,
+            max: textEdit.localization
+          },
+          delta: moduleDelta
+        });
+      }
+      if (
+        !rows.length &&
+        contentHasData(base.content) &&
+        hasAnyDelta(moduleDelta) &&
+        !correctionsOnly
+      ) {
+        // The module existed before, but no rate matched the addition (for
+        // example a renamed or parser-specific table).  Pay a small content
+        // edit instead of dropping the change or treating the module as new.
+        rows.push({
+          rule: {
+            id: "existing-section-edit",
+            sections: [module.titleEn || module.title || "Edit"],
+            reward: { variants: [{ unit: "flat", min: 10, max: 10 }] },
+            localization: { variants: [{ unit: "flat", min: 5, max: 5 }] }
+          },
+          key: `edit|${module.key}|existing-section-edit`,
+          quantity: 1,
+          reward: { min: 10, max: 10 },
+          localization: { min: 5, max: 5 },
+          delta: moduleDelta
+        });
+      }
+    }
+
+    // Any change in Abstract (even a new tag) is one addition worth 10.
+    if (
+      !rows.length &&
+      !correctionsOnly &&
+      (module.abstract || String(module.id) === "0") &&
+      (hasAnyDelta(moduleDelta) || signatureChanged)
+    ) {
+      const rule = {
+        id: "abstract-change",
+        sections: ["Icons & Description"],
+        reward: { variants: [{ unit: "flat", min: 10, max: 10 }] },
+        localization: { variants: [{ unit: "flat", min: 10, max: 10 }] }
+      };
+      rows.push({
+        rule,
+        key: "edit|abstract",
+        quantity: 1,
+        reward: { min: 10, max: 10 },
+        localization: { min: 10, max: 10 },
+        delta: moduleDelta
+      });
+    }
+
+    // Defaults for categories without their own rates: Attributes 10.
+    if (
+      !rows.length &&
+      !correctionsOnly &&
+      !(module.abstract || String(module.id) === "0") &&
+      (hasAnyDelta(moduleDelta) || signatureChanged)
+    ) {
+      if (isAttributesModule(module)) {
+        const row = flatRow(module, "edit-attributes-10", "Attributes", 1, 10, 10);
+        if (row) rows.push({ ...row, delta: moduleDelta });
+      }
+    }
+
+    // A couple of links added to an existing table are a small edit: 10.
+    if (!rows.length && isLinkModuleTitle(module) && isSmallEditDelta(moduleDelta, base.content)) {
+      rows.length = 0;
+      const row = flatRow(module, "edit-small-10", "Small edit", 1, 10, 10);
+      if (row) rows.push({ ...row, delta: moduleDelta });
+    }
+
+    return { rows, moduleDelta, signatureChanged, correctionsOnly };
+  }
+
   function computeEditorDelta() {
     const analysis = state.analysis;
     const baseline = state.editorBaseline;
@@ -3951,446 +4408,14 @@
       } else {
         base = fromEntry(domBase, domBase ? domBase.signature || "" : null);
       }
-      const moduleDelta = cachedDiffUnits(base.content, current, kind);
-      // Abstract filters/tags live outside the description text.  A signature
-      // change (for example a new filter) is still an Abstract change, but
-      // only when measured against the state at the Edit click.
-      const signatureBase = base.signature;
-      const signatureChanged = Boolean(
-        module.signature &&
-          signatureBase != null &&
-          signatureBase !== module.signature
-      );
-      const rows = [];
-
-      const mediaModule = isMediaModule(module);
-      const subsectionRows = [];
-      // A Domain module that is one section (Gallery, Additional
-      // Information…) is scored whole; its headings are not sections.
-      const table = sectionTableFor(analysis.menu);
-      const tableWhole =
-        Boolean(table) && Boolean(tableModuleSection(table, module, module.titleEn, module.title));
-      const timeline = isTimelineModule(module);
-      const recommendations =
-        analysis.menu === "Character Archive" && isRecommendationsModule(module);
-      if (!mediaModule && !tableWhole && !timeline && !recommendations) for (const subsection of module.subsections || []) {
-        const baseSubsection = base.subsections[subsection.key] || { content: emptyContent() };
-        const subsectionDelta = cachedDiffUnits(
-          baseSubsection.content,
-          subsection.content || emptyContent(),
-          "custom"
-        );
-        // A rejected import is a fix of moderator findings: corrections inside
-        // an existing section are not rewarded, only new rows/sections.
-        if (correctionOnlyModule(baseSubsection.content, subsectionDelta)) {
-          continue;
-        }
-        if (table) {
-          const result = tableEditAmounts(
-            table,
-            table.sectionFor(subsection.titleEn, subsection.title),
-            domainType,
-            subsectionDelta,
-            baseSubsection.content
-          );
-          if (result) {
-            subsectionRows.push({
-              ...result,
-              key: `edit|${subsection.key}|${result.rule.id}`,
-              subsection,
-              delta: subsectionDelta
-            });
-          }
-          continue;
-        }
-        // A section that was already filled is not paid as a new whole
-        // section.  For Achievements (e.g. inside an enemy/Blank module) pay
-        // only for the changed achievements: 10 / 5 each.
-        const existingSection = contentHasData(baseSubsection.content);
-        const achievementSection = /achievement|достижени/i.test(
-          subsection.titleEn || subsection.title || ""
-        );
-        const rules = findRulesForModule(subsection, candidates, analysis.modules);
-        if (
-          analysis.menu === "Action Cards" &&
-          isActionCardSourceTitle(subsection.titleEn || subsection.title)
-        ) {
-          continue;
-        }
-        if (existingSection && achievementSection) {
-          const added = sectionChangeUnits(subsectionDelta);
-          if (added > 0) {
-            const rule = existingAchievementRule(subsection);
-            const firstFill = sectionFirstFillAmounts(
-              rules,
-              baseSubsection.content
-            );
-            // A change to an already filled section cannot exceed the reward
-            // for filling that section from scratch.  Cap the paid units too,
-            // so the row does not show "7 × 10 = 10".
-            const maxUnits =
-              firstFill.original > 0
-                ? Math.max(1, Math.floor(firstFill.original / 10))
-                : added;
-            const paidUnits = Math.min(added, maxUnits);
-            const key = `edit|${subsection.key}|existing-achievements`;
-            const quantity =
-              state.qty[key] != null ? state.qty[key] : paidUnits;
-            const reward = amountFor(rule, quantity, false, key);
-            const localization = localizationAmountFor(
-              rule,
-              quantity,
-              key,
-              subsection
-            );
-            subsectionRows.push({
-              rule,
-              key,
-              quantity,
-              reward,
-              localization,
-              subsection,
-              delta: subsectionDelta
-            });
-          }
-          continue;
-        }
-        const subsectionRowsBefore = subsectionRows.length;
-        for (const rule of rules) {
-          const media = isMediaRule(rule)
-            ? mediaAdded(subsection, {
-                mediaRich:
-                  (baseSubsection.content && baseSubsection.content.mediaRich) ||
-                  baseSubsection.mediaRich ||
-                  0,
-                mediaLink:
-                  (baseSubsection.content && baseSubsection.content.mediaLink) ||
-                  baseSubsection.mediaLink ||
-                  0
-              })
-            : null;
-          let units = media ? media.quantity : editorAddedUnits(rule, subsectionDelta);
-          if (!units) continue;
-          const key = `edit|${subsection.key}|${rule.id}`;
-          const quantity = state.qty[key] != null ? state.qty[key] : units;
-          const reward = media ? media.reward : amountFor(rule, quantity, false, key);
-          const localization = media
-            ? media.localization
-            : localizationAmountFor(rule, quantity, key, subsection);
-          subsectionRows.push({
-            rule,
-            key,
-            quantity,
-            reward,
-            localization,
-            subsection,
-            delta: subsectionDelta
-          });
-        }
-        if (
-          subsectionRows.length === subsectionRowsBefore &&
-          existingSection &&
-          structuredSectionBase(baseSubsection.content) &&
-          !deltaAddsNewStructure(subsectionDelta) &&
-          hasAnyDelta(subsectionDelta)
-        ) {
-          // Text added inside an existing table row (a sentence or a wiki
-          // link): a content edit worth 10, not a new row.
-          const textEdit = textEditAmounts(rules, baseSubsection.content);
-          const key = `edit|${subsection.key}|text-edit`;
-          subsectionRows.push({
-            rule: {
-              id: "existing-text-edit",
-              sections: [subsection.titleEn || subsection.title || "Edit"],
-              reward: {
-                variants: [
-                  { unit: "flat", min: textEdit.original, max: textEdit.original }
-                ]
-              },
-              localization: {
-                variants: [
-                  {
-                    unit: "flat",
-                    min: textEdit.localization,
-                    max: textEdit.localization
-                  }
-                ]
-              }
-            },
-            key,
-            quantity: 1,
-            reward: { min: textEdit.original, max: textEdit.original },
-            localization: {
-              min: textEdit.localization,
-              max: textEdit.localization
-            },
-            subsection,
-            delta: subsectionDelta
-          });
-        } else if (
-          subsectionRows.length === subsectionRowsBefore &&
-          existingSection &&
-          hasAnyDelta(subsectionDelta)
-        ) {
-          // No rate matched the added row/section, but the section already
-          // existed.  Pay a small content edit instead of treating the whole
-          // section as a new one.
-          const textEdit = textEditAmounts(rules, baseSubsection.content);
-          const key = `edit|${subsection.key}|existing-section-edit`;
-          subsectionRows.push({
-            rule: {
-              id: "existing-section-edit",
-              sections: [subsection.titleEn || subsection.title || "Edit"],
-              reward: {
-                variants: [
-                  { unit: "flat", min: textEdit.original, max: textEdit.original }
-                ]
-              },
-              localization: {
-                variants: [
-                  {
-                    unit: "flat",
-                    min: textEdit.localization,
-                    max: textEdit.localization
-                  }
-                ]
-              }
-            },
-            key,
-            quantity: 1,
-            reward: { min: textEdit.original, max: textEdit.original },
-            localization: {
-              min: textEdit.localization,
-              max: textEdit.localization
-            },
-            subsection,
-            delta: subsectionDelta
-          });
-        }
-      }
-
-      const moduleTitle = String(module.titleEn || module.title || "").trim();
-      const correctionsOnly = correctionOnlyModule(base.content, moduleDelta);
-      if (subsectionRows.length) {
-        rows.push(...subsectionRows);
-      } else if (isGalleryModule(module)) {
-        const added = editorGalleryAdded(module, base);
-        const row = added
-          ? flatRow(module, "edit-gallery-10", "Gallery", added, 10, 10, "image")
-          : null;
-        if (row) rows.push({ ...row, delta: moduleDelta });
-      } else if (
-        analysis.menu === "Echo" &&
-        !correctionsOnly &&
-        isPropertiesModule(module) &&
-        (hasAnyDelta(moduleDelta) || signatureChanged)
-      ) {
-        const row = flatRow(
-          module,
-          "edit-echo-challenge",
-          "Challenge Information",
-          1,
-          50,
-          50
-        );
-        if (row) rows.push({ ...row, delta: moduleDelta });
-      } else if (recommendations && !correctionsOnly) {
-        for (const row of recommendationEditResult(
-          candidates,
-          base.content,
-          module.content,
-          moduleDelta,
-          `edit|${module.key}`
-        )) {
-          rows.push({ ...row, delta: moduleDelta });
-        }
-      } else if (timeline && !correctionsOnly) {
-        const result = timelineEditAmounts(moduleDelta, base.content);
-        if (result) rows.push({ ...result, key: `edit|${module.key}|${result.rule.id}`, delta: moduleDelta });
-      } else if (table && !correctionsOnly) {
-        rows.push(...editorTableRows(table, module, domainType, base, moduleDelta));
-      } else if (!correctionsOnly) {
-        let rules = findRulesForModule(module, candidates, analysis.modules);
-        if (mediaModule) {
-          rules = [mediaModuleRule()];
-        } else if (!rules.length && isOverviewLikeModule(module, analysis.menu)) {
-          rules.push(
-            usesLocationOverviewRate(module, analysis.menu)
-              ? locationOverviewRule()
-              : overviewRuleForSize(module)
-          );
-        }
-        const rowsBefore = rows.length;
-        for (const rule of rules) {
-          const baseMedia = {
-            mediaRich: base.mediaRich || 0,
-            mediaLink: base.mediaLink || 0,
-            tables: (base.content && base.content.tables) || 0
-          };
-          const media = isMediaRule(rule)
-            ? mediaModule
-              ? mediaModuleAdded(module, baseMedia)
-              : mediaAdded(module, baseMedia)
-            : null;
-          const units = media ? media.quantity : editorAddedUnits(rule, moduleDelta);
-          if (!units) continue;
-          const key = `edit|${module.key}|${rule.id}`;
-          const quantity = state.qty[key] != null ? state.qty[key] : units;
-          const reward = media ? media.reward : amountFor(rule, quantity, false, key);
-          const localization = media
-            ? media.localization
-            : localizationAmountFor(rule, quantity, key, module);
-          rows.push({ rule, key, quantity, reward, localization, delta: moduleDelta });
-        }
-        const additionalRules = rules.filter(isAdditionalRule);
-        if (
-          rows.length === rowsBefore &&
-          additionalRules.length &&
-          contentHasData(base.content) &&
-          hasAnyDelta(moduleDelta) &&
-          !deltaAddsRecords(moduleDelta)
-        ) {
-          // A line added inside an existing Additional Information record:
-          // a content edit worth 10, not a new record.
-          const textEdit = textEditAmounts(additionalRules, base.content);
-          const key = `edit|${module.key}|text-edit`;
-          rows.push({
-            rule: {
-              id: "existing-text-edit",
-              sections: ["Additional Information"],
-              reward: {
-                variants: [
-                  { unit: "flat", min: textEdit.original, max: textEdit.original }
-                ]
-              },
-              localization: {
-                variants: [
-                  {
-                    unit: "flat",
-                    min: textEdit.localization,
-                    max: textEdit.localization
-                  }
-                ]
-              }
-            },
-            key,
-            quantity: 1,
-            reward: { min: textEdit.original, max: textEdit.original },
-            localization: {
-              min: textEdit.localization,
-              max: textEdit.localization
-            },
-            delta: moduleDelta
-          });
-        }
-        // A text change inside an existing Relationships / Related Items /
-        // Mentions section is worth 10, not another row/mention.
-        const npcSectionRules = rules.filter(isNpcExistingSectionRule);
-        if (
-          rows.length === rowsBefore &&
-          npcSectionRules.length &&
-          contentHasData(base.content) &&
-          hasAnyDelta(moduleDelta) &&
-          !deltaAddsRecords(moduleDelta) &&
-          !deltaAddsNewStructure(moduleDelta)
-        ) {
-          const textEdit = textEditAmounts(npcSectionRules, base.content);
-          rows.push({
-            rule: {
-              id: "existing-text-edit",
-              sections: [module.titleEn || module.title || "Edit"],
-              reward: {
-                variants: [
-                  { unit: "flat", min: textEdit.original, max: textEdit.original }
-                ]
-              },
-              localization: {
-                variants: [
-                  {
-                    unit: "flat",
-                    min: textEdit.localization,
-                    max: textEdit.localization
-                  }
-                ]
-              }
-            },
-            key: `edit|${module.key}|text-edit`,
-            quantity: 1,
-            reward: { min: textEdit.original, max: textEdit.original },
-            localization: {
-              min: textEdit.localization,
-              max: textEdit.localization
-            },
-            delta: moduleDelta
-          });
-        }
-        if (
-          !rows.length &&
-          contentHasData(base.content) &&
-          hasAnyDelta(moduleDelta) &&
-          !correctionsOnly
-        ) {
-          // The module existed before, but no rate matched the addition (for
-          // example a renamed or parser-specific table).  Pay a small content
-          // edit instead of dropping the change or treating the module as new.
-          rows.push({
-            rule: {
-              id: "existing-section-edit",
-              sections: [module.titleEn || module.title || "Edit"],
-              reward: { variants: [{ unit: "flat", min: 10, max: 10 }] },
-              localization: { variants: [{ unit: "flat", min: 5, max: 5 }] }
-            },
-            key: `edit|${module.key}|existing-section-edit`,
-            quantity: 1,
-            reward: { min: 10, max: 10 },
-            localization: { min: 5, max: 5 },
-            delta: moduleDelta
-          });
-        }
-      }
-
-      // Any change in Abstract (even a new tag) is one addition worth 10.
-      if (
-        !rows.length &&
-        !correctionsOnly &&
-        (module.abstract || String(module.id) === "0") &&
-        (hasAnyDelta(moduleDelta) || signatureChanged)
-      ) {
-        const rule = {
-          id: "abstract-change",
-          sections: ["Icons & Description"],
-          reward: { variants: [{ unit: "flat", min: 10, max: 10 }] },
-          localization: { variants: [{ unit: "flat", min: 10, max: 10 }] }
-        };
-        rows.push({
-          rule,
-          key: "edit|abstract",
-          quantity: 1,
-          reward: { min: 10, max: 10 },
-          localization: { min: 10, max: 10 },
-          delta: moduleDelta
-        });
-      }
-
-      // Defaults for categories without their own rates: Attributes 10.
-      if (
-        !rows.length &&
-        !correctionsOnly &&
-        !(module.abstract || String(module.id) === "0") &&
-        (hasAnyDelta(moduleDelta) || signatureChanged)
-      ) {
-        if (isAttributesModule(module)) {
-          const row = flatRow(module, "edit-attributes-10", "Attributes", 1, 10, 10);
-          if (row) rows.push({ ...row, delta: moduleDelta });
-        }
-      }
-
-      // A couple of links added to an existing table are a small edit: 10.
-      if (!rows.length && isLinkModuleTitle(module) && isSmallEditDelta(moduleDelta, base.content)) {
-        rows.length = 0;
-        const row = flatRow(module, "edit-small-10", "Small edit", 1, 10, 10);
-        if (row) rows.push({ ...row, delta: moduleDelta });
-      }
+      const { rows, moduleDelta, signatureChanged, correctionsOnly } = scoreModuleEdit({
+        module,
+        base,
+        menu: analysis.menu,
+        modules: analysis.modules,
+        candidates,
+        domainType
+      });
 
       if (!rows.length) {
         // The same module was already confirmed and rewarded.  Re-opening
