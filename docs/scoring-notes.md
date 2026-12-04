@@ -21,6 +21,22 @@ Decisions are dated; add new ones at the end of the relevant section.
   audit-only rates. (2026-12-04)
 - Every reward is rounded **up** to a full ten (131 -> 140), including word-based
   lore and TCG Skills (9 x 15 = 135 -> 140). (2026-12-05)
+- The moderator audit pays each module with the editor's code
+  (`scoreModuleEdit`): the published revision is the base, the pending
+  revision the result. HoYoWiki's limits no longer change audit amounts.
+  (2026-12-05)
+- "Per section" rates pay every new titled section (four new headed tables
+  in an archon quest's Additional Information at 20/Section = 80).
+  (2026-12-05, from the audit's existing behaviour)
+- Teyvat's Resources Tutorials "10/Tutorial": one tutorial per table row.
+  (2026-12-05, sheet)
+- An edit to filled Attributes is 10 / 10, like any Abstract change, also in
+  TCG where filling them is 20. (2026-12-05, from the audit's existing
+  behaviour; **not yet confirmed by owner**)
+- Domains: new text in a module that is no domain section (a "Blank"
+  module) is a content edit, 10 / 10. A known section that the domain type
+  does not pay (Trials of a Special domain) stays 0. (2026-12-05, from the
+  audit's existing behaviour; **not yet confirmed by owner**)
 
 ## Overview
 

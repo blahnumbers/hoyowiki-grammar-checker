@@ -3618,9 +3618,21 @@
         return delta.images.added.filter((src) => /\.gif(\?|$)/i.test(src)).length;
       case "link":
         return delta.items.added.length + delta.addedSentences.length;
-      case "section":
+      case "section": {
+        // "20/Section": every new titled section is paid (11530: four titled
+        // tables in Additional Information = 80).  Without new headings, a
+        // change is one section.
+        const headings = ((delta.headings && delta.headings.added) || []).length;
+        if (headings > 0) return headings;
+        return delta.volume > 0.01 || delta.addedTextChars >= 20 ? 1 : 0;
+      }
       case "flat":
         return delta.volume > 0.01 || delta.addedTextChars >= 20 ? 1 : 0;
+      case "tutorial":
+        // Teyvat's Resources "10/Tutorial": one tutorial per table row.
+        return delta.addedDataRows != null
+          ? delta.addedDataRows
+          : Math.max(0, (delta.addedRows || 0) - (delta.addedTables || 0));
       case "mediaInfo":
         return (
           delta.entries.added.length +
@@ -4094,6 +4106,16 @@
         : null;
       if (row) rows.push({ ...row, delta: moduleDelta });
     } else if (
+      !correctionsOnly &&
+      isAttributesModule(module) &&
+      contentHasData(base.content) &&
+      (hasAnyDelta(moduleDelta) || signatureChanged)
+    ) {
+      // A change to filled Attributes is one edit worth 10, like any
+      // Abstract change, also where filling them is worth more (TCG 20).
+      const row = flatRow(module, "edit-attributes-10", "Attributes", 1, 10, 10);
+      if (row) rows.push({ ...row, delta: moduleDelta });
+    } else if (
       analysis.menu === "Echo" &&
       !correctionsOnly &&
       isPropertiesModule(module) &&
@@ -4123,6 +4145,19 @@
       if (result) rows.push({ ...result, key: `edit|${module.key}|${result.rule.id}`, delta: moduleDelta });
     } else if (table && !correctionsOnly) {
       rows.push(...editorTableRows(table, module, domainType, base, moduleDelta));
+      if (
+        !rows.length &&
+        hasAnyDelta(moduleDelta) &&
+        contentHasData(module.content) &&
+        !table.isContainer(module.titleEn, module.title) &&
+        !table.sectionForModule(module.id, module.titleEn, module.title)
+      ) {
+        // Text in a module that is no section of the table (a "Blank"
+        // module): a content edit worth 10, not nothing.  A known section
+        // that this type does not pay (Trials of a Special domain) stays 0.
+        const row = flatRow(module, "edit-content-10", "Content edit", 1, 10, 10);
+        if (row) rows.push({ ...row, delta: moduleDelta });
+      }
     } else if (!correctionsOnly) {
       let rules = findRulesForModule(module, candidates, analysis.modules);
       if (mediaModule) {
@@ -5003,6 +5038,40 @@
     return "list";
   }
 
+  // Visible text of a structured list item: every string, nested ones too,
+  // except ids, icons, pictures and links.  Some lists store entries as
+  // "$[{…}]$" strings (loot: drop_material).
+  const LIST_HIDDEN_FIELDS = /^(id|ep_?id|icon|icon_url|img|image|url|talent_img|artifactPos|amount|audios?|menu_?id)$/i;
+
+  function listItemText(item) {
+    const parts = [];
+    const visit = (value, field) => {
+      if (value == null || (field && LIST_HIDDEN_FIELDS.test(field))) return;
+      if (typeof value === "string") {
+        const embedded = value.match(/^\$(\[.*\])\$$/s);
+        if (embedded) {
+          try {
+            visit(JSON.parse(embedded[1]), "");
+            return;
+          } catch {}
+        }
+        if (/^(https?:)?\/\//i.test(value.trim())) return;
+        const text = plainText(value);
+        if (text) parts.push(text);
+        return;
+      }
+      if (Array.isArray(value)) {
+        value.forEach((entry) => visit(entry, ""));
+        return;
+      }
+      if (typeof value === "object") {
+        for (const [key, entry] of Object.entries(value)) visit(entry, key);
+      }
+    };
+    visit(item, "");
+    return parts.join(" ").replace(/\s+/g, " ").trim();
+  }
+
   function extractContent(module) {
     const content = emptyContent();
     if (!module) return content;
@@ -5103,10 +5172,18 @@
           }
           continue;
         }
+        // Structured lists (ascension, talents, constellations, stories,
+        // voice-over, loot…) keep their visible text in nested fields.
+        // Without it a filled list looked empty to the audit and paid nothing.
         for (const item of payload.list) {
-          content.items.push({ key: item.key || "", value: JSON.stringify(item) });
-          if (item.text) textParts.push(String(item.text));
-          if (item.content) textParts.push(String(item.content));
+          content.items.push({
+            key: (item && typeof item === "object" && item.key) || "",
+            value: typeof item === "string" ? item : JSON.stringify(item)
+          });
+          const text = listItemText(item);
+          if (!text) continue;
+          textParts.push(text);
+          content.blocks.push(text);
         }
       }
     }
@@ -5871,6 +5948,69 @@
     );
   }
 
+  // An API module in the shape scoreModuleEdit expects (the editor builds the
+  // same shape from its DOM).  `content` is given for Abstract (id 0), whose
+  // text is the page description.
+  function scoringModuleFromApi(apiModule, { key, id, title, titleEn, content }) {
+    const moduleContent = content || (apiModule ? extractContent(apiModule) : emptyContent());
+    const subsections = [];
+    for (const component of (apiModule && apiModule.components) || []) {
+      const payload = parseComponentData(component);
+      if (!payload || typeof payload.data !== "string" || !payload.data) continue;
+      const doc = new DOMParser().parseFromString(payload.data, "text/html");
+      subsections.push(...buildSubsections(doc.body, key));
+    }
+    const headings = moduleContent.headings || [];
+    return {
+      key,
+      id,
+      title,
+      titleEn,
+      components: (apiModule && apiModule.components) || [],
+      content: moduleContent,
+      subsections,
+      headings,
+      headingCount: headings.length,
+      relationshipRows: moduleContent.relationshipRows || 0,
+      tables: moduleContent.tables || 0,
+      linkedTables: moduleContent.linkedTables || 0,
+      linkedRows: moduleContent.linkedRows || 0,
+      dataRows: moduleContent.dataRows || 0,
+      rows: moduleContent.rows || 0,
+      textLength: (moduleContent.text || "").length,
+      images: (moduleContent.images || []).length,
+      galleryItems: (moduleContent.items || []).length,
+      mediaRich: moduleContent.mediaRich || 0,
+      mediaLink: moduleContent.mediaLink || 0,
+      signature: "",
+      abstract: String(id) === "0"
+    };
+  }
+
+  // The editor's base for `module`: the old revision, section by section.
+  function scoringBaseFromApi(oldModule, module) {
+    const byKey = new Map((oldModule.subsections || []).map((item) => [item.key, item]));
+    return {
+      content: oldModule.content,
+      subsections: Object.fromEntries(
+        (module.subsections || []).map((subsection) => {
+          const old = byKey.get(subsection.key);
+          return [
+            subsection.key,
+            {
+              content: (old && old.content) || emptyContent(),
+              mediaRich: (old && old.mediaRich) || 0,
+              mediaLink: (old && old.mediaLink) || 0
+            }
+          ];
+        })
+      ),
+      signature: "",
+      mediaRich: oldModule.mediaRich || 0,
+      mediaLink: oldModule.mediaLink || 0
+    };
+  }
+
   function computeAuditRows() {
     const data = state.auditData;
     if (!data) return null;
@@ -5930,7 +6070,14 @@
       );
     }
 
+    // All modules of the new revision, for rule matching (a heading that is
+    // a module of its own elsewhere on the page is not matched).
+    const auditScoringModules = (newPage.modules || []).map((item) => {
+      const name = String(item.name || "").trim();
+      return { key: `audit-${item.id}`, title: name, titleEn: englishSectionName(name) };
+    });
     for (const id of ids) {
+      let auditEditRows = null;
       const oldModule = oldModules.get(id) || null;
       const newModule = newModules.get(id) || null;
       const config = scoreConfig.find((item) => String(item.module_id) === id) || null;
@@ -6360,6 +6507,37 @@
         fixedLocalization = result ? result.localization.min : 0;
         if (suggested > 0 && type === "Non") type = "AddNewContent";
       }
+      // The amounts are the editor's for the same change (owner: the audit
+      // scores exactly like the editor; HoYoWiki limits do not apply).
+      if (hasAnyDelta(delta) || firstFill) {
+        const scoringKey = `audit-${id}`;
+        const scoringNew = scoringModuleFromApi(newModule, {
+          key: scoringKey,
+          id,
+          title: moduleName,
+          titleEn: moduleNameEn,
+          content: id === "0" ? newContent : null
+        });
+        const scoringOld = scoringModuleFromApi(firstFill ? null : oldModule, {
+          key: scoringKey,
+          id,
+          title: moduleName,
+          titleEn: moduleNameEn,
+          content: id === "0" || firstFill ? oldContent : null
+        });
+        const edit = scoreModuleEdit({
+          module: scoringNew,
+          base: scoringBaseFromApi(scoringOld, scoringNew),
+          menu,
+          modules: auditScoringModules,
+          candidates,
+          domainType
+        });
+        auditEditRows = edit.rows;
+        suggested = edit.rows.reduce((sum, row) => sum + row.reward.min, 0);
+        fixedLocalization = edit.rows.reduce((sum, row) => sum + row.localization.min, 0);
+        if (suggested > 0 && type === "Non") type = "AddNewContent";
+      }
       let localization =
         sectionRows.reduce((sum, section) => sum + (section.localization || 0), 0) +
         moduleMediaLocalization;
@@ -6417,6 +6595,7 @@
         config,
         delta,
         sectionRows,
+        editRows: auditEditRows,
         type,
         suggested,
         localization,
