@@ -109,8 +109,8 @@
    "lang": "ru-ru",
    "category": "Domain",
    "review": {
-    "status": "unreviewed",
-    "notes": "Domain of Forgery (type id 4391). Expected amounts: docs/scoring-notes.md#domains."
+    "status": "partial",
+    "notes": "Domain of Forgery (type id 4391). Expected amounts: docs/scoring-notes.md#domains. Trials 150/80 checked."
    }
   },
   {
@@ -118,8 +118,8 @@
    "lang": "ru-ru",
    "category": "Domain",
    "review": {
-    "status": "unreviewed",
-    "notes": "Domain of Mastery (4389). Expected amounts: docs/scoring-notes.md#domains."
+    "status": "partial",
+    "notes": "Domain of Mastery (4389). Expected amounts: docs/scoring-notes.md#domains. Trials 150/80 checked."
    }
   },
   {
@@ -127,16 +127,8 @@
    "lang": "ru-ru",
    "category": "Domain",
    "review": {
-    "status": "unreviewed",
-    "notes": "Domain of Blessing (4390). Expected amounts: docs/scoring-notes.md#domains.",
-    "knownWrong": [
-     {
-      "row": "Trials",
-      "now": "150/80",
-      "should": "80/40",
-      "why": "Trials are paid by domain type; Blessing and Trounce are 80/40."
-     }
-    ]
+    "status": "partial",
+    "notes": "Domain of Blessing (4390). Expected amounts: docs/scoring-notes.md#domains. Trials 80/40 checked."
    }
   },
   {
@@ -144,16 +136,8 @@
    "lang": "ru-ru",
    "category": "Domain",
    "review": {
-    "status": "unreviewed",
-    "notes": "Trounce Domain (4392). Expected amounts: docs/scoring-notes.md#domains.",
-    "knownWrong": [
-     {
-      "row": "Trials",
-      "now": "150/80",
-      "should": "80/40",
-      "why": "Trials are paid by domain type; Blessing and Trounce are 80/40."
-     }
-    ]
+    "status": "partial",
+    "notes": "Trounce Domain (4392). Expected amounts: docs/scoring-notes.md#domains. Trials 80/40 checked."
    }
   },
   {

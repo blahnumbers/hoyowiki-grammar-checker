@@ -1,0 +1,181 @@
+// Cross-mode check: the moderator audit must pay what the article view pays.
+//
+// Each golden fixture is replayed as an audit of a first fill: the published
+// revision is the real page with no modules, the pending revision is the real
+// page.  The audit totals must equal the article-view totals recorded in the
+// golden snapshot.
+//
+// Only categories whose scoring is unified across modes are checked
+// (UNIFIED below); add a category here when it moves to a shared rule module.
+//
+//   node tests/golden-audit.mjs                 all unified entries
+//   node tests/golden-audit.mjs --only 11990-ru-ru
+
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { launchExtension, clickPanelAction } from "./helpers/extension.mjs";
+
+const UNIFIED = new Set(["Domain"]);
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const goldenDir = path.join(__dirname, "golden");
+const corpus = JSON.parse(fs.readFileSync(path.join(goldenDir, "corpus.json"), "utf8"));
+const argv = process.argv.slice(2);
+const onlyIndex = argv.indexOf("--only");
+const ONLY = onlyIndex >= 0 ? argv[onlyIndex + 1] : "";
+const key = (entry) => `${entry.id}-${entry.lang}`;
+const readJson = (file) => JSON.parse(fs.readFileSync(file, "utf8"));
+
+const entries = corpus.entries.filter(
+  (entry) => UNIFIED.has(entry.category) && (!ONLY || key(entry) === ONLY)
+);
+if (!entries.length) throw new Error(`No unified corpus entry matches ${ONLY || "(all)"}`);
+
+const { context } = await launchExtension({ name: "golden-audit" });
+
+let current = null;
+await context.route("**/*", (route) => {
+  const url = route.request().url();
+  if (/^(chrome-extension|data|blob):/.test(url)) return route.continue();
+  return route.abort();
+});
+await context.route("https://wiki.hoyolab.com/pc/genshin/audit/**", (route) =>
+  route.fulfill({
+    status: 200,
+    contentType: "text/html; charset=utf-8",
+    body: `<!doctype html><html><body><main><h1>Audit</h1><iframe id="auditContentIframe" src="/pc/genshin/entry/${current.entry.id}?audit_lang=${current.entry.lang}"></iframe></main></body></html>`
+  })
+);
+await context.route("https://wiki.hoyolab.com/pc/genshin/entry/**", (route) =>
+  route.fulfill({
+    status: 200,
+    contentType: "text/html; charset=utf-8",
+    body: "<!doctype html><html><body><main><h1>Entry</h1></main></body></html>"
+  })
+);
+await context.route("https://bbs-api-os.hoyolab.com/**", (route) =>
+  route.fulfill({
+    status: 200,
+    contentType: "application/json",
+    body: JSON.stringify({ retcode: 0, message: "OK", data: { user_info: { uid: "" } } })
+  })
+);
+await context.route("https://sg-act-public-api.hoyolab.com/**", (route) => {
+  const request = route.request();
+  const cors = {
+    "access-control-allow-origin": "https://wiki.hoyolab.com",
+    "access-control-allow-credentials": "true"
+  };
+  if (request.method() === "OPTIONS") {
+    return route.fulfill({
+      status: 204,
+      headers: { ...cors, "access-control-allow-headers": "*", "access-control-allow-methods": "GET, POST, OPTIONS" }
+    });
+  }
+  const url = new URL(request.url());
+  const lang = url.searchParams.get("lang") || current.entry.lang;
+  let data = null;
+  if (url.pathname.endsWith("/get_audit_content")) {
+    data = { page: current.page, audit_scores: {} };
+  } else if (url.pathname.endsWith("/entry_page_v2")) {
+    // The published revision in the audit language is empty (first fill);
+    // the English reference is the real English page.
+    data = lang === current.entry.lang ? { page: current.emptyPage } : current.fixture.apis[lang]?.data || null;
+  } else if (url.pathname.endsWith("/score/default_module_score")) {
+    // The real endpoint lists Abstract (module 0), which is not a page
+    // module; limits are irrelevant (rewards ignore HoYoWiki caps).
+    data = { scores: [{ module_id: "0", module_name: "Abstract", default_scores: [] }] };
+  }
+  return route.fulfill({
+    status: 200,
+    headers: cors,
+    contentType: "application/json",
+    body: JSON.stringify(data ? { retcode: 0, message: "OK", data } : { retcode: -1, message: "no fixture", data: null })
+  });
+});
+
+async function readAudit(page) {
+  return page.evaluate(() => {
+    const root = document.querySelector("#hwgc-root")?.shadowRoot;
+    const number = (value) => (Number.isFinite(Number(value)) ? Number(value) : 0);
+    const total = (selector) => {
+      const node = root?.querySelector(selector);
+      return node ? { min: number(node.dataset.rwMin), max: number(node.dataset.rwMax) } : null;
+    };
+    return {
+      modules: [...(root?.querySelectorAll(".hwgc-rw-mod.audit") || [])].map((card) => {
+        const points = card.querySelector(".hwgc-rw-audit-controls .hwgc-rw-points");
+        return {
+          title: card.querySelector(".hwgc-rw-mod-title")?.innerText.trim() || "",
+          score: number(points?.dataset.rwScore),
+          loc: number(points?.dataset.rwLocScore)
+        };
+      }),
+      orig: total("[data-rw='summary'] .hwgc-rw-total:not(.loc)"),
+      loc: total("[data-rw='summary'] .hwgc-rw-total.loc")
+    };
+  });
+}
+
+const failures = [];
+for (const entry of entries) {
+  const fixture = readJson(path.join(goldenDir, "fixtures", `${key(entry)}.json`));
+  const snapshot = readJson(path.join(goldenDir, "snapshots", `${key(entry)}.json`));
+  const pageJson = fixture.apis[entry.lang].data.page;
+  current = {
+    entry,
+    fixture,
+    page: pageJson,
+    emptyPage: { ...pageJson, desc: "", modules: [], version: "0" }
+  };
+  await context.addCookies([{ name: "mi18nLang", value: entry.lang, domain: ".hoyolab.com", path: "/" }]);
+  const page = await context.newPage();
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.goto(`https://wiki.hoyolab.com/pc/genshin/audit/9${entry.id}?audit_lang=${entry.lang}`, {
+    waitUntil: "domcontentloaded",
+    timeout: 60000
+  });
+  await page.waitForFunction(() => document.querySelector("#hwgc-root")?.shadowRoot, null, { timeout: 30000 });
+  await clickPanelAction(page, "open-floating", "open");
+  await page.waitForTimeout(250);
+  await clickPanelAction(page, "view-reward");
+  await page.waitForFunction(
+    () => document.querySelector("#hwgc-root")?.shadowRoot?.querySelector("[data-rw='summary'] .hwgc-rw-total[data-rw-min]"),
+    null,
+    { timeout: 30000 }
+  );
+  // Let late requests (English reference) settle, then read twice.
+  let audit = null;
+  for (let attempt = 0; attempt < 10; attempt += 1) {
+    await page.waitForTimeout(400);
+    const next = await readAudit(page);
+    if (audit && JSON.stringify(audit) === JSON.stringify(next)) break;
+    audit = next;
+  }
+  await page.close();
+
+  const expected = { orig: snapshot.totals.orig, loc: snapshot.totals.loc };
+  const actual = { orig: audit.orig, loc: audit.loc };
+  if (errors.length) failures.push(`${key(entry)}: page errors: ${errors.join("; ")}`);
+  if (JSON.stringify(expected) !== JSON.stringify(actual)) {
+    failures.push(
+      `${key(entry)} (${entry.category}): audit ${JSON.stringify(actual)} != article ${JSON.stringify(expected)}\n` +
+        audit.modules.map((module) => `    ${module.title}: ${module.score} / ${module.loc}`).join("\n")
+    );
+  } else {
+    console.log(`ok ${key(entry)} audit = article ${JSON.stringify(expected)}`);
+  }
+}
+
+await context.close();
+if (failures.length) {
+  console.error(`\n${failures.length} entr${failures.length === 1 ? "y" : "ies"} differ between audit and article view:\n`);
+  console.error(failures.join("\n\n"));
+  process.exitCode = 1;
+} else {
+  assert.ok(true);
+  console.log(`audit matches article view (${entries.length} entries)`);
+}

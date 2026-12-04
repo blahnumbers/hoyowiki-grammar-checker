@@ -172,16 +172,16 @@ const after = await read();
 console.log("AFTER", JSON.stringify(after));
 assert.equal(
   number(after.total),
-  160,
-  `новый модуль из черновика: 2 связи × 80 = 160: ${after.total}`
+  80,
+  `новый модуль из черновика: 2 связи × 40 = 80: ${after.total}`
 );
 assert.ok(
   after.modules.some(
     (module) =>
       /Подробности/i.test(module.title) &&
-      module.rows.some((row) => number(row.points) === 160)
+      module.rows.some((row) => number(row.points) === 80)
   ),
-  `нет строки Relationship за 160: ${JSON.stringify(after.modules)}`
+  `нет строки Relationship за 80 (Rewards 2.2: 40 за связь): ${JSON.stringify(after.modules)}`
 );
 
 assert.deepEqual(pageErrors, [], `ошибки страницы: ${pageErrors.join("; ")}`);

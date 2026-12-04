@@ -5,7 +5,7 @@
    "module": "Abstract",
    "included": true,
    "name": "Icons & Description",
-   "ruleId": "domain-abstract",
+   "ruleId": "domain/icons-description",
    "qty": 1,
    "min": 10,
    "max": 10,
@@ -16,7 +16,7 @@
    "module": "Характеристики",
    "included": true,
    "name": "Attributes",
-   "ruleId": "domain-attributes",
+   "ruleId": "domain/attributes",
    "qty": 1,
    "min": 10,
    "max": 10,
@@ -27,7 +27,7 @@
    "module": "Галерея",
    "included": true,
    "name": "Gallery",
-   "ruleId": "domain-gallery",
+   "ruleId": "domain/gallery",
    "qty": 1,
    "min": 10,
    "max": 10,
@@ -38,7 +38,7 @@
    "module": "Трофеи",
    "included": true,
    "name": "Loot",
-   "ruleId": "domain-loot",
+   "ruleId": "domain/loot",
    "qty": 1,
    "min": 20,
    "max": 20,
@@ -48,19 +48,19 @@
   {
    "module": "Подробности",
    "included": true,
-   "name": "Trials / Trial",
-   "ruleId": "2.2/domain/trials+trial",
+   "name": "Trials",
+   "ruleId": "domain/trials",
    "qty": 1,
-   "min": 150,
-   "max": 150,
-   "locMin": 80,
-   "locMax": 80
+   "min": 80,
+   "max": 80,
+   "locMin": 40,
+   "locMax": 40
   },
   {
    "module": "Подробности",
    "included": true,
-   "name": "Monster List / Monsters",
-   "ruleId": "2.2/domain/monster-list+monsters",
+   "name": "Monster List",
+   "ruleId": "domain/monster-list",
    "qty": 4,
    "min": 80,
    "max": 80,
@@ -70,8 +70,8 @@
   {
    "module": "Подробности",
    "included": true,
-   "name": "Location / Locations",
-   "ruleId": "2.2/domain/location+locations",
+   "name": "Location",
+   "ruleId": "domain/location",
    "qty": 1,
    "min": 20,
    "max": 20,
@@ -82,7 +82,7 @@
    "module": "Дополнительно",
    "included": true,
    "name": "Additional Information",
-   "ruleId": "domain-additional",
+   "ruleId": "domain/additional-information",
    "qty": 1,
    "min": 10,
    "max": 10,
@@ -92,12 +92,12 @@
  ],
  "totals": {
   "orig": {
-   "min": 310,
-   "max": 310
+   "min": 240,
+   "max": 240
   },
   "loc": {
-   "min": 190,
-   "max": 190
+   "min": 150,
+   "max": 150
   }
  }
 }

@@ -3719,8 +3719,8 @@
     const baseline = state.editorBaseline;
     if (!analysis || !baseline) return null;
     const candidates = candidatesFor(analysis.menu);
-    const domainKind =
-      analysis.menu === "Domain" ? domainKindForAnalysis(analysis) : "";
+    const domainType =
+      analysis.menu === "Domain" ? domainTypeForAnalysis(analysis) : "";
     const published = publishedEditorBaseline(analysis);
     const draftMode = state.draftMode || isDraftOrRejectedEditor();
     const editorLoreChecklist = checklistScope(checklistFor(analysis.entryId));
@@ -3807,7 +3807,12 @@
 
       const mediaModule = isMediaModule(module);
       const subsectionRows = [];
-      if (!mediaModule) for (const subsection of module.subsections || []) {
+      // A Domain module that is one section (Gallery, Additional
+      // Information…) is scored whole; its headings are not sections.
+      const domainWhole =
+        analysis.menu === "Domain" &&
+        Boolean(domainModuleSection(module, module.titleEn, module.title));
+      if (!mediaModule && !domainWhole) for (const subsection of module.subsections || []) {
         const baseSubsection = base.subsections[subsection.key] || { content: emptyContent() };
         const subsectionDelta = cachedDiffUnits(
           baseSubsection.content,
@@ -3817,6 +3822,23 @@
         // A rejected import is a fix of moderator findings: corrections inside
         // an existing section are not rewarded, only new rows/sections.
         if (correctionOnlyModule(baseSubsection.content, subsectionDelta)) {
+          continue;
+        }
+        if (analysis.menu === "Domain") {
+          const result = domainEditAmounts(
+            DOMAIN.sectionFor(subsection.titleEn, subsection.title),
+            domainType,
+            subsectionDelta,
+            baseSubsection.content
+          );
+          if (result) {
+            subsectionRows.push({
+              ...result,
+              key: `edit|${subsection.key}|${result.rule.id}`,
+              subsection,
+              delta: subsectionDelta
+            });
+          }
           continue;
         }
         // A section that was already filled is not paid as a new whole
@@ -4011,7 +4033,7 @@
         );
         if (row) rows.push({ ...row, delta: moduleDelta });
       } else if (analysis.menu === "Domain" && !correctionsOnly) {
-        rows.push(...editorDomainRows(module, domainKind, base, moduleDelta));
+        rows.push(...editorDomainRows(module, domainType, base, moduleDelta));
       } else if (!correctionsOnly) {
         let rules = findRulesForModule(module, candidates, analysis.modules);
         if (mediaModule) {
@@ -4470,6 +4492,9 @@
   // English section names offered as a read-only hint when a module was not
   // recognised.  Selecting one never changes the score.
   function hintSectionsFor(menu) {
+    if (translateMenu(menu) === "Domain") {
+      return DOMAIN.SECTIONS.map((section) => section.label).sort((a, b) => a.localeCompare(b));
+    }
     const candidates = candidatesFor(menu);
     const out = new Set();
     for (const rule of (state.data && state.data.content) || []) {
@@ -5659,6 +5684,7 @@
       translateMenu(rawMenu) ||
       rawMenu;
     const candidates = candidatesFor(menu);
+    const domainType = menu === "Domain" ? domainTypeForPage(newPage, oldPage) : "";
     const oldModules = new Map((oldPage.modules || []).map((module) => [String(module.id), module]));
     const newModules = new Map((newPage.modules || []).map((module) => [String(module.id), module]));
 
@@ -5771,8 +5797,13 @@
         isOverviewLikeModule(overviewPseudo, menu) &&
         usesLocationOverviewRate(overviewPseudo, menu);
       const sectionRows = [];
+      const domainSection =
+        menu === "Domain"
+          ? domainModuleSection({ id }, moduleNameEn, moduleName) ||
+            domainBareRewards((delta.sections || []).length > 0, moduleNameEn, moduleName)
+          : null;
       for (const sectionDelta of delta.sections || []) {
-        if (placeOverview) break;
+        if (placeOverview || domainSection) break;
         const pseudo = {
           title: sectionDelta.title,
           titleEn:
@@ -5828,49 +5859,25 @@
           continue;
         }
         if (menu === "Domain") {
-          const title = String(sectionDelta.title || "");
-          const titleEn = String(
-            sectionDelta.titleEn || englishSectionName(title) || ""
+          const result = domainEditAmounts(
+            DOMAIN.sectionFor(
+              sectionDelta.titleEn || englishSectionName(sectionDelta.title || ""),
+              sectionDelta.title
+            ),
+            domainType,
+            sectionDelta,
+            sectionDelta.oldSection
           );
-          const newSection = sectionDelta.newSection || {};
-          const rows =
-            Number(newSection.dataRows) || Number(newSection.rows) || 0;
-          let score = null;
-          let localization = null;
-          // Pay per data row only when the section really has a table.  A
-          // heading with text only (Recommended Elements, Trial Features)
-          // keeps its flat rule amount instead of becoming 0.
-          if (rows > 0 && (/^rewards?$/i.test(titleEn) || /^награды$/i.test(title))) {
-            score = rows * 20;
-            localization = rows * 10;
-          } else if (
-            rows > 0 &&
-            (/^(trial features|trial description|monster list|trial characters|recommended elements?)$/i.test(
-              titleEn
-            ) ||
-              /подробности испытани|список монстров|пробные персонажи|рекомендованные элементы/i.test(
-                title
-              ))
-          ) {
-            score = rows * 20;
-            localization = rows * 10;
-          } else if (
-            /^(location|locations)$/i.test(titleEn) ||
-            /^местоположение$/i.test(title)
-          ) {
-            score = 20;
-            localization = 10;
-          }
-          if (score != null) {
+          if (result) {
             sectionRows.push({
-              title,
+              title: sectionDelta.title,
               delta: sectionDelta,
-              rules: sectionRules,
-              score,
-              localization
+              rules: [result.rule],
+              score: result.reward.min,
+              localization: result.localization.min
             });
-            continue;
           }
+          continue;
         }
         if (!sectionRules.length) continue;
         let sectionScore = suggestSectionScore(sectionDelta, sectionRules, config);
@@ -6067,83 +6074,7 @@
           suggested = Math.max(10, suggested || 0);
         }
       }
-      // Domains: module rates depend on the subtype from the Attributes
-      // "Type" field.  Trials exist only in Will / Mastery / Blessing /
-      // Punishment domains.
       let domainLocalization = null;
-      if (menu === "Domain" && hasAnyDelta(delta)) {
-        const domainKind = domainKindForPage(newPage);
-        if (/^additional information$/i.test(moduleNameEn)) {
-          // Each record is a separate 10-point module (the Domain sheet says
-          // 10/Module).  First fill counts all records; an edit counts only
-          // the records added since the baseline.
-          const entries =
-            (firstFill ? Number(newContent.additionalEntries) || 0 : 0) ||
-            (delta.items && delta.items.added ? delta.items.added.length : 0);
-          if (entries) {
-            suggested = entries * 10;
-            domainLocalization = entries * 10;
-          }
-        } else if (/^(trials?|испытания?)$/i.test(moduleNameEn)) {
-          if (domainKind === "special" || domainKind === "quest") {
-            suggested = 0;
-            domainLocalization = 0;
-          } else {
-            const rate = DOMAIN_TRIALS[domainKind] || DOMAIN_TRIALS.will;
-            suggested = rate.original;
-            domainLocalization = rate.localization;
-          }
-        } else if (
-          domainKind === "special" &&
-          /^recommended elements?$/i.test(moduleNameEn)
-        ) {
-          suggested = (delta.addedRows || 0) * 20;
-          domainLocalization = (delta.addedRows || 0) * 10;
-        } else if (/^trial characters?$/i.test(moduleNameEn)) {
-          suggested = 20;
-          domainLocalization = 10;
-        } else if (/^(properties|details)$/i.test(moduleNameEn)) {
-          // Inner sections are already scored one by one above.  Only when a
-          // Properties module has no headings (a bare rewards table) fall back
-          // to 20 per data row.  A quest-domain Properties module with sections
-          // keeps the section score; it must not be zeroed after it was added
-          // to the total.
-          if (!sectionRows.length) {
-            if (domainKind === "quest") {
-              suggested = 0;
-              domainLocalization = 0;
-            } else {
-              const added =
-                delta.addedDataRows != null
-                  ? delta.addedDataRows
-                  : Math.max(0, (delta.addedRows || 0) - (delta.addedTables || 0));
-              suggested = added * 20;
-              domainLocalization = added * 10;
-            }
-          }
-        } else if (domainKind === "special" && /^(rewards?)$/i.test(moduleNameEn)) {
-          const added =
-            delta.addedDataRows != null
-              ? delta.addedDataRows
-              : Math.max(0, (delta.addedRows || 0) - (delta.addedTables || 0));
-          suggested = added * 20;
-          domainLocalization = added * 10;
-        }
-      }
-      // Attributes changes in a Domain: 10 / 10.  The section unit does not
-      // count a plain text change, so the row disappeared from the audit even
-      // when the Attributes table was edited.
-      if (
-        menu === "Domain" &&
-        /^attributes$/i.test(moduleNameEn) &&
-        type !== "Non" &&
-        hasAnyDelta(delta) &&
-        !sectionRows.length &&
-        suggested <= 0
-      ) {
-        suggested = 10;
-        domainLocalization = 10;
-      }
       // Teyvat's Resources: the Tutorials section is 10 per table row.
       if (menu === "Teyvat's Resources" && hasAnyDelta(delta) && sectionRows.length) {
         let raw = 0;
@@ -6182,6 +6113,27 @@
         isSmallEditDelta(delta, oldContent)
       ) {
         suggested = 10;
+      }
+      // Domains: the same amounts as the editor, with no HoYoWiki limits.
+      // Abstract keeps the common "any change is 10" rule above.
+      if (menu === "Domain" && String(id) !== "0" && hasAnyDelta(delta)) {
+        let domainScore = null;
+        if (domainSection) {
+          const result = domainEditAmounts(domainSection, domainType, delta, oldContent);
+          domainScore = result
+            ? { reward: result.reward.min, localization: result.localization.min }
+            : { reward: 0, localization: 0 };
+        } else if (sectionRows.length) {
+          domainScore = {
+            reward: sectionRows.reduce((sum, section) => sum + (section.score || 0), 0),
+            localization: sectionRows.reduce((sum, section) => sum + (section.localization || 0), 0)
+          };
+        }
+        if (domainScore) {
+          suggested = domainScore.reward;
+          domainLocalization = domainScore.localization;
+          if (suggested > 0 && type === "Non") type = "AddNewContent";
+        }
       }
       let localization =
         sectionRows.reduce((sum, section) => sum + (section.localization || 0), 0) +
@@ -7795,332 +7747,165 @@
     return row ? [row] : [];
   }
 
-  // The "Тип" field in Attributes tells the domain subtype.  The English wiki
-  // uses different names than the Russian one (Forgery = воля, Trounce =
-  // наказание), so both vocabularies are recognised.
-  // Domains of Mastery are paid exactly like Domains of Will.  Mastery reuses
-  // the Will object instead of a copy, so the two rates can never diverge.
-  const DOMAIN_TRIALS = {
-    will: { original: 150, localization: 80 },
-    blessing: { original: 80, localization: 40 },
-    punishment: { original: 80, localization: 40 }
-  };
-  DOMAIN_TRIALS.mastery = DOMAIN_TRIALS.will;
+  // ------------------------------------------------------------------ //
+  // Domains.  Rates, section names and type ids live in
+  // content/scoring/domain.js (HWGC_DOMAIN); the article view, the editor
+  // and the moderator audit below only count units, so the three modes
+  // cannot drift apart again.
+  // ------------------------------------------------------------------ //
+  const DOMAIN = globalThis.HWGC_DOMAIN;
 
-  // Explicit subtype names only; returns "" when the text does not name one.
-  // Used on the Attributes module, whose Type field is authoritative.
-  function explicitDomainKind(value) {
-    const text = String(value || "");
-    if (/подземель[а-яё]*\s+мастерства|domain of mastery/i.test(text)) {
-      return "mastery";
+  function isAttributesTitle(...titles) {
+    return titles.some((title) =>
+      /^(attributes|характеристики|атрибуты)$/i.test(String(title || "").trim())
+    );
+  }
+
+  // Domain type from the page JSON (the Type filter id is the same in every
+  // language); the Attributes text is only a fallback for an article that
+  // has no published page yet.  Unknown type: "" (Trials show a range).
+  function domainTypeForAnalysis(analysis) {
+    for (const page of [
+      state.entryData && state.entryData.page,
+      state.entryEnglish && state.entryEnglish.page
+    ]) {
+      const type = DOMAIN.typeFromPage(page);
+      if (type) return type;
     }
-    if (/подземель[а-яё]*\s+благословения|domain of blessing/i.test(text)) {
-      return "blessing";
+    const text = ((analysis && analysis.modules) || [])
+      .filter((module) => isAttributesTitle(module.titleEn, module.title))
+      .map((module) => (module.content && module.content.text) || "")
+      .join("\n");
+    return DOMAIN.typeFromText(text);
+  }
+
+  function domainTypeForPage(...pages) {
+    for (const page of pages) {
+      const type = DOMAIN.typeFromPage(page);
+      if (type) return type;
     }
-    if (
-      /подземель[а-яё]*\s+наказания|trounce domain|domain of punishment/i.test(text)
-    ) {
-      return "punishment";
-    }
-    if (/подземель[а-яё]*\s+воли|domain of will|domain of forgery/i.test(text)) {
-      return "will";
+    for (const page of pages) {
+      const text = ((page && page.modules) || [])
+        .filter((module) => isAttributesTitle(module.name))
+        .map((module) => extractContent(module).text || "")
+        .join("\n");
+      const type = DOMAIN.typeFromText(text);
+      if (type) return type;
     }
     return "";
   }
 
-  function domainKindFromText(value) {
-    const text = String(value || "");
-    if (/подземель[а-яё]*\s+благословения|domain of blessing/i.test(text)) {
-      return "blessing";
+  // The section a whole module stands for (Gallery, Loot, Trials…), or null
+  // for a container (Properties/Details) or an unknown module.
+  function domainModuleSection(module, ...titles) {
+    if (module && (module.abstract || String(module.id) === "0")) {
+      return DOMAIN.sectionFor("Icons & Description");
     }
-    if (
-      /подземель[а-яё]*\s+наказания|trounce domain|domain of punishment/i.test(text)
-    ) {
-      return "punishment";
-    }
-    if (/подземель[а-яё]*\s+мастерства|domain of mastery/i.test(text)) {
-      return "mastery";
-    }
-    if (/особое подземелье|special domain/i.test(text)) return "special";
-    if (/сюжетное подземелье|quest domain/i.test(text)) return "quest";
-    // Quest domains list the related quest in Attributes; this also covers
-    // pages where the Type field is empty.
-    if (/(?:^|\s)задание:|(?:^|\s)quest:/i.test(text)) return "quest";
-    if (/подземель[а-яё]*\s+воли|domain of will|domain of forgery/i.test(text)) {
-      return "will";
-    }
-    return "will";
+    return DOMAIN.sectionFor(...titles);
   }
 
-  function domainKindForAnalysis(analysis) {
-    const modules = (analysis && analysis.modules) || [];
-    // Read the Type field in Attributes first: other modules may mention
-    // another domain subtype (“looks like a Domain of Blessing”), and that
-    // must not change the rate of a Domain of Mastery.
-    const attributesText = modules
-      .filter((module) =>
-        /^(attributes|характеристики|атрибуты)$/i.test(
-          String(module.titleEn || module.title || "").trim()
-        )
-      )
-      .map((module) => (module.content && module.content.text) || "")
-      .join("\n");
-    const fromAttributes = explicitDomainKind(attributesText);
-    if (fromAttributes) return fromAttributes;
-    const parts = modules.map(
-      (module) =>
-        `${module.title || ""} ${module.titleEn || ""} ${
-          (module.content && module.content.text) || ""
-        }`
-    );
-    return domainKindFromText(parts.join("\n"));
+  // A container without inner headings holds the domain's rewards table.
+  function domainBareRewards(hasSections, ...titles) {
+    return !hasSections && DOMAIN.isContainer(...titles) ? DOMAIN.sectionFor("Rewards") : null;
   }
 
-  function domainKindForPage(page) {
-    // Use the Attributes "Type" field when available, then fall back to the
-    // whole page JSON.  This keeps the audit in sync with the view/editor.
-    const modules = (page && page.modules) || [];
-    const attributesText = modules
-      .filter((module) =>
-        /^(attributes|характеристики|атрибуты)$/i.test(
-          String(module.name || "").trim()
-        )
-      )
-      .map((module) => extractContent(module).text || "")
-      .join("\n");
-    const fromAttributes = explicitDomainKind(attributesText);
-    if (fromAttributes) return fromAttributes;
-    return domainKindFromText(JSON.stringify(page || {}));
+  // [{ item, section }] to pay for one module of the article/editor analysis.
+  function domainItems(module) {
+    const own = domainModuleSection(module, module.titleEn, module.title);
+    if (own) return [{ item: module, section: own }];
+    const subsections = module.subsections || [];
+    const bare = domainBareRewards(subsections.length > 0, module.titleEn, module.title);
+    if (bare) return [{ item: module, section: bare }];
+    return subsections
+      .map((item) => ({ item, section: DOMAIN.sectionFor(item.titleEn, item.title) }))
+      .filter((entry) => entry.section);
   }
 
-  // Domains (Подземелья): fixed rates from the Domains sheet.
-  // Handling them here keeps a module at a single rate even when it contains
-  // sub-headings, and lets "Additional Information" be paid per record.
-  // The same values are also in the rule table so audit suggestions match.
-  function domainRows(module, kind = "will") {
-    const title = String(module.titleEn || module.title || "").trim();
-    const test = (pattern) => pattern.test(title);
-    const isQuest = kind === "quest";
-    const isSpecial = kind === "special";
-
-    if (module.abstract || test(/^icons?\s*(&|and)\s*description$/i)) {
-      const row = flatRow(module, "domain-abstract", "Icons & Description", 1, 10, 10);
-      return row ? [row] : [];
-    }
-    if (test(/^attributes$/i)) {
-      const row = flatRow(module, "domain-attributes", "Attributes", 1, 10, 10);
-      return row ? [row] : [];
-    }
-    if (test(/^additional information$/i)) {
-      // Each record in Additional Information is a separate module: 10 per
-      // record, not one flat 10 for the whole block.
-      const entries =
-        module.additionalEntries != null
-          ? module.additionalEntries
-          : module.content && module.content.additionalEntries != null
-            ? module.content.additionalEntries
-            : 1;
-      const row = flatRow(
-        module,
-        "domain-additional",
-        "Additional Information",
-        Math.max(1, entries),
-        10,
-        10
-      );
-      return row ? [row] : [];
-    }
-    if (test(/^gallery$/i)) {
-      const images = module.images || module.galleryItems || 0;
-      const row = flatRow(module, "domain-gallery", "Gallery", images, 10, 10, "image");
-      return row ? [row] : [];
-    }
-    if (test(/^(loot|trophies)$/i)) {
-      const row = flatRow(module, "domain-loot", "Loot", 1, 20, 20);
-      return row ? [row] : [];
-    }
-    if (test(/^(trial features|challenge features)$/i)) {
-      const row = flatRow(module, "domain-trial-features", "Trial Features", 1, 10, 10);
-      return row ? [row] : [];
-    }
-    if (test(/^ley line (disorder|anomaly)$/i)) {
-      const row = flatRow(module, "domain-ley-line", "Ley Line Disorder", 1, 10, 10);
-      return row ? [row] : [];
-    }
-    if (test(/^(trial description|challenge description)$/i)) {
-      const row = flatRow(module, "domain-trial-description", "Trial Description", 1, 10, 10);
-      return row ? [row] : [];
-    }
-    // Special and Quest domains do not have a Trials module; block the shared
-    // rule so it cannot score 150 there.
-    if (test(/^(trials?|испытания?)$/i)) {
-      if (isSpecial || isQuest) return false;
-      const rate = DOMAIN_TRIALS[kind] || DOMAIN_TRIALS.will;
-      const row = flatRow(
-        module,
-        "domain-trials",
-        "Trials",
-        1,
-        rate.original,
-        rate.localization
-      );
-      return row ? [row] : [];
-    }
-    if (test(/^recommended elements?$/i)) {
-      if (isSpecial) {
-        // 20 per table row, localization is 10 for the whole module.
-        const rows = module.dataRows || module.listItems || 0;
-        const row = flatRow(
-          module,
-          "domain-elements",
-          "Recommended Elements",
-          rows,
-          20,
-          10,
-          "row"
-        );
-        if (!row) return false;
-        row.localization = { min: 10, max: 10 };
-        return [row];
+  // Units of a section as published (article view).
+  function domainPageUnits(item, section) {
+    switch (section.unit) {
+      case "row":
+        // A section without a table (a list or a line of text) is one row.
+        return Math.max(1, Number(item.dataRows) || Number(item.listItems) || 0);
+      case "image":
+        return Number(item.images) || Number(item.galleryItems) || 0;
+      case "record": {
+        const records =
+          item.additionalEntries != null
+            ? item.additionalEntries
+            : item.content && item.content.additionalEntries;
+        return Math.max(1, Number(records) || 0);
       }
-      const row = flatRow(module, "domain-elements", "Recommended Elements", 1, 20, 10);
-      return row ? [row] : [];
+      default:
+        return 1;
     }
-    if (test(/^(monster list|monsters|список монстров)$/i)) {
-      if (isQuest) return false;
-      const rows = module.dataRows || module.rows || 0;
-      const row = flatRow(module, "domain-monsters", "Monster List", rows, 20, 10, "row");
-      return row ? [row] : [];
-    }
-    if (test(/^locations?$/i)) {
-      if (isQuest) return false;
-      const row = flatRow(module, "domain-location", "Location", 1, 20, 10);
-      return row ? [row] : [];
-    }
-    if (test(/^(trial characters?|пробные персонажи)$/i)) {
-      const row = flatRow(module, "domain-trial-characters", "Trial Characters", 1, 20, 10);
-      return row ? [row] : [];
-    }
-    // "Rewards" inside the Properties/Details module: 20 per table row,
-    // localization 10 for the whole block.  Every domain with a rewards table
-    // is paid (will, mastery, blessing, punishment, special); quest domains
-    // use the quest rules instead.
-    if (test(/^(properties|details)$/i)) {
-      if (isQuest) return null;
-      // With inner sections, every heading is scored by its own rule
-      // (Trials, Recommended Elements, Monster List, Location, Rewards…),
-      // not as one module-wide "Rewards" row.
-      if ((module.subsections || []).length) return null;
-      const rewardsSubsections = (module.subsections || []).filter((subsection) =>
-        /^(rewards?|награды?)$/i.test(
-          String(subsection.titleEn || subsection.title || "").trim()
-        )
-      );
-      const rows = rewardsSubsections.length
-        ? rewardsSubsections.reduce(
-            (sum, subsection) => sum + (subsection.dataRows || 0),
-            0
-          )
-        : module.dataRows || 0;
-      if (!rows) return false;
-      const row = flatRow(
-        module,
-        "domain-property-rewards",
-        "Rewards (Properties)",
-        rows,
-        20,
-        10,
-        "row"
-      );
-      if (!row) return false;
-      return [row];
-    }
-    return null;
   }
 
-  // Editor mode for Domains.  The Domain sheet is not part of the generic
-  // 2.2 content table, so the view-side domainRows() was never used when a
-  // writer edited a domain module.  Score only the added units here.
-  function editorDomainRows(module, kind, base, moduleDelta) {
+  function domainRow(section, type, key, quantity, extra) {
+    const rule = DOMAIN.ruleFor(section, type);
+    const amounts = rule && DOMAIN.amounts(section, type, quantity);
+    if (!amounts) return null;
+    return { rule, key, quantity, reward: amounts.reward, localization: amounts.localization, ...extra };
+  }
+
+  // Article view.  Returns rows, or false: a Domain module is never scored by
+  // the generic rules.
+  function domainRows(module, type) {
     const rows = [];
-    const title = String(module.titleEn || module.title || "").trim();
-
-    // Properties/Details of a domain: the "Rewards" table is paid 20 per row
-    // (localization 10 for the block).  Only rows inside that table count, not
-    // the other tables the writer may have pasted at the same time.
-    if (/^(properties|details)$/i.test(title)) {
-      // Inner sections are scored one by one in the subsection loop.
-      if ((module.subsections || []).length) return rows;
-      const rewardsSubsection = (module.subsections || []).find((subsection) =>
-        /^(rewards?|награды?)$/i.test(
-          String(subsection.titleEn || subsection.title || "").trim()
-        )
-      );
-      let addedRows = 0;
-      if (rewardsSubsection) {
-        const baseContent =
-          (base.subsections[rewardsSubsection.key] &&
-            base.subsections[rewardsSubsection.key].content) ||
-          emptyContent();
-        const subsectionDelta = diffUnits(
-          baseContent,
-          rewardsSubsection.content || emptyContent(),
-          "custom"
-        );
-        // Table headers are not paid; addedDataRows already excludes a row
-        // only when it really looks like a header.
-        addedRows =
-          subsectionDelta.addedDataRows != null
-            ? subsectionDelta.addedDataRows
-            : Math.max(
-                0,
-                (subsectionDelta.addedRows || 0) -
-                  (subsectionDelta.addedTables || 0)
-              );
-      } else {
-        addedRows =
-          moduleDelta.addedDataRows != null
-            ? moduleDelta.addedDataRows
-            : Math.max(
-                0,
-                (moduleDelta.addedRows || 0) - (moduleDelta.addedTables || 0)
-              );
-      }
-      if (!addedRows) return rows;
-      const rule = {
-        id: "domain-property-rewards",
-        sections: ["Rewards"],
-        reward: { variants: [{ unit: "row", min: 20, max: 20 }] },
-        localization: { variants: [{ unit: "row", min: 10, max: 10 }] }
-      };
-      rows.push({
-        rule,
-        key: `edit|${module.key}|domain-property-rewards`,
-        quantity: addedRows,
-        reward: { min: addedRows * 20, max: addedRows * 20 },
-        localization: { min: addedRows * 10, max: addedRows * 10 },
-        delta: moduleDelta
-      });
-      return rows;
+    for (const { item, section } of domainItems(module)) {
+      const key = `${item.key}|domain/${section.id}`;
+      const quantity = state.qty[key] != null ? state.qty[key] : domainPageUnits(item, section);
+      const row = domainRow(section, type, key, quantity);
+      if (row) rows.push(row);
     }
+    return rows.length ? rows : false;
+  }
 
-    const fixed = domainRows(module, kind);
-    if (Array.isArray(fixed) && fixed.length) {
-      for (const row of fixed) {
-        const units = editorAddedUnits(row.rule, moduleDelta);
-        if (!units) continue;
-        const key = `edit|${module.key}|${row.key}`;
-        rows.push({
-          ...row,
-          key,
-          quantity: units,
-          reward: amountFor(row.rule, units, false, key),
-          localization: localizationAmountFor(row.rule, units, key, module),
-          delta: moduleDelta
-        });
-      }
+  // One section changed by an edit: the same amounts in the editor and in
+  // the moderator audit.  `delta` is a diffUnits() result, `baseContent` the
+  // section before the edit.  New units are paid at the section rate; a
+  // change inside an existing section without new units is a content edit.
+  function domainEditAmounts(section, type, delta, baseContent) {
+    const rule = section ? DOMAIN.ruleFor(section, type) : null;
+    if (section && !rule) return null; // not paid in this domain type
+    let units = rule ? editorAddedUnits(rule, delta) : 0;
+    // A per-row section filled with text instead of a table (a list of
+    // elements or characters) is one row, as in the article view.
+    if (!units && rule && section.unit === "row" && !contentHasData(baseContent)) {
+      units = editorAddedUnits({ reward: { variants: [{ unit: "flat" }] } }, delta);
     }
-    return rows;
+    if (units > 0) {
+      const amounts = DOMAIN.amounts(section, type, units);
+      return { rule, quantity: units, reward: amounts.reward, localization: amounts.localization };
+    }
+    if (!contentHasData(baseContent) || !hasAnyDelta(delta)) return null;
+    const edit = textEditAmounts(rule ? [rule] : [], baseContent);
+    return {
+      rule: {
+        id: "domain/content-edit",
+        sections: [rule ? rule.sections[0] : "Edit"],
+        reward: { variants: [{ unit: "flat", min: edit.original, max: edit.original }] },
+        localization: {
+          variants: [{ unit: "flat", min: edit.localization, max: edit.localization }]
+        }
+      },
+      quantity: 1,
+      reward: { min: edit.original, max: edit.original },
+      localization: { min: edit.localization, max: edit.localization }
+    };
+  }
+
+  // Editor, module level: a module that is one section, or a container's
+  // bare rewards table.  Inner sections are scored in the subsection loop.
+  function editorDomainRows(module, type, base, moduleDelta) {
+    const section =
+      domainModuleSection(module, module.titleEn, module.title) ||
+      domainBareRewards((module.subsections || []).length > 0, module.titleEn, module.title);
+    if (!section) return [];
+    const result = domainEditAmounts(section, type, moduleDelta, base.content);
+    if (!result) return [];
+    const key = `edit|${module.key}|${result.rule.id}`;
+    return [{ ...result, key, delta: moduleDelta }];
   }
 
   // Fallback for a subsection that has no dedicated handler: use the 2.2
@@ -9815,8 +9600,8 @@
     }
 
     const specialLore = isSpecialLoreAuthor();
-    const domainKind =
-      analysis.menu === "Domain" ? domainKindForAnalysis(analysis) : "";
+    const domainType =
+      analysis.menu === "Domain" ? domainTypeForAnalysis(analysis) : "";
     for (const module of analysis.modules) {
       if (isQuestMenu(analysis.menu) && isDialogueModule(module)) continue;
       const included = state.include[module.key] !== false;
@@ -9897,7 +9682,7 @@
           } else if (analysis.menu === "Echo") {
             special = echoRows(module);
           } else if (analysis.menu === "Domain") {
-            special = domainRows(module, domainKind);
+            special = domainRows(module, domainType);
           } else if (analysis.menu === "Teyvat's Resources") {
             special = resourcesRows(module, candidates, analysis.modules);
           } else if (

@@ -20,7 +20,6 @@ from typing import Any
 
 BASE = Path(__file__).resolve().parent.parent
 SRC = BASE / "data" / "rewards" / "rewards_rules.json"
-EXTRA = BASE / "data" / "rewards" / "extra_rules.json"
 OUT = BASE / "extension" / "data" / "rewards_rules_normalized.json"
 
 TABLE_KIND = {0: "basic", 1: "featured", 2: "bonus", 3: "localized"}
@@ -336,16 +335,6 @@ def main() -> None:
             if rule.get("comments"):
                 rules[-1]["comments"] = rule["comments"]
 
-    # Hand-maintained rules that are not in the spreadsheet (Domains).
-    if EXTRA.exists():
-        for extra in json.loads(EXTRA.read_text(encoding="utf-8"))["rules"]:
-            extra = dict(extra)
-            extra = {
-                "id": stable_id("2.2", extra["categories"], extra["subcategories"], extra["sections"]),
-                **extra,
-            }
-            rules.append(extra)
-
     # Disambiguate colliding ids deterministically: first by table kind, then
     # by a numeric suffix in sheet order.
     counts: dict[str, int] = {}
@@ -401,9 +390,9 @@ def main() -> None:
         "Tribal Chronicles": [["Quests", "Quests"]],
         "Selenic Chronicles": [["Quests", "Quests"]],
         "Secret Tsarist Assignment": [["Quests", "Quests"]],
-        # Domain rules (data/rewards/extra_rules.json) have no subcategory,
-        # so they match on the category alone.
-        "Domain": [["Domain", "Domain"]],
+        # Domain rates are not in the sheet; they live in
+        # extension/content/scoring/domain.js.
+        "Domain": [],
         "Firearm": [],
         "Prime Ice Construct Appearance": [],
     }

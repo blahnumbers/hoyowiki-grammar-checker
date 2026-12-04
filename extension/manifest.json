@@ -61,6 +61,7 @@
         "vendor/nspell.bundle.js",
         "content/i18n.js",
         "content/content.js",
+        "content/scoring/domain.js",
         "content/reward.js"
       ],
       "css": [

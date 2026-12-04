@@ -194,6 +194,41 @@ const cases = {
     totalLoc: 140,
     type: "AddNewContent"
   },
+  // Rows added to an existing table: only the new rows are paid (the audit
+  // used to pay every row of the section, unlike the editor).
+  monstersaddaudit1: {
+    oldPage: makePage("Подземелье мастерства", "1", "", [
+      {
+        id: "20004",
+        name: "Подробности",
+        components: [
+          {
+            component_id: "customize",
+            data: trials(
+              `<h3>Список монстров</h3><table><tbody><tr><th>Монстр</th><th>Уровень</th></tr><tr><td>Пиро хиличурл</td><td>38</td></tr><tr><td>Митачурл</td><td>71</td></tr></tbody></table>`
+            )
+          }
+        ]
+      }
+    ]),
+    newPage: makePage("Подземелье мастерства", "2", "", [
+      {
+        id: "20004",
+        name: "Подробности",
+        components: [
+          {
+            component_id: "customize",
+            data: trials(
+              `<h3>Список монстров</h3><table><tbody><tr><th>Монстр</th><th>Уровень</th></tr><tr><td>Пиро хиличурл</td><td>38</td></tr><tr><td>Митачурл</td><td>71</td></tr><tr><td>Большой хиличурл</td><td>38</td></tr><tr><td>Пиро стрелок</td><td>54</td></tr></tbody></table>`
+            )
+          }
+        ]
+      }
+    ]),
+    target: "Подробности",
+    expected: 40,
+    loc: 20
+  },
   propertiesaudit1: {
     oldPage: makePage("Подземелье мастерства", "1", "", [
       { id: "20003", name: "Подробности", components: [{ component_id: "customize", data: trials("") }] }
