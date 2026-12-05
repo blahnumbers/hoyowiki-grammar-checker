@@ -490,7 +490,7 @@
    "category": "Character Archive",
    "review": {
     "status": "unreviewed",
-    "notes": "Relationship blocks in another language's format (owner's pick, 2026-12-05). Lore \"Câu Chuyện\" (free-form, id 34): 19 relationship blocks, no headings. Recommendations id 35. Teams 0 (no team examples heading)."
+    "notes": "Relationship blocks in another language's format (owner's pick, 2026-12-05). Lore \"Câu Chuyện\" (free-form, id 34): 19 relationship blocks, no headings. Recommendations id 35. Teams 0 (no team examples heading). Teams: 2 rows (4 cards + explanation)."
    }
   },
   {
@@ -499,7 +499,7 @@
    "category": "Character Archive",
    "review": {
     "status": "unreviewed",
-    "notes": "Relationship blocks in another language's format (owner's pick, 2026-12-05). Lore \"Storia\": relationships 3 + 16 (Harbingers heading) = 19; Archon Quests gold labels not paid. Teams 0."
+    "notes": "Relationship blocks in another language's format (owner's pick, 2026-12-05). Lore \"Storia\": relationships 3 + 16 (Harbingers heading) = 19; Archon Quests gold labels not paid. Teams 0. Teams: 3 rows of 4 cards under \"Team consigliati\" (label rows not counted)."
    }
   },
   {
@@ -509,6 +509,60 @@
    "review": {
     "status": "unreviewed",
     "notes": "Relationship blocks in another language's format (owner's pick, 2026-12-05). Module \"Relations\": 16 relationship blocks (\"Sandrone :\"), no headings."
+   }
+  },
+  {
+   "id": "10842",
+   "lang": "it-it",
+   "category": "Archon Quests",
+   "review": {
+    "status": "unreviewed",
+    "notes": "Archon Quest article; it and en score alike (owner checked 1700-1740 / 1680-1720, 2026-12-05)."
+   }
+  },
+  {
+   "id": "10842",
+   "lang": "en-us",
+   "category": "Archon Quests",
+   "review": {
+    "status": "unreviewed",
+    "notes": "Archon Quest article; it and en score alike (owner checked 1700-1740 / 1680-1720, 2026-12-05)."
+   }
+  },
+  {
+   "id": "9122",
+   "lang": "es-es",
+   "category": "Character Archive",
+   "review": {
+    "status": "unreviewed",
+    "notes": "Team recommendation blocks in es/pt (owner's pick, 2026-12-05). Recommendations as one big table with a label column: 10 weapons, 2 sets, 2 2+2; teammates by element unpaid (pending). Relaciones: 3 blocks."
+   }
+  },
+  {
+   "id": "9122",
+   "lang": "pt-pt",
+   "category": "Character Archive",
+   "review": {
+    "status": "unreviewed",
+    "notes": "Team recommendation blocks in es/pt (owner's pick, 2026-12-05). Teams: 4 paragraphs of 4 cards in one row = 4. Module 34 \"Visão Geral do Personagem\" (kit overview) pays base 10: Talent Overview? pending."
+   }
+  },
+  {
+   "id": "9122",
+   "lang": "ru-ru",
+   "category": "Character Archive",
+   "review": {
+    "status": "unreviewed",
+    "notes": "Team recommendation blocks in es/pt (owner's pick, 2026-12-05)."
+   }
+  },
+  {
+   "id": "9122",
+   "lang": "en-us",
+   "category": "Character Archive",
+   "review": {
+    "status": "unreviewed",
+    "notes": "Team recommendation blocks in es/pt (owner's pick, 2026-12-05)."
    }
   }
  ]

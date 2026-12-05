@@ -1,0 +1,70 @@
+{
+ "entry": "10842-it-it",
+ "rows": [
+  {
+   "module": "Attributi",
+   "included": true,
+   "name": "Attributes",
+   "ruleId": "base-attributes",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Informazioni sulla Missione",
+   "included": true,
+   "name": "Properties",
+   "ruleId": "2.2/quests/properties",
+   "qty": 1,
+   "min": 50,
+   "max": 50,
+   "locMin": 30,
+   "locMax": 30
+  },
+  {
+   "module": "Informazioni sulla Missione",
+   "included": true,
+   "name": "Quest objectives",
+   "ruleId": "2.2/quests/quest-objectives",
+   "qty": 1,
+   "min": 10,
+   "max": 50,
+   "locMin": 10,
+   "locMax": 50
+  },
+  {
+   "module": "Abstract",
+   "included": true,
+   "name": "Icons & Description",
+   "ruleId": "base-abstract",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Диалоги (чек-лист)",
+   "included": true,
+   "name": "Dialoghi (lista di controllo)",
+   "ruleId": "checklist-dialogue",
+   "qty": 1,
+   "min": 1620,
+   "max": 1620,
+   "locMin": 1620,
+   "locMax": 1620
+  }
+ ],
+ "totals": {
+  "orig": {
+   "min": 1700,
+   "max": 1740
+  },
+  "loc": {
+   "min": 1680,
+   "max": 1720
+  }
+ }
+}

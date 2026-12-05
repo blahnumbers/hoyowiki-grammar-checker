@@ -134,6 +134,17 @@
    "locMax": 30
   },
   {
+   "module": "Đề Xuất Vũ Khí & Thánh Di Vật",
+   "included": true,
+   "name": "Team Recommendations",
+   "ruleId": "2.2/character-archive/team-recommendations",
+   "qty": 2,
+   "min": 60,
+   "max": 60,
+   "locMin": 40,
+   "locMax": 40
+  },
+  {
    "module": "Truyền Thông",
    "included": true,
    "name": "Media",
@@ -169,12 +180,12 @@
  ],
  "totals": {
   "orig": {
-   "min": 3820,
-   "max": 3820
+   "min": 3880,
+   "max": 3880
   },
   "loc": {
-   "min": 2950,
-   "max": 2950
+   "min": 2990,
+   "max": 2990
   }
  }
 }

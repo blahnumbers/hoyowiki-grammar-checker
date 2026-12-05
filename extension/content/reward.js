@@ -197,6 +197,8 @@
     "Рекомендации по оружию, артефактам и отрядам": "Weapon and Artifact Recommendations",
     "Armi e Manufatti consigliati": "Weapon and Artifact Recommendations",
     "Đề Xuất Vũ Khí & Thánh Di Vật": "Weapon and Artifact Recommendations",
+    "Recomendaciones de equipamiento y compañeros de equipo": "Weapon and Artifact Recommendations",
+    "Recomendações de Armas, Artefatos e Times": "Weapon and Artifact Recommendations",
     "Relations": "Relationships",
     "Цели задания": "Quest objectives",
     "Прохождение": "Walkthrough",
@@ -1741,8 +1743,28 @@
   // "head" row recommends.  A row that starts with text ("Бонусы:", "Set
   // Bonus", notes, "where to find") is a description row, even when it links
   // entries.
+  // A label column before the entries: a number with stars or one word
+  // ("3★", "4 piezas", "2 + 2 piezas": Spanish 9122).  Rows that start with
+  // real text (set bonuses, notes) are no recommendation.
+  function isLabelCell(cell) {
+    const text = String((cell && cell.textContent) || "").replace(/\s+/g, " ").trim();
+    return Boolean(cell) && !cell.querySelector(ENTRY_SELECTOR) && /^[\d\s+★☆*×-]*\d[\d\s+★☆*×-]*\p{L}*\.?$/u.test(text);
+  }
+
+  // Recommendations of a table row: the entries the first cell starts with,
+  // or, after a label column, those of each following cell (one suggestion
+  // per cell).
+  function rowSuggestions(row) {
+    const cells = [...row.children].filter((cell) => /^(td|th)$/i.test(cell.tagName));
+    if (cells.length > 1 && isLabelCell(cells[0])) {
+      return cells.slice(1).map(leadingEntryNames).filter((names) => names.length);
+    }
+    const names = leadingEntryNames(row);
+    return names.length ? [names] : [];
+  }
+
   function leadingEntryNames(row) {
-    const cell = row.querySelector("td, th");
+    const cell = /^(td|th)$/i.test(row.tagName) ? row : row.querySelector("td, th");
     if (!cell) return [];
     const names = [];
     const walker = cell.ownerDocument.createTreeWalker(cell, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
@@ -1773,6 +1795,20 @@
   //   combos:  2+2 suggestions (a head row with two or more artifacts; one
   //            table per suggestion in English, several per table in Russian)
   //   teams:   rows of the team examples table
+  // Block headings of the recommendations module by language (ru, en, it,
+  // vi: 10920; es, pt: 9122).  Teams are paid only from the block that
+  // shows whole teams: Russian "Рекомендации по отрядам" lists suggested
+  // characters, "Примеры отрядов" the teams, while Italian "Team consigliati"
+  // and Portuguese "Recomendação de Times" show the teams themselves.
+  // Spanish "Compañeros de equipo" lists teammates by element: not teams.
+  const RECOMMENDATION_BLOCKS = [
+    ["talent", /обзор талантов|talent overview|panoramica dei talenti|tổng quan thiên phú|nivel y talentos/],
+    ["artifact", /артефакт|artifact|artefact|artefat|manufatt|thánh di vật/],
+    ["weapon", /оруж|weapon|\barmi\b|\barmas\b|vũ khí/],
+    ["team", /отряд|team|đội hình|equipo|\btimes\b/]
+  ];
+  const TEAM_EXAMPLES_HEADING = /примеры отрядов|team examples|team consigliati|đề xuất đội hình|recomendação de times/;
+
   function recommendationKeys(root) {
     if (!root || typeof root.querySelectorAll !== "function") return null;
     const weapons = new Set();
@@ -1783,40 +1819,55 @@
     let block = "";
     let teamExamples = false;
     let found = false;
-    for (const node of root.querySelectorAll("h1, h2, h3, h4, table")) {
-      if (node.tagName.toLowerCase() !== "table") {
+    const cardNames = (node) => [...node.querySelectorAll(ENTRY_SELECTOR)].map(entryName).filter(Boolean);
+    // A team written as a paragraph of cards only; a card inside a sentence
+    // is a mention.
+    const cardTeam = (paragraph) => {
+      const names = cardNames(paragraph);
+      const clone = paragraph.cloneNode(true);
+      clone.querySelectorAll(ENTRY_SELECTOR).forEach((entry) => entry.remove());
+      return names.length >= 2 && !/[\p{L}\p{N}]/u.test(clone.textContent || "") ? names : null;
+    };
+    const addTeam = (names) => teams.add([...names].sort().join(" + "));
+    // Headings, rows and paragraphs in document order: modules are often one
+    // big table with the block headings inside its cells (9122 es, pt).
+    for (const node of root.querySelectorAll("h1, h2, h3, h4, tr, p")) {
+      const tag = node.tagName.toLowerCase();
+      if (/^h\d$/.test(tag)) {
         const title = String(node.textContent || "").toLowerCase();
-        // Block headings by language (ru, en, it, vi: 10920).
-        if (/обзор талантов|talent overview|panoramica dei talenti|tổng quan thiên phú/.test(title)) {
-          talentOverview = true;
-          block = "talent";
-          found = true;
-        } else if (/артефакт|artifact|manufatt|thánh di vật/.test(title)) {
-          block = "artifact";
-          found = true;
-        } else if (/оруж|weapon|\barmi\b|vũ khí/.test(title)) {
-          block = "weapon";
-          found = true;
-        } else if (/отряд|team|squadr|đội hình/.test(title)) {
-          block = "team";
-          found = true;
-        }
-        teamExamples = /примеры отрядов|team examples/.test(title);
+        const match = RECOMMENDATION_BLOCKS.find(([, pattern]) => pattern.test(title));
+        // Other headings are sub-headings of the current block
+        // ("4-Stelle", a team's description).
+        if (!match) continue;
+        block = match[0];
+        found = true;
+        if (block === "talent") talentOverview = true;
+        teamExamples = block === "team" && TEAM_EXAMPLES_HEADING.test(title);
         continue;
       }
-      for (const row of node.querySelectorAll("tr")) {
-        if (block === "weapon" || block === "artifact") {
-          const names = leadingEntryNames(row);
-          if (!names.length) continue;
+      if (tag === "p") {
+        if (!teamExamples || node.closest("tr")) continue;
+        const names = cardTeam(node);
+        if (names) addTeam(names);
+        continue;
+      }
+      // Rows that wrap headings or other rows are layout, not content.
+      if (node.querySelector("tr, h1, h2, h3, h4")) continue;
+      if (block === "weapon" || block === "artifact") {
+        for (const names of rowSuggestions(node)) {
           if (block === "weapon") names.forEach((name) => weapons.add(name));
           else if (names.length === 1) sets.add(names[0]);
           else combos.add([...names].sort().join(" + "));
-        } else if (teamExamples) {
-          const names = [...row.querySelectorAll(ENTRY_SELECTOR)].map(entryName).filter(Boolean);
-          const key = names.length
-            ? [...names].sort().join(" + ")
-            : String(row.textContent || "").replace(/\s+/g, " ").trim();
-          if (key) teams.add(key);
+        }
+      } else if (teamExamples) {
+        // One team per row (a row without cards is a label: Italian
+        // "Squadre di danno da Astroconduzione"), or one per paragraph when a
+        // row holds several teams as paragraphs (Portuguese).
+        const paragraphTeams = [...node.querySelectorAll("p")].map(cardTeam).filter(Boolean);
+        if (paragraphTeams.length > 1) paragraphTeams.forEach(addTeam);
+        else {
+          const names = cardNames(node);
+          if (names.length) addTeam(names);
         }
       }
     }

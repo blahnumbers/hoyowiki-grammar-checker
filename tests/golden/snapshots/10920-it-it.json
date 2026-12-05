@@ -123,6 +123,17 @@
    "locMax": 30
   },
   {
+   "module": "Armi e Manufatti consigliati",
+   "included": true,
+   "name": "Team Recommendations",
+   "ruleId": "2.2/character-archive/team-recommendations",
+   "qty": 3,
+   "min": 90,
+   "max": 90,
+   "locMin": 60,
+   "locMax": 60
+  },
+  {
    "module": "Storia",
    "included": true,
    "name": "Relationship",
@@ -169,12 +180,12 @@
  ],
  "totals": {
   "orig": {
-   "min": 2310,
-   "max": 2310
+   "min": 2400,
+   "max": 2400
   },
   "loc": {
-   "min": 1750,
-   "max": 1750
+   "min": 1810,
+   "max": 1810
   }
  }
 }

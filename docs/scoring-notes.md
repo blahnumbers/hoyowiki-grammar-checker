@@ -145,9 +145,22 @@ The section title does not have to be literally "Relationships".
   different modules: 10920 vi had its recommendations named Voice-Over).
   "Story" titles ("Câu Chuyện", "Histoire", "Kisah"...) are Description on a
   story component and Lore on a free-form module.
-- Recommendations sub-headings are matched in ru, en, it and vi.  Teams are
-  counted only under a "team examples" heading ("Примеры отрядов"); 10920 it
-  and vi have none, so their teams pay 0.  (2026-12-05)  The editor and the audit count the old and the new
+- Recommendations block headings are matched in ru, en, it, vi, es and pt
+  (owner: add languages' strings; list in docs/localized-strings.md).
+  Teams are paid only from the block that shows whole teams: ru "Примеры
+  отрядов", it "Team consigliati", vi "Đề Xuất Đội Hình", pt "Recomendação
+  de Times".  One team per table row with cards (a row without cards is a
+  label), or per paragraph of cards only (pt: four in one row).  Russian
+  "Рекомендации по отрядам" (suggested characters) is not paid; Spanish
+  "Compañeros de equipo" (teammates by element: Hydro 7, Geo 6, Flexible 2)
+  neither, pending the owner.  Modules laid out as one big table (es, pt)
+  work; a label column ("3★", "4 piezas", "2 + 2 piezas") is skipped and
+  each cell after it is one suggestion.  Results: 10920 it 3 teams, vi 2;
+  9122 pt 4 (+ 8 weapons, 2 sets, 1 2+2), es 10 weapons, 2 sets, 2 2+2.
+  (2026-12-05)
+- Quest descriptions in the lore module are counted per quest heading under
+  a quest section heading.  10920 it writes each quest as a card with a bold
+  title in a table cell, not a heading: 0 quest descriptions there, open.  The editor and the audit count the old and the new
   markup and pay what was added (a new relationship = 40 / 20).
 - Gallery: 10 per image, the main picture included (11163: 1 + 7 = 8).  The
   audit counts it too.
