@@ -9383,15 +9383,19 @@
       return null;
     }
     // Special Currency (tag 4226): everything in Properties pays 10 / 10 per
-    // data row (owner, 2026-12-05; 7309 Repertoire Coins).  Each heading
+    // data row, Other Ways per cell (owner, 2026-12-05; 7309 Repertoire Coins).  Each heading
     // keeps its own tables (no merging into the heading above); tables
     // before the first heading are paid too.  A title-only table pays
     // nothing.
     if (filterIds.has("4226") && isPropertiesModule(module)) {
       const currencySections = headingSections(module, { includeTableHeadings: true }) || [];
+      // "Other Ways / Other Sources" keeps its wiki rate, 10 / 10 per cell,
+      // as in every resource article (owner, 2026-12-05).
       const rows = currencySections
         .map((section) =>
-          flatRow(module, `resource-currency-${section.index}`, section.title || "Rewards", section.dataRows, 10, 10, "row")
+          resourceSectionKind(section.title) === "other"
+            ? flatRow(module, `resource-currency-${section.index}`, section.title, section.cells, 10, 10)
+            : flatRow(module, `resource-currency-${section.index}`, section.title || "Rewards", section.dataRows, 10, 10, "row")
         )
         .filter(Boolean);
       const counted = currencySections.reduce((sum, section) => sum + section.dataRows, 0);

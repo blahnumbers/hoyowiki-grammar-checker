@@ -43,7 +43,9 @@ Decisions are dated; add new ones at the end of the relevant section.
 - Events: 50/40 per event table in ordinary resources (Awakening Material,
   11775); 100/70 per event in Event EXP articles (tags 4229/4230, 11774).
 - Special Currency (tag 4226): everything in Properties pays 10/10 per data
-  row, each heading as its own section (7309: 7 + 22 rows; 336 Genesis
+  row, except Other Ways / Other Sources, which keeps 10/10 per cell as in
+  every resource article (the wiki's rule; 3485 Primogem: 26 cells = 260).
+  Each heading counts as its own section (7309: 7 + 22 rows; 336 Genesis
   Crystal: 21 + 13 + 1). The Properties module is recognised by its id (41)
   even when renamed ("Сокровищница" in 3678). A title-only table such as
   "Source" pays nothing.

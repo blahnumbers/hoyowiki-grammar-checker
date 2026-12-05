@@ -391,7 +391,7 @@
    "category": "Teyvat's Resources",
    "review": {
     "status": "reviewed",
-    "notes": "Special Currency (4226): everything in Properties pays 10/10 per data row (owner, 2026-12-05). Primogem: every Properties section 10/10 per row (Other Sources 13 rows was 10/cell = 26 before)."
+    "notes": "Special Currency (4226): Properties 10/10 per data row, except Other Sources at its wiki rate 10/10 per cell (26 cells = 260) (owner, 2026-12-05)."
    }
   },
   {

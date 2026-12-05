@@ -39,11 +39,11 @@
    "included": true,
    "name": "Other Sources",
    "ruleId": "resource-currency-2",
-   "qty": 13,
-   "min": 130,
-   "max": 130,
-   "locMin": 130,
-   "locMax": 130
+   "qty": 26,
+   "min": 260,
+   "max": 260,
+   "locMin": 260,
+   "locMax": 260
   },
   {
    "module": "Подробности",
@@ -81,12 +81,12 @@
  ],
  "totals": {
   "orig": {
-   "min": 250,
-   "max": 250
+   "min": 380,
+   "max": 380
   },
   "loc": {
-   "min": 250,
-   "max": 250
+   "min": 380,
+   "max": 380
   }
  }
 }
