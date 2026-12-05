@@ -5111,6 +5111,10 @@
   function extractContent(module) {
     const content = emptyContent();
     if (!module) return content;
+    // API markup is serialised differently from the editor DOM (entities,
+    // attribute order), so its raw length is comparable only with API
+    // markup.  See hasAnyDelta.
+    content.source = "api";
     const textParts = [];
     for (const component of module.components || []) {
       const payload = parseComponentData(component);
@@ -5463,6 +5467,7 @@
         delta.addedRows > 0 ||
         (delta.oldContent &&
           delta.newContent &&
+          (delta.oldContent.source || "dom") === (delta.newContent.source || "dom") &&
           (delta.oldContent.rawLength || 0) !== (delta.newContent.rawLength || 0))
     );
   }
