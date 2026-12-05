@@ -402,6 +402,87 @@
     "status": "reviewed",
     "notes": "Special Currency (4226): everything in Properties pays 10/10 per data row (owner, 2026-12-05). Genesis Crystal: Character Outfits 21 rows, Gift Shop 13, Exchange 1, all 10/10."
    }
+  },
+  {
+   "id": "9121",
+   "lang": "ru-ru",
+   "category": "Character Archive",
+   "review": {
+    "status": "unreviewed",
+    "notes": "Large character article (owner's pick, 2026-12-05)."
+   }
+  },
+  {
+   "id": "9121",
+   "lang": "en-us",
+   "category": "Character Archive",
+   "review": {
+    "status": "unreviewed",
+    "notes": "Large character article (owner's pick, 2026-12-05)."
+   }
+  },
+  {
+   "id": "10622",
+   "lang": "ru-ru",
+   "category": "Character Archive",
+   "review": {
+    "status": "unreviewed",
+    "notes": "Large character article (owner's pick, 2026-12-05)."
+   }
+  },
+  {
+   "id": "10622",
+   "lang": "en-us",
+   "category": "Character Archive",
+   "review": {
+    "status": "unreviewed",
+    "notes": "Large character article (owner's pick, 2026-12-05)."
+   }
+  },
+  {
+   "id": "10920",
+   "lang": "ru-ru",
+   "category": "Character Archive",
+   "review": {
+    "status": "unreviewed",
+    "notes": "Large character article (owner's pick, 2026-12-05)."
+   }
+  },
+  {
+   "id": "10920",
+   "lang": "en-us",
+   "category": "Character Archive",
+   "review": {
+    "status": "unreviewed",
+    "notes": "Large character article (owner's pick, 2026-12-05)."
+   }
+  },
+  {
+   "id": "11162",
+   "lang": "ru-ru",
+   "category": "Character Archive",
+   "review": {
+    "status": "unreviewed",
+    "notes": "Large character article (owner's pick, 2026-12-05)."
+   }
+  },
+  {
+   "id": "11162",
+   "lang": "en-us",
+   "category": "Character Archive",
+   "review": {
+    "status": "unreviewed",
+    "notes": "Large character article (owner's pick, 2026-12-05)."
+   }
+  },
+  {
+   "id": "11163",
+   "lang": "en-us",
+   "category": "Character Archive",
+   "review": {
+    "status": "unreviewed",
+    "notes": "Large character article (owner's pick, 2026-12-05)."
+   }
   }
  ]
 }

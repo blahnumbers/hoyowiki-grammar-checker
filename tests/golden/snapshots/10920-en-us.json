@@ -1,0 +1,125 @@
+{
+ "entry": "10920-en-us",
+ "rows": [
+  {
+   "module": "Abstract",
+   "included": true,
+   "name": "Icon & Description / Attributes",
+   "ruleId": "2.2/character-archive+npc/icon-description+attributes",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Attributes",
+   "included": true,
+   "name": "Icon & Description / Attributes",
+   "ruleId": "2.2/character-archive+npc/icon-description+attributes",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Ascend",
+   "included": true,
+   "name": "Ascend",
+   "ruleId": "2.2/character-archive/ascend",
+   "qty": 1,
+   "min": 100,
+   "max": 100,
+   "locMin": 70,
+   "locMax": 70
+  },
+  {
+   "module": "Gallery",
+   "included": true,
+   "name": "Gallery",
+   "ruleId": "2.2/character-archive+npc/gallery",
+   "qty": 5,
+   "min": 50,
+   "max": 50,
+   "locMin": 50,
+   "locMax": 50
+  },
+  {
+   "module": "Talents",
+   "included": true,
+   "name": "Talents",
+   "ruleId": "2.2/character-archive/talents",
+   "qty": 1,
+   "min": 200,
+   "max": 200,
+   "locMin": 200,
+   "locMax": 200
+  },
+  {
+   "module": "Constellation",
+   "included": true,
+   "name": "Constellation",
+   "ruleId": "2.2/character-archive/constellation",
+   "qty": 1,
+   "min": 100,
+   "max": 100,
+   "locMin": 100,
+   "locMax": 100
+  },
+  {
+   "module": "Video Collection",
+   "included": true,
+   "name": "Video Collection",
+   "ruleId": "2.2/character-archive/video-collection",
+   "qty": 18,
+   "min": 180,
+   "max": 180,
+   "locMin": 180,
+   "locMax": 180
+  },
+  {
+   "module": "Media",
+   "included": true,
+   "name": "Media",
+   "ruleId": "media-module",
+   "qty": 21,
+   "min": 1050,
+   "max": 1050,
+   "locMin": 840,
+   "locMax": 840
+  },
+  {
+   "module": "Description",
+   "included": true,
+   "name": "Character Stories (pushed)",
+   "ruleId": "2.2/character-archive/character-stories",
+   "qty": 1,
+   "min": 100,
+   "max": 100,
+   "locMin": 100,
+   "locMax": 100
+  },
+  {
+   "module": "Voice-Over",
+   "included": true,
+   "name": "Voice-Over",
+   "ruleId": "voice-over-full",
+   "qty": 1,
+   "min": 100,
+   "max": 100,
+   "locMin": 100,
+   "locMax": 100
+  }
+ ],
+ "totals": {
+  "orig": {
+   "min": 1900,
+   "max": 1900
+  },
+  "loc": {
+   "min": 1660,
+   "max": 1660
+  }
+ }
+}
