@@ -2895,7 +2895,8 @@
       dataRows: tableDataRows(root),
       relationshipRows: relationshipRowsInElement(root),
       rawLength: (root.innerHTML || "").length - cardIconSrcLength,
-      recommendations: root.querySelector(ENTRY_SELECTOR) ? recommendationKeys(root) : null
+      // Cards or headings: a Talent Overview alone is text under a heading.
+      recommendations: root.querySelector(`${ENTRY_SELECTOR}, h1, h2, h3, h4`) ? recommendationKeys(root) : null
     });
     return content;
   }
@@ -13430,8 +13431,9 @@
       }
       return;
     }
-    // Module and section ("child block") buttons live inside an .ed-module.
-    const button = target.closest(".ed-module .et-button");
+    // Module and section ("child block") buttons: inside an .ed-module, or
+    // inside a child block of the article header (the character story).
+    const button = target.closest(".ed-module .et-button, .ed-module-header-child .et-button");
     if (!button) return;
     const label = (button.innerText || "").replace(/\s+/g, " ").trim();
     const isConfirm =
