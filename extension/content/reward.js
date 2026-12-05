@@ -2611,8 +2611,19 @@
       .filter((element) => !element.querySelector("p, h1, h2, h3, h4, li, td, th, div"))
       .map((element) => (element.textContent || "").replace(/\s+/g, " ").trim())
       .filter(Boolean);
+    // An entry card's icon is part of the card (counted in `entries`).  The
+    // editor lazy-loads it: a placeholder src is replaced by the real icon
+    // while the writer scrolls, which is not a change (1915 Butter).
+    const cardIcons = [...root.querySelectorAll(
+      "custom-entry img, .custom-entry-wrapper img, .common-game-icon img"
+    )];
+    const cardIconSet = new Set(cardIcons);
+    const cardIconSrcLength = cardIcons.reduce(
+      (sum, image) => sum + (image.getAttribute("src") || "").length,
+      0
+    );
     const images = [...root.querySelectorAll("img")]
-      .filter((image) => !isDecorativeImage(image))
+      .filter((image) => !cardIconSet.has(image) && !isDecorativeImage(image))
       .map((image) => image.getAttribute("src"))
       .filter(Boolean);
     const entries = [...root.querySelectorAll("custom-entry, .custom-entry-wrapper")].map(
@@ -2659,7 +2670,7 @@
       rows: root.querySelectorAll("table tbody tr").length,
       dataRows: tableDataRows(root),
       relationshipRows: relationshipRowsInElement(root),
-      rawLength: (root.innerHTML || "").length,
+      rawLength: (root.innerHTML || "").length - cardIconSrcLength,
       recommendations: root.querySelector(ENTRY_SELECTOR) ? recommendationKeys(root) : null
     });
     return content;
@@ -4474,10 +4485,17 @@
             base = fromEntry(domBase, domBase ? domBase.signature || "" : null);
           }
         }
+      } else if (domBase) {
+        // A confirmed module after a reload (the edit session is gone):
+        // compare with the editor as it was on the first visit.  The
+        // published API is rendered differently from the editor DOM (entry
+        // cards with amounts and number inputs, lazy icons), so comparing
+        // with it pays an unchanged module (1915 Butter).
+        base = fromEntry(domBase, domBase.signature || "");
       } else if (publishedModule) {
         base = fromEntry(publishedModule, null);
       } else {
-        base = fromEntry(domBase, domBase ? domBase.signature || "" : null);
+        base = fromEntry(null, null);
       }
       const { rows, moduleDelta, signatureChanged, correctionsOnly } = scoreModuleEdit({
         module,

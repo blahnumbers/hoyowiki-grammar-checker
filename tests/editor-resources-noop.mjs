@@ -1,6 +1,8 @@
 // Editing a Teyvat's Resources Properties module without changing it pays
-// nothing, before and after a reload of the editor (1915 Butter, RU: a
-// Cooking Ingredient with many cooking tables).
+// nothing, before and after a reload of the editor (1915 Butter, RU).  The
+// module markup is the real editor DOM (tests/editor-fixtures): entry cards
+// with amounts and number inputs, whose icons the editor lazy-loads (a
+// placeholder src replaced while the writer scrolls).
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
@@ -25,7 +27,12 @@ const moduleHtml = (id) => {
     })
     .join("");
 };
-const props = moduleHtml("41");
+const realProps = fs.readFileSync(path.join(__dirname, "editor-fixtures", "1915-ru-properties.html"), "utf8");
+// Icons not loaded yet: the editor shows a placeholder until the card is
+// scrolled into view.
+const PLACEHOLDER = "/_nuxt/img/avatar.7663739.png";
+const props = realProps.replace(/src="[^"]*"( decoding="async" class="d-img-show")/g, `src="${PLACEHOLDER}"$1`);
+assert.notEqual(props, realProps, "fixture has card icons");
 
 const editorHtml = `<!doctype html><html lang="ru"><body>
   <div class="et-menu-type-value">Ресурсы Тейвата / Кухонный ингредиент</div>
@@ -104,11 +111,15 @@ const start = await read();
 console.log("START", JSON.stringify(start));
 assert.equal(start.total, 0, "до правки 0");
 
-// Pencil, no change, confirm.
+// Pencil; the icons load while scrolling; confirm without any change.
 await page.evaluate(() => {
   document.querySelector("[id='41_customize'] .ed-module-btn-edit")?.click();
 });
 await page.waitForTimeout(500);
+await page.evaluate((html) => {
+  document.querySelector("#props").innerHTML = html;
+}, realProps);
+await page.waitForTimeout(300);
 await page.evaluate(() => {
   document.querySelector("[id='41_customize'] .ed-module-btn .et-button[level='1']").click();
 });
