@@ -59,8 +59,8 @@
   {
    "module": "Подробности",
    "included": true,
-   "name": "Related Items",
-   "ruleId": "npc-related-books-36::related-books-and-items",
+   "name": "Related Items/Related Quests",
+   "ruleId": "2.2/npc/related-items-related-quests",
    "qty": 1,
    "min": 20,
    "max": 20,

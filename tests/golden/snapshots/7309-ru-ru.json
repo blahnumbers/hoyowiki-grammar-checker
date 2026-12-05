@@ -26,8 +26,8 @@
   {
    "module": "Подробности",
    "included": true,
-   "name": "Performance Rewards",
-   "ruleId": "resource-rewards-1",
+   "name": "Награды",
+   "ruleId": "resource-currency-0",
    "qty": 7,
    "min": 70,
    "max": 70,
@@ -37,23 +37,34 @@
   {
    "module": "Подробности",
    "included": true,
-   "name": "Treasure of Myriad Melodies",
-   "ruleId": "resource-rewards-3",
+   "name": "Сокровищница мириад мелодий",
+   "ruleId": "resource-currency-1",
    "qty": 22,
    "min": 220,
    "max": 220,
    "locMin": 220,
    "locMax": 220
+  },
+  {
+   "module": "Подробности",
+   "included": true,
+   "name": "Связанные предметы",
+   "ruleId": "resource-currency-2",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
   }
  ],
  "totals": {
   "orig": {
-   "min": 310,
-   "max": 310
+   "min": 320,
+   "max": 320
   },
   "loc": {
-   "min": 310,
-   "max": 310
+   "min": 320,
+   "max": 320
   }
  }
 }

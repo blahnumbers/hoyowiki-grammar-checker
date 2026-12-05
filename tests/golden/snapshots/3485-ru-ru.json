@@ -26,30 +26,8 @@
   {
    "module": "Подробности",
    "included": true,
-   "name": "Exchange",
-   "ruleId": "resource-currency-1",
-   "qty": 1,
-   "min": 10,
-   "max": 10,
-   "locMin": 10,
-   "locMax": 10
-  },
-  {
-   "module": "Подробности",
-   "included": true,
-   "name": "Other Sources",
-   "ruleId": "resource-currency-2",
-   "qty": 26,
-   "min": 260,
-   "max": 260,
-   "locMin": 260,
-   "locMax": 260
-  },
-  {
-   "module": "Подробности",
-   "included": true,
-   "name": "Paimon's Bargains",
-   "ruleId": "resource-currency-4",
+   "name": "Магазин Паймон",
+   "ruleId": "resource-currency-0",
    "qty": 2,
    "min": 20,
    "max": 20,
@@ -59,8 +37,8 @@
   {
    "module": "Подробности",
    "included": true,
-   "name": "Replenish",
-   "ruleId": "resource-currency-5",
+   "name": "Восполнение Первородная смола",
+   "ruleId": "resource-currency-1",
    "qty": 6,
    "min": 60,
    "max": 60,
@@ -70,23 +48,45 @@
   {
    "module": "Подробности",
    "included": true,
-   "name": "Battle Pass",
-   "ruleId": "resource-currency-6",
+   "name": "Обмен",
+   "ruleId": "resource-currency-2",
    "qty": 1,
    "min": 10,
    "max": 10,
    "locMin": 10,
    "locMax": 10
+  },
+  {
+   "module": "Подробности",
+   "included": true,
+   "name": "Другие варианты использования",
+   "ruleId": "resource-currency-3",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Подробности",
+   "included": true,
+   "name": "Способы получения Камней Истока",
+   "ruleId": "resource-currency-4",
+   "qty": 14,
+   "min": 140,
+   "max": 140,
+   "locMin": 140,
+   "locMax": 140
   }
  ],
  "totals": {
   "orig": {
-   "min": 380,
-   "max": 380
+   "min": 260,
+   "max": 260
   },
   "loc": {
-   "min": 380,
-   "max": 380
+   "min": 260,
+   "max": 260
   }
  }
 }

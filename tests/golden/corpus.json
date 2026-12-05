@@ -24,7 +24,7 @@
    "category": "Teyvat's Resources",
    "review": {
     "status": "partial",
-    "notes": "Same article as 7193-en-us in Italian; scoring must not depend on the article language."
+    "notes": "Italian version of 7193, scored on its own content: it has one crafting table (EN has two), so 170/110 vs EN 220/150."
    }
   },
   {
@@ -390,8 +390,8 @@
    "lang": "ru-ru",
    "category": "Teyvat's Resources",
    "review": {
-    "status": "reviewed",
-    "notes": "Special Currency (4226): Properties 10/10 per data row, except Other Sources at its wiki rate 10/10 per cell (26 cells = 260) (owner, 2026-12-05)."
+    "status": "partial",
+    "notes": "Special Currency (4226): Properties 10/10 per data row, except Other Sources at 10/10 per cell (EN: 26 cells = 260; owner, 2026-12-05). RU titles its ways-to-obtain grid 'Способы получения Камней Истока', read as Ways to Obtain and paid per row (14 rows = 140): open question to the owner."
    }
   },
   {

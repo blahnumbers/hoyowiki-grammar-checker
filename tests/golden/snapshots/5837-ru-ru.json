@@ -26,19 +26,19 @@
   {
    "module": "Подробности",
    "included": true,
-   "name": "Properties (Source, Acension, Location, Related Items, Animations/OST/Shop...)",
-   "ruleId": "2.2/teyvats-resources/properties",
+   "name": "Секреты актёрского мастерства за 1 Игрушечные медали",
+   "ruleId": "resource-currency-0",
    "qty": 1,
-   "min": 20,
-   "max": 20,
+   "min": 10,
+   "max": 10,
    "locMin": 10,
    "locMax": 10
   }
  ],
  "totals": {
   "orig": {
-   "min": 40,
-   "max": 40
+   "min": 30,
+   "max": 30
   },
   "loc": {
    "min": 30,

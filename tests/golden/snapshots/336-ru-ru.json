@@ -26,8 +26,8 @@
   {
    "module": "Подробности",
    "included": true,
-   "name": "Exchange",
-   "ruleId": "resource-currency-1",
+   "name": "Обмен",
+   "ruleId": "resource-currency-0",
    "qty": 1,
    "min": 10,
    "max": 10,
@@ -37,8 +37,8 @@
   {
    "module": "Подробности",
    "included": true,
-   "name": "Character Outfits",
-   "ruleId": "resource-currency-2",
+   "name": "Гардероб",
+   "ruleId": "resource-currency-1",
    "qty": 21,
    "min": 210,
    "max": 210,
@@ -48,13 +48,35 @@
   {
    "module": "Подробности",
    "included": true,
-   "name": "Gift Shop",
+   "name": "Еженедельные наборы",
+   "ruleId": "resource-currency-2",
+   "qty": 4,
+   "min": 40,
+   "max": 40,
+   "locMin": 40,
+   "locMax": 40
+  },
+  {
+   "module": "Подробности",
+   "included": true,
+   "name": "Периодические наборы",
    "ruleId": "resource-currency-3",
-   "qty": 13,
-   "min": 130,
-   "max": 130,
-   "locMin": 130,
-   "locMax": 130
+   "qty": 8,
+   "min": 80,
+   "max": 80,
+   "locMin": 80,
+   "locMax": 80
+  },
+  {
+   "module": "Подробности",
+   "included": true,
+   "name": "Ограниченные наборы",
+   "ruleId": "resource-currency-4",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
   }
  ],
  "totals": {

@@ -26,17 +26,6 @@
   {
    "module": "Подробности",
    "included": true,
-   "name": "Skin",
-   "ruleId": "2.2/action-cards/skin",
-   "qty": 1,
-   "min": 30,
-   "max": 30,
-   "locMin": 20,
-   "locMax": 20
-  },
-  {
-   "module": "Подробности",
-   "included": true,
    "name": "Shop",
    "ruleId": "ac-shop",
    "qty": 1,
@@ -59,12 +48,12 @@
  ],
  "totals": {
   "orig": {
-   "min": 180,
-   "max": 180
+   "min": 150,
+   "max": 150
   },
   "loc": {
-   "min": 160,
-   "max": 160
+   "min": 140,
+   "max": 140
   }
  }
 }

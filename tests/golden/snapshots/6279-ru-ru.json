@@ -15,23 +15,34 @@
   {
    "module": "Подробности",
    "included": true,
-   "name": "Echoes",
-   "ruleId": "resource-currency-1",
+   "name": "Открытие испытания",
+   "ruleId": "resource-currency-0",
    "qty": 19,
    "min": 190,
    "max": 190,
    "locMin": 190,
    "locMax": 190
+  },
+  {
+   "module": "Подробности",
+   "included": true,
+   "name": "Получение",
+   "ruleId": "resource-currency-1",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
   }
  ],
  "totals": {
   "orig": {
-   "min": 200,
-   "max": 200
+   "min": 210,
+   "max": 210
   },
   "loc": {
-   "min": 200,
-   "max": 200
+   "min": 210,
+   "max": 210
   }
  }
 }

@@ -499,6 +499,7 @@
     "ottenibile da": "obtaining",
     "materiali correlati": "related materials",
     "creazione": "crafting",
+    "banco della creazione": "crafting",
     "altre fonti": "other ways",
     "mappa interattiva": "location",
     "negozio": "shop",
@@ -676,9 +677,7 @@
     scoreHistory: [],
     historyIndex: -1,
     diffCache: new Map(),
-    englishModuleCache: new Map(),
     englishCache: new Map(),
-    skipEnglishStructure: false,
     englishRetryTimer: null,
     englishRetryCount: 0,
     ruleHints: Object.create(null),
@@ -2773,121 +2772,6 @@
     };
   }
 
-  // Non-English articles are scored from the English module markup.  Rule
-  // sheets and section names are English; reading localized headings would
-  // silently drop sections in every language except ru/en.
-  function englishStructureFor(module, entryId) {
-    const reference = state.entryEnglish;
-    if (!reference || !reference.html || state.entryEnglishKey !== entryId) {
-      return null;
-    }
-    const moduleId = String(module.id || "");
-    const english = englishReferenceForModule(
-      {
-        id: moduleId,
-        index: module.index,
-        title: module.title,
-        titleEn: module.titleEn
-      },
-      reference
-    );
-    const markup = english.markup;
-    if (!markup) return null;
-    const cacheKey = `${entryId}|${module.index}|${moduleId}|${english.name}`;
-    let wrapper = state.englishModuleCache.get(cacheKey);
-    if (!wrapper) {
-      wrapper = document.createElement("div");
-      wrapper.className = "genshin-entry-child-page-module";
-      wrapper.id = `${moduleId}_english`;
-      const title = document.createElement("div");
-      title.className = "entry-common-module-title";
-      title.textContent = english.name || "";
-      const editor = document.createElement("div");
-      editor.className = "et-custom-editor";
-      editor.innerHTML = markup;
-      wrapper.appendChild(title);
-      wrapper.appendChild(editor);
-      state.englishModuleCache.set(cacheKey, wrapper);
-      if (state.englishModuleCache.size > 400) {
-        state.englishModuleCache.clear();
-        state.englishModuleCache.set(cacheKey, wrapper);
-      }
-    }
-    return analyseModule(wrapper, module.index);
-  }
-
-  function editorSubsectionsMap(module) {
-    const map = {};
-    for (const subsection of (module && module.subsections) || []) {
-      map[subsection.key] = {
-        content: subsection.content || null,
-        mediaRich: subsection.mediaRich || 0,
-        mediaLink: subsection.mediaLink || 0
-      };
-    }
-    return map;
-  }
-
-  function editorModuleUnchanged(module, baseline) {
-    if (!baseline) return false;
-    if (state.editorEdits[module.key] || state.editorConfirmed[module.key]) {
-      return false;
-    }
-    if (
-      String(module.signature || "") !== String(baseline.signature || "")
-    ) {
-      return false;
-    }
-    if (
-      JSON.stringify(module.content || null) !==
-      JSON.stringify(baseline.content || null)
-    ) {
-      return false;
-    }
-    return (
-      JSON.stringify(editorSubsectionsMap(module)) ===
-      JSON.stringify(baseline.subsections || {})
-    );
-  }
-
-  function applyEnglishStructure(modules, edit) {
-    if (state.skipEnglishStructure) return;
-    const entryId = entryIdFromUrl();
-    if (!entryId || !state.entryEnglish || !state.entryEnglish.html) return;
-    for (const module of modules) {
-      if (edit) {
-        // The editor keeps its changed modules on the current DOM.  Only
-        // modules that still match the captured baseline borrow the English
-        // section structure.
-        const baseline =
-          state.editorBaseline &&
-          state.editorBaseline.modules &&
-          state.editorBaseline.modules[module.key];
-        const unchanged = editorModuleUnchanged(module, baseline);
-        if (!unchanged) continue;
-      }
-      const english = englishStructureFor(module, entryId);
-      if (!english) continue;
-      const displayTitle = module.title;
-      const titleEn = module.titleEn || english.titleEn;
-      // Section structure comes from English, but text length and lore word
-      // counts must stay in the page language (the original article).
-      const localizedContent = module.content;
-      const localizedTextLength = module.textLength;
-      Object.assign(module, english, {
-        key: module.key,
-        id: module.id,
-        index: module.index,
-        title: displayTitle,
-        titleEn,
-        element: module.element,
-        structureElement: english.element || null,
-        content: localizedContent,
-        textLength: localizedTextLength
-      });
-    }
-  }
-
   function analysePage() {
     try {
       return analysePageUnsafe();
@@ -2983,7 +2867,6 @@
     // The editor keeps Description / Additional Information / Voice-Over as
     // child blocks inside the Abstract module.  They have their own caps and
     // rules, so promote each child block to a module-like row.
-    applyEnglishStructure(modules, edit);
     if (moduleElements.some((element) => element.classList.contains("ed-module"))) {
       const children = [...document.querySelectorAll(".ed-module-header-child")];
       for (const child of children) {
@@ -3565,15 +3448,7 @@
     // is not counted as a later addition.
     state.editorBaseline = null;
     await waitForEditorSettled();
-    // The baseline must be the editor DOM as the writer sees it.  Borrowing
-    // English section names here would hide the sections that differ.
-    state.skipEnglishStructure = true;
-    let settled;
-    try {
-      settled = analysePage();
-    } finally {
-      state.skipEnglishStructure = false;
-    }
+    const settled = analysePage();
     if (!settled.modules || !settled.modules.length) return;
     snapshotEditorBaseline(settled);
   }
@@ -9115,12 +8990,10 @@
     return checked > 0 && interactive > 0;
   }
 
-  // English structure lives in a detached wrapper.  Keep `element` pointing at
-  // the real editor DOM (confirm matching needs it) and read structure from
-  // `structureElement` when it exists.
+  // Every language version is scored on its own content: the teams write
+  // their own pages, so nothing is borrowed from the English article.
   function moduleRoot(module) {
-    if (!module) return null;
-    return module.structureElement || module.element || null;
+    return (module && module.element) || null;
   }
 
   function headingSections(module, options = {}) {
@@ -9374,7 +9247,7 @@
 
   function resourceRowsSummary(module, element) {
     if (!element) return null;
-    const rows = resourcesRows({ ...module, element, structureElement: null });
+    const rows = resourcesRows({ ...module, element });
     if (rows == null) return null;
     return rows.map((row) => ({
       group: resourceRowGroup(row),
@@ -13442,7 +13315,6 @@
           state.importSource = "";
           state.importSession = null;
           state.diffCache.clear();
-          state.englishModuleCache.clear();
           state.ruleHints = Object.create(null);
           state.scoreHistory = [];
           state.historyIndex = -1;
@@ -13532,7 +13404,6 @@
         state.importSource = "";
         state.importSession = null;
         state.diffCache.clear();
-        state.englishModuleCache.clear();
         state.ruleHints = Object.create(null);
         state.scoreHistory = [];
         state.historyIndex = -1;

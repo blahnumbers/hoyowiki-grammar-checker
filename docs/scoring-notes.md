@@ -52,8 +52,7 @@ Decisions are dated; add new ones at the end of the relevant section.
 - Editor and moderator audit use the same rows as the article view: the
   module is scored before and after the change, and each row group (Forging,
   Usage, a currency section…) pays what it gained. A change that adds no
-  table or row is the base edit reward. Edits are measured on the page's own
-  content, not on the English structure (2026-12-05).
+  table or row is the base edit reward.
 - Rates that exist only in code, confirmed as they are: Location 20/10 per
   table with a picture, 10/10 without; Purchases and Transmutation 20/10 for
   one row, 10/5 per row for more; Ways to Obtain 20/10 per row of a
@@ -209,8 +208,15 @@ Section recognition must work the same in:
 2. the writer editor (delta and whole article);
 3. the moderator audit.
 
+Every language version is scored on its own content, in every mode.  The
+language teams write their own pages (different sections, different data), so
+nothing is counted from the English article (owner, 2026-12-05).  The English
+article is used only to name a module whose localized title is unknown.
+
 The canonical English section name is used for matching, so the rule must not
-depend on the UI or article language.  Prefer language-independent ids from
+depend on the UI or article language.  A localized heading the extension does
+not recognise is a bug: add it to SECTION_EN (7193 Italian: "Banco della
+creazione dell'Alchimista" is a crafting table).  Prefer language-independent ids from
 the page JSON (menu_id, filter value ids) over names.
 - Editor: a module's score is calculated only when the writer confirms it.
   While a module is open (pencil clicked, not yet confirmed or cancelled)
