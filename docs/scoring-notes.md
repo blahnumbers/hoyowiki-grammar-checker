@@ -42,9 +42,11 @@ Decisions are dated; add new ones at the end of the relevant section.
   comment on Cooking/Alchemy/Forging; 1915 Butter: 20 tables = 100 / 70).
 - Events: 50/40 per event table in ordinary resources (Awakening Material,
   11775); 100/70 per event in Event EXP articles (tags 4229/4230, 11774).
-- Special Currency (tag 4226): Rewards / Treasure sections pay 10/10 per data
-  row, each as its own section (7309: 7 + 22 rows). A title-only table such
-  as "Source" pays nothing.
+- Special Currency (tag 4226): everything in Properties pays 10/10 per data
+  row, each heading as its own section (7309: 7 + 22 rows; 336 Genesis
+  Crystal: 21 + 13 + 1). The Properties module is recognised by its id (41)
+  even when renamed ("Сокровищница" in 3678). A title-only table such as
+  "Source" pays nothing.
 - Rates that exist only in code, confirmed as they are: Location 20/10 per
   table with a picture, 10/10 without; Purchases and Transmutation 20/10 for
   one row, 10/5 per row for more; Ways to Obtain 20/10 per row of a

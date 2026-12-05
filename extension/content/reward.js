@@ -9156,7 +9156,7 @@
     return sections;
   }
 
-  function resourceSections(module, { keep = null } = {}) {
+  function resourceSections(module) {
     const sections = headingSections(module, { includeTableHeadings: true });
     if (!sections) return null;
     // Build the heading hierarchy.  A parent section such as "Ковка" often
@@ -9183,7 +9183,6 @@
     };
     for (const section of sections) {
       if (resourceSectionKind(section.title)) continue;
-      if (keep && keep(section)) continue;
       let parent = section.parent;
       while (parent && !resourceSectionKind(parent.title)) {
         parent = parent.parent;
@@ -9383,14 +9382,27 @@
       }
       return null;
     }
-    // Special Currency (tag 4226): Rewards / Treasure sections pay 10 / 10
-    // per data row (owner, 2026-12-05; 7309 Repertoire Coins).  They are
-    // their own sections, never merged into the heading above them.
-    const currency = filterIds.has("4226");
-    const currencyRewards = (title) => /награды|сокровищница|rewards|treasure/i.test(title);
-    const sections = resourceSections(module, {
-      keep: currency ? (section) => currencyRewards(section.title) : null
-    });
+    // Special Currency (tag 4226): everything in Properties pays 10 / 10 per
+    // data row (owner, 2026-12-05; 7309 Repertoire Coins).  Each heading
+    // keeps its own tables (no merging into the heading above); tables
+    // before the first heading are paid too.  A title-only table pays
+    // nothing.
+    if (filterIds.has("4226") && isPropertiesModule(module)) {
+      const currencySections = headingSections(module, { includeTableHeadings: true }) || [];
+      const rows = currencySections
+        .map((section) =>
+          flatRow(module, `resource-currency-${section.index}`, section.title || "Rewards", section.dataRows, 10, 10, "row")
+        )
+        .filter(Boolean);
+      const counted = currencySections.reduce((sum, section) => sum + section.dataRows, 0);
+      const all = allTables
+        .filter((table) => table.tagName === "TABLE" && !resourceTableIsHeadingOnly(table))
+        .reduce((sum, table) => sum + resourceDataRowCount(table), 0);
+      const loose = flatRow(module, "resource-currency-rows", "Rewards", all - counted, 10, 10, "row");
+      if (loose) rows.unshift(loose);
+      return rows.length ? rows : null;
+    }
+    const sections = resourceSections(module);
     if (!sections) {
       // Event EXP/currency articles sometimes put the reward tables in a
       // Properties module without any headings (7050/4502).
@@ -9427,12 +9439,6 @@
     }
     for (const section of sections) {
       let kind = resourceSectionKind(section.title);
-      if (currency && currencyRewards(section.title)) {
-        if (section.dataRows) {
-          push(flatRow(module, `resource-rewards-${section.index}`, section.title, section.dataRows, 10, 10, "row"));
-        }
-        continue;
-      }
       if (eventShopArticle) {
         if (
           /festive shopping|праздничные покупки/i.test(section.title) &&

@@ -15,23 +15,23 @@
   {
    "module": "Подробности",
    "included": true,
-   "name": "Properties (Source, Acension, Location, Related Items, Animations/OST/Shop...)",
-   "ruleId": "2.2/teyvats-resources/properties",
-   "qty": 1,
-   "min": 20,
-   "max": 20,
-   "locMin": 10,
-   "locMax": 10
+   "name": "Echoes",
+   "ruleId": "resource-currency-1",
+   "qty": 19,
+   "min": 190,
+   "max": 190,
+   "locMin": 190,
+   "locMax": 190
   }
  ],
  "totals": {
   "orig": {
-   "min": 30,
-   "max": 30
+   "min": 200,
+   "max": 200
   },
   "loc": {
-   "min": 20,
-   "max": 20
+   "min": 200,
+   "max": 200
   }
  }
 }

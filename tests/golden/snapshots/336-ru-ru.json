@@ -27,33 +27,44 @@
    "module": "Подробности",
    "included": true,
    "name": "Exchange",
-   "ruleId": "resource-exchange-1",
+   "ruleId": "resource-currency-1",
    "qty": 1,
-   "min": 20,
-   "max": 20,
+   "min": 10,
+   "max": 10,
    "locMin": 10,
    "locMax": 10
   },
   {
    "module": "Подробности",
    "included": true,
-   "name": "Obtaining",
-   "ruleId": "resource-source-3",
-   "qty": 1,
-   "min": 20,
-   "max": 20,
-   "locMin": 10,
-   "locMax": 10
+   "name": "Character Outfits",
+   "ruleId": "resource-currency-2",
+   "qty": 21,
+   "min": 210,
+   "max": 210,
+   "locMin": 210,
+   "locMax": 210
+  },
+  {
+   "module": "Подробности",
+   "included": true,
+   "name": "Gift Shop",
+   "ruleId": "resource-currency-3",
+   "qty": 13,
+   "min": 130,
+   "max": 130,
+   "locMin": 130,
+   "locMax": 130
   }
  ],
  "totals": {
   "orig": {
-   "min": 60,
-   "max": 60
+   "min": 370,
+   "max": 370
   },
   "loc": {
-   "min": 40,
-   "max": 40
+   "min": 370,
+   "max": 370
   }
  }
 }

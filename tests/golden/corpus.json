@@ -337,7 +337,7 @@
    "category": "Teyvat's Resources",
    "review": {
     "status": "reviewed",
-    "notes": "Special Currency (4226): Performance Rewards (7 rows) and Treasure of Myriad Melodies (22 rows) at 10/10 per row (owner, 2026-12-05). Scored on the English section structure."
+    "notes": "Special Currency (4226): Performance Rewards (7 rows) and Treasure of Myriad Melodies (22 rows) at 10/10 per row (owner, 2026-12-05; applies to all of Properties in every Special Currency article). Scored on the English section structure."
    }
   },
   {
@@ -346,7 +346,7 @@
    "category": "Teyvat's Resources",
    "review": {
     "status": "reviewed",
-    "notes": "Special Currency (4226): Performance Rewards (7 rows) and Treasure of Myriad Melodies (22 rows) at 10/10 per row (owner, 2026-12-05). 'Source' and 'Utility' are title-only tables: nothing to pay."
+    "notes": "Special Currency (4226): Performance Rewards (7 rows) and Treasure of Myriad Melodies (22 rows) at 10/10 per row (owner, 2026-12-05; applies to all of Properties in every Special Currency article). 'Source' and 'Utility' are title-only tables: nothing to pay."
    }
   },
   {
@@ -354,8 +354,8 @@
    "lang": "ru-ru",
    "category": "Teyvat's Resources",
    "review": {
-    "status": "unreviewed",
-    "notes": "Special Currency (4226) without Rewards/Treasure sections in Properties: its other sections keep the usual resource rates (owner said 10/row 'for this one', 7309)."
+    "status": "reviewed",
+    "notes": "Special Currency (4226): everything in Properties pays 10/10 per data row (owner, 2026-12-05). Key of Echoes: Properties 19 rows x 10/10."
    }
   },
   {
@@ -363,8 +363,8 @@
    "lang": "ru-ru",
    "category": "Teyvat's Resources",
    "review": {
-    "status": "unreviewed",
-    "notes": "Special Currency (4226) without Rewards/Treasure sections in Properties: its other sections keep the usual resource rates (owner said 10/row 'for this one', 7309)."
+    "status": "reviewed",
+    "notes": "Special Currency (4226): everything in Properties pays 10/10 per data row (owner, 2026-12-05). Toy Medal: Properties rows x 10/10."
    }
   },
   {
@@ -372,8 +372,8 @@
    "lang": "ru-ru",
    "category": "Teyvat's Resources",
    "review": {
-    "status": "unreviewed",
-    "notes": "Special Currency (4226) without Rewards/Treasure sections in Properties: its other sections keep the usual resource rates (owner said 10/row 'for this one', 7309)."
+    "status": "reviewed",
+    "notes": "Special Currency (4226): everything in Properties pays 10/10 per data row (owner, 2026-12-05). Fantasia Flowers (RU only): Properties rows x 10/10."
    }
   },
   {
@@ -381,8 +381,8 @@
    "lang": "ru-ru",
    "category": "Teyvat's Resources",
    "review": {
-    "status": "unreviewed",
-    "notes": "Special Currency (4226) without Rewards/Treasure sections in Properties: its other sections keep the usual resource rates (owner said 10/row 'for this one', 7309)."
+    "status": "reviewed",
+    "notes": "Special Currency (4226): everything in Properties pays 10/10 per data row (owner, 2026-12-05). Realm Currency: the Properties module (id 41) is titled 'Сокровищница' in RU; 8 rows x 10/10."
    }
   },
   {
@@ -390,8 +390,8 @@
    "lang": "ru-ru",
    "category": "Teyvat's Resources",
    "review": {
-    "status": "unreviewed",
-    "notes": "Special Currency (4226) without Rewards/Treasure sections in Properties: its other sections keep the usual resource rates (owner said 10/row 'for this one', 7309)."
+    "status": "reviewed",
+    "notes": "Special Currency (4226): everything in Properties pays 10/10 per data row (owner, 2026-12-05). Primogem: every Properties section 10/10 per row (Other Sources 13 rows was 10/cell = 26 before)."
    }
   },
   {
@@ -399,8 +399,8 @@
    "lang": "ru-ru",
    "category": "Teyvat's Resources",
    "review": {
-    "status": "unreviewed",
-    "notes": "Special Currency (4226) without Rewards/Treasure sections in Properties: its other sections keep the usual resource rates (owner said 10/row 'for this one', 7309)."
+    "status": "reviewed",
+    "notes": "Special Currency (4226): everything in Properties pays 10/10 per data row (owner, 2026-12-05). Genesis Crystal: Character Outfits 21 rows, Gift Shop 13, Exchange 1, all 10/10."
    }
   }
  ]
