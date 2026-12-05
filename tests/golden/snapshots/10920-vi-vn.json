@@ -1,0 +1,180 @@
+{
+ "entry": "10920-vi-vn",
+ "rows": [
+  {
+   "module": "Abstract",
+   "included": true,
+   "name": "Icon & Description / Attributes",
+   "ruleId": "2.2/character-archive+npc/icon-description+attributes",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Thuộc Tính",
+   "included": true,
+   "name": "Icon & Description / Attributes",
+   "ruleId": "2.2/character-archive+npc/icon-description+attributes",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Đột Phá",
+   "included": true,
+   "name": "Ascend",
+   "ruleId": "2.2/character-archive/ascend",
+   "qty": 1,
+   "min": 100,
+   "max": 100,
+   "locMin": 70,
+   "locMax": 70
+  },
+  {
+   "module": "Thư Viện Ảnh",
+   "included": true,
+   "name": "Gallery",
+   "ruleId": "2.2/character-archive+npc/gallery",
+   "qty": 5,
+   "min": 50,
+   "max": 50,
+   "locMin": 50,
+   "locMax": 50
+  },
+  {
+   "module": "Thiên Phú",
+   "included": true,
+   "name": "Talents",
+   "ruleId": "2.2/character-archive/talents",
+   "qty": 1,
+   "min": 200,
+   "max": 200,
+   "locMin": 200,
+   "locMax": 200
+  },
+  {
+   "module": "Cung Mệnh",
+   "included": true,
+   "name": "Constellation",
+   "ruleId": "2.2/character-archive/constellation",
+   "qty": 1,
+   "min": 100,
+   "max": 100,
+   "locMin": 100,
+   "locMax": 100
+  },
+  {
+   "module": "Tổng Hợp Video",
+   "included": true,
+   "name": "Video Collection",
+   "ruleId": "2.2/character-archive/video-collection",
+   "qty": 16,
+   "min": 160,
+   "max": 160,
+   "locMin": 160,
+   "locMax": 160
+  },
+  {
+   "module": "Câu Chuyện",
+   "included": true,
+   "name": "Relationship",
+   "ruleId": "char-relationship",
+   "qty": 19,
+   "min": 760,
+   "max": 760,
+   "locMin": 380,
+   "locMax": 380
+  },
+  {
+   "module": "Đề Xuất Vũ Khí & Thánh Di Vật",
+   "included": true,
+   "name": "Talent Overview",
+   "ruleId": "2.2/character-archive/talent-overview",
+   "qty": 1,
+   "min": 80,
+   "max": 80,
+   "locMin": 60,
+   "locMax": 60
+  },
+  {
+   "module": "Đề Xuất Vũ Khí & Thánh Di Vật",
+   "included": true,
+   "name": "Weapon Recommendations",
+   "ruleId": "2.2/character-archive/weapon-recommendations",
+   "qty": 11,
+   "min": 550,
+   "max": 550,
+   "locMin": 440,
+   "locMax": 440
+  },
+  {
+   "module": "Đề Xuất Vũ Khí & Thánh Di Vật",
+   "included": true,
+   "name": "Artifact Recommendations",
+   "ruleId": "2.2/character-archive/artifact-recommendations",
+   "qty": 1,
+   "min": 50,
+   "max": 50,
+   "locMin": 40,
+   "locMax": 40
+  },
+  {
+   "module": "Đề Xuất Vũ Khí & Thánh Di Vật",
+   "included": true,
+   "name": "Artifact Recommendations: 2+2 set",
+   "ruleId": "2.2/character-archive/artifact-recommendations-2-2-set",
+   "qty": 1,
+   "min": 50,
+   "max": 50,
+   "locMin": 30,
+   "locMax": 30
+  },
+  {
+   "module": "Truyền Thông",
+   "included": true,
+   "name": "Media",
+   "ruleId": "media-module",
+   "qty": 30,
+   "min": 1500,
+   "max": 1500,
+   "locMin": 1200,
+   "locMax": 1200
+  },
+  {
+   "module": "Câu Chuyện",
+   "included": true,
+   "name": "Character Stories (pushed)",
+   "ruleId": "2.2/character-archive/character-stories",
+   "qty": 1,
+   "min": 100,
+   "max": 100,
+   "locMin": 100,
+   "locMax": 100
+  },
+  {
+   "module": "Lồng Tiếng",
+   "included": true,
+   "name": "Voice-Over",
+   "ruleId": "voice-over-full",
+   "qty": 1,
+   "min": 100,
+   "max": 100,
+   "locMin": 100,
+   "locMax": 100
+  }
+ ],
+ "totals": {
+  "orig": {
+   "min": 3820,
+   "max": 3820
+  },
+  "loc": {
+   "min": 2950,
+   "max": 2950
+  }
+ }
+}

@@ -1,0 +1,180 @@
+{
+ "entry": "10920-it-it",
+ "rows": [
+  {
+   "module": "Abstract",
+   "included": true,
+   "name": "Icon & Description / Attributes",
+   "ruleId": "2.2/character-archive+npc/icon-description+attributes",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Attributi",
+   "included": true,
+   "name": "Icon & Description / Attributes",
+   "ruleId": "2.2/character-archive+npc/icon-description+attributes",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Ascensione",
+   "included": true,
+   "name": "Ascend",
+   "ruleId": "2.2/character-archive/ascend",
+   "qty": 1,
+   "min": 100,
+   "max": 100,
+   "locMin": 70,
+   "locMax": 70
+  },
+  {
+   "module": "Galleria",
+   "included": true,
+   "name": "Gallery",
+   "ruleId": "2.2/character-archive+npc/gallery",
+   "qty": 5,
+   "min": 50,
+   "max": 50,
+   "locMin": 50,
+   "locMax": 50
+  },
+  {
+   "module": "Talenti",
+   "included": true,
+   "name": "Talents",
+   "ruleId": "2.2/character-archive/talents",
+   "qty": 1,
+   "min": 200,
+   "max": 200,
+   "locMin": 200,
+   "locMax": 200
+  },
+  {
+   "module": "Costellazioni",
+   "included": true,
+   "name": "Constellation",
+   "ruleId": "2.2/character-archive/constellation",
+   "qty": 1,
+   "min": 100,
+   "max": 100,
+   "locMin": 100,
+   "locMax": 100
+  },
+  {
+   "module": "Raccolta video",
+   "included": true,
+   "name": "Video Collection",
+   "ruleId": "2.2/character-archive/video-collection",
+   "qty": 20,
+   "min": 200,
+   "max": 200,
+   "locMin": 200,
+   "locMax": 200
+  },
+  {
+   "module": "Armi e Manufatti consigliati",
+   "included": true,
+   "name": "Talent Overview",
+   "ruleId": "2.2/character-archive/talent-overview",
+   "qty": 1,
+   "min": 80,
+   "max": 80,
+   "locMin": 60,
+   "locMax": 60
+  },
+  {
+   "module": "Armi e Manufatti consigliati",
+   "included": true,
+   "name": "Weapon Recommendations",
+   "ruleId": "2.2/character-archive/weapon-recommendations",
+   "qty": 7,
+   "min": 350,
+   "max": 350,
+   "locMin": 280,
+   "locMax": 280
+  },
+  {
+   "module": "Armi e Manufatti consigliati",
+   "included": true,
+   "name": "Artifact Recommendations",
+   "ruleId": "2.2/character-archive/artifact-recommendations",
+   "qty": 3,
+   "min": 150,
+   "max": 150,
+   "locMin": 120,
+   "locMax": 120
+  },
+  {
+   "module": "Armi e Manufatti consigliati",
+   "included": true,
+   "name": "Artifact Recommendations: 2+2 set",
+   "ruleId": "2.2/character-archive/artifact-recommendations-2-2-set",
+   "qty": 2,
+   "min": 50,
+   "max": 50,
+   "locMin": 30,
+   "locMax": 30
+  },
+  {
+   "module": "Storia",
+   "included": true,
+   "name": "Relationship",
+   "ruleId": "char-relationship",
+   "qty": 19,
+   "min": 760,
+   "max": 760,
+   "locMin": 380,
+   "locMax": 380
+  },
+  {
+   "module": "Media",
+   "included": true,
+   "name": "Media",
+   "ruleId": "media-module",
+   "qty": 1,
+   "min": 50,
+   "max": 50,
+   "locMin": 40,
+   "locMax": 40
+  },
+  {
+   "module": "Descrizione",
+   "included": true,
+   "name": "Character Stories (pushed)",
+   "ruleId": "2.2/character-archive/character-stories",
+   "qty": 1,
+   "min": 100,
+   "max": 100,
+   "locMin": 100,
+   "locMax": 100
+  },
+  {
+   "module": "Battute",
+   "included": true,
+   "name": "Voice-Over",
+   "ruleId": "voice-over-full",
+   "qty": 1,
+   "min": 100,
+   "max": 100,
+   "locMin": 100,
+   "locMax": 100
+  }
+ ],
+ "totals": {
+  "orig": {
+   "min": 2310,
+   "max": 2310
+  },
+  "loc": {
+   "min": 1750,
+   "max": 1750
+  }
+ }
+}

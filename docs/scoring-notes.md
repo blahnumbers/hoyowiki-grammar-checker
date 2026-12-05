@@ -133,7 +133,21 @@ The section title does not have to be literally "Relationships".
   gold line ("Сандроне об Алене Гильотене:", "About Cyno: Jokes"); blocks are
   counted by that line, not its wording and not by character cards (10920
   ru: 30 blocks, 28 cards).  NPC relationships are another rule (30 per
-  relationship); Character Archive is 40 / 20.  The editor and the audit count the old and the new
+  relationship); Character Archive is 40 / 20.
+- Other languages (10920): every gold line of the lore module counts except
+  under quest sections, which pay per quest.  Italian splits relationships
+  under two headings (the Harbingers have their own: 3 + 16 = 19) and its
+  Archon Quests have gold labels ("Personaggi correlati:", not paid);
+  Vietnamese ("Câu Chuyện", 19) and French ("Relations", 16) have no
+  headings.  Gold varies slightly (vi rgba(255,230,153)).
+- Module names: a module is named by its own title; the English page names
+  only unknown titles, by module id, never by position (language teams fill
+  different modules: 10920 vi had its recommendations named Voice-Over).
+  "Story" titles ("Câu Chuyện", "Histoire", "Kisah"...) are Description on a
+  story component and Lore on a free-form module.
+- Recommendations sub-headings are matched in ru, en, it and vi.  Teams are
+  counted only under a "team examples" heading ("Примеры отрядов"); 10920 it
+  and vi have none, so their teams pay 0.  (2026-12-05)  The editor and the audit count the old and the new
   markup and pay what was added (a new relationship = 40 / 20).
 - Gallery: 10 per image, the main picture included (11163: 1 + 7 = 8).  The
   audit counts it too.

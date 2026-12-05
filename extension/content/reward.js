@@ -195,6 +195,9 @@
     "Рекомендации по персонажам": "Team Recommendations",
     "Обзор талантов": "Talent Overview",
     "Рекомендации по оружию, артефактам и отрядам": "Weapon and Artifact Recommendations",
+    "Armi e Manufatti consigliati": "Weapon and Artifact Recommendations",
+    "Đề Xuất Vũ Khí & Thánh Di Vật": "Weapon and Artifact Recommendations",
+    "Relations": "Relationships",
     "Цели задания": "Quest objectives",
     "Прохождение": "Walkthrough",
     "Награды за задания": "Rewards (for quest chapters)",
@@ -299,10 +302,10 @@
     "Negozio": "Shop",
     "商店": "Shop",
 
-    // Lore-kind module titles across all wiki languages.  Ambiguous words
-    // (French "Histoire", Portuguese "Hist?ria", Indonesian "Kisah",
-    // Vietnamese "C?u Chuy?n") are intentionally absent: the English API by
-    // module order handles those without misclassifying Description.
+    // Lore-kind module titles across all wiki languages.  "Story" words that
+    // also title the Description module (French "Histoire", Vietnamese "Câu
+    // Chuyện"...) are in STORY_TITLES: their meaning depends on the module's
+    // component (moduleEnglishTitle).
     "Geschichte": "Lore",
     "Storia": "Lore",
     "??": "Lore",
@@ -1049,50 +1052,42 @@
     return text;
   }
 
-  // Pick the English reference name/markup for a localized module.  Module
-  // order and ids are usually stable, but the editor may omit a module and
-  // shift all later positions.  Compare the canonical titles so "Mentions"
-  // never borrows the name or structure of the module that follows it.
+  // "Story" titles: the Description module (a story component) in some
+  // languages, the free-form lore module in others (10920 vi: "Câu Chuyện"
+  // is both).
+  const STORY_TITLES = new Set(["câu chuyện", "histoire", "história", "historia", "kisah"]);
+
+  /**
+   * English name of a page module, the key of its rules.  The module's own
+   * title decides; the English page of the same entry names only titles the
+   * tables do not know (englishName, by module id).
+   */
+  function moduleEnglishTitle(title, component, englishName) {
+    const text = String(title || "").trim();
+    if (component === "customize" && STORY_TITLES.has(text.toLowerCase())) return "Lore";
+    const known = translateModule(text);
+    if (known && known !== text) return known;
+    return englishSectionName(englishName || text);
+  }
+
+  // The English page's name/markup for a localized module, by module id.
+  // Never by position: language teams fill different modules, so the n-th
+  // module of one language is another module in English (10920 vi: the
+  // recommendations at the position of English Voice-Over).  Compare the
+  // canonical titles so "Mentions" never borrows another module's name.
   function englishReferenceForModule(module, reference) {
     if (!reference || !module) return { name: "", markup: "" };
     const id = String(module.id || "");
-    const canonical = normalise(
-      englishSectionName(module.titleEn || module.title || "")
-    );
-    const byIdName = (id && reference.names && reference.names[id]) || "";
-    const byIndexName =
-      (reference.namesByIndex && reference.namesByIndex[module.index]) || "";
-    const nameMatches = (name) =>
-      Boolean(name) &&
-      normalise(englishSectionName(name)) === canonical;
-    if (nameMatches(byIdName)) {
-      return {
-        name: byIdName,
-        markup: (id && reference.html && reference.html[id]) || ""
-      };
-    }
-    if (nameMatches(byIndexName)) {
-      return {
-        name: byIndexName,
-        markup:
-          (reference.htmlByIndex &&
-            reference.htmlByIndex[module.index]) ||
-          ""
-      };
-    }
-    // A title with a known translation that matches neither English module
-    // is another module: 11163 keeps "Media" under the id of its
-    // recommendations.  Borrowing that name made the recommendations a media
-    // module.  Only unknown titles fall back to the English module by id.
+    const name = (id && reference.names && reference.names[id]) || "";
+    const markup = (id && reference.html && reference.html[id]) || "";
+    const canonical = normalise(englishSectionName(module.titleEn || module.title || ""));
+    if (name && normalise(englishSectionName(name)) === canonical) return { name, markup };
+    // A title with a known translation that does not match the English
+    // module is another module: 11163 keeps "Media" under the id of its
+    // recommendations.  Only unknown titles borrow the English name.
     const title = String(module.title || "").trim();
     if (title && translateModule(title) !== title) return { name: "", markup: "" };
-    return {
-      name: byIdName || byIndexName,
-      markup:
-        (id && reference.html && reference.html[id]) ||
-        (reference.htmlByIndex && reference.htmlByIndex[module.index]) ||
-        ""
-    };
+    return { name, markup };
   }
 
   function clampQuantity(value) {
@@ -1667,13 +1662,18 @@
 
   // Character relationships (Character Archive Lore): one block per
   // relationship text: a voice-over, a Serenitea Pot dialogue, a story...
-  // Each block opens with a bold gold line ("Сандроне об Алене Гильотене:",
-  // "About Cyno: Jokes"); the wording varies, the formatting does not.
-  // White bold lines are sub-headings or dialogue speakers, and coloured
-  // titles under character cards use element colours (cyan, pink, blue).
-  // Counted from the relationships heading to the next heading of its level.
-  // Owner, 2026-12-05: every block under the relationships pays 40 / 20.
-  const RELATIONSHIPS_HEADING = /^(взаимоотношения с персонажами|character relationships|relationships)$/i;
+  // all paid alike (owner, 2026-12-05).  Each block opens with a bold gold
+  // line ("Сандроне об Алене Гильотене:", "About Cyno: Jokes", "Về Citlali...",
+  // "Sandrone :"); the wording varies by language, the formatting does not.
+  // White bold lines are sub-headings or dialogue speakers; titles under
+  // character cards use element colours (cyan, pink, blue).
+  // Every gold line of the module counts except in quest sections, which
+  // are paid per quest (countQuestDescriptions; their gold lines are labels
+  // such as "Personaggi correlati:").  Relationships can be split under
+  // several headings (10920 it: the Harbingers have their own) or have no
+  // heading at all (10920 vi, fr).
+  const QUEST_SECTION_HEADING =
+    /^(Задания Архонтов|Задания легенд|События|Истории путешествий|Archon Quests|Story Quests|Events|Travelers'? Tales|Missioni dell['’]Archon)$/i;
 
   function isGoldColour(colour) {
     const match = String(colour || "").match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i);
@@ -1688,23 +1688,34 @@
   function countCharacterLoreBlocks(html) {
     const doc = new DOMParser().parseFromString(html || "", "text/html");
     const HEADINGS = "h1,h2,h3,h4,h5,h6";
-    let level = 0;
-    const blocks = new Set();
-    for (const node of doc.body.querySelectorAll(`${HEADINGS},strong,b`)) {
-      if (node.matches(HEADINGS)) {
-        const nodeLevel = Number(node.tagName[1]);
+    const walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+    let questLevel = 0;
+    let inGold = false;
+    let blocks = 0;
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      if (node.nodeType === Node.ELEMENT_NODE) {
+        if (!node.matches(HEADINGS)) continue;
+        const level = Number(node.tagName[1]);
         const title = (node.textContent || "").replace(/\s+/g, " ").trim();
-        if (RELATIONSHIPS_HEADING.test(title)) level = nodeLevel;
-        else if (level && nodeLevel <= level) level = 0;
+        if (QUEST_SECTION_HEADING.test(title)) questLevel = level;
+        else if (questLevel && level <= questLevel) questLevel = 0;
+        inGold = false;
         continue;
       }
-      if (!level || node.closest(HEADINGS) || !(node.textContent || "").trim()) continue;
-      const coloured = node.querySelector("[style*='color']") || node.closest("[style*='color']") || node;
-      if (!isGoldColour(coloured.style && coloured.style.color)) continue;
-      // A heading split into several bold runs is still one block.
-      blocks.add(node.closest("p,li") || node);
+      if (!node.nodeValue.trim()) continue;
+      const parent = node.parentElement;
+      if (!parent || parent.closest(HEADINGS)) continue;
+      const coloured = parent.closest("[style*='color']");
+      const gold =
+        !questLevel &&
+        Boolean(parent.closest("strong,b")) &&
+        Boolean(coloured) &&
+        isGoldColour(coloured.style.color);
+      // A line split into several bold runs is still one block.
+      if (gold && !inGold) blocks += 1;
+      inGold = gold;
     }
-    return blocks.size;
+    return blocks;
   }
 
   // ------------------------------------------------------------------ //
@@ -1775,17 +1786,18 @@
     for (const node of root.querySelectorAll("h1, h2, h3, h4, table")) {
       if (node.tagName.toLowerCase() !== "table") {
         const title = String(node.textContent || "").toLowerCase();
-        if (/обзор талантов|talent overview/.test(title)) {
+        // Block headings by language (ru, en, it, vi: 10920).
+        if (/обзор талантов|talent overview|panoramica dei talenti|tổng quan thiên phú/.test(title)) {
           talentOverview = true;
           block = "talent";
           found = true;
-        } else if (/артефакт|artifact/.test(title)) {
+        } else if (/артефакт|artifact|manufatt|thánh di vật/.test(title)) {
           block = "artifact";
           found = true;
-        } else if (/оруж|weapon/.test(title)) {
+        } else if (/оруж|weapon|\barmi\b|vũ khí/.test(title)) {
           block = "weapon";
           found = true;
-        } else if (/отряд|team/.test(title)) {
+        } else if (/отряд|team|squadr|đội hình/.test(title)) {
           block = "team";
           found = true;
         }
@@ -1828,8 +1840,7 @@
     const headings = [...doc.querySelectorAll("h1,h2,h3,h4")]
       .map((heading) => (heading.textContent || "").trim())
       .filter(Boolean);
-    const sectionRe =
-      /^(Задания Архонтов|Задания легенд|События|Истории путешествий|Archon Quests|Story Quests|Events|Travelers'? Tales)$/i;
+    const sectionRe = QUEST_SECTION_HEADING;
     let inSection = false;
     let count = 0;
     for (const title of headings) {
@@ -1893,29 +1904,21 @@
       if (!page) return;
       const names = {};
       const html = {};
-      const namesByIndex = {};
-      const htmlByIndex = {};
-      (page.modules || []).forEach((module, index) => {
+      (page.modules || []).forEach((module) => {
         const id = String(module.id || "");
         names[id] = module.name || "";
-        namesByIndex[index] = module.name || "";
         let markup = "";
         for (const component of module.components || []) {
           if (component.component_id !== "customize") continue;
           const payload = parseComponentData(component);
           if (payload && typeof payload.data === "string") markup += payload.data;
         }
-        if (markup) {
-          html[id] = markup;
-          htmlByIndex[index] = markup;
-        }
+        if (markup) html[id] = markup;
       });
       state.entryEnglish = {
         page,
         names,
         html,
-        namesByIndex,
-        htmlByIndex,
         menu: page.menu_name || ""
       };
       state.entryEnglishKey = entryId;
@@ -1991,12 +1994,12 @@
               const media = mediaEntriesInDoc(doc);
               entry.mediaRich = (entry.mediaRich || 0) + media.rich;
               entry.mediaLink = (entry.mediaLink || 0) + media.link;
-              if (/^(lore|лор)$/.test((module.name || "").trim().toLowerCase())) {
-                entry.characterLore = {
-                  relationships: countCharacterLoreBlocks(payload.data),
-                  questDescriptions: countQuestDescriptions(payload.data)
-                };
-              }
+              // Counted for every free-form module: its title may be in any
+              // language; characterLoreRows pays only the lore module.
+              entry.characterLore = {
+                relationships: countCharacterLoreBlocks(payload.data),
+                questDescriptions: countQuestDescriptions(payload.data)
+              };
               if (/рекомендац|recommend/.test(name)) {
                 entry.recommendations = recommendationKeysFromHtml(payload.data);
               }
@@ -2901,8 +2904,9 @@
     ) {
       return null;
     }
-    const idMatch = (element.id || "").match(/^(\d+)_/);
+    const idMatch = (element.id || "").match(/^(\d+)_(.*)$/);
     const moduleId = idMatch ? idMatch[1] : "";
+    const component = idMatch ? idMatch[2] : "";
     const titleElement =
       element.querySelector(".entry-common-module-title") ||
       element.querySelector(".ed-module-title") ||
@@ -2950,19 +2954,9 @@
         ? state.entryEnglish
         : null;
     const englishName = englishReference
-      ? englishReferenceForModule(
-          { id: moduleId, index, title },
-          englishReference
-        ).name
+      ? englishReferenceForModule({ id: moduleId, title }, englishReference).name
       : "";
-    const titleEn = (() => {
-      // Prefer the localised title when it maps to a known English section.
-      // English names are keyed by module id, and some languages reorder the
-      // optional modules (for example Vietnamese puts the Shop in id 68).
-      const translatedTitle = translateModule(title);
-      if (translatedTitle && translatedTitle !== title) return translatedTitle;
-      return englishSectionName(englishName || title);
-    })();
+    const titleEn = moduleEnglishTitle(title, component, englishName);
     // ID 0 and the English title are language-independent; the first module
     // of the editor is also the Abstract when a translated title is unknown.
     const isAbstractModule =
@@ -6239,27 +6233,11 @@
       const delta = diffContent(oldContent, newContent, id === "0" ? "list" : kind);
       const module = newModule || oldModule;
       const moduleName = auditModuleName(module, config);
-      const moduleIndex = module ? (newPage.modules || []).indexOf(module) : -1;
-      const oldIndex = module ? (oldPage.modules || []).indexOf(module) : -1;
-      const englishIndex = moduleIndex >= 0 ? moduleIndex : oldIndex;
       const englishName = english
-        ? englishReferenceForModule(
-            {
-              id: String((module && module.id) || ""),
-              index: englishIndex,
-              title: moduleName
-            },
-            english
-          ).name
+        ? englishReferenceForModule({ id: String((module && module.id) || ""), title: moduleName }, english).name
         : "";
-      // A title with a known translation is authoritative: the English page
-      // can name the same module id differently (11163: module 34 is
-      // "Media" in English).  The reference only names unknown titles.
-      const knownEnglish = translateModule(String(moduleName || "").trim());
-      const moduleNameEn =
-        knownEnglish && knownEnglish !== String(moduleName || "").trim()
-          ? knownEnglish
-          : englishSectionName(englishName || moduleName);
+      const component = (((module && module.components) || [])[0] || {}).component_id || "";
+      const moduleNameEn = moduleEnglishTitle(moduleName, component, englishName);
       const overviewPseudo = {
         key: `audit-${id}`,
         title: moduleName,
@@ -7880,8 +7858,10 @@
     return ascendImportedFromAnotherLanguage(module);
   }
 
+  // Character Archive: the lore module, or a module that is all
+  // relationships (10920 fr "Relations").
   function isCharacterLoreModule(module) {
-    return /^(lore|лор)$/i.test(String(module.titleEn || module.title || "").trim());
+    return /^(lore|лор|relationships)$/i.test(String(module.titleEn || module.title || "").trim());
   }
 
   function isRecommendationsModule(module) {
