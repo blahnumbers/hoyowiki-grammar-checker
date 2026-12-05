@@ -1,0 +1,81 @@
+{
+ "entry": "5222-en-us",
+ "rows": [
+  {
+   "module": "Abstract",
+   "included": true,
+   "name": "Icons & Description / Attributes",
+   "ruleId": "2.2/nation+affiliation/icons-description+attributes",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Attributes",
+   "included": true,
+   "name": "Icons & Description / Attributes",
+   "ruleId": "2.2/nation+affiliation/icons-description+attributes",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Gallery",
+   "included": true,
+   "name": "Gallery",
+   "ruleId": "2.2/nation+affiliation/gallery",
+   "qty": 3,
+   "min": 30,
+   "max": 30,
+   "locMin": 30,
+   "locMax": 30
+  },
+  {
+   "module": "Properties",
+   "included": true,
+   "name": "Relationships",
+   "ruleId": "2.2/nations+affiliation/relationships",
+   "qty": 12,
+   "min": 360,
+   "max": 360,
+   "locMin": 240,
+   "locMax": 240
+  },
+  {
+   "module": "Properties",
+   "included": true,
+   "name": "Relationships",
+   "ruleId": "2.2/nations+affiliation/relationships",
+   "qty": 3,
+   "min": 90,
+   "max": 90,
+   "locMin": 60,
+   "locMax": 60
+  },
+  {
+   "module": "Lore",
+   "included": true,
+   "name": "Lore (by words, ID 237301566)",
+   "ruleId": "special-lore-words",
+   "qty": 1,
+   "min": 1290,
+   "max": 1290,
+   "locMin": 910,
+   "locMax": 910
+  }
+ ],
+ "totals": {
+  "orig": {
+   "min": 1790,
+   "max": 1790
+  },
+  "loc": {
+   "min": 1260,
+   "max": 1260
+  }
+ }
+}

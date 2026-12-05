@@ -1,0 +1,81 @@
+{
+ "entry": "7075-en-us",
+ "rows": [
+  {
+   "module": "Abstract",
+   "included": true,
+   "name": "Icons & Description / Attributes",
+   "ruleId": "2.2/nation+affiliation/icons-description+attributes",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Attributes",
+   "included": true,
+   "name": "Icons & Description / Attributes",
+   "ruleId": "2.2/nation+affiliation/icons-description+attributes",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Gallery",
+   "included": true,
+   "name": "Gallery",
+   "ruleId": "2.2/nation+affiliation/gallery",
+   "qty": 6,
+   "min": 60,
+   "max": 60,
+   "locMin": 60,
+   "locMax": 60
+  },
+  {
+   "module": "Properties",
+   "included": true,
+   "name": "Relationships",
+   "ruleId": "2.2/nations+affiliation/relationships",
+   "qty": 7,
+   "min": 210,
+   "max": 210,
+   "locMin": 140,
+   "locMax": 140
+  },
+  {
+   "module": "Properties",
+   "included": true,
+   "name": "Relationships",
+   "ruleId": "2.2/nations+affiliation/relationships",
+   "qty": 2,
+   "min": 60,
+   "max": 60,
+   "locMin": 40,
+   "locMax": 40
+  },
+  {
+   "module": "Properties",
+   "included": true,
+   "name": "Related Items",
+   "ruleId": "2.2/nations+affiliation/related-items",
+   "qty": 1,
+   "min": 20,
+   "max": 20,
+   "locMin": 10,
+   "locMax": 10
+  }
+ ],
+ "totals": {
+  "orig": {
+   "min": 370,
+   "max": 370
+  },
+  "loc": {
+   "min": 270,
+   "max": 270
+  }
+ }
+}

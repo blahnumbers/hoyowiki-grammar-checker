@@ -600,6 +600,150 @@
     "status": "unreviewed",
     "notes": "Lore quest section in a different format (owner's pick, 2026-12-05). Quests with sub-headings like en: Missioni storia 2 + Archon 4 + Eventi 1 = 7. Gold \"Personaggi:\" labels are not relationships (22)."
    }
+  },
+  {
+   "id": "8939",
+   "lang": "ru-ru",
+   "category": "Nations",
+   "review": {
+    "status": "unreviewed",
+    "notes": "Geography / lore article (owner's pick, 2026-12-05)."
+   }
+  },
+  {
+   "id": "8939",
+   "lang": "en-us",
+   "category": "Nations",
+   "review": {
+    "status": "unreviewed",
+    "notes": "Geography / lore article (owner's pick, 2026-12-05)."
+   }
+  },
+  {
+   "id": "9355",
+   "lang": "ru-ru",
+   "category": "Nations",
+   "review": {
+    "status": "unreviewed",
+    "notes": "Geography / lore article (owner's pick, 2026-12-05)."
+   }
+  },
+  {
+   "id": "9355",
+   "lang": "en-us",
+   "category": "Nations",
+   "review": {
+    "status": "unreviewed",
+    "notes": "Geography / lore article (owner's pick, 2026-12-05)."
+   }
+  },
+  {
+   "id": "4812",
+   "lang": "ru-ru",
+   "category": "Nations",
+   "review": {
+    "status": "unreviewed",
+    "notes": "Geography / lore article (owner's pick, 2026-12-05)."
+   }
+  },
+  {
+   "id": "4812",
+   "lang": "en-us",
+   "category": "Nations",
+   "review": {
+    "status": "unreviewed",
+    "notes": "Geography / lore article (owner's pick, 2026-12-05)."
+   }
+  },
+  {
+   "id": "8937",
+   "lang": "ru-ru",
+   "category": "Affiliations",
+   "review": {
+    "status": "unreviewed",
+    "notes": "Geography / lore article (owner's pick, 2026-12-05)."
+   }
+  },
+  {
+   "id": "8937",
+   "lang": "en-us",
+   "category": "Affiliations",
+   "review": {
+    "status": "unreviewed",
+    "notes": "Geography / lore article (owner's pick, 2026-12-05)."
+   }
+  },
+  {
+   "id": "7622",
+   "lang": "ru-ru",
+   "category": "Affiliations",
+   "review": {
+    "status": "unreviewed",
+    "notes": "Geography / lore article (owner's pick, 2026-12-05)."
+   }
+  },
+  {
+   "id": "7622",
+   "lang": "en-us",
+   "category": "Affiliations",
+   "review": {
+    "status": "unreviewed",
+    "notes": "Geography / lore article (owner's pick, 2026-12-05)."
+   }
+  },
+  {
+   "id": "6998",
+   "lang": "ru-ru",
+   "category": "Affiliations",
+   "review": {
+    "status": "unreviewed",
+    "notes": "Geography / lore article (owner's pick, 2026-12-05)."
+   }
+  },
+  {
+   "id": "6998",
+   "lang": "en-us",
+   "category": "Affiliations",
+   "review": {
+    "status": "unreviewed",
+    "notes": "Geography / lore article (owner's pick, 2026-12-05)."
+   }
+  },
+  {
+   "id": "5222",
+   "lang": "ru-ru",
+   "category": "Affiliations",
+   "review": {
+    "status": "unreviewed",
+    "notes": "Geography / lore article (owner's pick, 2026-12-05)."
+   }
+  },
+  {
+   "id": "5222",
+   "lang": "en-us",
+   "category": "Affiliations",
+   "review": {
+    "status": "unreviewed",
+    "notes": "Geography / lore article (owner's pick, 2026-12-05)."
+   }
+  },
+  {
+   "id": "7075",
+   "lang": "ru-ru",
+   "category": "Affiliations",
+   "review": {
+    "status": "unreviewed",
+    "notes": "Geography / lore article (owner's pick, 2026-12-05)."
+   }
+  },
+  {
+   "id": "7075",
+   "lang": "en-us",
+   "category": "Affiliations",
+   "review": {
+    "status": "unreviewed",
+    "notes": "Geography / lore article (owner's pick, 2026-12-05)."
+   }
   }
  ]
 }

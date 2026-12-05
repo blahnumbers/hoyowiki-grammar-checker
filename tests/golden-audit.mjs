@@ -14,6 +14,8 @@
 //   node tests/golden-audit.mjs --only 11990-ru-ru
 //   node tests/golden-audit.mjs --report        every entry, per-module
 //                                               differences, never fails
+//   node tests/golden-audit.mjs --rows          --report with the rows of
+//                                               each differing module
 
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -30,7 +32,8 @@ const corpus = JSON.parse(fs.readFileSync(path.join(goldenDir, "corpus.json"), "
 const argv = process.argv.slice(2);
 const onlyIndex = argv.indexOf("--only");
 const ONLY = onlyIndex >= 0 ? argv[onlyIndex + 1] : "";
-const REPORT = argv.includes("--report");
+const REPORT = argv.includes("--report") || argv.includes("--rows");
+const ROWS = argv.includes("--rows");
 const key = (entry) => `${entry.id}-${entry.lang}`;
 const readJson = (file) => JSON.parse(fs.readFileSync(file, "utf8"));
 
@@ -123,6 +126,9 @@ async function readAudit(page) {
         const points = card.querySelector(".hwgc-rw-audit-controls .hwgc-rw-points");
         return {
           title: card.querySelector(".hwgc-rw-mod-title")?.innerText.trim() || "",
+          rows: [...card.querySelectorAll(".hwgc-rw-audit-section")].map(
+            (row) => `${row.firstElementChild?.innerText.trim() || ""} ${row.getAttribute("data-rw-score")}`
+          ),
           score: number(points?.dataset.rwScore),
           loc: number(points?.dataset.rwLocScore)
         };
@@ -187,6 +193,12 @@ for (const entry of entries) {
       const b = audited.get(title) || { score: 0, loc: 0 };
       if (a.orig !== b.score || a.loc !== b.loc) {
         lines.push(`    ${title}: article ${a.orig}/${a.loc}, audit ${b.score}/${b.loc}`);
+        if (ROWS) {
+          for (const row of snapshot.rows.filter((item) => item.included && item.module === title)) {
+            lines.push(`        article: ${row.name} x${row.qty} ${row.min}`);
+          }
+          for (const row of b.rows || []) lines.push(`        audit:   ${row}`);
+        }
       }
     }
     const totals = `article ${snapshot.totals.orig.min}/${snapshot.totals.loc.min}, audit ${audit.orig?.min}/${audit.loc?.min}`;

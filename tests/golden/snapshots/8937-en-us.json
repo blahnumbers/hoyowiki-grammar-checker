@@ -1,0 +1,114 @@
+{
+ "entry": "8937-en-us",
+ "rows": [
+  {
+   "module": "Attributes",
+   "included": true,
+   "name": "Icons & Description / Attributes",
+   "ruleId": "2.2/nation+affiliation/icons-description+attributes",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Gallery",
+   "included": true,
+   "name": "Gallery",
+   "ruleId": "2.2/nation+affiliation/gallery",
+   "qty": 4,
+   "min": 40,
+   "max": 40,
+   "locMin": 40,
+   "locMax": 40
+  },
+  {
+   "module": "Properties",
+   "included": true,
+   "name": "Relationships",
+   "ruleId": "2.2/nations+affiliation/relationships",
+   "qty": 2,
+   "min": 60,
+   "max": 60,
+   "locMin": 40,
+   "locMax": 40
+  },
+  {
+   "module": "Properties",
+   "included": true,
+   "name": "Relationships",
+   "ruleId": "2.2/nations+affiliation/relationships",
+   "qty": 5,
+   "min": 150,
+   "max": 150,
+   "locMin": 100,
+   "locMax": 100
+  },
+  {
+   "module": "Properties",
+   "included": true,
+   "name": "Related Items",
+   "ruleId": "2.2/nations+affiliation/related-items",
+   "qty": 1,
+   "min": 20,
+   "max": 20,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Properties",
+   "included": true,
+   "name": "Related Items",
+   "ruleId": "2.2/nations+affiliation/related-items",
+   "qty": 1,
+   "min": 20,
+   "max": 20,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Lore",
+   "included": true,
+   "name": "Lore (by words, ID 237301566)",
+   "ruleId": "special-lore-words",
+   "qty": 1,
+   "min": 2460,
+   "max": 2460,
+   "locMin": 1730,
+   "locMax": 1730
+  },
+  {
+   "module": "Media",
+   "included": true,
+   "name": "Media",
+   "ruleId": "media-module",
+   "qty": 2,
+   "min": 100,
+   "max": 100,
+   "locMin": 80,
+   "locMax": 80
+  },
+  {
+   "module": "Abstract",
+   "included": true,
+   "name": "Icons & Description / Attributes",
+   "ruleId": "2.2/nation+affiliation/icons-description+attributes",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  }
+ ],
+ "totals": {
+  "orig": {
+   "min": 2870,
+   "max": 2870
+  },
+  "loc": {
+   "min": 2030,
+   "max": 2030
+  }
+ }
+}

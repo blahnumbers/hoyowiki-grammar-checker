@@ -1,0 +1,114 @@
+{
+ "entry": "8937-ru-ru",
+ "rows": [
+  {
+   "module": "Характеристики",
+   "included": true,
+   "name": "Icons & Description / Attributes",
+   "ruleId": "2.2/nation+affiliation/icons-description+attributes",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Галерея",
+   "included": true,
+   "name": "Gallery",
+   "ruleId": "2.2/nation+affiliation/gallery",
+   "qty": 3,
+   "min": 30,
+   "max": 30,
+   "locMin": 30,
+   "locMax": 30
+  },
+  {
+   "module": "Подробности",
+   "included": true,
+   "name": "Relationships",
+   "ruleId": "2.2/nations+affiliation/relationships",
+   "qty": 2,
+   "min": 60,
+   "max": 60,
+   "locMin": 40,
+   "locMax": 40
+  },
+  {
+   "module": "Подробности",
+   "included": true,
+   "name": "Relationships",
+   "ruleId": "affiliation-members-80::известные-светоносцы",
+   "qty": 5,
+   "min": 150,
+   "max": 150,
+   "locMin": 100,
+   "locMax": 100
+  },
+  {
+   "module": "Подробности",
+   "included": true,
+   "name": "Related Items",
+   "ruleId": "2.2/nations+affiliation/related-items",
+   "qty": 1,
+   "min": 20,
+   "max": 20,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Подробности",
+   "included": true,
+   "name": "Related Items",
+   "ruleId": "2.2/nations+affiliation/related-items",
+   "qty": 1,
+   "min": 20,
+   "max": 20,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Лор",
+   "included": true,
+   "name": "Лор (по словам, ID 237301566)",
+   "ruleId": "special-lore-words",
+   "qty": 1,
+   "min": 2450,
+   "max": 2450,
+   "locMin": 1720,
+   "locMax": 1720
+  },
+  {
+   "module": "Медиа",
+   "included": true,
+   "name": "Media",
+   "ruleId": "media-module",
+   "qty": 1,
+   "min": 50,
+   "max": 50,
+   "locMin": 40,
+   "locMax": 40
+  },
+  {
+   "module": "Abstract",
+   "included": true,
+   "name": "Icons & Description / Attributes",
+   "ruleId": "2.2/nation+affiliation/icons-description+attributes",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  }
+ ],
+ "totals": {
+  "orig": {
+   "min": 2800,
+   "max": 2800
+  },
+  "loc": {
+   "min": 1970,
+   "max": 1970
+  }
+ }
+}

@@ -1,0 +1,92 @@
+{
+ "entry": "9355-ru-ru",
+ "rows": [
+  {
+   "module": "Характеристики",
+   "included": true,
+   "name": "Icons & Description / Attributes",
+   "ruleId": "2.2/nation+affiliation/icons-description+attributes",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Галерея",
+   "included": true,
+   "name": "Gallery",
+   "ruleId": "2.2/nation+affiliation/gallery",
+   "qty": 2,
+   "min": 20,
+   "max": 20,
+   "locMin": 20,
+   "locMax": 20
+  },
+  {
+   "module": "Видео",
+   "included": true,
+   "name": "Video Collection",
+   "ruleId": "2.2/nations+affiliation/video-collection",
+   "qty": 2,
+   "min": 20,
+   "max": 20,
+   "locMin": 20,
+   "locMax": 20
+  },
+  {
+   "module": "Подробности",
+   "included": true,
+   "name": "Relationships",
+   "ruleId": "2.2/nations+affiliation/relationships",
+   "qty": 4,
+   "min": 120,
+   "max": 120,
+   "locMin": 80,
+   "locMax": 80
+  },
+  {
+   "module": "Подробности",
+   "included": true,
+   "name": "Related Items",
+   "ruleId": "2.2/nations+affiliation/related-items",
+   "qty": 1,
+   "min": 20,
+   "max": 20,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Лор",
+   "included": true,
+   "name": "Лор (по словам, ID 237301566)",
+   "ruleId": "special-lore-words",
+   "qty": 1,
+   "min": 1530,
+   "max": 1530,
+   "locMin": 1080,
+   "locMax": 1080
+  },
+  {
+   "module": "Abstract",
+   "included": true,
+   "name": "Icons & Description / Attributes",
+   "ruleId": "2.2/nation+affiliation/icons-description+attributes",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  }
+ ],
+ "totals": {
+  "orig": {
+   "min": 1730,
+   "max": 1730
+  },
+  "loc": {
+   "min": 1230,
+   "max": 1230
+  }
+ }
+}

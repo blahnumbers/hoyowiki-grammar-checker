@@ -1,0 +1,114 @@
+{
+ "entry": "7622-ru-ru",
+ "rows": [
+  {
+   "module": "Характеристики",
+   "included": true,
+   "name": "Icons & Description / Attributes",
+   "ruleId": "2.2/nation+affiliation/icons-description+attributes",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Галерея",
+   "included": true,
+   "name": "Gallery",
+   "ruleId": "2.2/nation+affiliation/gallery",
+   "qty": 5,
+   "min": 50,
+   "max": 50,
+   "locMin": 50,
+   "locMax": 50
+  },
+  {
+   "module": "Подробности",
+   "included": true,
+   "name": "Relationships",
+   "ruleId": "2.2/nations+affiliation/relationships",
+   "qty": 12,
+   "min": 360,
+   "max": 360,
+   "locMin": 240,
+   "locMax": 240
+  },
+  {
+   "module": "Подробности",
+   "included": true,
+   "name": "Related Items",
+   "ruleId": "2.2/nations+affiliation/related-items",
+   "qty": 1,
+   "min": 20,
+   "max": 20,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Подробности",
+   "included": true,
+   "name": "Связанные области",
+   "ruleId": "base-edit",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Лор",
+   "included": true,
+   "name": "Лор (по словам, ID 237301566)",
+   "ruleId": "special-lore-words",
+   "qty": 1,
+   "min": 3330,
+   "max": 3330,
+   "locMin": 2340,
+   "locMax": 2340
+  },
+  {
+   "module": "Медиа",
+   "included": true,
+   "name": "Media",
+   "ruleId": "media-module",
+   "qty": 4,
+   "min": 200,
+   "max": 200,
+   "locMin": 160,
+   "locMax": 160
+  },
+  {
+   "module": "Abstract",
+   "included": true,
+   "name": "Icons & Description / Attributes",
+   "ruleId": "2.2/nation+affiliation/icons-description+attributes",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Additional Information",
+   "included": true,
+   "name": "Additional Information",
+   "ruleId": "2.2/nations+affiliation/additional-information",
+   "qty": 3,
+   "min": 90,
+   "max": 90,
+   "locMin": 60,
+   "locMax": 60
+  }
+ ],
+ "totals": {
+  "orig": {
+   "min": 4080,
+   "max": 4080
+  },
+  "loc": {
+   "min": 2890,
+   "max": 2890
+  }
+ }
+}
