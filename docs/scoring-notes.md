@@ -28,8 +28,28 @@ Decisions are dated; add new ones at the end of the relevant section.
 - "Per section" rates pay every new titled section (four new headed tables
   in an archon quest's Additional Information at 20/Section = 80).
   (2026-12-05, from the audit's existing behaviour)
-- Teyvat's Resources Tutorials "10/Tutorial": one tutorial per table row.
-  (2026-12-05, sheet)
+- Teyvat's Resources Tutorials "10/Tutorial": 10 / 10 per table row, in a
+  Tutorials module and in a Tutorial section of Properties. (owner,
+  2026-12-05)
+
+### Teyvat's Resources (owner, 2026-12-05)
+
+- Properties sections pay per table (20/10 each), not once per section.
+- Forging / Alchemy / Cooking: 50/40 per table, however many tables.
+- Cooking Ingredient articles (tag 4217): all cooking tables together pay
+  10 x tables / 2, localization 10 x tables / 3, rounded up to a ten (sheet
+  comment on Cooking/Alchemy/Forging; 1915 Butter: 20 tables = 100 / 70).
+- Events: 50/40 per event table in ordinary resources (Awakening Material,
+  11775); 100/70 per event in Event EXP articles (tags 4229/4230, 11774).
+- Special Currency (tag 4226): Rewards / Treasure sections pay 10/10 per data
+  row, each as its own section (7309: 7 + 22 rows). A title-only table such
+  as "Source" pays nothing.
+- Rates that exist only in code, confirmed as they are: Location 20/10 per
+  table with a picture, 10/10 without; Purchases and Transmutation 20/10 for
+  one row, 10/5 per row for more; Ways to Obtain 20/10 per row of a
+  two-column table, else 10/10 per cell; Other Ways 10/10 per cell;
+  Exploration Potential 50/40 per table; Exploration Ability 20/10; Prime
+  Ice Construct Archive 20/10; Event EXP articles 100/70 per event.
 - An edit to filled Attributes is 10 / 10, like any Abstract change, also in
   TCG where filling them is 20. (owner, 2026-12-05)
 - **Base edit reward: 10 / 10.** Any change that no specific rate pays earns

@@ -1,0 +1,59 @@
+{
+ "entry": "7309-en-us",
+ "rows": [
+  {
+   "module": "Abstract",
+   "included": true,
+   "name": "Icons & Description / Attributes",
+   "ruleId": "2.2/teyvats-resources/icons-description+attributes",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Attributes",
+   "included": true,
+   "name": "Icons & Description / Attributes",
+   "ruleId": "2.2/teyvats-resources/icons-description+attributes",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Properties",
+   "included": true,
+   "name": "Performance Rewards",
+   "ruleId": "resource-rewards-1",
+   "qty": 7,
+   "min": 70,
+   "max": 70,
+   "locMin": 70,
+   "locMax": 70
+  },
+  {
+   "module": "Properties",
+   "included": true,
+   "name": "Treasure of Myriad Melodies",
+   "ruleId": "resource-rewards-3",
+   "qty": 22,
+   "min": 220,
+   "max": 220,
+   "locMin": 220,
+   "locMax": 220
+  }
+ ],
+ "totals": {
+  "orig": {
+   "min": 310,
+   "max": 310
+  },
+  "loc": {
+   "min": 310,
+   "max": 310
+  }
+ }
+}

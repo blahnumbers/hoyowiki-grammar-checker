@@ -294,6 +294,114 @@
     "status": "partial",
     "notes": "One 2-piece/2-piece table = one 2+2 suggestion (50/30), confirmed by owner."
    }
+  },
+  {
+   "id": "11775",
+   "lang": "ru-ru",
+   "category": "Teyvat's Resources",
+   "review": {
+    "status": "reviewed",
+    "notes": "Tagged Awakening Material (4207): its event table is 50/40 (owner, 2026-12-05)."
+   }
+  },
+  {
+   "id": "11774",
+   "lang": "ru-ru",
+   "category": "Event",
+   "review": {
+    "status": "reviewed",
+    "notes": "Tagged Event EXP (4229): 100/70 per event (owner, 2026-12-05)."
+   }
+  },
+  {
+   "id": "1915",
+   "lang": "ru-ru",
+   "category": "Teyvat's Resources",
+   "review": {
+    "status": "reviewed",
+    "notes": "Tagged Cooking Ingredient (4217): 20 cooking tables pay 10 x 20/2 = 100, localization 10 x 20/3 rounded up = 70 (owner, 2026-12-05). Purchases 10/5 per row (owner confirmed the code rates)."
+   }
+  },
+  {
+   "id": "1915",
+   "lang": "en-us",
+   "category": "Teyvat's Resources",
+   "review": {
+    "status": "reviewed",
+    "notes": "English page has no Properties content yet: only Icons and Attributes."
+   }
+  },
+  {
+   "id": "7309",
+   "lang": "ru-ru",
+   "category": "Teyvat's Resources",
+   "review": {
+    "status": "reviewed",
+    "notes": "Special Currency (4226): Performance Rewards (7 rows) and Treasure of Myriad Melodies (22 rows) at 10/10 per row (owner, 2026-12-05). Scored on the English section structure."
+   }
+  },
+  {
+   "id": "7309",
+   "lang": "en-us",
+   "category": "Teyvat's Resources",
+   "review": {
+    "status": "reviewed",
+    "notes": "Special Currency (4226): Performance Rewards (7 rows) and Treasure of Myriad Melodies (22 rows) at 10/10 per row (owner, 2026-12-05). 'Source' and 'Utility' are title-only tables: nothing to pay."
+   }
+  },
+  {
+   "id": "6279",
+   "lang": "ru-ru",
+   "category": "Teyvat's Resources",
+   "review": {
+    "status": "unreviewed",
+    "notes": "Special Currency (4226) without Rewards/Treasure sections in Properties: its other sections keep the usual resource rates (owner said 10/row 'for this one', 7309)."
+   }
+  },
+  {
+   "id": "5837",
+   "lang": "ru-ru",
+   "category": "Teyvat's Resources",
+   "review": {
+    "status": "unreviewed",
+    "notes": "Special Currency (4226) without Rewards/Treasure sections in Properties: its other sections keep the usual resource rates (owner said 10/row 'for this one', 7309)."
+   }
+  },
+  {
+   "id": "5836",
+   "lang": "ru-ru",
+   "category": "Teyvat's Resources",
+   "review": {
+    "status": "unreviewed",
+    "notes": "Special Currency (4226) without Rewards/Treasure sections in Properties: its other sections keep the usual resource rates (owner said 10/row 'for this one', 7309)."
+   }
+  },
+  {
+   "id": "3678",
+   "lang": "ru-ru",
+   "category": "Teyvat's Resources",
+   "review": {
+    "status": "unreviewed",
+    "notes": "Special Currency (4226) without Rewards/Treasure sections in Properties: its other sections keep the usual resource rates (owner said 10/row 'for this one', 7309)."
+   }
+  },
+  {
+   "id": "3485",
+   "lang": "ru-ru",
+   "category": "Teyvat's Resources",
+   "review": {
+    "status": "unreviewed",
+    "notes": "Special Currency (4226) without Rewards/Treasure sections in Properties: its other sections keep the usual resource rates (owner said 10/row 'for this one', 7309)."
+   }
+  },
+  {
+   "id": "336",
+   "lang": "ru-ru",
+   "category": "Teyvat's Resources",
+   "review": {
+    "status": "unreviewed",
+    "notes": "Special Currency (4226) without Rewards/Treasure sections in Properties: its other sections keep the usual resource rates (owner said 10/row 'for this one', 7309)."
+   }
   }
  ]
 }

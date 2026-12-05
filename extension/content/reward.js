@@ -9156,7 +9156,7 @@
     return sections;
   }
 
-  function resourceSections(module) {
+  function resourceSections(module, { keep = null } = {}) {
     const sections = headingSections(module, { includeTableHeadings: true });
     if (!sections) return null;
     // Build the heading hierarchy.  A parent section such as "Ковка" often
@@ -9183,6 +9183,7 @@
     };
     for (const section of sections) {
       if (resourceSectionKind(section.title)) continue;
+      if (keep && keep(section)) continue;
       let parent = section.parent;
       while (parent && !resourceSectionKind(parent.title)) {
         parent = parent.parent;
@@ -9382,7 +9383,14 @@
       }
       return null;
     }
-    const sections = resourceSections(module);
+    // Special Currency (tag 4226): Rewards / Treasure sections pay 10 / 10
+    // per data row (owner, 2026-12-05; 7309 Repertoire Coins).  They are
+    // their own sections, never merged into the heading above them.
+    const currency = filterIds.has("4226");
+    const currencyRewards = (title) => /награды|сокровищница|rewards|treasure/i.test(title);
+    const sections = resourceSections(module, {
+      keep: currency ? (section) => currencyRewards(section.title) : null
+    });
     if (!sections) {
       // Event EXP/currency articles sometimes put the reward tables in a
       // Properties module without any headings (7050/4502).
@@ -9408,6 +9416,7 @@
         /festive shopping|праздничные покупки/i.test(section.title)
       );
     let eventRewardSeen = false;
+    let cookingPaid = false;
     const craftingTotals = {};
     for (const section of sections) {
       const kind = resourceSectionKind(section.title);
@@ -9418,6 +9427,12 @@
     }
     for (const section of sections) {
       let kind = resourceSectionKind(section.title);
+      if (currency && currencyRewards(section.title)) {
+        if (section.dataRows) {
+          push(flatRow(module, `resource-rewards-${section.index}`, section.title, section.dataRows, 10, 10, "row"));
+        }
+        continue;
+      }
       if (eventShopArticle) {
         if (
           /festive shopping|праздничные покупки/i.test(section.title) &&
@@ -9428,25 +9443,6 @@
         } else {
           kind = "exchange";
         }
-      }
-      if (
-        filterIds.has("4226") &&
-        /награды|сокровищница|rewards|treasure/i.test(section.title)
-      ) {
-        if (section.dataRows) {
-          push(
-            flatRow(
-              module,
-              `resource-rewards-${section.index}`,
-              "Rewards",
-              section.dataRows,
-              10,
-              10,
-              "row"
-            )
-          );
-        }
-        continue;
       }
       if (
         eventKind === "exp" &&
@@ -9551,7 +9547,8 @@
           tableRow(section, "resource-available", "Available Items", section.tables.length, 20, 10);
           break;
         case "tutorial":
-          tableRow(section, "resource-tutorial", "Tutorials", section.tables.length, 20, 10);
+          // "10/Tutorial": one tutorial per table row (owner, 2026-12-05).
+          tableRow(section, "resource-tutorial", "Tutorials", section.dataRows, 10, 10, "row");
           break;
         case "exploration":
           tableRow(section, "resource-exploration", "Exploration Potential", section.tables.length, 50, 40);
@@ -9573,10 +9570,29 @@
           if (!count) break;
           const label =
             kind === "forging" ? "Forging" : kind === "cooking" ? "Cooking" : "Alchemy";
-          const total = craftingTotals[kind] || count;
-          const orig = total > 3 ? 20 : 50;
-          const loc = total > 3 ? 10 : 40;
-          tableRow(section, `resource-${kind}`, label, count, orig, loc);
+          if (kind === "cooking" && filterIds.has("4217")) {
+            // Cooking Ingredient articles: all cooking tables together pay
+            // 10 x tables / 2, localization 10 x tables / 3, rounded up to a
+            // ten (sheet comment on Cooking/Alchemy/Forging; owner,
+            // 2026-12-05; 1915 Butter).  Paid once, at the first section.
+            if (cookingPaid) break;
+            cookingPaid = true;
+            const total = craftingTotals.cooking || count;
+            const tens = (value) => Math.ceil(value / 10 - 1e-9) * 10;
+            push(
+              flatRow(
+                module,
+                `resource-cooking-ingredient-${section.index}`,
+                `${label} (${total} tables)`,
+                1,
+                tens((10 * total) / 2),
+                tens((10 * total) / 3)
+              )
+            );
+            break;
+          }
+          // 50 / 40 per table, however many (owner, 2026-12-04).
+          tableRow(section, `resource-${kind}`, label, count, 50, 40);
           break;
         }
         case "transmute": {

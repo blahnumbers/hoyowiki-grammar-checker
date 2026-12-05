@@ -1,0 +1,70 @@
+{
+ "entry": "3485-ru-ru",
+ "rows": [
+  {
+   "module": "Abstract",
+   "included": true,
+   "name": "Icons & Description / Attributes",
+   "ruleId": "2.2/teyvats-resources/icons-description+attributes",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Характеристики",
+   "included": true,
+   "name": "Icons & Description / Attributes",
+   "ruleId": "2.2/teyvats-resources/icons-description+attributes",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Подробности",
+   "included": true,
+   "name": "Exchange",
+   "ruleId": "resource-exchange-1",
+   "qty": 1,
+   "min": 20,
+   "max": 20,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Подробности",
+   "included": true,
+   "name": "Other Ways",
+   "ruleId": "resource-other-2",
+   "qty": 26,
+   "min": 260,
+   "max": 260,
+   "locMin": 260,
+   "locMax": 260
+  },
+  {
+   "module": "Подробности",
+   "included": true,
+   "name": "Exchange",
+   "ruleId": "resource-exchange-4",
+   "qty": 1,
+   "min": 20,
+   "max": 20,
+   "locMin": 10,
+   "locMax": 10
+  }
+ ],
+ "totals": {
+  "orig": {
+   "min": 320,
+   "max": 320
+  },
+  "loc": {
+   "min": 300,
+   "max": 300
+  }
+ }
+}

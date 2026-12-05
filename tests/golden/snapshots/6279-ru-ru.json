@@ -1,0 +1,37 @@
+{
+ "entry": "6279-ru-ru",
+ "rows": [
+  {
+   "module": "Характеристики",
+   "included": true,
+   "name": "Icons & Description / Attributes",
+   "ruleId": "2.2/teyvats-resources/icons-description+attributes",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Подробности",
+   "included": true,
+   "name": "Properties (Source, Acension, Location, Related Items, Animations/OST/Shop...)",
+   "ruleId": "2.2/teyvats-resources/properties",
+   "qty": 1,
+   "min": 20,
+   "max": 20,
+   "locMin": 10,
+   "locMax": 10
+  }
+ ],
+ "totals": {
+  "orig": {
+   "min": 30,
+   "max": 30
+  },
+  "loc": {
+   "min": 20,
+   "max": 20
+  }
+ }
+}

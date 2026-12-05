@@ -125,11 +125,12 @@ const properties = result.modules.find((module) => module.title === "Подро�
 const tutorial = properties?.rows?.find((row) => /Tutorial/i.test(row.name));
 
 assert.ok(tutorial, "не найдена строка Tutorials в модуле Подробности");
-assert.equal(tutorial.qty, "1", "обучение: 4 строки таблицы");
-assert.equal(number(tutorial.points), 20, "обучение: 4 × 10 = 40");
-assert.equal(number(tutorial.loc), 10, "обучение: локализация 10 за раздел");
-assert.equal(number(result.totals[0]), 40, "оригинал: Abstract 10 + Attributes 10 + обучение 40");
-assert.equal(number(result.totals[1]), 30, "локализация: 10 + 10 + 10");
+// "10/Tutorial": 10 / 10 per table row (owner, 2026-12-05).
+assert.equal(tutorial.qty, "4", "обучение: 4 строки таблицы");
+assert.equal(number(tutorial.points), 40, "обучение: 4 × 10 = 40");
+assert.equal(number(tutorial.loc), 40, "обучение: локализация 4 × 10 = 40");
+assert.equal(number(result.totals[0]), 60, "оригинал: Abstract 10 + Attributes 10 + обучение 40");
+assert.equal(number(result.totals[1]), 60, "локализация: 10 + 10 + 40");
 assert.deepEqual(pageErrors, [], `ошибки страницы: ${pageErrors.join("; ")}`);
 
 await context.close();
