@@ -6,14 +6,22 @@ import { launchExtension } from "./helpers/extension.mjs";
 
 const entryId = "900420";
 
+// The real markup: each block opens with a bold gold line; white bold lines
+// (sub-headings, dialogue speakers) and element-coloured card titles are not
+// blocks.
+const gold = (text) => `<p><strong><span style="color: rgb(255, 215, 128)">${text}</span></strong><br>«Он всегда помогает в трудную минуту.»</p>`;
 const relationships = (names) =>
-  `<table><tbody><tr><td><h1>Взаимоотношения с персонажами</h1></td></tr></tbody></table>` +
+  `<table><tbody><tr><td><h1><strong><span style="color: rgb(255, 255, 255)">Взаимоотношения с персонажами</span></strong></h1></td></tr></tbody></table>` +
   names
     .map(
       (name) =>
-        `<p>Алёша о ${name}:</p><p>«${name} всегда помогает в трудную минуту, и я это ценю.»</p>`
+        `<table><tbody><tr><td><p><custom-entry name="${name}" displaystyle="card"></custom-entry></p>` +
+        `<p><strong><span style="color: rgb(153, 255, 255)">Крио Архонт</span></strong></p></td></tr>` +
+        `<tr><td><h3><strong><span style="color: rgb(255, 255, 255)">Озвучивание</span></strong></h3>${gold(`Алёша о ${name}:`)}` +
+        `<p><strong><span style="color: rgb(255, 255, 255)">Путешественник/ца:</span></strong> Привет.</p></td></tr></tbody></table>`
     )
-    .join("");
+    .join("") +
+  `<table><tbody><tr><td><h1>Задания Архонтов</h1></td></tr></tbody></table>${gold("Не связь:")}`;
 const oldLore = relationships(["Царице", "Тугарине"]);
 
 const editorHtml = `<!doctype html><html lang="ru"><body>

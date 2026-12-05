@@ -127,7 +127,13 @@ The section title does not have to be literally "Relationships".
   (2026-12-05, confirmed by owner)
 - Lore module ("Лор"; RU uses it for "Взаимоотношения с персонажами"):
   40 / 20 per relationship and 80 / 60 per quest description, counted in
-  the module's markup.  The editor and the audit count the old and the new
+  the module's markup.  A relationship is one text block: a voice-over, a
+  Serenitea Pot dialogue, a story, an announcement... all paid alike under
+  the relationships heading (owner, 2026-12-05).  A block opens with a bold
+  gold line ("Сандроне об Алене Гильотене:", "About Cyno: Jokes"); blocks are
+  counted by that line, not its wording and not by character cards (10920
+  ru: 30 blocks, 28 cards).  NPC relationships are another rule (30 per
+  relationship); Character Archive is 40 / 20.  The editor and the audit count the old and the new
   markup and pay what was added (a new relationship = 40 / 20).
 - Gallery: 10 per image, the main picture included (11163: 1 + 7 = 8).  The
   audit counts it too.

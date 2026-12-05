@@ -1665,40 +1665,46 @@
     return mediaEntriesInElement(doc);
   }
 
+  // Character relationships (Character Archive Lore): one block per
+  // relationship text: a voice-over, a Serenitea Pot dialogue, a story...
+  // Each block opens with a bold gold line ("Сандроне об Алене Гильотене:",
+  // "About Cyno: Jokes"); the wording varies, the formatting does not.
+  // White bold lines are sub-headings or dialogue speakers, and coloured
+  // titles under character cards use element colours (cyan, pink, blue).
+  // Counted from the relationships heading to the next heading of its level.
+  // Owner, 2026-12-05: every block under the relationships pays 40 / 20.
+  const RELATIONSHIPS_HEADING = /^(взаимоотношения с персонажами|character relationships|relationships)$/i;
+
+  function isGoldColour(colour) {
+    const match = String(colour || "").match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i);
+    let rgb = match ? match.slice(1, 4).map(Number) : null;
+    const hex = !rgb && String(colour || "").match(/^#([0-9a-f]{6})$/i);
+    if (hex) rgb = [0, 2, 4].map((at) => parseInt(hex[1].slice(at, at + 2), 16));
+    if (!rgb) return false;
+    const [r, g, b] = rgb;
+    return r >= 200 && g >= 150 && b <= 190 && r - b >= 60;
+  }
+
   function countCharacterLoreBlocks(html) {
     const doc = new DOMParser().parseFromString(html || "", "text/html");
-    const text = (doc.body.textContent || "").replace(/\s+/g, " ").trim();
-    const startMatch = text.match(/Взаимоотношения с персонажами|Relationships/i);
-    if (!startMatch) return 0;
-    const after = text.slice(startMatch.index + startMatch[0].length);
-    // Case-sensitive: headings are capitalised, while the same words inside
-    // quotes are lowercase ("событиях, произошедших...").
-    const sectionPatterns = [
-      /Задания Архонтов/,
-      /Задания легенд/,
-      /События/,
-      /Истории путешествий/,
-      /Archon Quests/,
-      /Story Quests/,
-      /Events/,
-      /Travelers'? Tales/
-    ];
-    const ends = sectionPatterns
-      .map((pattern) => {
-        const match = after.match(pattern);
-        return match ? match.index : -1;
-      })
-      .filter((index) => index >= 0);
-    const end = ends.length ? Math.min(...ends) : after.length;
-    const relationship = after.slice(0, end);
-    const quotes = [
-      ...relationship.matchAll(
-        /[А-ЯЁA-Z][а-яёa-z]+(?:\s+[А-ЯЁA-Z][а-яёa-z]+)?\s+о(?:б)?\s+[А-ЯЁа-яёA-Za-z\s]+?(?:\([^)]*\))?:/g
-      )
-    ].length;
-    const stories = [...relationship.matchAll(/История\s+[А-ЯЁ][а-яё]+(?:\s+\d+)?/g)].length;
-    const descriptions = [...relationship.matchAll(/Описание персонажа\s+[А-ЯЁ][а-яё]+/g)].length;
-    return quotes + stories + descriptions;
+    const HEADINGS = "h1,h2,h3,h4,h5,h6";
+    let level = 0;
+    const blocks = new Set();
+    for (const node of doc.body.querySelectorAll(`${HEADINGS},strong,b`)) {
+      if (node.matches(HEADINGS)) {
+        const nodeLevel = Number(node.tagName[1]);
+        const title = (node.textContent || "").replace(/\s+/g, " ").trim();
+        if (RELATIONSHIPS_HEADING.test(title)) level = nodeLevel;
+        else if (level && nodeLevel <= level) level = 0;
+        continue;
+      }
+      if (!level || node.closest(HEADINGS) || !(node.textContent || "").trim()) continue;
+      const coloured = node.querySelector("[style*='color']") || node.closest("[style*='color']") || node;
+      if (!isGoldColour(coloured.style && coloured.style.color)) continue;
+      // A heading split into several bold runs is still one block.
+      blocks.add(node.closest("p,li") || node);
+    }
+    return blocks.size;
   }
 
   // ------------------------------------------------------------------ //

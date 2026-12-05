@@ -114,6 +114,17 @@
   {
    "module": "Lore",
    "included": true,
+   "name": "Relationship",
+   "ruleId": "char-relationship",
+   "qty": 24,
+   "min": 960,
+   "max": 960,
+   "locMin": 480,
+   "locMax": 480
+  },
+  {
+   "module": "Lore",
+   "included": true,
    "name": "Quest Description",
    "ruleId": "char-quest-description",
    "qty": 12,
@@ -169,12 +180,12 @@
  ],
  "totals": {
   "orig": {
-   "min": 4500,
-   "max": 4500
+   "min": 5460,
+   "max": 5460
   },
   "loc": {
-   "min": 3680,
-   "max": 3680
+   "min": 4160,
+   "max": 4160
   }
  }
 }

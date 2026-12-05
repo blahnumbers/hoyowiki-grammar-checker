@@ -1,21 +1,22 @@
 import assert from "node:assert/strict";
 import { launchExtension } from "./helpers/extension.mjs";
 
+// Real markup: each relationship block opens with a bold gold line.
 const loreHtml = `
 <h1>Взаимоотношения с персонажами</h1>
 <table><tbody>
   <tr><td><custom-entry name="Альфа" epid="1" amount="0"></custom-entry></td></tr>
-  <tr><td>Альфа о Бете: первое взаимодействие.</td></tr>
+  <tr><td><p><strong><span style="color: rgb(255, 215, 128)">Альфа о Бете:</span></strong><br>Первое взаимодействие.</p></td></tr>
 </tbody></table>
 <table><tbody>
   <tr><td><custom-entry name="Бета" epid="2" amount="0"></custom-entry></td></tr>
-  <tr><td>Гамма о Дельте: второе взаимодействие.</td></tr>
+  <tr><td><p><strong><span style="color: rgb(255, 215, 128)">Гамма о Дельте:</span></strong><br>Второе взаимодействие.</p></td></tr>
 </tbody></table>
 <table><tbody>
   <tr><td><custom-entry name="Эпсилон" epid="3" amount="0"></custom-entry></td></tr>
-  <tr><td>Эпсилон об Зете: третье взаимодействие.</td></tr>
+  <tr><td><p><strong><span style="color: rgb(255, 215, 128)">Эпсилон об Зете:</span></strong><br>Третье взаимодействие.</p></td></tr>
 </tbody></table>
-<h3>История Тестовая 1</h3><p>Четвёртый блок.</p>
+<h3>История</h3><p><strong><span style="color: rgb(255, 215, 128)">История Тестовая 1</span></strong><br>Четвёртый блок.</p>
 <h1>Задания Архонтов</h1>
 <h3>Глава I</h3><p>Описание главы I.</p>
 <h3>Глава II</h3><p>Описание главы II.</p>`;
