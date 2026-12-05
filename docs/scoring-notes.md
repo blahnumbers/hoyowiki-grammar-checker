@@ -35,7 +35,8 @@ Decisions are dated; add new ones at the end of the relevant section.
 ### Teyvat's Resources (owner, 2026-12-05)
 
 - Properties sections pay per table (20/10 each), not once per section.
-- Forging / Alchemy / Cooking: 50/40 per table, however many tables.
+- Forging / Alchemy / Cooking: 50/40 per table; 20/10 per table when the
+  article has more than three tables of that kind.
 - Cooking Ingredient articles (tag 4217): all cooking tables together pay
   10 x tables / 2, localization 10 x tables / 3, rounded up to a ten (sheet
   comment on Cooking/Alchemy/Forging; 1915 Butter: 20 tables = 100 / 70).
@@ -139,6 +140,10 @@ The section title does not have to be literally "Relationships".
 - Every Crafting/Forging table is paid **50 / 40** (sheet: Cooking/Alchemy/Forging),
   in materials and weapons alike. Several tables are paid separately (article
   7193 is an example of this unusual layout). (2026-12-04)
+- Teyvat's Resources with more than three tables of one kind (Forging,
+  Alchemy or Cooking) pay 20 / 10 per table instead; Cooking Ingredient
+  articles have their own cooking rule (see Teyvat's Resources).
+  (owner, 2026-12-05)
 
 ## Guide vs Tutorial
 

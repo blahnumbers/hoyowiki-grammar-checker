@@ -9591,8 +9591,12 @@
             );
             break;
           }
-          // 50 / 40 per table, however many (owner, 2026-12-04).
-          tableRow(section, `resource-${kind}`, label, count, 50, 40);
+          // 50 / 40 per table; 20 / 10 per table when the article has more
+          // than three tables of this kind (owner, 2026-12-05).
+          const total = craftingTotals[kind] || count;
+          const orig = total > 3 ? 20 : 50;
+          const loc = total > 3 ? 10 : 40;
+          tableRow(section, `resource-${kind}`, label, count, orig, loc);
           break;
         }
         case "transmute": {

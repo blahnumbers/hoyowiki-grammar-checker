@@ -234,9 +234,9 @@ const row = (result, name) => result.rows.find((item) => item.name === name);
 const rules = await readReward("903201");
 console.log("RESOURCE RULES", JSON.stringify(rules));
 assert.equal(row(rules, "Forging")?.qty, "4", `four forging tables: ${JSON.stringify(rules.rows)}`);
-// Forging tables are 50 / 40 each, however many (owner, 2026-12-04).
-assert.equal(row(rules, "Forging")?.points, 200, `4 forging tables × 50: ${JSON.stringify(rules.rows)}`);
-assert.equal(row(rules, "Forging")?.loc, 160, `4 forging tables × 40: ${JSON.stringify(rules.rows)}`);
+// More than three forging tables: 20 / 10 each (owner, 2026-12-05).
+assert.equal(row(rules, "Forging")?.points, 80, `4 forging tables × 20: ${JSON.stringify(rules.rows)}`);
+assert.equal(row(rules, "Forging")?.loc, 40, `4 forging tables × 10: ${JSON.stringify(rules.rows)}`);
 assert.equal(row(rules, "Purchases")?.points, 30, `3 merchant rows × 10: ${JSON.stringify(rules.rows)}`);
 assert.equal(row(rules, "Purchases")?.loc, 15, `3 merchant rows × 5: ${JSON.stringify(rules.rows)}`);
 assert.equal(row(rules, "Other Ways")?.points, 40, `4 other-way cells × 10: ${JSON.stringify(rules.rows)}`);
