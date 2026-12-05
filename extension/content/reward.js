@@ -634,6 +634,108 @@
     return text;
   }
 
+  // ------------------------------------------------------------------ //
+  // Section headings the rules do not recognise
+  //
+  // A heading under no recognised section that holds content (a localized
+  // name SECTION_EN does not know, a free-form title) is flagged in the
+  // panel with a picker of the sections this category pays.  The choice is
+  // local to this browser and saved per article language, category and
+  // heading text, so the same heading is recognised in every article.  It is
+  // a fallback for recognition failures, not a way to score: moderators send
+  // an article back when a recognised heading should have been used
+  // (owner, 2026-12-05).
+  // ------------------------------------------------------------------ //
+
+  const SECTION_CHOICES_KEY = "hwgcSectionChoices";
+  // "merge": part of the section above; "none": not a paid section.
+  const SECTION_CHOICE_MERGE = "merge";
+  const SECTION_CHOICE_NONE = "none";
+
+  function sectionChoiceTitle(title) {
+    return String(title || "")
+      .replace(/[\s ]+/g, " ")
+      .replace(/[:：]\s*$/, "")
+      .trim()
+      .toLowerCase();
+  }
+
+  function sectionChoiceKey(family, title) {
+    return [String(pageLang() || "").toLowerCase(), family, sectionChoiceTitle(title)].join("|");
+  }
+
+  /** The kind chosen for a heading of this category, or "". */
+  function sectionChoice(family, title) {
+    if (!title) return "";
+    const value = state.sectionChoices[sectionChoiceKey(family, title)];
+    return typeof value === "string" ? value : "";
+  }
+
+  // Scoring code calls this for a heading it could not recognise.  Flags
+  // are collected only while collectSectionFlags runs (the current revision;
+  // an editor baseline or a published revision is scored quietly).
+  function flagUnrecognizedSection(family, title, moduleTitle) {
+    const flags = state.sectionFlags;
+    if (!flags || !title) return;
+    const key = sectionChoiceKey(family, title);
+    if (flags.some((flag) => flag.key === key)) return;
+    flags.push({ key, family, title: String(title).trim(), module: String(moduleTitle || "").trim() });
+  }
+
+  function collectSectionFlags(run) {
+    const outer = state.sectionFlags;
+    const flags = [];
+    state.sectionFlags = flags;
+    let result;
+    try {
+      result = run();
+    } finally {
+      state.sectionFlags = outer;
+    }
+    if (outer) {
+      for (const flag of flags) {
+        if (!outer.some((item) => item.key === flag.key)) outer.push(flag);
+      }
+    }
+    if (result && typeof result === "object") result.sectionFlags = flags;
+    return result;
+  }
+
+  // Scoring that must not flag anything (an old revision).
+  function withoutSectionFlags(run) {
+    const outer = state.sectionFlags;
+    state.sectionFlags = null;
+    try {
+      return run();
+    } finally {
+      state.sectionFlags = outer;
+    }
+  }
+
+  async function loadSectionChoices() {
+    try {
+      const stored = await chrome.storage.local.get(SECTION_CHOICES_KEY);
+      const value = stored && stored[SECTION_CHOICES_KEY];
+      state.sectionChoices = Object.assign(
+        Object.create(null),
+        value && typeof value === "object" ? value : {}
+      );
+    } catch (_) {
+      /* storage can be unavailable on some pages */
+    }
+  }
+
+  async function saveSectionChoice(key, value) {
+    if (!key) return;
+    if (value) state.sectionChoices[key] = value;
+    else delete state.sectionChoices[key];
+    try {
+      await chrome.storage.local.set({ [SECTION_CHOICES_KEY]: { ...state.sectionChoices } });
+    } catch (_) {
+      /* the choice still applies to this page */
+    }
+  }
+
   const state = {
     mounted: false,
     shadow: null,
@@ -677,6 +779,8 @@
     scoreHistory: [],
     historyIndex: -1,
     diffCache: new Map(),
+    sectionChoices: Object.create(null),
+    sectionFlags: null,
     englishCache: new Map(),
     englishRetryTimer: null,
     englishRetryCount: 0,
@@ -1058,6 +1162,7 @@
       checklist: checklist.by_entry || {},
       checklistMeta
     };
+    await loadSectionChoices();
     return state.data;
   }
 
@@ -2090,6 +2195,44 @@
       .join(" ");
     if (text) tableWarningTexts.add(text);
     return text;
+  }
+
+  // Option lists for the unrecognised-heading picker, per category.
+  function sectionChoiceOptions(family) {
+    if (family === RESOURCE_FAMILY) return RESOURCE_SECTION_OPTIONS;
+    return [];
+  }
+
+  function sectionFlagsHtml(flags) {
+    if (!flags || !flags.length) return "";
+    const lines = flags
+      .map((flag) => {
+        const options = [
+          ["", t("section.choose", "— не распознан —")],
+          [SECTION_CHOICE_MERGE, t("section.merge", "Часть раздела выше")],
+          ...sectionChoiceOptions(flag.family),
+          [SECTION_CHOICE_NONE, t("section.none", "Не оплачивается")]
+        ];
+        const where = flag.module ? ` <small>(${escapeHtml(flag.module)})</small>` : "";
+        return `<label class="hwgc-rw-section-flag"><span>«${escapeHtml(flag.title)}»${where}</span>
+          <select class="hwgc-rw-select" data-rw-section-choice="${escapeAttr(flag.key)}">${options
+            .map(([value, label]) => `<option value="${escapeAttr(value)}">${escapeHtml(label)}</option>`)
+            .join("")}</select></label>`;
+      })
+      .join("");
+    return `<div class="hwgc-rw-warning hwgc-rw-section-flags">• ${escapeHtml(
+      t(
+        "section.unrecognized",
+        "Разделы не распознаны и не оценены. Выберите, что это за раздел: выбор сохраняется только в этом браузере и применяется ко всем статьям с таким заголовком."
+      )
+    )}${lines}</div>`;
+  }
+
+  function fillBanner(banner, warnings, computed) {
+    const flags = (computed && computed.sectionFlags) || [];
+    banner.hidden = !warnings.length && !flags.length;
+    banner.innerHTML =
+      warnings.map((warning) => warningLineHtml(warning)).join("") + sectionFlagsHtml(flags);
   }
 
   function warningLineHtml(warning) {
@@ -4229,7 +4372,13 @@
     return { rows, moduleDelta, signatureChanged, correctionsOnly };
   }
 
+  // The result carries `sectionFlags`: headings this revision has that the
+  // rules did not recognise (see flagUnrecognizedSection).
   function computeEditorDelta() {
+    return collectSectionFlags(computeEditorDeltaScored);
+  }
+
+  function computeEditorDeltaScored() {
     const analysis = state.analysis;
     const baseline = state.editorBaseline;
     if (!analysis || !baseline) return null;
@@ -4298,6 +4447,7 @@
           signature,
           mediaRich: (entry && entry.mediaRich) || content.mediaRich || 0,
           mediaLink: (entry && entry.mediaLink) || content.mediaLink || 0,
+          ...(entry && entry.resourceHtml !== undefined ? { resourceHtml: entry.resourceHtml } : {}),
           ...(entry && entry.resourceRows !== undefined ? { resourceRows: entry.resourceRows } : {})
         };
       };
@@ -5834,6 +5984,14 @@
   // text is the page description.
   // A revision's module HTML as a detached DOM, for scorers that read
   // structure (Teyvat's Resources).
+  // Stored module markup (an editor baseline) as a detached DOM.
+  function htmlElement(html) {
+    const element = document.createElement("div");
+    const doc = new DOMParser().parseFromString(String(html || ""), "text/html");
+    element.append(...[...doc.body.childNodes].map((node) => document.importNode(node, true)));
+    return element;
+  }
+
   function apiModuleElement(apiModule) {
     const element = document.createElement("div");
     for (const component of (apiModule && apiModule.components) || []) {
@@ -5845,10 +6003,10 @@
     return element;
   }
 
-  // Resource rows to keep in an editor baseline (plain data: baselines are
-  // stored), or nothing outside Teyvat's Resources.
+  // Module markup to keep in an editor baseline for Teyvat's Resources
+  // (plain data: baselines are stored), scored again on every delta.
   function baselineResourceRows(menu, module, element) {
-    return menu === "Teyvat's Resources" ? { resourceRows: resourceRowsSummary(module, element) } : {};
+    return menu === RESOURCE_FAMILY ? { resourceHtml: element ? element.innerHTML : null } : {};
   }
 
   function scoringModuleFromApi(apiModule, { key, id, title, titleEn, content }) {
@@ -5914,7 +6072,13 @@
     };
   }
 
+  // The result carries `sectionFlags`: headings this revision has that the
+  // rules did not recognise (see flagUnrecognizedSection).
   function computeAuditRows() {
+    return collectSectionFlags(computeAuditRowsScored);
+  }
+
+  function computeAuditRowsScored() {
     const data = state.auditData;
     if (!data) return null;
     const oldPage = data.oldPage || { modules: [], desc: "", version: "0" };
@@ -6635,8 +6799,7 @@
           )
         );
       }
-      banner.hidden = !warnings.length;
-      banner.innerHTML = warnings.map((warning) => warningLineHtml(warning)).join("");
+      fillBanner(banner, warnings, computed);
       updateSiteWarning();
     }
     for (const row of computed.rows) {
@@ -6865,8 +7028,7 @@
         )
       );
     }
-    banner.hidden = !warnings.length;
-    banner.innerHTML = warnings.map((warning) => warningLineHtml(warning)).join("");
+    fillBanner(banner, warnings, computed);
     updateSiteWarning();
 
     const visibleRows = computed.rows.filter((row) => !isUnchangedAuditRow(row));
@@ -9101,11 +9263,59 @@
       section.tables = [];
       section.images = 0;
     }
+    // A heading chosen as "part of the section above" gives its tables to
+    // the nearest recognised section before it.
+    let previous = null;
+    for (const section of sections) {
+      const kind = resourceSectionKind(section.title);
+      if (kind !== SECTION_CHOICE_MERGE) {
+        if (kind) previous = section;
+        continue;
+      }
+      if (!previous) continue;
+      previous.tables.push(...section.tables);
+      previous.images += section.images;
+      section.tables = [];
+      section.images = 0;
+    }
     for (const section of sections) recompute(section);
     return sections;
   }
 
+  const RESOURCE_FAMILY = "Teyvat's Resources";
+  // Picker options for an unrecognised heading: the kinds resourcesRows pays.
+  const RESOURCE_SECTION_OPTIONS = [
+    ["source", "Obtaining"],
+    ["methods", "Ways to Obtain"],
+    ["other", "Other Ways"],
+    ["merchant", "Purchases"],
+    ["exchange", "Exchange / Shop"],
+    ["usage", "Usage"],
+    ["location", "Location"],
+    ["related", "Related Items"],
+    ["weaponAsc", "Weapon Ascension"],
+    ["charAsc", "Character Ascension"],
+    ["talentAsc", "Talent Ascension"],
+    ["forging", "Crafting / Forging"],
+    ["cooking", "Cooking"],
+    ["alchemy", "Alchemy"],
+    ["transmute", "Transmutation"],
+    ["conversion", "Conversion"],
+    ["decor", "Furnishing Crafting"],
+    ["stardust", "Stardust Exchange"],
+    ["starglitter", "Starglitter Exchange"],
+    ["genesis", "Genesis Crystal Exchange"],
+    ["available", "Available Items"],
+    ["tutorial", "Tutorials"],
+    ["exploration", "Exploration Potential"],
+    ["explorationAbility", "Exploration Ability"],
+    ["event", "Event"],
+    ["rewards", "Rewards"]
+  ];
+
   function resourceSectionKind(title) {
+    const chosen = sectionChoice(RESOURCE_FAMILY, title);
+    if (chosen) return chosen;
     const value = sectionEnglish(title);
     if (!value) return "";
     if (/покупка у торговцев|purchase from merchants?|purchased from/.test(value)) {
@@ -9245,9 +9455,10 @@
     return `${stem}|${row.rule.sections[0] || ""}`;
   }
 
-  function resourceRowsSummary(module, element) {
+  function resourceRowsSummary(module, element, quiet = false) {
     if (!element) return null;
-    const rows = resourcesRows({ ...module, element });
+    const score = () => resourcesRows({ ...module, element });
+    const rows = quiet ? withoutSectionFlags(score) : score();
     if (rows == null) return null;
     return rows.map((row) => ({
       group: resourceRowGroup(row),
@@ -9265,10 +9476,14 @@
    */
   function resourceEditRows(module, base, keyPrefix) {
     const now = resourceRowsSummary(module, module.element);
+    // The old state is scored again from its markup, so a heading chosen in
+    // the picker after the baseline was taken is not paid as new content.
     let old;
-    if (base.resourceRows !== undefined) old = base.resourceRows;
+    if (base.resourceHtml !== undefined) {
+      old = base.resourceHtml == null ? null : resourceRowsSummary(module, htmlElement(base.resourceHtml), true);
+    } else if (base.resourceRows !== undefined) old = base.resourceRows;
     else if (!contentHasData(base.content)) old = [];
-    else if (base.element) old = resourceRowsSummary(module, base.element);
+    else if (base.element) old = resourceRowsSummary(module, base.element, true);
     else return null;
     if (now == null && old == null) return null;
     const zero = () => ({ quantity: 0, reward: 0, rewardMax: 0, loc: 0, locMax: 0 });
@@ -9398,9 +9613,14 @@
     const push = (row) => {
       if (row) rows.push(row);
     };
+    // A kind picked by hand is marked on the row.
+    const choiceLabel = (section, label) =>
+      sectionChoice(RESOURCE_FAMILY, section.title)
+        ? `${label} · ${t("section.manual", "выбрано вручную")}`
+        : label;
     const tableRow = (section, id, label, quantity, orig, loc, unit = "table") => {
       if (!quantity) return;
-      push(flatRow(module, `${id}-${section.index}`, label, quantity, orig, loc, unit));
+      push(flatRow(module, `${id}-${section.index}`, choiceLabel(section, label), quantity, orig, loc, unit));
     };
     const eventShopArticle =
       /^(event shop|магазин события)$/i.test(moduleTitle) ||
@@ -9467,7 +9687,7 @@
                   flatRow(
                     module,
                     `resource-methods-${section.index}-${rows.length}`,
-                    "Ways to Obtain",
+                    choiceLabel(section, "Ways to Obtain"),
                     count,
                     20,
                     10,
@@ -9482,7 +9702,7 @@
                   flatRow(
                     module,
                     `resource-methods-${section.index}-${rows.length}`,
-                    "Ways to Obtain",
+                    choiceLabel(section, "Ways to Obtain"),
                     count,
                     10,
                     10
@@ -9569,7 +9789,7 @@
               flatRow(
                 module,
                 `resource-cooking-ingredient-${section.index}`,
-                `${label} (${total} tables)`,
+                choiceLabel(section, `${label} (${total} tables)`),
                 1,
                 tens((10 * total) / 2),
                 tens((10 * total) / 3)
@@ -9627,7 +9847,7 @@
                 flatRow(
                   module,
                   `resource-event-${section.index}`,
-                  "Events",
+                  choiceLabel(section, "Events"),
                   count,
                   100,
                   70
@@ -9647,6 +9867,11 @@
           tableRow(section, "resource-rewards", "Rewards", section.tables.length, 20, 10);
           break;
         default:
+          // Content under a heading no rule knows (and no recognised section
+          // above it): ask in the panel what it is.
+          if (!kind && (section.tables.length || section.images)) {
+            flagUnrecognizedSection(RESOURCE_FAMILY, section.title, module.title);
+          }
           break;
       }
     }
@@ -9945,7 +10170,13 @@
       : overviewRow(module);
   }
 
+  // The result carries `sectionFlags`: headings this revision has that the
+  // rules did not recognise (see flagUnrecognizedSection).
   function computeAnalysis() {
+    return collectSectionFlags(computeAnalysisScored);
+  }
+
+  function computeAnalysisScored() {
     const analysis = state.analysis;
     if (!analysis) return null;
     const mode = MODES[state.mode] || MODES.first;
@@ -11104,6 +11335,11 @@
       .hwgc-rw-banner { margin:0 12px 5px; padding:5px 8px; border-radius:7px; color:#c3d1ff; background:rgba(125,147,245,.12); border:1px solid rgba(125,147,245,.26); font-size:10px; }
       .hwgc-rw-banner .hwgc-rw-warning-danger { margin:2px -2px; padding:4px 6px; border-radius:6px; color:#ffdede; background:rgba(232,72,72,.28); border:1px solid rgba(255,96,96,.62); }
       .hwgc-rw-banner[hidden] { display:none; }
+      .hwgc-rw-banner .hwgc-rw-section-flags { margin:2px -2px; padding:4px 6px; border-radius:6px; color:#ffe7b0; background:rgba(232,170,50,.18); border:1px solid rgba(240,180,60,.5); }
+      .hwgc-rw-section-flag { display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; margin-top:4px; }
+      .hwgc-rw-section-flag span { flex:1 1 140px; color:#fff3d6; }
+      .hwgc-rw-section-flag small { color:#d8c49a; }
+      .hwgc-rw-section-flag select { max-width:190px; }
       .hwgc-rw-list { flex:1; min-height:80px; overflow-y:auto; padding:0 10px 8px; overscroll-behavior:contain; }
       .hwgc-rw-list::-webkit-scrollbar { width:8px; }
       .hwgc-rw-list::-webkit-scrollbar-thumb { background:rgba(255,255,255,.16); border-radius:8px; }
@@ -11641,8 +11877,7 @@
     state.lastEditReward = editReward;
     state.siteExpected = editReward;
     const warnings = [...computed.warnings];
-    banner.hidden = !warnings.length;
-    banner.innerHTML = warnings.map((warning) => warningLineHtml(warning)).join("");
+    fillBanner(banner, warnings, computed);
     updateSiteWarning();
 
     list.innerHTML = computed.modules.length
@@ -11990,8 +12225,7 @@
 
     const warnings = warningList(computed);
     state.siteExpected = Number(computed.originalMin) || 0;
-    banner.hidden = !warnings.length;
-    banner.innerHTML = warnings.map((warning) => warningLineHtml(warning)).join("");
+    fillBanner(banner, warnings, computed);
     updateSiteWarning();
 
     const loadingModules =
@@ -12137,10 +12371,7 @@
     }
     const banner = state.host.querySelector("[data-rw='banner']");
     if (banner) {
-      banner.hidden = !computed.warnings.length;
-      banner.innerHTML = computed.warnings
-        .map((warning) => warningLineHtml(warning))
-        .join("");
+      fillBanner(banner, computed.warnings, computed);
     }
     return computed;
   }
@@ -12178,8 +12409,7 @@
     const banner = state.host.querySelector("[data-rw='banner']");
     if (banner) {
       const warnings = warningList(computed);
-      banner.hidden = !warnings.length;
-      banner.innerHTML = warnings.map((warning) => warningLineHtml(warning)).join("");
+      fillBanner(banner, warnings, computed);
     }
 
     for (const moduleComputed of computed.modules) {
@@ -12425,6 +12655,14 @@
     refreshComputed();
   }
 
+  // Re-render whichever view the panel shows (audit, editor delta, article).
+  function rerenderView() {
+    if (!state.host || !state.active) return;
+    if (state.audit) renderAudit();
+    else if (isEditorPage() && state.editorView === "delta") renderEditorDelta();
+    else render();
+  }
+
   function onChange(event) {
     const target = event.target;
     if (!(target instanceof HTMLInputElement) && !(target instanceof HTMLSelectElement)) return;
@@ -12433,6 +12671,10 @@
       if (index >= 0) applyScoreHistory(index);
       if (isEditorPage() && state.editorView === "delta") renderEditorDelta();
       else render();
+      return;
+    }
+    if (target.matches("[data-rw-section-choice]")) {
+      saveSectionChoice(target.getAttribute("data-rw-section-choice"), target.value).then(rerenderView);
       return;
     }
     if (target.matches("[data-rw-hint]")) {
@@ -13578,6 +13820,20 @@
   // not reset the reward or discard the baseline.
   state.lastPageKey = rewardPageKey();
   state.lastEntryId = entryIdFromUrl();
+
+  // Section choices made in another tab or removed in the settings page.
+  try {
+    chrome.storage.onChanged.addListener((changes, area) => {
+      if (area !== "local" || !changes[SECTION_CHOICES_KEY]) return;
+      const value = changes[SECTION_CHOICES_KEY].newValue;
+      const next = value && typeof value === "object" ? value : {};
+      if (JSON.stringify(next) === JSON.stringify({ ...state.sectionChoices })) return;
+      state.sectionChoices = Object.assign(Object.create(null), next);
+      rerenderView();
+    });
+  } catch (_) {
+    /* storage events are unavailable outside the extension */
+  }
 
   // On an editor page, remember the initial article as the baseline before
   // the panel is opened.  The editor loads asynchronously, so wait for modules.

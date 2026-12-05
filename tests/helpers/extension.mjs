@@ -143,7 +143,11 @@ export async function readRewardPanel(page) {
         max: number(total.getAttribute("data-rw-max"))
       };
     }
-    return { rows, totals };
+    // Headings the extension did not recognise (the banner's picker).
+    const unrecognized = [...root.querySelectorAll("[data-rw-section-choice]")].map(
+      (select) => select.closest("label")?.querySelector("span")?.innerText.trim() || ""
+    );
+    return { rows, totals, ...(unrecognized.length ? { unrecognized } : {}) };
   });
 }
 

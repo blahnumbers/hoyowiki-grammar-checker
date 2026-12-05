@@ -67,6 +67,23 @@
       </section>
 
       <section class="card">
+        <h2>Выбранные разделы</h2>
+        <p class="hint">
+          Заголовки, которые расширение не распознало, и что вы для них выбрали в панели наград.
+          Выбор хранится только в этом браузере и применяется ко всем статьям с таким заголовком
+          на этом языке. Частые заголовки стоит передать разработчику, чтобы они распознавались у всех.
+        </p>
+        <div id="sectionChoiceList" class="dict-list section-choice-list"></div>
+        <div class="dict-footer">
+          <span id="sectionChoiceCount">Разделов: 0</span>
+          <span>
+            <button class="ghost" id="sectionChoiceCopy" type="button">Скопировать список</button>
+            <button class="ghost" id="sectionChoiceClear" type="button">Удалить все</button>
+          </span>
+        </div>
+      </section>
+
+      <section class="card">
         <h2>Текст статьи</h2>
         <p class="hint">
           HoYoWiki проверяется прямо в DOM статьи. В Google Docs текст получается

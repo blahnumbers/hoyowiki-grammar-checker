@@ -214,9 +214,29 @@ nothing is counted from the English article (owner, 2026-12-05).  The English
 article is used only to name a module whose localized title is unknown.
 
 The canonical English section name is used for matching, so the rule must not
-depend on the UI or article language.  A localized heading the extension does
-not recognise is a bug: add it to SECTION_EN (7193 Italian: "Banco della
-creazione dell'Alchimista" is a crafting table).  Prefer language-independent ids from
+depend on the UI or article language.  Common localized headings belong in
+SECTION_EN (7193 Italian: "Banco della creazione dell'Alchimista" is a
+crafting table).
+
+Unrecognised headings (owner, 2026-12-05).  A heading under no recognised
+section that holds content is flagged in the panel banner, in every mode,
+with a picker of the sections the article's category pays, plus "part of the
+section above" and "not a paid section".  The choice:
+
+- scores the section at the chosen rate, and the row is marked "chosen by
+  hand";
+- is saved only in this browser (chrome.storage.local, `hwgcSectionChoices`),
+  per article language, category and heading, so it applies to every article
+  with that heading; Settings lists the choices (delete, copy the list);
+- is a fallback for recognition failures, not a way to score: a moderator who
+  sees a hand-picked section where a recognised heading exists sends the
+  article back.  Writer and moderator choices are separate (per person).
+
+The editor keeps a module's markup in its baseline and scores the old state
+again with the current choices, so a choice never pays existing content as
+new.  Headings inside a recognised section (item names under Forging) are
+not flagged: they stay part of that section.  The golden corpus records the
+flagged headings of each article.  Done for Teyvat's Resources.  Prefer language-independent ids from
 the page JSON (menu_id, filter value ids) over names.
 - Editor: a module's score is calculated only when the writer confirms it.
   While a module is open (pencil clicked, not yet confirmed or cancelled)

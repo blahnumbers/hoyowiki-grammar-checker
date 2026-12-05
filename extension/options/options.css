@@ -244,6 +244,8 @@ select {
   border: 1px solid var(--line);
 }
 .dict-entry .dict-text { flex: 1; font-size: 13px; word-break: break-word; }
+.dict-entry .dict-text small { display: block; color: var(--muted); font-size: 11px; }
+.section-choice-list:empty::after { content: "Пока пусто. Нераспознанные разделы появляются в панели наград с выбором."; }
 .dict-entry .dict-lang {
   flex: 0 0 auto;
   padding: 2px 7px;

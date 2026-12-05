@@ -193,6 +193,12 @@ function diffSnapshots(expected, actual) {
     if (a) lines.push(`  - ${a}`);
     if (b) lines.push(`  + ${b}`);
   }
+  const flagged = JSON.stringify(expected.unrecognized || []);
+  const actualFlagged = JSON.stringify(actual.unrecognized || []);
+  if (flagged !== actualFlagged) {
+    lines.push(`  - unrecognized headings ${flagged}`);
+    lines.push(`  + unrecognized headings ${actualFlagged}`);
+  }
   const totals = JSON.stringify(expected.totals);
   const actualTotals = JSON.stringify(actual.totals);
   if (totals !== actualTotals) {

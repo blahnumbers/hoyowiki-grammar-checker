@@ -369,8 +369,128 @@ $("dictClear").addEventListener(
   })
 );
 
+// ------------------------------------------------------------------ //
+// Section choices made in the reward panel (content/reward.js,
+// SECTION_CHOICES_KEY).  Keys are "language|category|heading".
+// ------------------------------------------------------------------ //
+
+const SECTION_CHOICES_KEY = "hwgcSectionChoices";
+// Labels of the kinds in content/reward.js (RESOURCE_SECTION_OPTIONS).
+const SECTION_KIND_LABELS = {
+  merge: "Часть раздела выше",
+  none: "Не оплачивается",
+  source: "Obtaining",
+  methods: "Ways to Obtain",
+  other: "Other Ways",
+  merchant: "Purchases",
+  exchange: "Exchange / Shop",
+  usage: "Usage",
+  location: "Location",
+  related: "Related Items",
+  weaponAsc: "Weapon Ascension",
+  charAsc: "Character Ascension",
+  talentAsc: "Talent Ascension",
+  forging: "Crafting / Forging",
+  cooking: "Cooking",
+  alchemy: "Alchemy",
+  transmute: "Transmutation",
+  conversion: "Conversion",
+  decor: "Furnishing Crafting",
+  stardust: "Stardust Exchange",
+  starglitter: "Starglitter Exchange",
+  genesis: "Genesis Crystal Exchange",
+  available: "Available Items",
+  tutorial: "Tutorials",
+  exploration: "Exploration Potential",
+  explorationAbility: "Exploration Ability",
+  event: "Event",
+  rewards: "Rewards"
+};
+
+let sectionChoices = {};
+
+function sectionChoiceEntries() {
+  return Object.entries(sectionChoices)
+    .map(([key, kind]) => {
+      const [lang, category, ...title] = key.split("|");
+      return { key, lang, category, title: title.join("|"), kind, label: SECTION_KIND_LABELS[kind] || kind };
+    })
+    .sort((a, b) => `${a.lang}${a.category}${a.title}`.localeCompare(`${b.lang}${b.category}${b.title}`));
+}
+
+function renderSectionChoices() {
+  const entries = sectionChoiceEntries();
+  $("sectionChoiceCount").textContent = `Разделов: ${entries.length}`;
+  $("sectionChoiceList").innerHTML = entries
+    .map(
+      (entry) => `
+        <div class="dict-entry">
+          <span class="dict-text">«${escapeHtml(entry.title)}» → <b>${escapeHtml(entry.label)}</b>
+            <small>${escapeHtml(entry.category)}</small></span>
+          <span class="dict-lang">${escapeHtml(entry.lang)}</span>
+          <button class="dict-remove" data-key="${escapeHtml(entry.key)}" title="Удалить">×</button>
+        </div>`
+    )
+    .join("");
+}
+
+async function loadSectionChoices() {
+  const stored = await chrome.storage.local.get(SECTION_CHOICES_KEY);
+  const value = stored[SECTION_CHOICES_KEY];
+  sectionChoices = value && typeof value === "object" ? value : {};
+  renderSectionChoices();
+}
+
+async function saveSectionChoices() {
+  await chrome.storage.local.set({ [SECTION_CHOICES_KEY]: sectionChoices });
+  renderSectionChoices();
+}
+
+$("sectionChoiceList").addEventListener(
+  "click",
+  hwgcSafe("section-choice-remove", async (event) => {
+    const button = event.target.closest(".dict-remove");
+    if (!button) return;
+    const next = { ...sectionChoices };
+    delete next[button.getAttribute("data-key")];
+    sectionChoices = next;
+    await saveSectionChoices();
+    showSave("Выбор удалён");
+  })
+);
+
+$("sectionChoiceClear").addEventListener(
+  "click",
+  hwgcSafe("section-choice-clear", async () => {
+    if (!Object.keys(sectionChoices).length) return;
+    if (!confirm("Удалить все выбранные разделы?")) return;
+    sectionChoices = {};
+    await saveSectionChoices();
+    showSave("Выбранные разделы удалены");
+  })
+);
+
+$("sectionChoiceCopy").addEventListener(
+  "click",
+  hwgcSafe("section-choice-copy", async () => {
+    const text = sectionChoiceEntries()
+      .map((entry) => `${entry.lang}\t${entry.category}\t${entry.title}\t${entry.label}`)
+      .join("\n");
+    if (!text) return;
+    await navigator.clipboard.writeText(text);
+    showSave("Список скопирован");
+  })
+);
+
+loadSectionChoices().catch((error) => hwgcWarn("section-choices", error));
+
 chrome.storage.onChanged.addListener((changes, area) => {
   try {
+    if (area === "local" && changes[SECTION_CHOICES_KEY]) {
+      const value = changes[SECTION_CHOICES_KEY].newValue;
+      sectionChoices = value && typeof value === "object" ? value : {};
+      renderSectionChoices();
+    }
     if (area === "local" && changes.userDictionary) {
       userDictionary = Array.isArray(changes.userDictionary.newValue)
         ? changes.userDictionary.newValue
