@@ -127,11 +127,11 @@
    "included": true,
    "name": "Quest Description",
    "ruleId": "char-quest-description",
-   "qty": 12,
-   "min": 960,
-   "max": 960,
-   "locMin": 720,
-   "locMax": 720
+   "qty": 7,
+   "min": 560,
+   "max": 560,
+   "locMin": 420,
+   "locMax": 420
   },
   {
    "module": "Media",
@@ -180,12 +180,12 @@
  ],
  "totals": {
   "orig": {
-   "min": 5460,
-   "max": 5460
+   "min": 5060,
+   "max": 5060
   },
   "loc": {
-   "min": 4160,
-   "max": 4160
+   "min": 3860,
+   "max": 3860
   }
  }
 }

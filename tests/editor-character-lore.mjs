@@ -55,7 +55,7 @@ const apiPage = {
   ]
 };
 
-const { context } = await launchExtension({
+const { context, worker } = await launchExtension({
   name: "editor-character-lore",
   settings: { autoCheck: false, grammar: false, spelling: false, terms: false }
 });
@@ -96,6 +96,10 @@ const read = () =>
     const root = document.querySelector("#hwgc-root").shadowRoot;
     return {
       total: Number(root.querySelector(".hwgc-rw-total.orig")?.getAttribute("data-rw-min")) || 0,
+      flags: [...root.querySelectorAll("[data-rw-section-choice]")].map((select) => ({
+        key: select.getAttribute("data-rw-section-choice"),
+        options: [...select.options].map((option) => option.value)
+      })),
       loc: Number(root.querySelector(".hwgc-rw-total.loc")?.getAttribute("data-rw-min")) || 0,
       rows: [...root.querySelectorAll(".hwgc-rw-rule")].map((row) => ({
         name: row.querySelector(".hwgc-rw-rule-name")?.innerText || "",
@@ -123,6 +127,30 @@ assert.ok(relationship, `строка Relationship: ${JSON.stringify(added.rows)
 assert.equal(relationship.qty, 1, "одна новая связь");
 assert.equal(added.total, 40, "новая связь = 40");
 assert.equal(added.loc, 20, "локализация 20");
+
+// A section whose heading is not recognised and that has gold lines is
+// flagged and pays nothing until a kind is picked; picking Relationships pays
+// its blocks (owner, 2026-12-05).
+const strange = "Одиннадцать Предвестников";
+await confirmLore(
+  relationships(["Царице", "Тугарине", "Нахиде"]) +
+    `<table><tbody><tr><td><h1>${strange}</h1></td></tr></tbody></table>` +
+    gold("Алёша о Дотторе:") +
+    gold("Алёша о Панталоне:")
+);
+await page.waitForTimeout(2200);
+const flagged = await read();
+console.log("FLAGGED", JSON.stringify(flagged));
+const key = `ru-ru|Character Archive lore|${strange.toLowerCase()}`;
+assert.deepEqual(flagged.flags.map((flag) => flag.key), [key], "раздел помечен");
+assert.ok(flagged.flags[0].options.includes("relationships") && flagged.flags[0].options.includes("quests"));
+assert.equal(flagged.total, 40, "нераспознанный раздел не оплачивается");
+await worker.evaluate((value) => chrome.storage.local.set({ hwgcSectionChoices: { [value]: "relationships" } }), key);
+await page.waitForTimeout(1500);
+const chosen = await read();
+console.log("CHOSEN", JSON.stringify(chosen));
+assert.equal(chosen.flags.length, 0, "после выбора не помечен");
+assert.equal(chosen.total, 120, "две связи выбранного раздела: +80");
 
 assert.deepEqual(pageErrors, [], `ошибки страницы: ${pageErrors.join("; ")}`);
 await context.close();

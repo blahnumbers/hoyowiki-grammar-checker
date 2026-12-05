@@ -379,6 +379,8 @@ const SECTION_CHOICES_KEY = "hwgcSectionChoices";
 const SECTION_KIND_LABELS = {
   merge: "Часть раздела выше",
   none: "Не оплачивается",
+  relationships: "Relationships",
+  quests: "Quest descriptions",
   source: "Obtaining",
   methods: "Ways to Obtain",
   other: "Other Ways",

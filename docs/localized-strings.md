@@ -7,7 +7,8 @@ to date whenever a string match is added (all in `extension/content/reward.js`
 unless noted).
 
 The unrecognised-heading picker (see `scoring-notes.md`) is the fallback for
-anything missing here. So far it covers Teyvat's Resources only.
+anything missing here. So far it covers Teyvat's Resources and the Character
+Archive lore module.
 
 Language codes: ru, en, it, vi, es, pt, fr, de, ja, ko, zh, th, id, tr.
 
@@ -21,6 +22,7 @@ language missing here is missing everywhere.
 | `MENU_RU` | category names (menu) → English | 98: ru 58, Latin 23, **17 damaged** | |
 | `MODULE_RU` | module titles → English | 243: ru 84, Latin 83, vi 10, ko 9, zh/ja 18, th 2, **37 damaged** | Free-form modules (`customize`) are named only from this table. A missing title falls back to the English page's module with the same id, which can be a different module. |
 | `SECTION_EN`, `SECTION_ALIASES` | section headings → English | 138: Latin 83, vi 11, zh/ja 29, ko 7, th 8 | Used by `sectionEnglish()` and `englishSectionName()`. |
+| `MODULE_RU` "Visão Geral do Personagem" | Portuguese Talent Overview module | pt |
 | `STORY_TITLES` | "Story" words (câu chuyện, histoire, história, historia, kisah) | 5 | A story component is Description; a free-form module is Lore. |
 
 **Damaged keys** are entries whose original text was replaced by `??`
@@ -35,9 +37,10 @@ pattern itself.
 | Where | What it decides | Languages |
 |---|---|---|
 | `RECOMMENDATION_BLOCKS` | Character Archive recommendations: which block a heading starts (Talent Overview, weapons, artifacts, teams) | ru, en, it, vi, es, pt |
-| `TEAM_EXAMPLES_HEADING` | Which team block pays Team Recommendations (one per team). Russian "Рекомендации по отрядам" lists suggested characters and isn't paid; "Примеры отрядов" is. | ru, en, it, vi, pt. Spanish "Compañeros de equipo" is teammates by element: unpaid, pending the owner. |
-| `QUEST_SECTION_HEADING` | Character Archive lore: quest sections. Quest descriptions are paid there (80/60); gold lines in them are not relationships. | ru, en, it (Archon Quests only) |
-| `countQuestDescriptions` (end of a quest section) | Where the quest sections stop | ru, en |
+| `TEAM_EXAMPLES_HEADING` | Which team block pays Team Recommendations (20/10 per team) | ru, en, it, vi, pt |
+| `RECOMMENDATION_BLOCKS` "team" pattern, non-example headings | A teammates block: Teammate Recommendations 100/70 once | ru, es |
+| `RELATIONSHIPS_HEADING` | Character Archive lore: relationships sections (40/20 per block). Picker fallback. | ru, en, it, es |
+| `QUEST_SECTION_HEADING` | Character Archive lore: quest sections (80/60 per quest block); gold lines there are labels. Picker fallback. Also ends relationships. | ru, en, it (Archon, Story, Events) |
 | `CONTAINER_TITLE` | Properties/Details container modules (per-section scoring inside) | ru, en |
 | `HEADER_LABELS` | Table column labels treated as a header row, which changes row counts | ru |
 | `MEDIA_MODULE_NAME` | Media module title | ru, en, ja, ko, zh, fr, de, es, pt |
@@ -73,7 +76,7 @@ no English name exists.
 
 | Language | Articles |
 |---|---|
-| ru, en | the whole corpus |
-| it | 10920, 10842 |
+| ru, en | the whole corpus (4022 too) |
+| it | 10920, 10842, 4022, 2850 |
 | vi, fr | 10920 |
 | es, pt | 9122 |

@@ -92,6 +92,17 @@
   {
    "module": "Recomendaciones de equipamiento y compañeros de equipo",
    "included": true,
+   "name": "Teammate Recommendations",
+   "ruleId": "2.2/character-archive/teammate-recommendations",
+   "qty": 1,
+   "min": 100,
+   "max": 100,
+   "locMin": 70,
+   "locMax": 70
+  },
+  {
+   "module": "Recomendaciones de equipamiento y compañeros de equipo",
+   "included": true,
    "name": "Weapon Recommendations",
    "ruleId": "2.2/character-archive/weapon-recommendations",
    "qty": 10,
@@ -169,12 +180,12 @@
  ],
  "totals": {
   "orig": {
-   "min": 1720,
-   "max": 1720
+   "min": 1820,
+   "max": 1820
   },
   "loc": {
-   "min": 1440,
-   "max": 1440
+   "min": 1510,
+   "max": 1510
   }
  }
 }

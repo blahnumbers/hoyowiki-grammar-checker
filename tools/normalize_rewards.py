@@ -372,6 +372,53 @@ def main() -> None:
             "note": "owner decision",
         }
 
+    # Rates the owner changed (docs/scoring-notes.md): (reward, localization)
+    # per unit of the sheet rule.
+    rates = {
+        "2.2/character-archive/team-recommendations": (20.0, 10.0),  # 2026-12-05
+    }
+    for rule in rules:
+        rate = rates.get(rule["id"])
+        if not rate:
+            continue
+        for side, value in zip(("reward", "localization"), rate):
+            for variant in rule[side]["variants"]:
+                variant["min"] = variant["max"] = value
+            rule[side]["raw"] = f"{value:g} per {rule[side]['variants'][0]['unit']}"
+            rule[side]["note"] = "owner decision"
+
+    # Rules the sheet does not have (owner decisions).
+    def owner_rule(rule_id: str, categories: list[str], subcategories: list[str], section: str,
+                   reward: float, localization: float, unit: str = "flat") -> dict[str, Any]:
+        def amount(value: float) -> dict[str, Any]:
+            return {
+                "raw": f"{value:g}",
+                "variants": [{"unit": unit, "min": value, "max": value, "note": ""}],
+                "tiers": [],
+                "thresholds": [],
+                "note": "owner decision",
+            }
+        return {
+            "id": rule_id,
+            "row": None,
+            "table": "featured",
+            "heading": "Owner decision (not in the sheet)",
+            "categories": categories,
+            "subcategories": subcategories,
+            "sections": [section],
+            "sectionNorm": [normalise_name(section)],
+            "sectionTokens": [sorted(token_set(section))],
+            "reward": amount(reward),
+            "localization": amount(localization),
+        }
+
+    # A block of suggested teammates (ru "Рекомендации по отрядам", es
+    # "Compañeros de equipo"): fixed, once per article.  2026-12-05.
+    rules.append(owner_rule(
+        "2.2/character-archive/teammate-recommendations",
+        ["Characters"], ["Character Archive"], "Teammate Recommendations", 100.0, 70.0,
+    ))
+
     menus: dict[str, list[list[str]]] = {
         "Character Archive": [["Characters", "Character Archive"]],
         "NPC Archive": [["Characters", "NPC"]],

@@ -292,7 +292,7 @@
    "category": "Character Archive",
    "review": {
     "status": "partial",
-    "notes": "One 2-piece/2-piece table = one 2+2 suggestion (50/30), confirmed by owner. Lore: 24 relationship blocks (gold headings like \"About Cyno: Jokes\") = 960/480, paid since 2026-12-05 (were missed by the text pattern)."
+    "notes": "One 2-piece/2-piece table = one 2+2 suggestion (50/30), confirmed by owner. Lore: 24 relationship blocks (gold headings like \"About Cyno: Jokes\") = 960/480, paid since 2026-12-05 (were missed by the text pattern). Quest descriptions 7 (World Quests/None, Other References and bulletin boards are not quests)."
    }
   },
   {
@@ -499,7 +499,7 @@
    "category": "Character Archive",
    "review": {
     "status": "unreviewed",
-    "notes": "Relationship blocks in another language's format (owner's pick, 2026-12-05). Lore \"Storia\": relationships 3 + 16 (Harbingers heading) = 19; Archon Quests gold labels not paid. Teams 0. Teams: 3 rows of 4 cards under \"Team consigliati\" (label rows not counted)."
+    "notes": "Relationship blocks in another language's format (owner's pick, 2026-12-05). Lore \"Storia\": relationships 3 + 16 (Harbingers heading) = 19; Archon Quests gold labels not paid. Teams 0. Teams: 3 rows of 4 cards under \"Team consigliati\" (label rows not counted). \"Gli Undici Messaggeri dei Fatui\" is flagged (picker): the Harbingers' 16 relationships pay once picked. Quests: 4 blocks."
    }
   },
   {
@@ -535,7 +535,7 @@
    "category": "Character Archive",
    "review": {
     "status": "unreviewed",
-    "notes": "Team recommendation blocks in es/pt (owner's pick, 2026-12-05). Recommendations as one big table with a label column: 10 weapons, 2 sets, 2 2+2; teammates by element unpaid (pending). Relaciones: 3 blocks."
+    "notes": "Team recommendation blocks in es/pt (owner's pick, 2026-12-05). Recommendations as one big table with a label column: 10 weapons, 2 sets, 2 2+2; teammates by element unpaid (pending). Relaciones: 3 blocks. Teammates block (Compañeros de equipo) 100/70."
    }
   },
   {
@@ -544,7 +544,7 @@
    "category": "Character Archive",
    "review": {
     "status": "unreviewed",
-    "notes": "Team recommendation blocks in es/pt (owner's pick, 2026-12-05). Teams: 4 paragraphs of 4 cards in one row = 4. Module 34 \"Visão Geral do Personagem\" (kit overview) pays base 10: Talent Overview? pending."
+    "notes": "Team recommendation blocks in es/pt (owner's pick, 2026-12-05). Teams: 4 paragraphs of 4 cards in one row = 4. Module 34 \"Visão Geral do Personagem\" (kit overview) pays base 10: Talent Overview? pending. Talent Overview module (owner)."
    }
   },
   {
@@ -563,6 +563,42 @@
    "review": {
     "status": "unreviewed",
     "notes": "Team recommendation blocks in es/pt (owner's pick, 2026-12-05)."
+   }
+  },
+  {
+   "id": "4022",
+   "lang": "it-it",
+   "category": "Character Archive",
+   "review": {
+    "status": "unreviewed",
+    "notes": "Lore quest blocks: a block with a single quest card (owner's pick, 2026-12-05). Quests: Acts III/IV (summary) and V (summary) = 2 blocks; Act IV has no summary. Owner: 4022 has one card in its second block."
+   }
+  },
+  {
+   "id": "4022",
+   "lang": "en-us",
+   "category": "Character Archive",
+   "review": {
+    "status": "unreviewed",
+    "notes": "Lore quest blocks (owner's pick, 2026-12-05)."
+   }
+  },
+  {
+   "id": "4022",
+   "lang": "ru-ru",
+   "category": "Character Archive",
+   "review": {
+    "status": "unreviewed",
+    "notes": "Lore quest blocks (owner's pick, 2026-12-05). Quests: one per chapter heading (3) + legends (2) = 5. Teammates block 100/70."
+   }
+  },
+  {
+   "id": "2850",
+   "lang": "it-it",
+   "category": "Character Archive",
+   "review": {
+    "status": "unreviewed",
+    "notes": "Lore quest section in a different format (owner's pick, 2026-12-05). Quests with sub-headings like en: Missioni storia 2 + Archon 4 + Eventi 1 = 7. Gold \"Personaggi:\" labels are not relationships (22)."
    }
   }
  ]

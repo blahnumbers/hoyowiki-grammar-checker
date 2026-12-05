@@ -92,6 +92,17 @@
   {
    "module": "Рекомендации по оружию, артефактам и отрядам",
    "included": true,
+   "name": "Teammate Recommendations",
+   "ruleId": "2.2/character-archive/teammate-recommendations",
+   "qty": 1,
+   "min": 100,
+   "max": 100,
+   "locMin": 70,
+   "locMax": 70
+  },
+  {
+   "module": "Рекомендации по оружию, артефактам и отрядам",
+   "included": true,
    "name": "Weapon Recommendations",
    "ruleId": "2.2/character-archive/weapon-recommendations",
    "qty": 14,
@@ -128,10 +139,10 @@
    "name": "Team Recommendations",
    "ruleId": "2.2/character-archive/team-recommendations",
    "qty": 6,
-   "min": 180,
-   "max": 180,
-   "locMin": 120,
-   "locMax": 120
+   "min": 120,
+   "max": 120,
+   "locMin": 60,
+   "locMax": 60
   },
   {
    "module": "Лор",
@@ -180,12 +191,12 @@
  ],
  "totals": {
   "orig": {
-   "min": 5230,
-   "max": 5230
+   "min": 5270,
+   "max": 5270
   },
   "loc": {
-   "min": 4020,
-   "max": 4020
+   "min": 4030,
+   "max": 4030
   }
  }
 }

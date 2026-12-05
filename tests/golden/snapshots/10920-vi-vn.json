@@ -139,10 +139,10 @@
    "name": "Team Recommendations",
    "ruleId": "2.2/character-archive/team-recommendations",
    "qty": 2,
-   "min": 60,
-   "max": 60,
-   "locMin": 40,
-   "locMax": 40
+   "min": 40,
+   "max": 40,
+   "locMin": 20,
+   "locMax": 20
   },
   {
    "module": "Truyền Thông",
@@ -180,12 +180,12 @@
  ],
  "totals": {
   "orig": {
-   "min": 3880,
-   "max": 3880
+   "min": 3860,
+   "max": 3860
   },
   "loc": {
-   "min": 2990,
-   "max": 2990
+   "min": 2970,
+   "max": 2970
   }
  }
 }

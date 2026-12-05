@@ -18,8 +18,8 @@ const loreHtml = `
 </tbody></table>
 <h3>История</h3><p><strong><span style="color: rgb(255, 215, 128)">История Тестовая 1</span></strong><br>Четвёртый блок.</p>
 <h1>Задания Архонтов</h1>
-<h3>Глава I</h3><p>Описание главы I.</p>
-<h3>Глава II</h3><p>Описание главы II.</p>`;
+<h3>Глава I</h3><table><tbody><tr><td><custom-entry name="Глава I" epid="11" menuid="28"></custom-entry><p>Описание главы I.</p></td></tr></tbody></table>
+<h3>Глава II</h3><table><tbody><tr><td><custom-entry name="Глава II" epid="12" menuid="28"></custom-entry><p>Описание главы II.</p></td></tr></tbody></table>`;
 
 const baseInfo = (name) =>
   JSON.stringify({ list: [{ key: "Имя:", value: [`<p>${name}</p>`], id: "baseInfo1" }] });

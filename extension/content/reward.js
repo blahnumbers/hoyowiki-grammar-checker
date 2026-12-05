@@ -199,6 +199,8 @@
     "Đề Xuất Vũ Khí & Thánh Di Vật": "Weapon and Artifact Recommendations",
     "Recomendaciones de equipamiento y compañeros de equipo": "Weapon and Artifact Recommendations",
     "Recomendações de Armas, Artefatos e Times": "Weapon and Artifact Recommendations",
+    // Portuguese keeps the Talent Overview as a module of its own (9122).
+    "Visão Geral do Personagem": "Talent Overview",
     "Relations": "Relationships",
     "Цели задания": "Quest objectives",
     "Прохождение": "Walkthrough",
@@ -1662,20 +1664,38 @@
     return mediaEntriesInElement(doc);
   }
 
-  // Character relationships (Character Archive Lore): one block per
-  // relationship text: a voice-over, a Serenitea Pot dialogue, a story...
-  // all paid alike (owner, 2026-12-05).  Each block opens with a bold gold
-  // line ("Сандроне об Алене Гильотене:", "About Cyno: Jokes", "Về Citlali...",
-  // "Sandrone :"); the wording varies by language, the formatting does not.
-  // White bold lines are sub-headings or dialogue speakers; titles under
-  // character cards use element colours (cyan, pink, blue).
-  // Every gold line of the module counts except in quest sections, which
-  // are paid per quest (countQuestDescriptions; their gold lines are labels
-  // such as "Personaggi correlati:").  Relationships can be split under
-  // several headings (10920 it: the Harbingers have their own) or have no
-  // heading at all (10920 vi, fr).
+  // Character Archive lore module: relationships 40 / 20 per block, quest
+  // descriptions 80 / 60 per quest block (owner, 2026-12-05).
+  //
+  // The module's top-level headings split it into sections: relationships,
+  // quests, or anything else (an introduction, a quote).  Headings are
+  // recognised by wording (below) or by the writer's pick in the panel; a
+  // section with gold lines (relationship blocks, quest labels such as
+  // "Characters:") whose heading is neither is flagged and
+  // pays nothing until someone picks (owner: when the format cannot be read
+  // reliably, ask).  A module without headings is all relationships (10920
+  // vi "Câu Chuyện", fr "Relations").
+  //
+  // Relationships: one per block, opened by a bold gold line
+  // ("Сандроне об Алене Гильотене:", "About Cyno: Jokes", "Về Citlali...",
+  // "Sandrone :"); the wording varies, the formatting does not.  White bold
+  // lines are sub-headings or speakers; card titles use element colours.
+  //
+  // Quests: with sub-headings (ru, en, it 2850): one per sub-heading that has
+  // a card under it ("Chapter III: Act I & II"; a "None" entry has none).
+  // Without (it 10920, 4022): one per block, a bold title followed by a
+  // summary paragraph, the batch's acts follow with their own titles and
+  // cards (10920: Acts I/II, III/IV, V/VI, VII/VIII = 4; 4022: III/IV, V = 2).
+  // Without summaries: one per bold title followed by a quest card.
+  const CHARACTER_LORE_FAMILY = "Character Archive lore";
+  const CHARACTER_LORE_OPTIONS = [
+    ["relationships", "Relationships"],
+    ["quests", "Quest descriptions"]
+  ];
+  const RELATIONSHIPS_HEADING =
+    /^(взаимоотношения с персонажами|character relationships|relationships|relazioni del personaggio|relaciones entre personajes)$/i;
   const QUEST_SECTION_HEADING =
-    /^(Задания Архонтов|Задания легенд|События|Истории путешествий|Archon Quests|Story Quests|Events|Travelers'? Tales|Missioni dell['’]Archon)$/i;
+    /^(Задания Архонтов|Задания легенд|События|Истории путешествий|Archon Quests|Story Quests|World Quests|Events|Travelers'? Tales|Missioni dell['’]Archon|Missioni storia|Eventi)$/i;
 
   function isGoldColour(colour) {
     const match = String(colour || "").match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i);
@@ -1687,37 +1707,103 @@
     return r >= 200 && g >= 150 && b <= 190 && r - b >= 60;
   }
 
-  function countCharacterLoreBlocks(html) {
+  function characterLoreCounts(html, moduleTitle) {
     const doc = new DOMParser().parseFromString(html || "", "text/html");
     const HEADINGS = "h1,h2,h3,h4,h5,h6";
-    const walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
-    let questLevel = 0;
+    const clean = (node) => String((node && node.textContent) || "").replace(/\s+/g, " ").trim();
+    const levelOf = (heading) => Number(heading.tagName[1]);
+    const headings = [...doc.body.querySelectorAll(HEADINGS)].filter((heading) => clean(heading));
+    const top = headings.length ? Math.min(...headings.map(levelOf)) : 0;
+    const isGoldBold = (element) => {
+      const coloured = element && element.closest("[style*='color']");
+      return Boolean(element && element.closest("strong,b") && coloured && isGoldColour(coloured.style.color));
+    };
+    const allBold = (paragraph) => {
+      const bold = [...paragraph.querySelectorAll("strong, b")]
+        .filter((node) => !node.parentElement.closest("strong, b"))
+        .map(clean)
+        .join(" ");
+      return bold.replace(/\s+/g, "") === clean(paragraph).replace(/\s+/g, "");
+    };
+
+    let relationships = 0;
+    let questDescriptions = 0;
+    let kind = "relationships"; // before the first heading
+    let unknown = null; // { title, content }
+    let quest = null; // { entries: [{ card }], items: ["T" | "S" | "C"] }
     let inGold = false;
-    let blocks = 0;
+    const finishSection = () => {
+      if (quest) {
+        if (quest.entries.length) {
+          questDescriptions += quest.entries.filter((entry) => entry.card).length;
+        } else {
+          let blocks = 0;
+          let titlesWithCards = 0;
+          quest.items.forEach((item, index) => {
+            if (item !== "T") return;
+            if (quest.items[index + 1] === "S") blocks += 1;
+            if (quest.items[index + 1] === "C") titlesWithCards += 1;
+          });
+          questDescriptions += blocks || titlesWithCards;
+        }
+      }
+      if (unknown && unknown.content) flagUnrecognizedSection(CHARACTER_LORE_FAMILY, unknown.title, moduleTitle);
+      quest = null;
+      unknown = null;
+    };
+
+    const walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
       if (node.nodeType === Node.ELEMENT_NODE) {
-        if (!node.matches(HEADINGS)) continue;
-        const level = Number(node.tagName[1]);
-        const title = (node.textContent || "").replace(/\s+/g, " ").trim();
-        if (QUEST_SECTION_HEADING.test(title)) questLevel = level;
-        else if (questLevel && level <= questLevel) questLevel = 0;
-        inGold = false;
+        if (node.matches(HEADINGS)) {
+          const title = clean(node);
+          inGold = false;
+          if (!title) continue;
+          if (levelOf(node) === top) {
+            const previous = kind;
+            finishSection();
+            const chosen = sectionChoice(CHARACTER_LORE_FAMILY, title);
+            if (chosen === SECTION_CHOICE_MERGE) kind = previous;
+            else if (chosen) kind = chosen;
+            else if (RELATIONSHIPS_HEADING.test(title)) kind = "relationships";
+            else if (QUEST_SECTION_HEADING.test(title)) kind = "quests";
+            else {
+              kind = "";
+              unknown = { title, content: false };
+            }
+            if (kind === "quests") quest = { entries: [], items: [] };
+          } else if (quest) {
+            quest.entries.push({ card: false });
+          }
+          continue;
+        }
+        if (node.matches(ENTRY_SELECTOR)) {
+          // Character cards ("Related characters:") are not quests.
+          if (!quest || String(node.getAttribute("menuid") || "") === "2") continue;
+          if (quest.entries.length) quest.entries[quest.entries.length - 1].card = true;
+          else if (quest.items[quest.items.length - 1] !== "C") quest.items.push("C");
+          continue;
+        }
+        if (quest && !quest.entries.length && node.tagName === "P" && !node.closest("table, tr, td")) {
+          if (clean(node) && !node.querySelector(ENTRY_SELECTOR)) {
+            // Gold bold lines are labels ("Personaggi correlati:").
+            if (!allBold(node)) quest.items.push("S");
+            else if (!isGoldBold(node.querySelector("strong, b"))) quest.items.push("T");
+          }
+        }
         continue;
       }
       if (!node.nodeValue.trim()) continue;
       const parent = node.parentElement;
       if (!parent || parent.closest(HEADINGS)) continue;
-      const coloured = parent.closest("[style*='color']");
-      const gold =
-        !questLevel &&
-        Boolean(parent.closest("strong,b")) &&
-        Boolean(coloured) &&
-        isGoldColour(coloured.style.color);
+      const gold = isGoldBold(parent);
+      if (gold && unknown) unknown.content = true;
       // A line split into several bold runs is still one block.
-      if (gold && !inGold) blocks += 1;
+      if (gold && !inGold && kind === "relationships") relationships += 1;
       inGold = gold;
     }
-    return blocks;
+    finishSection();
+    return { relationships, questDescriptions };
   }
 
   // ------------------------------------------------------------------ //
@@ -1800,12 +1886,15 @@
   // shows whole teams: Russian "Рекомендации по отрядам" lists suggested
   // characters, "Примеры отрядов" the teams, while Italian "Team consigliati"
   // and Portuguese "Recomendação de Times" show the teams themselves.
-  // Spanish "Compañeros de equipo" lists teammates by element: not teams.
+  // Blocks of suggested teammates (ru "Рекомендации по отрядам" and
+  // "Рекомендации по персонажам", es "Compañeros de equipo": characters with
+  // why they fit) pay a fixed Teammate Recommendations once (owner,
+  // 2026-12-05).
   const RECOMMENDATION_BLOCKS = [
     ["talent", /обзор талантов|talent overview|panoramica dei talenti|tổng quan thiên phú|nivel y talentos/],
     ["artifact", /артефакт|artifact|artefact|artefat|manufatt|thánh di vật/],
     ["weapon", /оруж|weapon|\barmi\b|\barmas\b|vũ khí/],
-    ["team", /отряд|team|đội hình|equipo|\btimes\b/]
+    ["team", /отряд|рекомендации по персонажам|team|đội hình|equipo|\btimes\b/]
   ];
   const TEAM_EXAMPLES_HEADING = /примеры отрядов|team examples|team consigliati|đề xuất đội hình|recomendação de times/;
 
@@ -1816,6 +1905,7 @@
     const combos = new Set();
     const teams = new Set();
     let talentOverview = false;
+    let teammates = false;
     let block = "";
     let teamExamples = false;
     let found = false;
@@ -1843,6 +1933,10 @@
         found = true;
         if (block === "talent") talentOverview = true;
         teamExamples = block === "team" && TEAM_EXAMPLES_HEADING.test(title);
+        continue;
+      }
+      if (block === "team" && !teamExamples) {
+        if (node.querySelector(ENTRY_SELECTOR)) teammates = true;
         continue;
       }
       if (tag === "p") {
@@ -1874,6 +1968,7 @@
     if (!found) return null;
     return {
       talentOverview,
+      teammates,
       weapons: [...weapons],
       sets: [...sets],
       combos: [...combos],
@@ -1886,27 +1981,6 @@
     return recommendationKeys(new DOMParser().parseFromString(html, "text/html").body);
   }
 
-  function countQuestDescriptions(html) {
-    const doc = new DOMParser().parseFromString(html || "", "text/html");
-    const headings = [...doc.querySelectorAll("h1,h2,h3,h4")]
-      .map((heading) => (heading.textContent || "").trim())
-      .filter(Boolean);
-    const sectionRe = QUEST_SECTION_HEADING;
-    let inSection = false;
-    let count = 0;
-    for (const title of headings) {
-      if (sectionRe.test(title)) {
-        inSection = true;
-        continue;
-      }
-      if (/^(Взаимоотношения с персонажами|Relationships)$/i.test(title)) {
-        inSection = false;
-        continue;
-      }
-      if (inSection) count += 1;
-    }
-    return count;
-  }
 
   // Module names and the menu from the English version of the same entry.
   // Rule sheets are English, so this makes the matching independent of the
@@ -2045,12 +2119,10 @@
               const media = mediaEntriesInDoc(doc);
               entry.mediaRich = (entry.mediaRich || 0) + media.rich;
               entry.mediaLink = (entry.mediaLink || 0) + media.link;
-              // Counted for every free-form module: its title may be in any
-              // language; characterLoreRows pays only the lore module.
-              entry.characterLore = {
-                relationships: countCharacterLoreBlocks(payload.data),
-                questDescriptions: countQuestDescriptions(payload.data)
-              };
+              // Kept for every free-form module: its title may be in any
+              // language.  Scored when the panel renders (characterLoreRows),
+              // so a section picked in the panel counts at once.
+              entry.customHtml = (entry.customHtml || "") + payload.data;
               if (/рекомендац|recommend/.test(name)) {
                 entry.recommendations = recommendationKeysFromHtml(payload.data);
               }
@@ -2351,6 +2423,7 @@
   // Option lists for the unrecognised-heading picker, per category.
   function sectionChoiceOptions(family) {
     if (family === RESOURCE_FAMILY) return RESOURCE_SECTION_OPTIONS;
+    if (family === CHARACTER_LORE_FAMILY) return CHARACTER_LORE_OPTIONS;
     return [];
   }
 
@@ -3313,7 +3386,7 @@
           }
         }
         if (remote.mentionRows != null) module.mentionRows = remote.mentionRows;
-        if (remote.characterLore) module.characterLore = remote.characterLore;
+        if (remote.customHtml != null) module.customHtml = remote.customHtml;
         if (remote.recommendations) module.recommendations = remote.recommendations;
         if (remote.mediaRich != null) {
           module.mediaRich = remote.mediaRich;
@@ -7360,15 +7433,19 @@
 
   const RECOMMENDATION_FIELDS = [
     ["Talent Overview", "talentOverview"],
+    ["Teammate Recommendations", "teammates"],
     ["Weapon Recommendations", "weapons"],
     ["Artifact Recommendations", "sets"],
     ["Artifact Recommendations: 2+2 set", "combos"],
     ["Team Recommendations", "teams"]
   ];
 
+  // Paid once when present, not per key.
+  const RECOMMENDATION_FLAGS = new Set(["talentOverview", "teammates"]);
+
   function recommendationTotal(keys, field) {
     if (!keys) return 0;
-    if (field === "talentOverview") return keys.talentOverview ? 1 : 0;
+    if (RECOMMENDATION_FLAGS.has(field)) return keys[field] ? 1 : 0;
     return (keys[field] || []).length;
   }
 
@@ -7388,8 +7465,8 @@
       if (!rule) continue;
       const before = recommendationTotal(oldKeys, field);
       const added =
-        field === "talentOverview"
-          ? newKeys.talentOverview && !(oldKeys && oldKeys.talentOverview) ? 1 : 0
+        RECOMMENDATION_FLAGS.has(field)
+          ? newKeys[field] && !(oldKeys && oldKeys[field]) ? 1 : 0
           : (newKeys[field] || []).filter(
               (key) => !((oldKeys && oldKeys[field]) || []).includes(key)
             ).length;
@@ -8185,8 +8262,11 @@
     };
   }
 
-  function characterLoreRows(module) {
-    const lore = module.characterLore || { relationships: 0, questDescriptions: 0 };
+  // html: the module's markup (the published one by default).
+  function characterLoreRows(module, html) {
+    const root = moduleRoot(module);
+    const markup = html != null ? html : module.customHtml != null ? module.customHtml : root ? root.innerHTML : "";
+    const lore = characterLoreCounts(markup, module.title);
     const rows = [];
     // Rewards 2.2: 40 per relationship, localization 20.
     const relationship = flatRow(module, "char-relationship", "Relationship", lore.relationships, 40, 20);
@@ -9578,16 +9658,10 @@
 
   // Character Archive Lore: relationships 40 / 20 and quest descriptions
   // 80 / 60, counted in the module's markup.
-  function characterLoreSummary(module, element) {
+  function characterLoreSummary(module, element, quiet = false) {
     if (!element) return null;
-    const html = element.innerHTML || "";
-    return characterLoreRows({
-      ...module,
-      characterLore: {
-        relationships: countCharacterLoreBlocks(html),
-        questDescriptions: countQuestDescriptions(html)
-      }
-    }).map((row) => ({
+    const score = () => characterLoreRows(module, element.innerHTML || "");
+    return (quiet ? withoutSectionFlags(score) : score()).map((row) => ({
       group: row.rule.id,
       rule: row.rule,
       quantity: row.quantity,

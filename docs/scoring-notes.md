@@ -147,20 +147,35 @@ The section title does not have to be literally "Relationships".
   story component and Lore on a free-form module.
 - Recommendations block headings are matched in ru, en, it, vi, es and pt
   (owner: add languages' strings; list in docs/localized-strings.md).
-  Teams are paid only from the block that shows whole teams: ru "Примеры
-  отрядов", it "Team consigliati", vi "Đề Xuất Đội Hình", pt "Recomendação
-  de Times".  One team per table row with cards (a row without cards is a
-  label), or per paragraph of cards only (pt: four in one row).  Russian
-  "Рекомендации по отрядам" (suggested characters) is not paid; Spanish
-  "Compañeros de equipo" (teammates by element: Hydro 7, Geo 6, Flexible 2)
-  neither, pending the owner.  Modules laid out as one big table (es, pt)
-  work; a label column ("3★", "4 piezas", "2 + 2 piezas") is skipped and
-  each cell after it is one suggestion.  Results: 10920 it 3 teams, vi 2;
-  9122 pt 4 (+ 8 weapons, 2 sets, 1 2+2), es 10 weapons, 2 sets, 2 2+2.
-  (2026-12-05)
-- Quest descriptions in the lore module are counted per quest heading under
-  a quest section heading.  10920 it writes each quest as a card with a bold
-  title in a table cell, not a heading: 0 quest descriptions there, open.  The editor and the audit count the old and the new
+- Teams (owner, 2026-12-05): **20 / 10 per team** (the sheet's 30 / 20 is
+  changed in tools/normalize_rewards.py), plus a fixed **100 / 70 Teammate
+  Recommendations** once when the module has a block of suggested teammates
+  (ru "Рекомендации по отрядам" / "Рекомендации по персонажам", es
+  "Compañeros de equipo": characters with why they fit).  Teams are paid
+  from the block that shows whole teams: ru "Примеры отрядов", it "Team
+  consigliati", vi "Đề Xuất Đội Hình", pt "Recomendação de Times".  One team
+  per table row with cards (a row without cards is a label), or per
+  paragraph of cards only (pt: four in one row).
+- Modules laid out as one big table (es, pt) work; a label column ("3★",
+  "4 piezas", "2 + 2 piezas") is skipped and each cell after it is one
+  suggestion.  10920 ru: the "Рекомендации по персонажам" rows were paid as
+  artifact sets (5 + 5 2+2); now teammates, artifacts 2 + 2.
+- Portuguese keeps the Talent Overview as a module of its own ("Visão Geral
+  do Personagem", 9122): it is the Talent Overview (owner).
+- Lore module sections (owner, 2026-12-05): top-level headings are
+  relationships, quests, or other text.  A section whose heading is not
+  recognised and that has gold lines is flagged with the picker
+  (Relationships / Quest descriptions / not paid / part of the section
+  above) and pays nothing until picked: "when the format cannot be read
+  reliably, ask".  Text-only sections (intro, quotes) are not flagged.  10920
+  it: "Gli Undici Messaggeri dei Fatui" (the Harbingers' relationships).
+- Quest descriptions, 80 / 60 per logical quest block (owner): with
+  sub-headings (ru, en, it 2850) one per sub-heading with a card under it
+  (2850 en: 7, was 12 with "World Quests", "None", "Other References" and
+  bulletin boards); without (it 10920, 4022) one per bold title followed by
+  a summary paragraph: the summary opens a batch of acts (10920: 4, 4022:
+  Acts III/IV and V = 2).  Not "quest cards / 2": 4022 has one card in its
+  second block.  The editor and the audit count the old and the new
   markup and pay what was added (a new relationship = 40 / 20).
 - Gallery: 10 per image, the main picture included (11163: 1 + 7 = 8).  The
   audit counts it too.

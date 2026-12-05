@@ -70,13 +70,13 @@
   {
    "module": "Visão Geral do Personagem",
    "included": true,
-   "name": "Visão Geral do Personagem",
-   "ruleId": "base-edit",
+   "name": "Talent Overview",
+   "ruleId": "2.2/character-archive/talent-overview",
    "qty": 1,
-   "min": 10,
-   "max": 10,
-   "locMin": 10,
-   "locMax": 10
+   "min": 80,
+   "max": 80,
+   "locMin": 60,
+   "locMax": 60
   },
   {
    "module": "Recomendações de Armas, Artefatos e Times",
@@ -117,10 +117,10 @@
    "name": "Team Recommendations",
    "ruleId": "2.2/character-archive/team-recommendations",
    "qty": 4,
-   "min": 120,
-   "max": 120,
-   "locMin": 80,
-   "locMax": 80
+   "min": 80,
+   "max": 80,
+   "locMin": 40,
+   "locMax": 40
   },
   {
    "module": "Mídia",
@@ -169,12 +169,12 @@
  ],
  "totals": {
   "orig": {
-   "min": 1740,
-   "max": 1740
+   "min": 1770,
+   "max": 1770
   },
   "loc": {
-   "min": 1480,
-   "max": 1480
+   "min": 1490,
+   "max": 1490
   }
  }
 }

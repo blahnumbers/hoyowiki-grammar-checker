@@ -128,21 +128,32 @@
    "name": "Team Recommendations",
    "ruleId": "2.2/character-archive/team-recommendations",
    "qty": 3,
-   "min": 90,
-   "max": 90,
-   "locMin": 60,
-   "locMax": 60
+   "min": 60,
+   "max": 60,
+   "locMin": 30,
+   "locMax": 30
   },
   {
    "module": "Storia",
    "included": true,
    "name": "Relationship",
    "ruleId": "char-relationship",
-   "qty": 19,
-   "min": 760,
-   "max": 760,
-   "locMin": 380,
-   "locMax": 380
+   "qty": 3,
+   "min": 120,
+   "max": 120,
+   "locMin": 60,
+   "locMax": 60
+  },
+  {
+   "module": "Storia",
+   "included": true,
+   "name": "Quest Description",
+   "ruleId": "char-quest-description",
+   "qty": 4,
+   "min": 320,
+   "max": 320,
+   "locMin": 240,
+   "locMax": 240
   },
   {
    "module": "Media",
@@ -180,12 +191,15 @@
  ],
  "totals": {
   "orig": {
-   "min": 2400,
-   "max": 2400
+   "min": 2050,
+   "max": 2050
   },
   "loc": {
-   "min": 1810,
-   "max": 1810
+   "min": 1700,
+   "max": 1700
   }
- }
+ },
+ "unrecognized": [
+  "«Gli Undici Messaggeri dei Fatui» (Storia)"
+ ]
 }

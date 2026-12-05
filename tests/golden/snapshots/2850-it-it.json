@@ -1,0 +1,213 @@
+{
+ "entry": "2850-it-it",
+ "rows": [
+  {
+   "module": "Attributi",
+   "included": true,
+   "name": "Icon & Description / Attributes",
+   "ruleId": "2.2/character-archive+npc/icon-description+attributes",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Ascensione",
+   "included": true,
+   "name": "Ascend",
+   "ruleId": "2.2/character-archive/ascend",
+   "qty": 1,
+   "min": 100,
+   "max": 100,
+   "locMin": 70,
+   "locMax": 70
+  },
+  {
+   "module": "Galleria",
+   "included": true,
+   "name": "Gallery",
+   "ruleId": "2.2/character-archive+npc/gallery",
+   "qty": 6,
+   "min": 60,
+   "max": 60,
+   "locMin": 60,
+   "locMax": 60
+  },
+  {
+   "module": "Talenti",
+   "included": true,
+   "name": "Talents",
+   "ruleId": "2.2/character-archive/talents",
+   "qty": 1,
+   "min": 200,
+   "max": 200,
+   "locMin": 200,
+   "locMax": 200
+  },
+  {
+   "module": "Costellazioni",
+   "included": true,
+   "name": "Constellation",
+   "ruleId": "2.2/character-archive/constellation",
+   "qty": 1,
+   "min": 100,
+   "max": 100,
+   "locMin": 100,
+   "locMax": 100
+  },
+  {
+   "module": "Raccolta video",
+   "included": true,
+   "name": "Video Collection",
+   "ruleId": "2.2/character-archive/video-collection",
+   "qty": 24,
+   "min": 240,
+   "max": 240,
+   "locMin": 240,
+   "locMax": 240
+  },
+  {
+   "module": "Armi e manufatti consigliati",
+   "included": true,
+   "name": "Talent Overview",
+   "ruleId": "2.2/character-archive/talent-overview",
+   "qty": 1,
+   "min": 80,
+   "max": 80,
+   "locMin": 60,
+   "locMax": 60
+  },
+  {
+   "module": "Armi e manufatti consigliati",
+   "included": true,
+   "name": "Weapon Recommendations",
+   "ruleId": "2.2/character-archive/weapon-recommendations",
+   "qty": 8,
+   "min": 400,
+   "max": 400,
+   "locMin": 320,
+   "locMax": 320
+  },
+  {
+   "module": "Armi e manufatti consigliati",
+   "included": true,
+   "name": "Artifact Recommendations",
+   "ruleId": "2.2/character-archive/artifact-recommendations",
+   "qty": 3,
+   "min": 150,
+   "max": 150,
+   "locMin": 120,
+   "locMax": 120
+  },
+  {
+   "module": "Armi e manufatti consigliati",
+   "included": true,
+   "name": "Artifact Recommendations: 2+2 set",
+   "ruleId": "2.2/character-archive/artifact-recommendations-2-2-set",
+   "qty": 2,
+   "min": 50,
+   "max": 50,
+   "locMin": 30,
+   "locMax": 30
+  },
+  {
+   "module": "Armi e manufatti consigliati",
+   "included": true,
+   "name": "Team Recommendations",
+   "ruleId": "2.2/character-archive/team-recommendations",
+   "qty": 11,
+   "min": 220,
+   "max": 220,
+   "locMin": 110,
+   "locMax": 110
+  },
+  {
+   "module": "Storia",
+   "included": true,
+   "name": "Relationship",
+   "ruleId": "char-relationship",
+   "qty": 22,
+   "min": 880,
+   "max": 880,
+   "locMin": 440,
+   "locMax": 440
+  },
+  {
+   "module": "Storia",
+   "included": true,
+   "name": "Quest Description",
+   "ruleId": "char-quest-description",
+   "qty": 7,
+   "min": 560,
+   "max": 560,
+   "locMin": 420,
+   "locMax": 420
+  },
+  {
+   "module": "Media",
+   "included": true,
+   "name": "Media",
+   "ruleId": "media-module",
+   "qty": 16,
+   "min": 800,
+   "max": 800,
+   "locMin": 640,
+   "locMax": 640
+  },
+  {
+   "module": "Abstract",
+   "included": true,
+   "name": "Icon & Description / Attributes",
+   "ruleId": "2.2/character-archive+npc/icon-description+attributes",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Description",
+   "included": true,
+   "name": "Character Stories (pushed)",
+   "ruleId": "2.2/character-archive/character-stories",
+   "qty": 1,
+   "min": 100,
+   "max": 100,
+   "locMin": 100,
+   "locMax": 100
+  },
+  {
+   "module": "Voice-Over",
+   "included": true,
+   "name": "Voice-Over",
+   "ruleId": "voice-over-full",
+   "qty": 1,
+   "min": 100,
+   "max": 100,
+   "locMin": 100,
+   "locMax": 100
+  },
+  {
+   "module": "Additional Information",
+   "included": true,
+   "name": "Additional Information",
+   "ruleId": "base-edit",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  }
+ ],
+ "totals": {
+  "orig": {
+   "min": 4070,
+   "max": 4070
+  },
+  "loc": {
+   "min": 3040,
+   "max": 3040
+  }
+ }
+}

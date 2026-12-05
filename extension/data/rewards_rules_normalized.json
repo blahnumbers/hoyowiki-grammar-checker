@@ -2260,20 +2260,6 @@
     ]
    ],
    "reward": {
-    "raw": "30 per team",
-    "variants": [
-     {
-      "unit": "team",
-      "min": 30.0,
-      "max": 30.0,
-      "note": ""
-     }
-    ],
-    "tiers": [],
-    "thresholds": [],
-    "note": ""
-   },
-   "localization": {
     "raw": "20 per team",
     "variants": [
      {
@@ -2285,7 +2271,21 @@
     ],
     "tiers": [],
     "thresholds": [],
-    "note": ""
+    "note": "owner decision"
+   },
+   "localization": {
+    "raw": "10 per team",
+    "variants": [
+     {
+      "unit": "team",
+      "min": 10.0,
+      "max": 10.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": "owner decision"
    }
   },
   {
@@ -5871,6 +5871,58 @@
     "tiers": [],
     "thresholds": [],
     "note": ""
+   }
+  },
+  {
+   "id": "2.2/character-archive/teammate-recommendations",
+   "row": null,
+   "table": "featured",
+   "heading": "Owner decision (not in the sheet)",
+   "categories": [
+    "Characters"
+   ],
+   "subcategories": [
+    "Character Archive"
+   ],
+   "sections": [
+    "Teammate Recommendations"
+   ],
+   "sectionNorm": [
+    "teammate recommendations"
+   ],
+   "sectionTokens": [
+    [
+     "recommendations",
+     "teammate"
+    ]
+   ],
+   "reward": {
+    "raw": "100",
+    "variants": [
+     {
+      "unit": "flat",
+      "min": 100.0,
+      "max": 100.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": "owner decision"
+   },
+   "localization": {
+    "raw": "70",
+    "variants": [
+     {
+      "unit": "flat",
+      "min": 70.0,
+      "max": 70.0,
+      "note": ""
+     }
+    ],
+    "tiers": [],
+    "thresholds": [],
+    "note": "owner decision"
    }
   }
  ]
