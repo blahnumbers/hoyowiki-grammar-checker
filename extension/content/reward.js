@@ -3368,6 +3368,8 @@
             signature: module.signature || "",
             mediaRich: module.mediaRich || 0,
             mediaLink: module.mediaLink || 0,
+            // Resource rows at the Edit click (the stored baseline has no DOM).
+            ...baselineResourceRows(analysis.menu, module, module.element),
             subsections: Object.fromEntries(
               (module.subsections || []).map((subsection) => [
                 subsection.key,
@@ -3441,6 +3443,7 @@
     for (const module of analysis.modules || []) {
       const id = String(module.id || "");
       let content;
+      let published = null;
       if (id === "0") {
         const desc = String(page.desc || "");
         content = {
@@ -3449,7 +3452,7 @@
           rawLength: desc.length
         };
       } else {
-        let published = publishedById.get(id);
+        published = publishedById.get(id);
         if (!published && (module.titleEn || module.title)) {
           const target = normalise(module.titleEn || module.title);
           published = (page.modules || []).find(
@@ -3472,7 +3475,11 @@
           sectionMap.get(normalise(subsection.titleEn || ""));
         subsections[subsection.key] = { content: found || emptyContent() };
       }
-      modules[module.key] = { content, subsections };
+      modules[module.key] = {
+        content,
+        subsections,
+        ...baselineResourceRows(analysis.menu, module, published ? apiModuleElement(published) : null)
+      };
     }
     return {
       entryId: analysis.entryId,
@@ -3826,6 +3833,7 @@
         signature: module.signature || "",
         mediaRich: module.mediaRich || 0,
         mediaLink: module.mediaLink || 0,
+        ...baselineResourceRows(state.analysis && state.analysis.menu, module, module.element),
         subsections: Object.fromEntries(
           (module.subsections || []).map((subsection) => [
             subsection.key,
@@ -3899,7 +3907,9 @@
     const timeline = isTimelineModule(module);
     const recommendations =
       analysis.menu === "Character Archive" && isRecommendationsModule(module);
-    if (!mediaModule && !tableWhole && !timeline && !recommendations) for (const subsection of module.subsections || []) {
+    const resourceRows =
+      analysis.menu === "Teyvat's Resources" ? resourceEditRows(module, base, `edit|${module.key}`) : null;
+    if (!mediaModule && !tableWhole && !timeline && !recommendations && !resourceRows) for (const subsection of module.subsections || []) {
       const baseSubsection = base.subsections[subsection.key] || { content: emptyContent() };
       const subsectionDelta = cachedDiffUnits(
         baseSubsection.content,
@@ -4152,6 +4162,8 @@
         50
       );
       if (row) rows.push({ ...row, delta: moduleDelta });
+    } else if (resourceRows && !correctionsOnly) {
+      for (const row of resourceRows) rows.push({ ...row, delta: moduleDelta });
     } else if (recommendations && !correctionsOnly) {
       for (const row of recommendationEditResult(
         candidates,
@@ -4410,7 +4422,8 @@
           subsections: (entry && entry.subsections) || {},
           signature,
           mediaRich: (entry && entry.mediaRich) || content.mediaRich || 0,
-          mediaLink: (entry && entry.mediaLink) || content.mediaLink || 0
+          mediaLink: (entry && entry.mediaLink) || content.mediaLink || 0,
+          ...(entry && entry.resourceRows !== undefined ? { resourceRows: entry.resourceRows } : {})
         };
       };
       let base;
@@ -5944,6 +5957,25 @@
   // An API module in the shape scoreModuleEdit expects (the editor builds the
   // same shape from its DOM).  `content` is given for Abstract (id 0), whose
   // text is the page description.
+  // A revision's module HTML as a detached DOM, for scorers that read
+  // structure (Teyvat's Resources).
+  function apiModuleElement(apiModule) {
+    const element = document.createElement("div");
+    for (const component of (apiModule && apiModule.components) || []) {
+      const payload = parseComponentData(component);
+      if (!payload || typeof payload.data !== "string" || !payload.data) continue;
+      const doc = new DOMParser().parseFromString(payload.data, "text/html");
+      element.append(...[...doc.body.childNodes].map((node) => document.importNode(node, true)));
+    }
+    return element;
+  }
+
+  // Resource rows to keep in an editor baseline (plain data: baselines are
+  // stored), or nothing outside Teyvat's Resources.
+  function baselineResourceRows(menu, module, element) {
+    return menu === "Teyvat's Resources" ? { resourceRows: resourceRowsSummary(module, element) } : {};
+  }
+
   function scoringModuleFromApi(apiModule, { key, id, title, titleEn, content }) {
     const moduleContent = content || (apiModule ? extractContent(apiModule) : emptyContent());
     const subsections = [];
@@ -5953,6 +5985,7 @@
       const doc = new DOMParser().parseFromString(payload.data, "text/html");
       subsections.push(...buildSubsections(doc.body, key));
     }
+    const element = apiModuleElement(apiModule);
     const headings = moduleContent.headings || [];
     return {
       key,
@@ -5960,6 +5993,7 @@
       title,
       titleEn,
       components: (apiModule && apiModule.components) || [],
+      element,
       content: moduleContent,
       subsections,
       headings,
@@ -5999,6 +6033,7 @@
         })
       ),
       signature: "",
+      element: oldModule.element || null,
       mediaRich: oldModule.mediaRich || 0,
       mediaLink: oldModule.mediaLink || 0
     };
@@ -9325,6 +9360,74 @@
           )
         ]
       : null;
+  }
+
+  // Teyvat's Resources in the editor and the audit: the article view's rows
+  // for the old and the new state of a module, read from the module's own
+  // DOM (never the English structure: an edit is what the writer changed).
+  // The change pays what each row group gained.
+  function resourceRowGroup(row) {
+    const stem = String(row.rule.id).replace(/(-\d+)+$/, "");
+    if (stem === "resource-cooking-ingredient") return stem;
+    return `${stem}|${row.rule.sections[0] || ""}`;
+  }
+
+  function resourceRowsSummary(module, element) {
+    if (!element) return null;
+    const rows = resourcesRows({ ...module, element, structureElement: null });
+    if (rows == null) return null;
+    return rows.map((row) => ({
+      group: resourceRowGroup(row),
+      rule: row.rule,
+      quantity: row.quantity,
+      reward: row.reward,
+      localization: row.localization
+    }));
+  }
+
+  /**
+   * Edit rows for a resource module, or null when resource scoring does not
+   * claim it (or the old state is unknown: an editor baseline from an older
+   * version).
+   */
+  function resourceEditRows(module, base, keyPrefix) {
+    const now = resourceRowsSummary(module, module.element);
+    let old;
+    if (base.resourceRows !== undefined) old = base.resourceRows;
+    else if (!contentHasData(base.content)) old = [];
+    else if (base.element) old = resourceRowsSummary(module, base.element);
+    else return null;
+    if (now == null && old == null) return null;
+    const zero = () => ({ quantity: 0, reward: 0, rewardMax: 0, loc: 0, locMax: 0 });
+    const groups = new Map();
+    const add = (list, side) => {
+      for (const row of list || []) {
+        const group = groups.get(row.group) || { rule: row.rule, old: zero(), now: zero() };
+        if (side === "now") group.rule = row.rule;
+        const total = group[side];
+        total.quantity += row.quantity;
+        total.reward += row.reward.min;
+        total.rewardMax += row.reward.max;
+        total.loc += row.localization.min;
+        total.locMax += row.localization.max;
+        groups.set(row.group, group);
+      }
+    };
+    add(old, "old");
+    add(now, "now");
+    const rows = [];
+    for (const [name, group] of groups) {
+      const gain = (key) => Math.max(0, group.now[key] - group.old[key]);
+      if (!gain("reward") && !gain("loc")) continue;
+      rows.push({
+        rule: group.rule,
+        key: `${keyPrefix}|${name}`,
+        quantity: Math.max(1, group.now.quantity - group.old.quantity),
+        reward: { min: gain("reward"), max: gain("rewardMax") },
+        localization: { min: gain("loc"), max: gain("locMax") }
+      });
+    }
+    return rows;
   }
 
   function resourcesRows(module, candidates, allModules) {

@@ -49,6 +49,11 @@ Decisions are dated; add new ones at the end of the relevant section.
   Crystal: 21 + 13 + 1). The Properties module is recognised by its id (41)
   even when renamed ("Сокровищница" in 3678). A title-only table such as
   "Source" pays nothing.
+- Editor and moderator audit use the same rows as the article view: the
+  module is scored before and after the change, and each row group (Forging,
+  Usage, a currency section…) pays what it gained. A change that adds no
+  table or row is the base edit reward. Edits are measured on the page's own
+  content, not on the English structure (2026-12-05).
 - Rates that exist only in code, confirmed as they are: Location 20/10 per
   table with a picture, 10/10 without; Purchases and Transmutation 20/10 for
   one row, 10/5 per row for more; Ways to Obtain 20/10 per row of a
