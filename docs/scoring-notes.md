@@ -125,6 +125,20 @@ The section title does not have to be literally "Relationships".
   tier: a third suggestion pays 100 - 50 = 50 / 70 - 30 = 40, a second pays 0.
   A change that adds no recommendation (notes, stats) is a content edit.
   (2026-12-05, confirmed by owner)
+- Lore module ("Лор"; RU uses it for "Взаимоотношения с персонажами"):
+  40 / 20 per relationship and 80 / 60 per quest description, counted in
+  the module's markup.  The editor and the audit count the old and the new
+  markup and pay what was added (a new relationship = 40 / 20).
+- Gallery: 10 per image, the main picture included (11163: 1 + 7 = 8).  The
+  audit counts it too.
+- Lore by the check list or by words (all categories): one calculation for
+  all three modes.  Each "Lore" sheet row is paid once, to the first
+  matching lore section; localization is 0.8 x 0.7 per English word for the
+  Lore section itself, the sheet value for other lore kinds; the special
+  lore author is paid by words (RU x0.8, EN x0.65, localization 70%).  An
+  edit that extends a lore section pays the share of words it added.
+- All three modes agree on the Character Archive test articles (11163,
+  11827, 2850 ru/en). (2026-12-05)
 
 ## Timeline
 

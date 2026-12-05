@@ -1304,6 +1304,97 @@
     );
   }
 
+  // ------------------------------------------------------------------ //
+  // Lore: one calculation for the article view, the editor and the audit
+  //
+  // Lore-kind sections (Lore, Definitions Events/Areas, Archon Quests…) are
+  // paid from the check list's "Lore" sheet: each sheet row once, to the
+  // first matching section; localization is 0.8 × 0.7 per English word for
+  // the Lore section itself, the sheet value for the others.  The special
+  // lore author is paid by words instead (RU ×0.8, EN ×0.65, localization
+  // 70%).  A first fill pays the whole amount; a later edit pays the share
+  // of words it added.
+  //
+  // items: [{ module, delta }] in page order, only modules that may be paid
+  // (delta null or with empty old content = first fill).  Returns
+  // [{ item, kind, words, reward, localization, row }].
+  // ------------------------------------------------------------------ //
+  function loreResults(items, menu, checklist, special) {
+    const sheetRows =
+      checklist && checklist.kind === "lore"
+        ? (checklist.rows || []).filter((row) => !row.kind || row.kind === "lore")
+        : [];
+    if (!special && !sheetRows.length) return [];
+    const label = special
+      ? t("checklist.loreWords", "Lore (by words, ID 237301566)")
+      : t("checklist.lore", "Lore (check list)");
+    const usedRows = new Set();
+    const results = [];
+    for (const item of items) {
+      const kind = moduleLoreKind(item, menu);
+      if (!kind) continue;
+      const delta = item.delta || null;
+      const currentWords = countLoreWords(item.module);
+      const firstFill = !delta || !contentHasData(delta.oldContent);
+      const words = firstFill ? currentWords : addedLoreWords(delta);
+      if (!words) continue;
+      const share = (value) =>
+        firstFill ? value : roundReward(value * (words / Math.max(currentWords, words)));
+      let reward;
+      let localization;
+      if (special) {
+        reward = roundReward(words * specialLoreRate(item.module));
+        localization = roundReward(reward * 0.7);
+      } else {
+        let chosen = loreRowsForKind(sheetRows, kind).filter((row) => !usedRows.has(row));
+        if (!chosen.length) {
+          chosen = sheetRows.filter(
+            (row) => !usedRows.has(row) && !/[()]/.test(String(row.name || ""))
+          );
+        }
+        if (!chosen.length) chosen = sheetRows.filter((row) => !usedRows.has(row));
+        if (!chosen.length) continue;
+        chosen.forEach((row) => usedRows.add(row));
+        const full = roundReward(
+          chosen.reduce(
+            (sum, row) => sum + (Number(row.reward) || 0) + (Number(row.additional) || 0),
+            0
+          )
+        );
+        if (!full) continue;
+        const fullLocalization =
+          kind === "lore"
+            ? roundReward(loreLocalizationWords(item.module) * SPECIAL_LORE_RATE_RU * 0.7)
+            : full;
+        reward = share(full);
+        localization = share(fullLocalization);
+      }
+      if (!reward) continue;
+      localization = Math.min(localization, reward);
+      const id = special ? "special-lore-words" : `checklist-lore-${kind}`;
+      results.push({
+        item,
+        kind,
+        words,
+        reward,
+        localization,
+        row: {
+          rule: {
+            id,
+            sections: [label],
+            reward: { variants: [{ unit: "flat", min: reward, max: reward }] },
+            localization: { variants: [{ unit: "flat", min: localization, max: localization }] }
+          },
+          key: `${id}|${item.module.key}`,
+          quantity: 1,
+          reward: { min: reward, max: reward },
+          localization: { min: localization, max: localization }
+        }
+      });
+    }
+    return results;
+  }
+
   function checklistScope(rows) {
     if (!rows || !rows.length) return null;
     const first = rows[0];
@@ -3406,7 +3497,7 @@
             mediaRich: module.mediaRich || 0,
             mediaLink: module.mediaLink || 0,
             // Resource rows at the Edit click (the stored baseline has no DOM).
-            ...baselineResourceRows(analysis.menu, module, module.element),
+            ...baselineMarkup(analysis.menu, module, module.element),
             subsections: Object.fromEntries(
               (module.subsections || []).map((subsection) => [
                 subsection.key,
@@ -3515,7 +3606,7 @@
       modules[module.key] = {
         content,
         subsections,
-        ...baselineResourceRows(analysis.menu, module, published ? apiModuleElement(published) : null)
+        ...baselineMarkup(analysis.menu, module, published ? apiModuleElement(published) : null)
       };
     }
     return {
@@ -3862,7 +3953,7 @@
         signature: module.signature || "",
         mediaRich: module.mediaRich || 0,
         mediaLink: module.mediaLink || 0,
-        ...baselineResourceRows(state.analysis && state.analysis.menu, module, module.element),
+        ...baselineMarkup(state.analysis && state.analysis.menu, module, module.element),
         subsections: Object.fromEntries(
           (module.subsections || []).map((subsection) => [
             subsection.key,
@@ -3936,9 +4027,8 @@
     const timeline = isTimelineModule(module);
     const recommendations =
       analysis.menu === "Character Archive" && isRecommendationsModule(module);
-    const resourceRows =
-      analysis.menu === "Teyvat's Resources" ? resourceEditRows(module, base, `edit|${module.key}`) : null;
-    if (!mediaModule && !tableWhole && !timeline && !recommendations && !resourceRows) for (const subsection of module.subsections || []) {
+    const markupRows = editRowsFromMarkup(analysis.menu, module, base, `edit|${module.key}`);
+    if (!mediaModule && !tableWhole && !timeline && !recommendations && !markupRows) for (const subsection of module.subsections || []) {
       const baseSubsection = base.subsections[subsection.key] || { content: emptyContent() };
       const subsectionDelta = cachedDiffUnits(
         baseSubsection.content,
@@ -4191,8 +4281,8 @@
         50
       );
       if (row) rows.push({ ...row, delta: moduleDelta });
-    } else if (resourceRows && !correctionsOnly) {
-      for (const row of resourceRows) rows.push({ ...row, delta: moduleDelta });
+    } else if (markupRows && !correctionsOnly) {
+      for (const row of markupRows) rows.push({ ...row, delta: moduleDelta });
     } else if (recommendations && !correctionsOnly) {
       for (const row of recommendationEditResult(
         candidates,
@@ -4458,6 +4548,7 @@
           signature,
           mediaRich: (entry && entry.mediaRich) || content.mediaRich || 0,
           mediaLink: (entry && entry.mediaLink) || content.mediaLink || 0,
+          ...(entry && entry.moduleHtml !== undefined ? { moduleHtml: entry.moduleHtml } : {}),
           ...(entry && entry.resourceHtml !== undefined ? { resourceHtml: entry.resourceHtml } : {}),
           ...(entry && entry.resourceRows !== undefined ? { resourceRows: entry.resourceRows } : {})
         };
@@ -4664,85 +4755,27 @@
       }
     }
 
-    // Lore sections are paid from the "Lore" sheet of the check list, or by
-    // words for the special lore author.  When the writer extends the same
-    // lore section in pieces, pay only the added share.
-    const loreChecklist = editorLoreChecklist;
-    if (
-      (loreChecklist && loreChecklist.kind === "lore") ||
+    // Lore-kind sections: the article view's calculation (loreResults); an
+    // edit that extends a lore section pays the share of words it added.
+    const loreChecklist =
+      editorLoreChecklist && editorLoreChecklist.kind === "lore" ? editorLoreChecklist : null;
+    for (const result of loreResults(
+      modules.filter((item) => !item.module.virtual),
+      analysis.menu,
+      loreChecklist,
       isSpecialLoreAuthor()
-    ) {
-      const loreRows = ((loreChecklist && loreChecklist.rows) || []).filter(
-        (row) => !row.kind || row.kind === "lore"
-      );
-      const loreLabel = isSpecialLoreAuthor()
-        ? t("checklist.loreWords", "Lore (by words, ID 237301566)")
-        : t("checklist.lore", "Lore (check list)");
-      for (const item of modules) {
-        if (item.module.virtual) continue;
-        const kind = moduleLoreKind(item, analysis.menu);
-        if (!kind) continue;
-        const delta = item.delta || null;
-        const currentWords = countLoreWords(item.module);
-        const englishWords = loreLocalizationWords(item.module);
-        const firstFill = !delta || !contentHasData(delta.oldContent);
-        const addedWords = firstFill
-          ? currentWords
-          : delta
-            ? addedLoreWords(delta)
-            : 0;
-        if (!addedWords) continue;
-        let value = 0;
-        if (isSpecialLoreAuthor()) {
-          value = roundReward(addedWords * specialLoreRate(item.module));
-        } else {
-          const full = roundReward(loreSheetTotal(loreRows, kind));
-          if (!full) continue;
-          value = firstFill
-            ? full
-            : roundReward(full * (addedWords / Math.max(currentWords, addedWords)));
-        }
-        if (!value) continue;
-        const addedEnglish = firstFill
-          ? englishWords
-          : Math.round(
-              addedWords * (englishWords / Math.max(currentWords, 1))
-            );
-        const localizationValue = isSpecialLoreAuthor()
-          ? roundReward(value * 0.7)
-          : roundReward(addedEnglish * SPECIAL_LORE_RATE_RU * 0.7);
-        totalMin -= item.min;
-        totalMax -= item.max;
-        localizationMin -= item.locMin;
-        localizationMax -= item.locMax;
-        item.rows = [
-          {
-            rule: {
-              id: `checklist-lore-${kind}`,
-              sections: [loreLabel],
-              reward: { variants: [{ unit: "flat", min: value, max: value }] },
-              localization: {
-                variants: [
-                  { unit: "flat", min: localizationValue, max: localizationValue }
-                ]
-              }
-            },
-            key: "checklist-lore",
-            quantity: 1,
-            reward: { min: value, max: value },
-            localization: { min: localizationValue, max: localizationValue }
-          }
-        ];
-        item.min = value;
-        item.max = value;
-        item.locMin = localizationValue;
-        item.locMax = localizationValue;
-        item.checklist = true;
-        totalMin += value;
-        totalMax += value;
-        localizationMin += localizationValue;
-        localizationMax += localizationValue;
-      }
+    )) {
+      const item = result.item;
+      totalMin += result.reward - item.min;
+      totalMax += result.reward - item.max;
+      localizationMin += result.localization - item.locMin;
+      localizationMax += result.localization - item.locMax;
+      item.rows = [result.row];
+      item.min = result.reward;
+      item.max = result.reward;
+      item.locMin = result.localization;
+      item.locMax = result.localization;
+      item.checklist = true;
     }
 
     let mixedMin = 0;
@@ -5140,6 +5173,9 @@
       if (!payload) continue;
 
       if (component.component_id === "gallery_character") {
+        // The main picture is a gallery image too (the article view counts
+        // `pic` + the list: 11163 has 1 + 7 = 8).
+        if (payload.pic) content.images.push(payload.pic);
         for (const item of payload.list || []) {
           const entry = {
             key: item.key || "",
@@ -6026,10 +6062,11 @@
     return element;
   }
 
-  // Module markup to keep in an editor baseline for Teyvat's Resources
-  // (plain data: baselines are stored), scored again on every delta.
-  function baselineResourceRows(menu, module, element) {
-    return menu === RESOURCE_FAMILY ? { resourceHtml: element ? element.innerHTML : null } : {};
+  // Module markup to keep in an editor baseline for modules scored from
+  // their markup (plain data: baselines are stored), scored again on every
+  // delta.
+  function baselineMarkup(menu, module, element) {
+    return scoredFromMarkup(menu, module) ? { moduleHtml: element ? element.innerHTML : null } : {};
   }
 
   function scoringModuleFromApi(apiModule, { key, id, title, titleEn, content }) {
@@ -6168,6 +6205,7 @@
     });
     for (const id of ids) {
       let auditEditRows = null;
+      let scoringModule = null;
       const oldModule = oldModules.get(id) || null;
       const newModule = newModules.get(id) || null;
       const config = scoreConfig.find((item) => String(item.module_id) === id) || null;
@@ -6623,6 +6661,7 @@
           candidates,
           domainType
         });
+        scoringModule = scoringNew;
         auditEditRows = edit.rows;
         suggested = edit.rows.reduce((sum, row) => sum + row.reward.min, 0);
         fixedLocalization = edit.rows.reduce((sum, row) => sum + row.localization.min, 0);
@@ -6647,33 +6686,13 @@
       if (!localization && !candidates.length && suggested > 0) {
         localization = suggested;
       }
-      let specialLoreWords = 0;
-      // Events (Definitions), Locations/Areas and Archon Quests are paid as
-      // lore too, not only the module literally named "Lore".
-      const loreKind =
-        loreSectionKind(moduleNameEn, menu) ||
-        loreSectionKind(String(moduleName || "").trim(), menu);
-      if (isSpecialLoreAuthor() && loreKind) {
-        const words = addedLoreWords(delta);
-        if (words > 0) {
-          specialLoreWords = words;
-          const rate = specialLoreRate({
-            content: (delta && delta.newContent) || null
-          });
-          suggested = roundReward(words * rate);
-          localization = roundReward(suggested * 0.7);
-        }
-      }
       // Localization is a variant of the same reward: never above the original.
       if (suggested > 0) {
         localization = Math.min(localization, suggested);
       } else {
         localization = 0;
       }
-      let score = state.auditScores[id] != null ? Number(state.auditScores[id]) : suggested;
-      if (isSpecialLoreAuthor() && loreKind && state.auditScores[id] == null) {
-        score = suggested;
-      }
+      const score = state.auditScores[id] != null ? Number(state.auditScores[id]) : suggested;
 
       rows.push({
         id,
@@ -6686,12 +6705,33 @@
         delta,
         sectionRows,
         editRows: auditEditRows,
+        scoringModule,
         type,
         suggested,
         localization,
-        specialLoreWords,
+        specialLoreWords: 0,
         score: Math.max(0, Number(score) || 0)
       });
+    }
+
+    // Lore-kind sections: the article view's calculation (loreResults); an
+    // edit that extends a lore section pays the share of words it added.
+    const special = isSpecialLoreAuthor();
+    for (const result of loreResults(
+      rows
+        .filter((row) => row.scoringModule)
+        .map((row) => ({ module: row.scoringModule, delta: row.delta, row })),
+      menu,
+      checklist,
+      special
+    )) {
+      const row = result.item.row;
+      row.suggested = result.reward;
+      row.localization = result.localization;
+      row.editRows = [result.row];
+      row.specialLoreWords = special ? result.words : 0;
+      if (row.type === "Non") row.type = "AddNewContent";
+      if (state.auditScores[row.id] == null) row.score = result.reward;
     }
 
     // A quest's dialogue reward comes from the check list, not from the
@@ -9468,10 +9508,17 @@
       : null;
   }
 
-  // Teyvat's Resources in the editor and the audit: the article view's rows
-  // for the old and the new state of a module, read from the module's own
-  // DOM (never the English structure: an edit is what the writer changed).
-  // The change pays what each row group gained.
+  // Modules scored from their markup (Teyvat's Resources, the Character
+  // Archive Lore module): in the editor and the audit the article view's rows
+  // are computed for the old and the new state of the module, from its own
+  // markup, and the change pays what each row group gained.
+  function scoredFromMarkup(menu, module) {
+    return (
+      menu === RESOURCE_FAMILY ||
+      (menu === "Character Archive" && isCharacterLoreModule(module))
+    );
+  }
+
   function resourceRowGroup(row) {
     const stem = String(row.rule.id).replace(/(-\d+)+$/, "");
     if (stem === "resource-cooking-ingredient") return stem;
@@ -9492,21 +9539,43 @@
     }));
   }
 
+  // Character Archive Lore: relationships 40 / 20 and quest descriptions
+  // 80 / 60, counted in the module's markup.
+  function characterLoreSummary(module, element) {
+    if (!element) return null;
+    const html = element.innerHTML || "";
+    return characterLoreRows({
+      ...module,
+      characterLore: {
+        relationships: countCharacterLoreBlocks(html),
+        questDescriptions: countQuestDescriptions(html)
+      }
+    }).map((row) => ({
+      group: row.rule.id,
+      rule: row.rule,
+      quantity: row.quantity,
+      reward: row.reward,
+      localization: row.localization
+    }));
+  }
+
   /**
-   * Edit rows for a resource module, or null when resource scoring does not
-   * claim it (or the old state is unknown: an editor baseline from an older
-   * version).
+   * Edit rows for a module scored from its markup, or null when the scorer
+   * does not claim it (or the old state is unknown: an editor baseline from
+   * an older version).  summarize(module, element, quiet) gives the rows of
+   * one state.
    */
-  function resourceEditRows(module, base, keyPrefix) {
-    const now = resourceRowsSummary(module, module.element);
+  function markupEditRows(module, base, keyPrefix, summarize) {
+    const now = summarize(module, module.element);
     // The old state is scored again from its markup, so a heading chosen in
     // the picker after the baseline was taken is not paid as new content.
+    const html = base.moduleHtml !== undefined ? base.moduleHtml : base.resourceHtml;
     let old;
-    if (base.resourceHtml !== undefined) {
-      old = base.resourceHtml == null ? null : resourceRowsSummary(module, htmlElement(base.resourceHtml), true);
+    if (html !== undefined) {
+      old = html == null ? null : summarize(module, htmlElement(html), true);
     } else if (base.resourceRows !== undefined) old = base.resourceRows;
     else if (!contentHasData(base.content)) old = [];
-    else if (base.element) old = resourceRowsSummary(module, base.element, true);
+    else if (base.element) old = summarize(module, base.element, true);
     else return null;
     if (now == null && old == null) return null;
     const zero = () => ({ quantity: 0, reward: 0, rewardMax: 0, loc: 0, locMax: 0 });
@@ -9539,6 +9608,12 @@
       });
     }
     return rows;
+  }
+
+  function editRowsFromMarkup(menu, module, base, keyPrefix) {
+    if (!scoredFromMarkup(menu, module)) return null;
+    const summarize = menu === RESOURCE_FAMILY ? resourceRowsSummary : characterLoreSummary;
+    return markupEditRows(module, base, keyPrefix, summarize);
   }
 
   function resourcesRows(module, candidates, allModules) {
@@ -11084,84 +11159,37 @@
       }
     }
 
-    // Sections paid as lore by the "Lore" sheet: Events (Definitions),
-    // Archon Quests (Definitions/Country), Areas (Definitions), Buildings
-    // (Groups) and the Lore module itself.
-    if (checklist && checklist.kind === "lore") {
-      const loreRows = checklistRows.filter((row) => !row.kind || row.kind === "lore");
+    // Lore-kind sections: paid from the check list's "Lore" sheet, or by
+    // words for the special lore author.  The calculation is shared with the
+    // editor and the moderator audit (loreResults).
+    const loreChecklist = checklist && checklist.kind === "lore" ? checklist : null;
+    if (loreChecklist || specialLore) {
+      const lore = loreResults(
+        modules.filter(
+          (item) => !item.module.virtual && item.included && moduleHasContent(item.module)
+        ),
+        analysis.menu,
+        loreChecklist,
+        specialLore
+      );
+      for (const result of lore) {
+        const item = result.item;
+        contentMin += result.reward - item.min;
+        contentMax += result.reward - item.max;
+        localizationMin += result.localization - item.locMin;
+        localizationMax += result.localization - item.locMax;
+        item.rows = [result.row];
+        item.min = result.reward;
+        item.max = result.reward;
+        item.locMin = result.localization;
+        item.locMax = result.localization;
+        item.checklist = true;
+      }
+      const loreRows = loreChecklist
+        ? checklistRows.filter((row) => !row.kind || row.kind === "lore")
+        : [];
       if (loreRows.length) {
         const loreLabel = t("checklist.lore", "Lore (check list)");
-        let applied = 0;
-        const usedRows = new Set();
-        for (const item of modules) {
-          if (item.module.virtual || !item.included || !moduleHasContent(item.module)) {
-            continue;
-          }
-          const kind = moduleLoreKind(item, analysis.menu);
-          if (!kind) continue;
-          // The special lore author is paid by words, not by the sheet value.
-          // Skip every lore-kind section, not only the module named "Lore".
-          if (specialLore) continue;
-          // Each sheet row is paid once, to the first matching lore section.
-          let chosen = loreRowsForKind(loreRows, kind).filter(
-            (row) => !usedRows.has(row)
-          );
-          if (!chosen.length) {
-            chosen = loreRows.filter(
-              (row) =>
-                !usedRows.has(row) && !/[()]/.test(String(row.name || ""))
-            );
-          }
-          if (!chosen.length) {
-            chosen = loreRows.filter((row) => !usedRows.has(row));
-          }
-          if (!chosen.length) continue;
-          chosen.forEach((row) => usedRows.add(row));
-          const value = roundReward(
-            chosen.reduce(
-              (sum, row) =>
-                sum + (Number(row.reward) || 0) + (Number(row.additional) || 0),
-              0
-            )
-          );
-          if (!value) continue;
-          const localizationValue =
-            kind === "lore"
-              ? roundReward(loreLocalizationWords(item.module) * 0.8 * 0.7)
-              : value;
-          contentMin -= item.min;
-          contentMax -= item.max;
-          localizationMin -= item.locMin;
-          localizationMax -= item.locMax;
-          item.rows = [
-            {
-              rule: {
-                id: `checklist-lore-${kind}`,
-                sections: [loreLabel],
-                reward: { variants: [{ unit: "flat", min: value, max: value }] },
-                localization: {
-                  variants: [
-                    { unit: "flat", min: localizationValue, max: localizationValue }
-                  ]
-                }
-              },
-              key: "checklist-lore",
-              quantity: 1,
-              reward: { min: value, max: value },
-              localization: { min: localizationValue, max: localizationValue }
-            }
-          ];
-          item.min = value;
-          item.max = value;
-          item.locMin = localizationValue;
-          item.locMax = localizationValue;
-          item.checklist = true;
-          contentMin += value;
-          contentMax += value;
-          localizationMin += localizationValue;
-          localizationMax += localizationValue;
-          applied += 1;
-        }
         // A large text block with images is often lore even when no rule
         // matched it; ask the writer to check the Lore sheet.
         if (
@@ -11180,7 +11208,7 @@
             )
           );
         }
-        if (!applied && !specialLore) {
+        if (!lore.length && !specialLore) {
           const total = roundReward(loreRowValue(loreRows, "lore"));
           if (total > 0) {
             const rule = {
@@ -11220,51 +11248,6 @@
             localizationMax += total;
           }
         }
-      }
-    }
-
-    // The lore author 237301566 writes lore before it appears in the check
-    // list, so all of their lore-kind sections are paid by words: RU ×0.8,
-    // EN ×0.65, and the localization is always 70% of the original.
-    if (specialLore) {
-      const label = t("checklist.loreWords", "Lore (by words, ID 237301566)");
-      for (const item of modules) {
-        if (item.module.virtual || !moduleHasContent(item.module)) continue;
-        if (!moduleLoreKind(item, analysis.menu)) continue;
-        const words = countLoreWords(item.module);
-        if (!words) continue;
-        const original = roundReward(words * specialLoreRate(item.module));
-        const localization = roundReward(original * 0.7);
-        const rule = {
-          id: "special-lore-words",
-          sections: [label],
-          reward: { variants: [{ unit: "flat", min: original, max: original }] },
-          localization: {
-            variants: [{ unit: "flat", min: localization, max: localization }]
-          }
-        };
-        contentMin -= item.min;
-        contentMax -= item.max;
-        localizationMin -= item.locMin;
-        localizationMax -= item.locMax;
-        item.rows = [
-          {
-            rule,
-            key: `special-lore-words|${item.module.key}`,
-            quantity: 1,
-            reward: { min: original, max: original },
-            localization: { min: localization, max: localization }
-          }
-        ];
-        item.min = original;
-        item.max = original;
-        item.locMin = localization;
-        item.locMax = localization;
-        item.checklist = true;
-        contentMin += original;
-        contentMax += original;
-        localizationMin += localization;
-        localizationMax += localization;
       }
     }
 

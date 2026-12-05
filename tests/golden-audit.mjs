@@ -21,10 +21,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { launchExtension, clickPanelAction } from "./helpers/extension.mjs";
 
-const UNIFIED = new Set(["Domain", "Firearm", "Teyvat's Resources"]);
-const UNIFIED_MODULES = {
-  "Character Archive": /рекомендац|recommend/i
-};
+const UNIFIED = new Set(["Domain", "Firearm", "Teyvat's Resources", "Character Archive"]);
+const UNIFIED_MODULES = {};
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const goldenDir = path.join(__dirname, "golden");
@@ -43,7 +41,13 @@ const entries = corpus.entries.filter(
 );
 if (!entries.length) throw new Error(`No unified corpus entry matches ${ONLY || "(all)"}`);
 
-const { context } = await launchExtension({ name: "golden-audit" });
+const { context, worker } = await launchExtension({ name: "golden-audit" });
+// The same frozen check list as tests/golden-corpus.mjs (lore and dialogue
+// rows), so both modes read the same sheet values.
+const checklistFile = path.join(goldenDir, "fixtures", "checklist.json");
+if (fs.existsSync(checklistFile)) {
+  await worker.evaluate((data) => chrome.storage.local.set(data), readJson(checklistFile));
+}
 
 let current = null;
 await context.route("**/*", (route) => {
