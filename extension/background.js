@@ -321,8 +321,12 @@ async function refreshTranslationChecklist() {
   if (checklistRefresh) return checklistRefresh;
   checklistRefresh = (async () => {
     try {
+      // The sheet is public: fetch it without the browser's Google cookies.
+      // With them, Google can answer a signed-in session with a redirect to
+      // its sign-in page (ServiceLogin), which a background fetch cannot
+      // follow (CORS), and the check list never loaded.
       const response = await fetch(CHECKLIST_URL, {
-        credentials: "include",
+        credentials: "omit",
         cache: "no-store"
       });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
