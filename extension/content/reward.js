@@ -6217,6 +6217,10 @@
       const doc = new DOMParser().parseFromString(payload.data, "text/html");
       element.append(...[...doc.body.childNodes].map((node) => document.importNode(node, true)));
     }
+    // An entry shows its name on the page; in the API it is an attribute.
+    for (const entry of element.querySelectorAll("custom-entry")) {
+      if (!entry.textContent.trim() && entry.getAttribute("name")) entry.textContent = entry.getAttribute("name");
+    }
     return element;
   }
 
@@ -6263,6 +6267,35 @@
       signature: "",
       abstract: String(id) === "0"
     };
+  }
+
+  // The article view's module for the scorer: the published page's API
+  // module, read exactly as the moderator audit reads a revision, under the
+  // article view's key and names.  Without API data (the editor's whole
+  // article, a virtual module) the module itself.
+  function pageScoringModule(module, page) {
+    if (!page || module.fallback) return module;
+    const id = String(module.id == null ? "" : module.id);
+    const names = { key: module.key, id, title: module.title, titleEn: module.titleEn };
+    if (id === "0" || module.abstract) {
+      const desc = String(page.desc || "");
+      const content = {
+        ...emptyContent(),
+        text: desc.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim(),
+        rawLength: desc.length
+      };
+      content.textLen = content.text.length;
+      return { ...scoringModuleFromApi(null, { ...names, id: "0", content }), abstract: true };
+    }
+    // Virtual modules too: story, voice-over and the Additional Information
+    // popup are not rendered as modules but are in the API.
+    const apiModule = (page.modules || []).find((item) => String(item.id) === id);
+    return apiModule ? scoringModuleFromApi(apiModule, names) : module;
+  }
+
+  // An empty old state: the article view scores a page as its first fill.
+  function emptyScoringBase() {
+    return { content: emptyContent(), subsections: {}, signature: "", element: null, mediaRich: 0, mediaLink: 0, fromPage: true };
   }
 
   // The editor's base for `module`: the old revision, section by section.
@@ -8452,6 +8485,7 @@
   function geographySummary(module, element) {
     if (!element) return null;
     return geographyPropertiesRows(module, element.innerHTML || "").map((row) => ({
+      source: row,
       // A per-section amount (Related Items, text) is its section's own.
       group: `${row.rule.id.replace(/-\d+$/, "")}|${row.rule.sections[0]}${
         editorRuleUnit(row.rule) === "flat" ? `|${row.sectionKey}` : ""
@@ -9932,6 +9966,7 @@
       const rows = quiet ? withoutSectionFlags(score) : score();
       if (rows == null) return null;
       return rows.map((row) => ({
+        source: row,
         // Per section: a gain in one section does not cover another.
         group: `${stateRowGroup(row)}|${rowSectionKey(row)}`,
         key: String(row.key || ""),
@@ -9999,6 +10034,7 @@
     const rows = quiet ? withoutSectionFlags(score) : score();
     if (rows == null) return null;
     return rows.map((row) => ({
+      source: row,
       group: resourceRowGroup(row),
       rule: row.rule,
       quantity: row.quantity,
@@ -10013,6 +10049,7 @@
     if (!element) return null;
     const score = () => characterLoreRows(module, element.innerHTML || "");
     return (quiet ? withoutSectionFlags(score) : score()).map((row) => ({
+      source: row,
       group: row.rule.id,
       rule: row.rule,
       quantity: row.quantity,
@@ -10043,7 +10080,9 @@
       oldElement = base.element;
       old = summarize(module, oldElement, true, context);
     } else return null;
-    if (now == null && old == null) return null;
+    // The scorer does not claim the new state (Abstract or Attributes of a
+    // Teyvat's Resources article): the content rules score it.
+    if (now == null) return null;
     const rows = gainRows(now, old, keyPrefix);
     if (sectionBase && isContainerModule(module)) {
       rows.push(...sectionBaseRows(module, oldElement, now, rows, keyPrefix));
@@ -10080,10 +10119,17 @@
   function gainRows(now, old, keyPrefix) {
     const zero = () => ({ quantity: 0, reward: 0, rewardMax: 0, loc: 0, locMax: 0 });
     const groups = new Map();
+    let order = 0;
     const add = (list, side) => {
       for (const row of list || []) {
         const group = groups.get(row.group) || { rule: row.rule, sectionKey: row.sectionKey || "", old: zero(), now: zero() };
-        if (side === "now") group.rule = row.rule;
+        if (side === "now") {
+          group.rule = row.rule;
+          if (group.order == null) group.order = order;
+          (group.nowRows = group.nowRows || []).push({ ...row, order: order++ });
+        } else {
+          group.hadOld = true;
+        }
         const total = group[side];
         total.quantity += row.quantity;
         total.reward += row.reward.min;
@@ -10099,15 +10145,27 @@
     for (const [name, group] of groups) {
       const gain = (key) => Math.max(0, group.now[key] - group.old[key]);
       if (!gain("reward") && !gain("loc")) continue;
+      // A group the old state did not have is new as it is: its rows, with
+      // their own names and keys (a quantity typed in the panel, state.qty,
+      // reaches the rule through the key).
+      if (!group.hadOld) {
+        for (const row of group.nowRows || []) {
+          if (row.source) rows.push({ ...row.source, group: name, order: row.order });
+          else rows.push({ rule: row.rule, group: name, order: row.order, key: row.key || `${keyPrefix}|${name}`, quantity: row.quantity, reward: row.reward, localization: row.localization });
+        }
+        continue;
+      }
       rows.push({
         rule: group.rule,
         group: name,
+        order: group.order == null ? order : group.order,
         key: `${keyPrefix}|${name}`,
         quantity: Math.max(1, group.now.quantity - group.old.quantity),
         reward: { min: gain("reward"), max: gain("rewardMax") },
         localization: { min: gain("loc"), max: gain("locMax") }
       });
     }
+    rows.sort((a, b) => a.order - b.order);
     return rows;
   }
 
@@ -10176,7 +10234,9 @@
         domainType: context.domainType || ""
       });
       return result.rows.map((row) => ({
+        source: row,
         group: stateRowGroup(row),
+        key: String(row.key || ""),
         rule: row.rule,
         quantity: row.quantity,
         reward: row.reward,
@@ -10845,7 +10905,16 @@
   // and pay what each row group gained (MARKUP_SCORERS), so the three modes
   // share one rule source.  Returns { rows, min, max, locMin, locMax }.
   // ------------------------------------------------------------------ //
-  function articleModuleRows(module, { menu, modules, candidates, domainType = "", isLoreModule = false }) {
+  function articleModuleRows(module, { menu, modules, candidates, domainType = "" }) {
+    // The rules read the article's category from the module and its sections
+    // too (moduleLooksLikeRelationships, findRulesForModule).
+    if (module.analysisMenu !== menu) {
+      module = {
+        ...module,
+        analysisMenu: menu,
+        subsections: (module.subsections || []).map((item) => ({ ...item, analysisMenu: menu }))
+      };
+    }
     const analysis = { menu, modules: modules || [module] };
     const rules = module.emptyEditor ? [] : findRulesForModule(module, candidates, analysis.modules);
     const rows = [];
@@ -10962,8 +11031,6 @@
         moduleLocMax += row.localization.max;
         rows.push(row);
       }
-    } else if (isLoreModule) {
-      // Covered by the Lore check-list block below.
     } else {
       // A module can contain several reward sections (Relationships,
       // Related Quests, Related Items…).  Prefer those over the generic
@@ -11532,19 +11599,17 @@
     const specialLore = isSpecialLoreAuthor();
     const domainType =
       analysis.menu === "Domain" ? domainTypeForAnalysis(analysis) : "";
+    // The published page as the API gives it (not in the editor, where the
+    // draft on screen is the article).
+    const apiPage = !isEditMode() && state.entryData ? state.entryData.page || null : null;
     for (const module of analysis.modules) {
       if (isQuestMenu(analysis.menu) && isDialogueModule(module)) continue;
       const included = state.include[module.key] !== false;
-      const rules =
-        mode.useRules && !module.emptyEditor
-          ? findRulesForModule(module, candidates, analysis.modules)
-          : [];
       const rows = [];
       let moduleMin = 0;
       let moduleMax = 0;
       let moduleLocMin = 0;
       let moduleLocMax = 0;
-      let challengeAdded = false;
       const loreKind = moduleLoreKind({ module }, analysis.menu);
       const isLoreModule = Boolean(
         loreKind &&
@@ -11562,19 +11627,24 @@
           moduleMax = moduleMin;
           moduleLocMin = moduleMin;
           moduleLocMax = moduleMin;
-        } else {
-          const result = articleModuleRows(module, {
+        } else if (!isLoreModule) {
+          // The one scorer: this page as the first fill of the module (lore
+          // paid from the check list or by words is filled in below).
+          const scored = scoreModuleEdit({
+            module: pageScoringModule(module, apiPage),
+            base: emptyScoringBase(),
             menu: analysis.menu,
             modules: analysis.modules,
             candidates,
-            domainType,
-            isLoreModule
-          });
-          rows.push(...result.rows);
-          moduleMin += result.min;
-          moduleMax += result.max;
-          moduleLocMin += result.locMin;
-          moduleLocMax += result.locMax;
+            domainType
+          }).rows;
+          for (const row of scored) {
+            rows.push(row);
+            moduleMin += row.reward.min;
+            moduleMax += row.reward.max;
+            moduleLocMin += row.localization.min;
+            moduleLocMax += row.localization.max;
+          }
           if (!rows.length) {
             const manual = Math.max(0, Number(state.manual[module.key]) || 0);
             if (manual) {
@@ -11587,44 +11657,8 @@
         }
       }
 
-      // Content no rate pays is still worth points: Abstract and Attributes
-      // their own amounts, Gallery 10 per image, anything else the base edit
-      // reward (owner, 2026-12-05).  Lore paid from the check list is filled
-      // in below.
-      let baseFallback = false;
-      if (
-        included &&
-        !staffZero &&
-        hasContent &&
-        !rows.length &&
-        mode.useRules &&
-        !isLoreModule &&
-        !module.fallback
-      ) {
-        const title = String(module.titleEn || module.title || "").trim();
-        let row = null;
-        if (
-          module.abstract ||
-          String(module.id) === "0" ||
-          /^(icons?\s*(&|and)\s*description|abstract)$/i.test(title)
-        ) {
-          row = flatRow(module, "base-abstract", "Icons & Description", 1, ABSTRACT_RATE.reward, ABSTRACT_RATE.localization);
-        } else if (isAttributesModule(module)) {
-          row = flatRow(module, "base-attributes", "Attributes", 1, ATTRIBUTES_RATE.reward, ATTRIBUTES_RATE.localization);
-        } else if (/^gallery$/i.test(title)) {
-          row = flatRow(module, "base-10", "Gallery", module.images || module.galleryItems || 0, 10, 10, "image");
-        } else {
-          row = baseEditRow(module);
-          baseFallback = Boolean(row);
-        }
-        if (row) {
-          moduleMin += row.reward.min;
-          moduleMax += row.reward.max;
-          moduleLocMin += row.localization.min;
-          moduleLocMax += row.localization.max;
-          rows.push(row);
-        }
-      }
+      // Rows of the base edit reward only: no rate recognised the module.
+      const baseFallback = rows.length > 0 && rows.every((row) => row.rule && row.rule.id === "base-edit");
 
       // Ascend with "use existing content in another language" is a
       // localization reward, not an original one.
