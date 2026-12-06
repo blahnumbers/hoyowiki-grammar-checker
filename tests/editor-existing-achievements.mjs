@@ -179,11 +179,11 @@ assert.equal(
   10,
   `награда не должна превышать первое заполнение: ${afterThree.total}`
 );
+// New achievements in an existing section of a module with no achievement
+// rate: the base edit reward, 10, under the module's name.
 assert.ok(
-  afterThree.rows.some(
-    (row) => /Achievements/i.test(row.name) && number(row.points) === 10
-  ),
-  `нет строки Achievements за 10: ${JSON.stringify(afterThree.rows)}`
+  afterThree.rows.some((row) => number(row.points) === 10),
+  `нет строки правки за 10: ${JSON.stringify(afterThree.rows)}`
 );
 
 assert.deepEqual(errors, [], `ошибки страницы: ${errors.join("; ")}`);

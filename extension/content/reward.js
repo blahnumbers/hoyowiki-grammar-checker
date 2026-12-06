@@ -3269,6 +3269,14 @@
         const id = capRow ? String(capRow[0]) : "";
         if (id && modules.some((module) => String(module.id) === id)) continue;
         const empty = Boolean(child.querySelector(".ed-module-header-child-empty"));
+        // The child's own content, without its title bar and buttons (their
+        // text made an empty child look filled).
+        const body = child.cloneNode(true);
+        for (const chrome of body.querySelectorAll(
+          ".ed-module-header-child-top, .ed-module-header-child-title, .ed-module-header-child-btn, .et-button"
+        )) {
+          chrome.remove();
+        }
         const counts = empty
           ? {
               textLength: 0,
@@ -3285,14 +3293,14 @@
               links: 0,
               skills: 0
             }
-          : measureElement(child);
-        const childContent = empty ? emptyContent() : extractDomContent(child);
+          : measureElement(body);
+        const childContent = empty ? emptyContent() : extractDomContent(body);
         if (
           !empty &&
           (/^additional information$/i.test(String(translated || "").trim()) ||
             /^дополнительно$/i.test(String(title || "").trim()))
         ) {
-          const records = countAdditionalRecords(child);
+          const records = countAdditionalRecords(body);
           if (records) childContent.additionalEntries = records;
         }
         let childKey = id ? `child-${id}` : `child-${slug(title)}`;
@@ -3853,93 +3861,6 @@
     return "flat";
   }
 
-  function editorAddedUnits(rule, delta) {
-    const unit = editorRuleUnit(rule);
-    switch (unit) {
-      case "image":
-        // Compare counts, not sources: lazy loading the editor gallery
-        // changes image URLs but does not add pictures.  Count placeholders
-        // too, so several pictures added in one edit are not collapsed into
-        // one shared placeholder URL.
-        if (delta && delta.addedImages != null) return delta.addedImages;
-        return Math.max(
-          0,
-          ((delta.newContent && delta.newContent.images) || []).length -
-            ((delta.oldContent && delta.oldContent.images) || []).length
-        );
-      case "video":
-        return delta.addedVideos;
-      case "table":
-        return delta.addedTables;
-      case "tableRow":
-        // Only rows that actually link somewhere are functional; a row with
-        // only words is a section title or column header and is not paid.
-        if (delta.addedLinkedRows != null) return delta.addedLinkedRows;
-        if (delta.addedLinkedTables != null) return delta.addedLinkedTables;
-        return Math.max(delta.addedTables || 0, addedTableRows(delta));
-      case "row":
-        return delta.addedDataRows != null
-          ? delta.addedDataRows
-          : Math.max(0, delta.addedRows - (delta.addedTables || 0));
-      case "gif":
-        return delta.images.added.filter((src) => /\.gif(\?|$)/i.test(src)).length;
-      case "link":
-        return delta.items.added.length + delta.addedSentences.length;
-      case "section": {
-        // "20/Section": every new titled section is paid (11530: four titled
-        // tables in Additional Information = 80).  Without new headings, a
-        // change is one section.
-        const headings = ((delta.headings && delta.headings.added) || []).length;
-        if (headings > 0) return headings;
-        return delta.volume > 0.01 || delta.addedTextChars >= 20 ? 1 : 0;
-      }
-      case "flat":
-        return delta.volume > 0.01 || delta.addedTextChars >= 20 ? 1 : 0;
-      case "tutorial":
-        // Teyvat's Resources "10/Tutorial": one tutorial per table row.
-        return delta.addedDataRows != null
-          ? delta.addedDataRows
-          : Math.max(0, (delta.addedRows || 0) - (delta.addedTables || 0));
-      case "mediaInfo":
-        return (
-          delta.entries.added.length +
-          delta.images.added.length +
-          delta.addedSentences.length
-        );
-      case "mention":
-        return Math.max(
-          0,
-          (delta.newContent.mentionRows || 0) - (delta.oldContent.mentionRows || 0)
-        );
-      case "relationship":
-        // Only a new table row is a new relationship; a link inside an existing
-        // row is a content edit and is handled by the text-edit fallback.
-        return relationshipAddedUnits(delta);
-      case "item":
-      case "quest":
-      case "achievement":
-      case "character":
-        return delta.volume > 0
-          ? Math.max(1, delta.entries.added.length + delta.items.added.length)
-          : 0;
-      case "module":
-        {
-          const records = Math.max(
-            0,
-            (delta.newContent.additionalEntries || 0) -
-              (delta.oldContent.additionalEntries || 0)
-          );
-          if (records > 0) return records;
-          // Additional Information is always initialised with
-          // additionalEntries: 0, so a real edit whose record markup was not
-          // recognised must still count as one module edit.
-          return delta.volume > 0.01 || delta.addedTextChars >= 20 ? 1 : 0;
-        }
-      default:
-        return delta.volume > 0.01 ? 1 : 0;
-    }
-  }
-
   // Gallery pictures added in the editor.  The published API count is the
   // reliable baseline: editor images can be lazily rendered or get new URLs
   // without the writer adding anything.
@@ -4143,479 +4064,71 @@
   //             mediaRich, mediaLink }
   //   menu, modules (all modules of the page), candidates (rules of the
   //   menu), domainType
+  // The one scorer, for every mode: what `module` pays over its old state
+  // `base` (the article view: over an empty state).  The rules are the rows
+  // of a state (articleModuleRows and the markup scorers); an edit pays the
+  // gain.  Without a gain, a change pays a fallback: Gallery 10 per added
+  // image, Abstract and Attributes their own amounts, anything else the
+  // base edit reward (owner, 2026-12-05 and 2026-12-06).
   function scoreModuleEdit({ module, base, menu, modules, candidates, domainType }) {
-    const analysis = { menu, modules: modules || [module] };
     const current = module.content || emptyContent();
-    const kind = editorKind(module);
-    const moduleDelta = cachedDiffUnits(base.content, current, kind);
+    const moduleDelta = cachedDiffUnits(base.content, current, editorKind(module));
     // Abstract filters/tags live outside the description text.  A signature
     // change (for example a new filter) is still an Abstract change, but
     // only when measured against the state at the Edit click.
-    const signatureBase = base.signature;
     const signatureChanged = Boolean(
-      module.signature &&
-        signatureBase != null &&
-        signatureBase !== module.signature
+      module.signature && base.signature != null && base.signature !== module.signature
     );
-    const rows = [];
-
-    const mediaModule = isMediaModule(module);
-    const subsectionRows = [];
-    // A Domain module that is one section (Gallery, Additional
-    // Information…) is scored whole; its headings are not sections.
-    const table = sectionTableFor(analysis.menu);
-    const tableWhole =
-      Boolean(table) && Boolean(tableModuleSection(table, module, module.titleEn, module.title));
-    const timeline = isTimelineModule(module);
-    const recommendations =
-      analysis.menu === "Character Archive" && isRecommendationsModule(module);
-    const ruleContext = { menu: analysis.menu, candidates, modules: analysis.modules, domainType };
-    const markupRows =
-      editRowsFromMarkup(analysis.menu, module, base, `edit|${module.key}`, ruleContext) ||
-      editRowsFromContent(analysis.menu, module, base, `edit|${module.key}`, ruleContext);
-    if (!mediaModule && !tableWhole && !timeline && !recommendations && !markupRows) for (const subsection of module.subsections || []) {
-      const baseSubsection = base.subsections[subsection.key] || { content: emptyContent() };
-      const subsectionDelta = cachedDiffUnits(
-        baseSubsection.content,
-        subsection.content || emptyContent(),
-        "custom"
-      );
-      // A rejected import is a fix of moderator findings: corrections inside
-      // an existing section are not rewarded, only new rows/sections.
-      if (correctionOnlyModule(baseSubsection.content, subsectionDelta)) {
-        continue;
-      }
-      if (table) {
-        const result = tableEditAmounts(
-          table,
-          table.sectionFor(subsection.titleEn, subsection.title),
-          domainType,
-          subsectionDelta,
-          baseSubsection.content
-        );
-        if (result) {
-          subsectionRows.push({
-            ...result,
-            key: `edit|${subsection.key}|${result.rule.id}`,
-            subsection,
-            delta: subsectionDelta
-          });
-        }
-        continue;
-      }
-      // A section that was already filled is not paid as a new whole
-      // section.  For Achievements (e.g. inside an enemy/Blank module) pay
-      // only for the changed achievements: 10 / 5 each.
-      const existingSection = contentHasData(baseSubsection.content);
-      const achievementSection = /achievement|достижени/i.test(
-        subsection.titleEn || subsection.title || ""
-      );
-      const rules = findRulesForModule(subsection, candidates, analysis.modules);
-      if (
-        analysis.menu === "Action Cards" &&
-        isActionCardSourceTitle(subsection.titleEn || subsection.title)
-      ) {
-        continue;
-      }
-      if (existingSection && achievementSection) {
-        const added = sectionChangeUnits(subsectionDelta);
-        if (added > 0) {
-          const rule = existingAchievementRule(subsection);
-          const firstFill = sectionFirstFillAmounts(
-            rules,
-            baseSubsection.content
-          );
-          // A change to an already filled section cannot exceed the reward
-          // for filling that section from scratch.  Cap the paid units too,
-          // so the row does not show "7 × 10 = 10".
-          const maxUnits =
-            firstFill.original > 0
-              ? Math.max(1, Math.floor(firstFill.original / 10))
-              : added;
-          const paidUnits = Math.min(added, maxUnits);
-          const key = `edit|${subsection.key}|existing-achievements`;
-          const quantity =
-            state.qty[key] != null ? state.qty[key] : paidUnits;
-          const reward = amountFor(rule, quantity, false, key);
-          const localization = localizationAmountFor(
-            rule,
-            quantity,
-            key,
-            subsection
-          );
-          subsectionRows.push({
-            rule,
-            key,
-            quantity,
-            reward,
-            localization,
-            subsection,
-            delta: subsectionDelta
-          });
-        }
-        continue;
-      }
-      const subsectionRowsBefore = subsectionRows.length;
-      for (const rule of rules) {
-        const media = isMediaRule(rule)
-          ? mediaAdded(subsection, {
-              mediaRich:
-                (baseSubsection.content && baseSubsection.content.mediaRich) ||
-                baseSubsection.mediaRich ||
-                0,
-              mediaLink:
-                (baseSubsection.content && baseSubsection.content.mediaLink) ||
-                baseSubsection.mediaLink ||
-                0
-            })
-          : null;
-        let units = media ? media.quantity : editorAddedUnits(rule, subsectionDelta);
-        if (!units) continue;
-        const key = `edit|${subsection.key}|${rule.id}`;
-        const quantity = state.qty[key] != null ? state.qty[key] : units;
-        const reward = media ? media.reward : amountFor(rule, quantity, false, key);
-        const localization = media
-          ? media.localization
-          : localizationAmountFor(rule, quantity, key, subsection);
-        subsectionRows.push({
-          rule,
-          key,
-          quantity,
-          reward,
-          localization,
-          subsection,
-          delta: subsectionDelta
-        });
-      }
-      if (
-        subsectionRows.length === subsectionRowsBefore &&
-        existingSection &&
-        structuredSectionBase(baseSubsection.content) &&
-        !deltaAddsNewStructure(subsectionDelta) &&
-        hasAnyDelta(subsectionDelta)
-      ) {
-        // Text added inside an existing table row (a sentence or a wiki
-        // link): a content edit worth 10, not a new row.
-        const textEdit = textEditAmounts(rules, baseSubsection.content);
-        const key = `edit|${subsection.key}|text-edit`;
-        subsectionRows.push({
-          rule: {
-            id: "existing-text-edit",
-            sections: [subsection.titleEn || subsection.title || "Edit"],
-            reward: {
-              variants: [
-                { unit: "flat", min: textEdit.original, max: textEdit.original }
-              ]
-            },
-            localization: {
-              variants: [
-                {
-                  unit: "flat",
-                  min: textEdit.localization,
-                  max: textEdit.localization
-                }
-              ]
-            }
-          },
-          key,
-          quantity: 1,
-          reward: { min: textEdit.original, max: textEdit.original },
-          localization: {
-            min: textEdit.localization,
-            max: textEdit.localization
-          },
-          subsection,
-          delta: subsectionDelta
-        });
-      } else if (
-        subsectionRows.length === subsectionRowsBefore &&
-        existingSection &&
-        hasAnyDelta(subsectionDelta)
-      ) {
-        // No rate matched a change in an existing section: the base edit
-        // reward (textEditAmounts).
-        const textEdit = textEditAmounts(rules, baseSubsection.content);
-        const key = `edit|${subsection.key}|existing-section-edit`;
-        subsectionRows.push({
-          rule: {
-            id: "existing-section-edit",
-            sections: [subsection.titleEn || subsection.title || "Edit"],
-            reward: {
-              variants: [
-                { unit: "flat", min: textEdit.original, max: textEdit.original }
-              ]
-            },
-            localization: {
-              variants: [
-                {
-                  unit: "flat",
-                  min: textEdit.localization,
-                  max: textEdit.localization
-                }
-              ]
-            }
-          },
-          key,
-          quantity: 1,
-          reward: { min: textEdit.original, max: textEdit.original },
-          localization: {
-            min: textEdit.localization,
-            max: textEdit.localization
-          },
-          subsection,
-          delta: subsectionDelta
-        });
-      }
-    }
-
-    // A container module scored section by section: every other changed
-    // section with content gets the base edit reward.  (Without paid
-    // sections the module-level rates apply first, as in the article view.)
-    if (subsectionRows.length && isContainerModule(module)) {
-      for (const subsection of module.subsections || []) {
-        if (subsectionRows.some((row) => row.subsection === subsection)) continue;
-        if (!contentHasData(subsection.content)) continue;
-        if (
-          analysis.menu === "Action Cards" &&
-          isActionCardSourceTitle(subsection.titleEn || subsection.title)
-        ) {
-          continue;
-        }
-        const baseSubsection = base.subsections[subsection.key] || { content: emptyContent() };
-        const sectionDelta = cachedDiffUnits(baseSubsection.content, subsection.content, "custom");
-        if (!hasAnyDelta(sectionDelta)) continue;
-        const row = baseEditRow(subsection);
-        if (row) {
-          subsectionRows.push({ ...row, key: `edit|${subsection.key}|base-edit`, subsection, delta: sectionDelta });
-        }
-      }
-    }
-
-    const moduleTitle = String(module.titleEn || module.title || "").trim();
+    const changed = hasAnyDelta(moduleDelta) || signatureChanged;
+    // A rejected import is a fix of moderator findings: corrections inside
+    // existing content are not rewarded, only new rows and sections.
     const correctionsOnly = correctionOnlyModule(base.content, moduleDelta);
-    if (subsectionRows.length) {
-      rows.push(...subsectionRows);
-    } else if (isGalleryModule(module)) {
+    const rows = [];
+    if (correctionsOnly) return { rows, moduleDelta, signatureChanged, correctionsOnly };
+
+    const isAbstract = Boolean(module.abstract || String(module.id) === "0");
+    const keyPrefix = `edit|${module.key}`;
+    const context = { menu, candidates, modules: modules || [module], domainType };
+    if (isGalleryModule(module)) {
       const added = editorGalleryAdded(module, base);
-      const row = added
-        ? flatRow(module, "edit-gallery-10", "Gallery", added, 10, 10, "image")
-        : null;
-      if (row) rows.push({ ...row, delta: moduleDelta });
-    } else if (
-      !correctionsOnly &&
-      isAttributesModule(module) &&
-      contentHasData(base.content) &&
-      (hasAnyDelta(moduleDelta) || signatureChanged)
-    ) {
-      // A change to filled Attributes is one edit worth 10, like any
-      // Abstract change, also where filling them is worth more (TCG 20).
-      const row = flatRow(module, "edit-attributes", "Attributes", 1, ATTRIBUTES_RATE.reward, ATTRIBUTES_RATE.localization);
-      if (row) rows.push({ ...row, delta: moduleDelta });
-    } else if (
-      analysis.menu === "Echo" &&
-      !correctionsOnly &&
-      isPropertiesModule(module) &&
-      (hasAnyDelta(moduleDelta) || signatureChanged)
-    ) {
-      const row = flatRow(
-        module,
-        "edit-echo-challenge",
-        "Challenge Information",
-        1,
-        50,
-        50
-      );
-      if (row) rows.push({ ...row, delta: moduleDelta });
-    } else if (markupRows && !correctionsOnly) {
-      for (const row of markupRows) rows.push({ ...row, delta: moduleDelta });
-    } else if (recommendations && !correctionsOnly) {
-      for (const row of recommendationEditResult(
-        candidates,
-        base.content,
-        module.content,
-        moduleDelta,
-        `edit|${module.key}`
-      )) {
-        rows.push({ ...row, delta: moduleDelta });
-      }
-    } else if (timeline && !correctionsOnly) {
-      const result = timelineEditAmounts(moduleDelta, base.content);
-      if (result) rows.push({ ...result, key: `edit|${module.key}|${result.rule.id}`, delta: moduleDelta });
-    } else if (table && !correctionsOnly) {
-      rows.push(...editorTableRows(table, module, domainType, base, moduleDelta));
-    } else if (!correctionsOnly) {
-      let rules = findRulesForModule(module, candidates, analysis.modules);
-      if (mediaModule) {
-        rules = [mediaModuleRule()];
-      } else if (!rules.length && isOverviewLikeModule(module, analysis.menu)) {
-        rules.push(
-          usesLocationOverviewRate(module, analysis.menu)
-            ? locationOverviewRule()
-            : overviewRuleForSize(module)
-        );
-      }
-      const rowsBefore = rows.length;
-      for (const rule of rules) {
-        const baseMedia = {
-          mediaRich: base.mediaRich || 0,
-          mediaLink: base.mediaLink || 0,
-          tables: (base.content && base.content.tables) || 0
-        };
-        const media = isMediaRule(rule)
-          ? mediaModule
-            ? mediaModuleAdded(module, baseMedia)
-            : mediaAdded(module, baseMedia)
-          : null;
-        const units = media ? media.quantity : editorAddedUnits(rule, moduleDelta);
-        if (!units) continue;
-        const key = `edit|${module.key}|${rule.id}`;
-        const quantity = state.qty[key] != null ? state.qty[key] : units;
-        const reward = media ? media.reward : amountFor(rule, quantity, false, key);
-        const localization = media
-          ? media.localization
-          : localizationAmountFor(rule, quantity, key, module);
-        rows.push({ rule, key, quantity, reward, localization, delta: moduleDelta });
-      }
-      const additionalRules = rules.filter(isAdditionalRule);
-      if (
-        rows.length === rowsBefore &&
-        additionalRules.length &&
-        contentHasData(base.content) &&
-        hasAnyDelta(moduleDelta) &&
-        !deltaAddsRecords(moduleDelta)
+      const row = added ? flatRow(module, "edit-gallery-10", "Gallery", added, 10, 10, "image") : null;
+      if (row) rows.push(row);
+    } else {
+      const gained =
+        editRowsFromMarkup(menu, module, base, keyPrefix, context) ||
+        editRowsFromContent(menu, module, base, keyPrefix, context) ||
+        [];
+      rows.push(...gained);
+    }
+
+    if (!rows.length && changed) {
+      let row = null;
+      if (isAbstract) {
+        row = flatRow(module, "abstract-change", "Icons & Description", 1, ABSTRACT_RATE.reward, ABSTRACT_RATE.localization);
+        if (row) row = { ...row, key: "edit|abstract" };
+      } else if (isAttributesModule(module)) {
+        row = flatRow(module, "edit-attributes", "Attributes", 1, ATTRIBUTES_RATE.reward, ATTRIBUTES_RATE.localization);
+      } else if (
+        // Not for a gallery (paid per added image; new URLs from lazy loading
+        // are no edit), lore (paid by words or the check list once the writer
+        // picks the mode) or the whole-page fallback of an article without
+        // modules.
+        !module.fallback &&
+        !isGalleryModule(module) &&
+        !moduleLoreKind({ module }, menu) &&
+        contentHasData(current)
       ) {
-        // A line added inside an existing Additional Information record:
-        // a content edit worth 10, not a new record.
-        const textEdit = textEditAmounts(additionalRules, base.content);
-        const key = `edit|${module.key}|text-edit`;
-        rows.push({
-          rule: {
-            id: "existing-text-edit",
-            sections: ["Additional Information"],
-            reward: {
-              variants: [
-                { unit: "flat", min: textEdit.original, max: textEdit.original }
-              ]
-            },
-            localization: {
-              variants: [
-                {
-                  unit: "flat",
-                  min: textEdit.localization,
-                  max: textEdit.localization
-                }
-              ]
-            }
-          },
-          key,
-          quantity: 1,
-          reward: { min: textEdit.original, max: textEdit.original },
-          localization: {
-            min: textEdit.localization,
-            max: textEdit.localization
-          },
-          delta: moduleDelta
-        });
+        row = baseEditRow(module);
+        if (row) row = { ...row, key: `${keyPrefix}|base-edit` };
       }
-      // A text change inside an existing Relationships / Related Items /
-      // Mentions section is worth 10, not another row/mention.
-      const npcSectionRules = rules.filter(isNpcExistingSectionRule);
-      if (
-        rows.length === rowsBefore &&
-        npcSectionRules.length &&
-        contentHasData(base.content) &&
-        hasAnyDelta(moduleDelta) &&
-        !deltaAddsRecords(moduleDelta) &&
-        !deltaAddsNewStructure(moduleDelta)
-      ) {
-        const textEdit = textEditAmounts(npcSectionRules, base.content);
-        rows.push({
-          rule: {
-            id: "existing-text-edit",
-            sections: [module.titleEn || module.title || "Edit"],
-            reward: {
-              variants: [
-                { unit: "flat", min: textEdit.original, max: textEdit.original }
-              ]
-            },
-            localization: {
-              variants: [
-                {
-                  unit: "flat",
-                  min: textEdit.localization,
-                  max: textEdit.localization
-                }
-              ]
-            }
-          },
-          key: `edit|${module.key}|text-edit`,
-          quantity: 1,
-          reward: { min: textEdit.original, max: textEdit.original },
-          localization: {
-            min: textEdit.localization,
-            max: textEdit.localization
-          },
-          delta: moduleDelta
-        });
-      }
+      if (row) rows.push(row);
     }
-
-    // Any change in Abstract (even a new tag) is one addition worth 10.
-    if (
-      !rows.length &&
-      !correctionsOnly &&
-      (module.abstract || String(module.id) === "0") &&
-      (hasAnyDelta(moduleDelta) || signatureChanged)
-    ) {
-      const rule = {
-        id: "abstract-change",
-        sections: ["Icons & Description"],
-        reward: { variants: [{ unit: "flat", min: ABSTRACT_RATE.reward, max: ABSTRACT_RATE.reward }] },
-        localization: {
-          variants: [{ unit: "flat", min: ABSTRACT_RATE.localization, max: ABSTRACT_RATE.localization }]
-        }
-      };
-      rows.push({
-        rule,
-        key: "edit|abstract",
-        quantity: 1,
-        reward: { min: ABSTRACT_RATE.reward, max: ABSTRACT_RATE.reward },
-        localization: { min: ABSTRACT_RATE.localization, max: ABSTRACT_RATE.localization },
-        delta: moduleDelta
-      });
-    }
-
-    // Defaults for categories without their own rates: Attributes 10.
-    if (
-      !rows.length &&
-      !correctionsOnly &&
-      !(module.abstract || String(module.id) === "0") &&
-      (hasAnyDelta(moduleDelta) || signatureChanged)
-    ) {
-      if (isAttributesModule(module)) {
-        const row = flatRow(module, "edit-attributes", "Attributes", 1, ATTRIBUTES_RATE.reward, ATTRIBUTES_RATE.localization);
-        if (row) rows.push({ ...row, delta: moduleDelta });
-      }
-    }
-
-    // Anything else that changed: the base edit reward.  Not for a gallery
-    // (paid per added image; new URLs from lazy loading are no edit), lore
-    // (paid by words or the check list once the writer picks the mode) or
-    // the whole-page fallback of an article without modules.
-    if (
-      !rows.length &&
-      !correctionsOnly &&
-      !module.fallback &&
-      !isGalleryModule(module) &&
-      !moduleLoreKind({ module }, analysis.menu) &&
-      (hasAnyDelta(moduleDelta) || signatureChanged) &&
-      contentHasData(current)
-    ) {
-      const row = baseEditRow(module);
-      if (row) rows.push({ ...row, key: `edit|${module.key}|base-edit`, delta: moduleDelta });
-    }
-
-    return { rows, moduleDelta, signatureChanged, correctionsOnly };
+    return {
+      rows: rows.map((row) => ({ ...row, delta: row.delta || moduleDelta })),
+      moduleDelta,
+      signatureChanged,
+      correctionsOnly
+    };
   }
 
   // The result carries `sectionFlags`: headings this revision has that the
@@ -5684,31 +5197,6 @@
     );
   }
 
-  // A small correction: up to two links/rows were added to an existing
-  // module, without new tables, images, videos or headings.  Such an edit is
-  // worth a flat 10 even when the table itself is large.
-  function isSmallEditDelta(delta, oldContent) {
-    if (!delta || !oldContent) return false;
-    const existedBefore = Boolean(
-      oldContent.text ||
-        (oldContent.entries || []).length ||
-        (oldContent.items || []).length ||
-        (oldContent.tables || 0) > 0 ||
-        (oldContent.images || []).length > 0
-    );
-    if (!existedBefore) return false;
-    const addedImages = ((delta.images && delta.images.added) || []).length;
-    const addedEntries = ((delta.entries && delta.entries.added) || []).length;
-    const addedItems = ((delta.items && delta.items.added) || []).length;
-    const addedBlocks = ((delta.blocks && delta.blocks.added) || []).length;
-    const addedHeadings = ((delta.headings && delta.headings.added) || []).length;
-    if (addedImages || delta.addedVideos > 0 || delta.addedTables > 0) return false;
-    if (addedHeadings || delta.addedRows > 2) return false;
-    if (addedEntries + addedItems > 2) return false;
-    if (addedBlocks > 6) return false;
-    return delta.volume > 0 || addedBlocks > 0 || delta.addedRows > 0;
-  }
-
   function isLinkModuleTitle(module) {
     return /mentions?|related items|links?|упоминан|связанные предметы|ссылки/i.test(
       String((module && (module.titleEn || module.title)) || "").trim()
@@ -5852,83 +5340,6 @@
     return Math.max(min, Math.min(max, Math.round(min * units)));
   }
 
-  function changedSectionCount(delta) {
-    const sections = delta.sections || [];
-    const changed = sections.filter(
-      (section) =>
-        section &&
-        (section.volume > 0 ||
-          section.addedTextChars > 0 ||
-          section.addedTables > 0 ||
-          (section.headings && (section.headings.added || []).length))
-    ).length;
-    if (changed) return changed;
-    if (delta.headings && (delta.headings.added || []).length) {
-      return delta.headings.added.length;
-    }
-    return delta.volume > 0 ? 1 : 0;
-  }
-
-  function sectionAddedUnits(delta, unit) {    switch (unit) {
-      case "image":
-        return delta && delta.addedImages != null
-          ? delta.addedImages
-          : delta.images.added.length;
-      case "video":
-        return delta.addedVideos;
-      case "table":
-        return delta.addedTables;
-      case "tableRow":
-        // Only rows that actually link somewhere are functional; words-only
-        // header rows are not paid.
-        if (delta.addedLinkedRows != null) return delta.addedLinkedRows;
-        if (delta.addedLinkedTables != null) return delta.addedLinkedTables;
-        return Math.max(delta.addedTables || 0, addedTableRows(delta));
-      case "row":
-        // Header rows are not paid, and only rows that look like column names
-        // are treated as headers (see rowLooksLikeHeader).
-        return delta.addedDataRows != null
-          ? delta.addedDataRows
-          : Math.max(0, delta.addedRows - (delta.addedTables || 0));
-      case "gif":
-        return 0;
-      case "section":
-        return changedSectionCount(delta);
-      case "mediaInfo":
-        return delta.entries.added.length + delta.images.added.length + delta.addedSentences.length;
-      case "mention":
-        return Math.max(
-          0,
-          (delta.newContent.mentionRows || 0) - (delta.oldContent.mentionRows || 0)
-        );
-      case "relationship":
-        // A relationship is a table row.  Inline wiki links (mentions) inside
-        // an existing row must not be counted as new relationships.
-        return relationshipAddedUnits(delta);
-      case "item":
-      case "quest":
-      case "achievement":
-      case "character":
-        return delta.volume > 0
-          ? Math.max(1, delta.entries.added.length + delta.items.added.length)
-          : 0;
-      case "module":
-        {
-          const records = Math.max(
-            0,
-            (delta.newContent.additionalEntries || 0) -
-              (delta.oldContent.additionalEntries || 0)
-          );
-          if (records > 0) return records;
-          return delta.volume > 0 || delta.addedTextChars >= 20 ? 1 : 0;
-        }
-      case "flat":
-        return delta.volume > 0 ? 1 : 0;
-      default:
-        return delta.volume > 0 ? 1 : 0;
-    }
-  }
-
   // New table rows added since the previous version.  The row count is the
   // reliable signal: a sentence or a wiki link typed inside an existing row
   // does not add a row.
@@ -5941,34 +5352,6 @@
     return Math.max(0, rows - tables);
   }
 
-  function relationshipAddedUnits(delta) {
-    if (!delta) return 0;
-    const oldTables = (delta.oldContent && delta.oldContent.tables) || 0;
-    const newTables = (delta.newContent && delta.newContent.tables) || 0;
-    const rows = Math.max(
-      addedTableRows(delta),
-      Math.max(
-        0,
-        (Number(delta.addedRows) || 0) - (Number(delta.addedTables) || 0)
-      )
-    );
-    const entries = (delta.entries && delta.entries.added
-      ? delta.entries.added.length
-      : 0) + (delta.items && delta.items.added ? delta.items.added.length : 0);
-    // New rows are the reliable signal.  When the table parser misses a row
-    // but the new rows carry wiki entries, use the larger count; a link added
-    // inside an existing row has no row delta and must not be paid as a new
-    // relationship.
-    if (rows > 0) return Math.max(rows, entries);
-    // List-style relationships (no table) still count added list items.
-    if (!oldTables && !newTables) {
-      return delta.volume > 0
-        ? Math.max(1, entries)
-        : 0;
-    }
-    return 0;
-  }
-
   // NPC Additional Information pays 20 for localization per record even though
   // the sheet leaves the localization column empty.
   function npcAdditionalLocalizationRate(rule) {
@@ -5979,22 +5362,6 @@
     if (!cats.includes("characters") || !subs.includes("npc")) return 0;
     if (!sections.some((value) => value.includes("additional information"))) return 0;
     return 20;
-  }
-
-  // An already filled table section that only got text (a sentence or a wiki
-  // link inside a row) is a content edit, worth 10, capped by the first fill.
-  // A content edit that adds no paid unit: the base edit reward.
-  function textEditAmounts() {
-    return { original: BASE_EDIT_RATE.reward, localization: BASE_EDIT_RATE.localization };
-  }
-
-  function structuredSectionBase(content) {
-    if (!content) return false;
-    return Boolean(
-      (content.rows || 0) > 0 ||
-        (content.tables || 0) > 0 ||
-        (content.dataRows || 0) > 0
-    );
   }
 
   // Localization never pays more than the original reward for the same row.
@@ -6042,148 +5409,6 @@
         !deltaAddsNewStructure(delta) &&
         !deltaAddsRecords(delta)
     );
-  }
-
-  function sectionChangeUnits(delta) {
-    if (!delta) return 0;
-    const addedRows =
-      delta.addedDataRows != null ? delta.addedDataRows : delta.addedRows || 0;
-    const units = Math.max(
-      addedRows,
-      (delta.entries && delta.entries.added.length) || 0,
-      (delta.items && delta.items.added.length) || 0,
-      (delta.images && delta.images.added.length) || 0,
-      delta.addedTables || 0
-    );
-    if (units > 0) return units;
-    return delta.volume > 0.01 || delta.addedTextChars > 0 ? 1 : 0;
-  }
-
-  function existingAchievementRule(subsection) {
-    return {
-      id: `existing-achievements-${subsection.key}`,
-      sections: ["Achievements"],
-      reward: { variants: [{ unit: "achievement", min: 10, max: 10 }] },
-      localization: { variants: [{ unit: "achievement", min: 5, max: 5 }] }
-    };
-  }
-
-  function contentUnitCount(content) {
-    if (!content) return 0;
-    const structural = Math.max(
-      content.dataRows || 0,
-      (content.entries || []).length,
-      (content.items || []).length
-    );
-    if (structural > 0) return structural;
-    return Math.max(
-      content.rows || 0,
-      (content.images || []).length,
-      (content.blocks || []).length
-    );
-  }
-
-  // Reward for filling the whole section from scratch.  A change to an
-  // already filled section cannot exceed this amount.
-  function sectionFirstFillAmounts(rules, baseContent) {
-    const content = baseContent || emptyContent();
-    const delta = diffUnits(emptyContent(), content, "custom");
-    let original = 0;
-    let localization = 0;
-    for (const rule of rules || []) {
-      const variant = ((rule.reward || {}).variants || [])[0];
-      if (!variant) continue;
-      let units = sectionAddedUnits(delta, variant.unit);
-      if (
-        !units &&
-        /^(achievement|item|quest|relationship|character|section|flat|module)$/i.test(
-          variant.unit
-        )
-      ) {
-        units = contentUnitCount(content) || 1;
-      }
-      if (!units) continue;
-      original += variant.min * units;
-      const locVariant = ((rule.localization || {}).variants || [])[0];
-      localization +=
-        (locVariant ? locVariant.min : npcAdditionalLocalizationRate(rule) || variant.min) *
-        units;
-    }
-    if (!original) {
-      const units = contentUnitCount(content);
-      original = units * 10;
-      localization = units * 5;
-    }
-    return { original, localization };
-  }
-
-  function suggestSectionScore(delta, rules, config) {
-    if (delta.volume <= 0 && !delta.addedTextChars) return 0;
-    let total = 0;
-    for (const rule of rules) {
-      const payload = rule.reward || {};
-      const variant = (payload.variants || [])[0];
-      const unit = variant ? variant.unit : payload.tiers && payload.tiers.length ? "flat" : "flat";
-      const units = sectionAddedUnits(delta, unit);
-      if (!units) continue;
-      if (payload.tiers && payload.tiers.length) {
-        const index = Math.min(units - 1, payload.tiers.length - 1);
-        total += payload.tiers[Math.max(0, index)];
-      } else if (variant) {
-        total += variant.min * units;
-      }
-    }
-    if (!total) {
-      // A section that has no explicit rate is worth a flat 10.  Using the
-      // module limit minimum here would inflate one small section to 380.
-      total = 10;
-    }
-    if (rules.some(ruleUsesSkillRounding)) total = roundSkillTotal(total);
-    return total;
-  }
-
-  // Localization for one section, computed from the localization column of the
-  // same rules.  A flat localization rate is paid once per section and is not
-  // multiplied by rows.  Rules without a localization column mirror the
-  // original reward, so localization is always visible.
-  function suggestSectionLocalization(delta, rules, score) {
-    if (delta.volume <= 0 && !delta.addedTextChars) return 0;
-    let total = 0;
-    for (const rule of rules) {
-      const reward = rule.reward || {};
-      const variant = (reward.variants || [])[0];
-      const unit = variant ? variant.unit : "flat";
-      const units = sectionAddedUnits(delta, unit);
-      if (!units) continue;
-      const loc = rule.localization;
-      if (!loc) {
-        // NPC Additional Information keeps its 20 per record localization.
-        const npcRate = npcAdditionalLocalizationRate(rule);
-        if (npcRate) {
-          total += npcRate * units;
-          continue;
-        }
-        // No localization rate: localization equals the original for the rule.
-        if (reward.tiers && reward.tiers.length) {
-          const index = Math.min(units - 1, reward.tiers.length - 1);
-          total += reward.tiers[Math.max(0, index)];
-        } else if (variant) {
-          total += variant.min * units;
-        }
-        continue;
-      }
-      const locVariant = (loc.variants || [])[0];
-      if (loc.tiers && loc.tiers.length) {
-        const index = Math.min(units - 1, loc.tiers.length - 1);
-        total += loc.tiers[Math.max(0, index)];
-      } else if (locVariant) {
-        total += (locVariant.unit === "flat" ? 1 : units) * locVariant.min;
-      }
-    }
-    // The section was paid by the module minimum, not by a rate: mirror it.
-    if (!total && score > 0) return score;
-    if (rules.some(ruleUsesSkillRounding)) total = roundSkillTotal(total);
-    return total;
   }
 
   function auditModuleName(module, config) {
@@ -6331,6 +5556,47 @@
     return collectSectionFlags(computeAuditRowsScored);
   }
 
+  // The audit card's breakdown: the rows the scorer paid, named after their
+  // section (or rule), with that section's change.
+  function auditBreakdown(editRows, delta, module) {
+    if (!editRows || !editRows.length) return [];
+    const sections = new Map((delta.sections || []).map((section) => [normalise(section.title || ""), section]));
+    const byKey = new Map(((module && module.subsections) || []).map((item) => [item.key, item]));
+    // A row's section: its own, or the one its key or gain group names.
+    const sectionOf = (row) => {
+      if (row.subsection) return row.subsection;
+      const key =
+        rowSectionKey(row) ||
+        String(row.group || "")
+          .split("|")
+          .find((part) => part.includes("::")) ||
+        "";
+      if (byKey.has(key)) return byKey.get(key);
+      // Last: a changed section whose English name is the rule's (a
+      // Teyvat's Resources "Обучение" section paid as Tutorials).
+      const singular = (value) => normalise(value || "").replace(/s$/, "");
+      const ruleName = singular((row.rule && row.rule.sections && row.rule.sections[0]) || "");
+      return (
+        (delta.sections || []).find(
+          (section) => ruleName && singular(section.titleEn || englishSectionName(section.title || "")) === ruleName
+        ) || null
+      );
+    };
+    return editRows.map((row) => {
+      const ruleName = (row.rule && row.rule.sections && row.rule.sections[0]) || "";
+      const subsection = sectionOf(row);
+      const sectionTitle = (subsection && subsection.title) || "";
+      const title = sectionTitle && normalise(sectionTitle) !== normalise(ruleName) ? `${sectionTitle} · ${ruleName}` : sectionTitle || ruleName;
+      const section = sectionTitle ? sections.get(normalise(sectionTitle)) : null;
+      return {
+        title,
+        delta: section || null,
+        score: row.reward.min,
+        localization: row.localization.min
+      };
+    });
+  }
+
   function computeAuditRowsScored() {
     const data = state.auditData;
     if (!data) return null;
@@ -6431,286 +5697,9 @@
         : "";
       const component = (((module && module.components) || [])[0] || {}).component_id || "";
       const moduleNameEn = moduleEnglishTitle(moduleName, component, englishName);
-      const overviewPseudo = {
-        key: `audit-${id}`,
-        title: moduleName,
-        titleEn: moduleNameEn,
-        analysisMenu: menu,
-        relationshipRows: newContent.relationshipRows || 0,
-        headings: newContent.headings || [],
-        headingCount: (newContent.headings || []).length,
-        tables: newContent.tables,
-        linkedTables: newContent.linkedTables,
-        linkedRows: newContent.linkedRows,
-        textLength: newContent.textLen,
-        mediaRich: newContent.mediaRich,
-        mediaLink: newContent.mediaLink,
-        dataRows: newContent.dataRows,
-        rows: newContent.rows,
-        subsections: (delta.sections || []).map((section) => ({
-          title: section.title,
-          titleEn: section.titleEn,
-          tables: (section.newContent && section.newContent.tables) || 0,
-          linkedTables: (section.newContent && section.newContent.linkedTables) || 0,
-          linkedRows: (section.newContent && section.newContent.linkedRows) || 0
-        }))
-      };
-      // A place Overview is paid per functional row for the whole module, not
-      // per section heading: do not build section rows for it.
-      const placeOverview =
-        isOverviewLikeModule(overviewPseudo, menu) &&
-        usesLocationOverviewRate(overviewPseudo, menu);
-      const sectionRows = [];
-      const tableSection = table
-        ? tableModuleSection(table, { id }, moduleNameEn, moduleName) ||
-          tableBareRewards(table, (delta.sections || []).length > 0, moduleNameEn, moduleName)
-        : null;
-      const timelineModule = isTimelineModule({ titleEn: moduleNameEn, title: moduleName });
-      const recommendationsModule =
-        menu === "Character Archive" &&
-        isRecommendationsModule({ titleEn: moduleNameEn, title: moduleName });
-      for (const sectionDelta of delta.sections || []) {
-        if (placeOverview || tableSection || timelineModule || recommendationsModule) break;
-        const pseudo = {
-          title: sectionDelta.title,
-          titleEn:
-            sectionDelta.titleEn ||
-            englishSectionName(sectionDelta.title || ""),
-          analysisMenu: menu,
-          relationshipRows:
-            (sectionDelta.newContent && sectionDelta.newContent.relationshipRows) || 0,
-          headings: [sectionDelta.title],
-          images: sectionDelta.newContent.images.length,
-          tables: sectionDelta.newContent.tables,
-          rows: sectionDelta.newContent.rows,
-          listItems: sectionDelta.newContent.items.length
-        };
-        const existingSection = contentHasData(sectionDelta.oldSection);
-        const achievementSection = /achievement/i.test(
-          englishSectionName(sectionDelta.titleEn || sectionDelta.title || "")
-        );
-        const rules = findRulesForModule(pseudo, candidates, []);
-        // Inside the NPC Mentions module the "Dialogues" heading belongs to
-        // Mentions (40 / 30), not to the separate NPC Dialogue rate.
-        let sectionRules = rules;
-        if (menu === "NPC Archive" && /^mentions?$/i.test(moduleNameEn)) {
-          sectionRules = rules.filter((rule) => !ruleHasSection(rule, "Dialogue"));
-          if (!sectionRules.length) {
-            sectionRules = findRulesForModule(overviewPseudo, candidates, []).filter(
-              (rule) => ruleHasSection(rule, "Mentions")
-            );
-          }
-        }
-        if (existingSection && achievementSection) {
-          const added = sectionChangeUnits(sectionDelta);
-          if (added > 0) {
-            const rule = existingAchievementRule({
-              key: normalise(sectionDelta.title || "")
-            });
-            const firstFillAmounts = sectionFirstFillAmounts(
-              sectionRules,
-              sectionDelta.oldSection
-            );
-            const maxUnits = firstFillAmounts.original
-              ? Math.max(1, Math.floor(firstFillAmounts.original / 10))
-              : added;
-            const paidUnits = Math.min(added, maxUnits);
-            sectionRows.push({
-              title: sectionDelta.title,
-              delta: sectionDelta,
-              rules: [rule],
-              score: paidUnits * 10,
-              localization: paidUnits * 5
-            });
-          }
-          continue;
-        }
-        if (table) {
-          const result = tableEditAmounts(
-            table,
-            table.sectionFor(
-              sectionDelta.titleEn || englishSectionName(sectionDelta.title || ""),
-              sectionDelta.title
-            ),
-            domainType,
-            sectionDelta,
-            sectionDelta.oldSection
-          );
-          if (result) {
-            sectionRows.push({
-              title: sectionDelta.title,
-              delta: sectionDelta,
-              rules: [result.rule],
-              score: result.reward.min,
-              localization: result.localization.min
-            });
-          }
-          continue;
-        }
-        if (!sectionRules.length) continue;
-        let sectionScore = suggestSectionScore(sectionDelta, sectionRules, config);
-        let sectionLocalization = suggestSectionLocalization(
-          sectionDelta,
-          sectionRules,
-          sectionScore
-        );
-        // Media entries may sit inside another section (image + date + text +
-        // HoYoLab/YouTube link).  Count them by their format, not by the
-        // section name.
-        const isMediaSection =
-          sectionRules.some(isMediaRule) || /^(media|медиа)$/i.test(sectionDelta.title || "");
-        if (isMediaSection) {
-          const oldSection = sectionDelta.oldSection || {};
-          const newSection = sectionDelta.newSection || {};
-          const rich = Math.max(
-            0,
-            (Number(newSection.mediaRich) || 0) - (Number(oldSection.mediaRich) || 0)
-          );
-          const link = Math.max(
-            0,
-            (Number(newSection.mediaLink) || 0) - (Number(oldSection.mediaLink) || 0)
-          );
-          if (rich || link) {
-            sectionScore = rich * 50 + link * 20;
-            sectionLocalization = rich * 40 + link * 10;
-          }
-        }
-        // A table section whose row count did not grow only received text
-        // (a sentence or a wiki link inside an existing row).  That is a
-        // content edit: 10, not a new relationship or section.
-        if (
-          existingSection &&
-          !isMediaSection &&
-          structuredSectionBase(sectionDelta.oldSection) &&
-          !deltaAddsNewStructure(sectionDelta) &&
-          hasAnyDelta(sectionDelta)
-        ) {
-          const textEdit = textEditAmounts(sectionRules, sectionDelta.oldSection);
-          sectionScore = textEdit.original;
-          sectionLocalization = textEdit.localization;
-        }
-        if (sectionDelta.volume > 0 || sectionScore > 0 || sectionLocalization > 0) {
-          sectionRows.push({
-            title: sectionDelta.title,
-            delta: sectionDelta,
-            rules: sectionRules,
-            score: sectionScore,
-            localization: sectionLocalization
-          });
-        }
-      }
-
-      // Localization never pays more than the original for the same section.
-      for (const section of sectionRows) {
-        const score = Number(section.score) || 0;
-        const localization = Number(section.localization) || 0;
-        section.localization = score > 0 ? Math.min(localization, score) : 0;
-      }
-      if (placeOverview) sectionRows.length = 0;
-      if (menu === "Action Cards") {
-        for (let index = sectionRows.length - 1; index >= 0; index -= 1) {
-          if (isActionCardSourceTitle(sectionRows[index].title)) {
-            sectionRows.splice(index, 1);
-          }
-        }
-      }
-      let moduleRules = !sectionRows.length
-        ? findRulesForModule(overviewPseudo, candidates, [])
-        : [];
-      // The Overview is one module-level unit: do not add per-section rules
-      // ("Related Items", 20/Section) on top of the functional-row rate.
-      if (placeOverview) moduleRules = [locationOverviewRule()];
-      if (isMediaModule(overviewPseudo)) moduleRules = [mediaModuleRule()];
-      // Definitions → Locations lists its Overview module as "Подробности"
-      // ("Properties"), which does not match the "Overview" rule by name.  The
-      // module is detected by structure (functional table rows), so a localised
-      // or renamed title works too.  A place definition is paid 20 per
-      // functional row (10 localization); other definitions use the size-based
-      // rate.
-      if (!moduleRules.length && isDefinitionsMenu(menu)) {
-        if (isOverviewLikeModule(overviewPseudo, menu)) {
-          moduleRules.push(
-            usesLocationOverviewRate(overviewPseudo, menu)
-              ? locationOverviewRule()
-              : overviewRuleForSize(overviewPseudo)
-          );
-        }
-      }
-      const moduleRuleScore =
-        moduleRules.length > 0 ? suggestSectionScore(delta, moduleRules, config) : 0;
-      const moduleRuleLocalization =
-        moduleRules.length > 0
-          ? suggestSectionLocalization(delta, moduleRules, moduleRuleScore)
-          : 0;
-      let moduleMediaScore = 0;
-      let moduleMediaLocalization = 0;
-      if (moduleRules.some(isMediaRule)) {
-        const rich = Math.max(
-          0,
-          (Number(newContent.mediaRich) || 0) - (Number(oldContent.mediaRich) || 0)
-        );
-        const link = Math.max(
-          0,
-          (Number(newContent.mediaLink) || 0) - (Number(oldContent.mediaLink) || 0)
-        );
-        if (rich || link) {
-          moduleMediaScore = rich * 50 + link * 20;
-          moduleMediaLocalization = rich * 40 + link * 10;
-        }
-      }
-      // A module explicitly named "Media" is media even when the entries are
-      // not recognised individually: each new table is one media block.
-      if (!moduleMediaScore && isMediaModule(overviewPseudo)) {
-        const tables = Math.max(0, newContent.tables - oldContent.tables);
-        if (tables) {
-          moduleMediaScore = tables * 50;
-          moduleMediaLocalization = tables * 40;
-        }
-      }
-
       let type = state.auditTypes[id] || chooseAuditType(delta, { firstFill });
       let suggested = suggestAuditScore(type, delta, config);
-      if (sectionRows.length) {
-        const raw = sectionRows.reduce((sum, section) => sum + section.score, 0);
-        let bounds = moduleScoreConfig(config, type);
-        // A section-based edit can have module volume 0 (headings/tables only)
-        // and be classified as "Non".  Do not zero a real section reward.
-        if (!bounds || (raw > 0 && bounds.max <= 0)) {
-          bounds = moduleScoreConfig(config, "AddNewContent");
-        } else if (raw > bounds.max) {
-          // Several table sections can exceed the first-fill limit of the
-          // module; use the content-addition limit instead of truncating the
-          // sum of the sections.
-          const added = moduleScoreConfig(config, "AddNewContent");
-          if (added && added.max >= raw) bounds = added;
-        }
-        // The live limit is a ceiling, never a floor.  Raising 150+20+80+20
-        // to the limit minimum produced 380 instead of 270.
-        let value = raw;
-        if (bounds) {
-          if (bounds.max > 0) value = Math.min(value, bounds.max);
-          if (raw <= 0 && bounds.min > 0) value = bounds.min;
-        }
-        suggested = value;
-      } else if (moduleMediaScore > 0) {
-        suggested = moduleMediaScore;
-      } else if (moduleRuleScore > 0) {
-        // The section headings may not match the rule wording (for example
-        // "Quick start" inside "Additional Information").  Fall back to the
-        // rule for the module title so 20/section is still applied.
-        suggested = moduleRuleScore;
-      }
-      const topSectionNameEn = String(moduleNameEn || "").trim();
-      const topSectionEdit =
-        !firstFill &&
-        (String(id) === "0" || /^attributes$/i.test(topSectionNameEn)) &&
-        (contentHasData(oldContent) ||
-          (String(id) === "0" && pageHasOtherFilter(oldPage))) &&
-        hasAnyDelta(delta);
-      if (topSectionEdit) {
-        type = "AddNewContent";
-        suggested = 10;
-      }
+      let fixedLocalization = null;
       // Any change in Abstract (including a new tag) is one addition worth 10.
       // The published entry may already contain the change, so the author's
       // declared Abstract score is used as a fallback.
@@ -6728,89 +5717,6 @@
           type = "AddNewContent";
           suggested = Math.max(10, suggested || 0);
         }
-      }
-      let fixedLocalization = null;
-      // Teyvat's Resources: the Tutorials section is 10 per table row.
-      if (menu === "Teyvat's Resources" && hasAnyDelta(delta) && sectionRows.length) {
-        let raw = 0;
-        let hasTutorials = false;
-        for (const section of sectionRows) {
-          const sectionTitle = String(section.title || "").trim();
-          if (/^(tutorials?|обучение)$/i.test(sectionTitle)) {
-            hasTutorials = true;
-            section.score = Math.max(0, section.delta.addedRows || 0) * 10;
-            raw += section.score;
-          } else {
-            raw += section.score;
-          }
-        }
-        if (hasTutorials) suggested = raw;
-      }
-      // Categories without their own rate sheet still get the base rules:
-      // Abstract 10, Attributes 10, Gallery 10 per added image.
-      if (!candidates.length && hasAnyDelta(delta)) {
-        if (/^attributes$/i.test(moduleNameEn)) {
-          suggested = 10;
-        } else if (/^gallery$/i.test(moduleNameEn)) {
-          suggested = ((delta.images && delta.images.added) || []).length * 10;
-        }
-      }
-      // A small edit to an existing module — a couple of links or rows — is
-      // worth a flat 10, no matter how large the table is.  Only when no rate
-      // was found: a matched rule (for example 30 per new Additional
-      // Information record) must never be overwritten by this fallback.
-      if (
-        state.auditScores[id] == null &&
-        type !== "Non" &&
-        !sectionRows.length &&
-        moduleRuleScore <= 0 &&
-        moduleMediaScore <= 0 &&
-        isSmallEditDelta(delta, oldContent)
-      ) {
-        suggested = 10;
-      }
-      // Section-table categories (Domain, Firearm): the same amounts as the
-      // editor, with no HoYoWiki limits.
-      // Abstract keeps the common "any change is 10" rule above.
-      if (table && String(id) !== "0" && hasAnyDelta(delta)) {
-        let tableScore = null;
-        if (tableSection) {
-          const result = tableEditAmounts(table, tableSection, domainType, delta, oldContent);
-          tableScore = result
-            ? { reward: result.reward.min, localization: result.localization.min }
-            : { reward: 0, localization: 0 };
-        } else if (sectionRows.length) {
-          tableScore = {
-            reward: sectionRows.reduce((sum, section) => sum + (section.score || 0), 0),
-            localization: sectionRows.reduce((sum, section) => sum + (section.localization || 0), 0)
-          };
-        }
-        if (tableScore) {
-          suggested = tableScore.reward;
-          fixedLocalization = tableScore.localization;
-          if (suggested > 0 && type === "Non") type = "AddNewContent";
-        }
-      }
-      if (recommendationsModule && hasAnyDelta(delta)) {
-        const recommendationRowsAdded = recommendationEditResult(
-          candidates,
-          oldContent,
-          newContent,
-          delta,
-          `audit|${id}`
-        );
-        suggested = recommendationRowsAdded.reduce((sum, row) => sum + row.reward.min, 0);
-        fixedLocalization = recommendationRowsAdded.reduce(
-          (sum, row) => sum + row.localization.min,
-          0
-        );
-        if (suggested > 0 && type === "Non") type = "AddNewContent";
-      }
-      if (timelineModule && hasAnyDelta(delta)) {
-        const result = timelineEditAmounts(delta, oldContent);
-        suggested = result ? result.reward.min : 0;
-        fixedLocalization = result ? result.localization.min : 0;
-        if (suggested > 0 && type === "Non") type = "AddNewContent";
       }
       // The amounts are the editor's for the same change (owner: the audit
       // scores exactly like the editor; HoYoWiki limits do not apply).
@@ -6844,31 +5750,14 @@
         fixedLocalization = edit.rows.reduce((sum, row) => sum + row.localization.min, 0);
         if (suggested > 0 && type === "Non") type = "AddNewContent";
       }
-      let localization =
-        sectionRows.reduce((sum, section) => sum + (section.localization || 0), 0) +
-        moduleMediaLocalization;
-      if (!localization && moduleRuleLocalization) {
-        localization = moduleRuleLocalization;
-      }
+      let localization = fixedLocalization != null ? fixedLocalization : 0;
       // Abstract has no separate localization column; its localization
       // mirrors the original (10 for a description/tag change).
       if (String(id) === "0" && suggested > 0 && !localization) {
         localization = suggested;
       }
-      if (fixedLocalization != null) {
-        localization = fixedLocalization;
-      }
-      if (topSectionEdit) localization = 10;
-      // Categories without their own rate sheet mirror the original.
-      if (!localization && !candidates.length && suggested > 0) {
-        localization = suggested;
-      }
       // Localization is a variant of the same reward: never above the original.
-      if (suggested > 0) {
-        localization = Math.min(localization, suggested);
-      } else {
-        localization = 0;
-      }
+      localization = suggested > 0 ? Math.min(localization, suggested) : 0;
       const score = state.auditScores[id] != null ? Number(state.auditScores[id]) : suggested;
 
       rows.push({
@@ -6880,7 +5769,7 @@
         ),
         config,
         delta,
-        sectionRows,
+        sectionRows: [],
         editRows: auditEditRows,
         scoringModule,
         type,
@@ -6990,6 +5879,12 @@
             ? Number(state.auditScores["checklist-game-mechanics"]) || 0
             : total
       });
+    }
+
+    // The breakdown shown under each module: the scorer's own rows (after
+    // the lore and check-list steps), each with the change of its section.
+    for (const row of rows) {
+      if (!row.checklist) row.sectionRows = auditBreakdown(row.editRows, row.delta || {}, row.scoringModule);
     }
 
     rows.sort((a, b) => {
@@ -7150,7 +6045,7 @@
             ? `<div class="hwgc-rw-audit-sections">${row.sectionRows
                 .map(
                   (section) =>
-                    `<div class="hwgc-rw-audit-section" data-rw-score="${escapeAttr(String(Number(section.score) || 0))}" data-rw-loc-score="${escapeAttr(String(Number(section.localization) || 0))}"><span>${escapeHtml(section.title)}</span><span class="hwgc-rw-rate">${escapeHtml(auditDeltaText(section.delta))}</span>${section.localization ? `<span class="hwgc-rw-loc">${fmt(section.localization)} loc</span>` : ""}<b>${fmt(section.score)}</b></div>`
+                    `<div class="hwgc-rw-audit-section" data-rw-score="${escapeAttr(String(Number(section.score) || 0))}" data-rw-loc-score="${escapeAttr(String(Number(section.localization) || 0))}"><span>${escapeHtml(section.title)}</span><span class="hwgc-rw-rate">${section.delta ? escapeHtml(auditDeltaText(section.delta)) : ""}</span>${section.localization ? `<span class="hwgc-rw-loc">${fmt(section.localization)} loc</span>` : ""}<b>${fmt(section.score)}</b></div>`
                 )
                 .join("")}</div>`
             : ""
@@ -7311,19 +6206,6 @@
 
   function roundSkillTotal(value) {
     return roundReward(value);
-  }
-
-  function isAdditionalRule(rule) {
-    return ruleHasSection(rule, "Additional Information");
-  }
-
-  function isNpcExistingSectionRule(rule) {
-    return (
-      ruleHasSection(rule, "Mentions") ||
-      ruleHasSection(rule, "Relationships") ||
-      ruleHasSection(rule, "Related Items") ||
-      ruleHasSection(rule, "Related Quests")
-    );
   }
 
   function isMediaRule(rule) {
@@ -7568,20 +6450,6 @@
     return rows;
   }
 
-  // Editor and audit: the recommendations added by an edit.  A change that
-  // adds no recommendation (a note, a stat line) is a content edit.
-  function recommendationEditResult(candidates, oldContent, newContent, delta, keyPrefix) {
-    const rows = recommendationEditRows(
-      candidates,
-      oldContent && oldContent.recommendations,
-      newContent && newContent.recommendations,
-      keyPrefix
-    );
-    if (rows.length) return rows;
-    const edit = ruleEditAmounts(null, null, delta, oldContent);
-    return edit ? [{ ...edit, key: `${keyPrefix}|${edit.rule.id}` }] : [];
-  }
-
   function recommendationRows(module, candidates) {
     const keys = module.recommendations || (module.content && module.content.recommendations);
     const rows = recommendationEditRows(candidates, null, keys, module.key);
@@ -7604,45 +6472,12 @@
     };
   }
 
-  // Media entries added since the baseline (editor mode).
-  function mediaAdded(current, base) {
-    const rich = Math.max(
-      0,
-      (Number(current.mediaRich) || 0) - (Number(base.mediaRich) || 0)
-    );
-    const link = Math.max(
-      0,
-      (Number(current.mediaLink) || 0) - (Number(base.mediaLink) || 0)
-    );
-    if (!rich && !link) return null;
-    return {
-      quantity: rich + link,
-      reward: { min: rich * 50 + link * 20, max: rich * 50 + link * 20 },
-      localization: { min: rich * 40 + link * 10, max: rich * 40 + link * 10 }
-    };
-  }
-
   // A module named "Media" is paid as media even if its entries are not
   // recognised individually: every table inside it is one media block.
   function mediaModuleAmounts(module) {
     const media = mediaAmounts(module);
     if (media) return media;
     const tables = Number(module.tables) || 0;
-    if (!tables) return null;
-    return {
-      quantity: tables,
-      reward: { min: tables * 50, max: tables * 50 },
-      localization: { min: tables * 40, max: tables * 40 }
-    };
-  }
-
-  function mediaModuleAdded(module, base) {
-    const media = mediaAdded(module, base);
-    if (media) return media;
-    const tables = Math.max(
-      0,
-      (Number(module.tables) || 0) - (Number(base.tables) || 0)
-    );
     if (!tables) return null;
     return {
       quantity: tables,
@@ -8749,47 +7584,6 @@
     return rows.length ? rows : false;
   }
 
-  // One rule applied to an edit, the same in the editor and in the moderator
-  // audit.  `delta` is a diffUnits() result, `baseContent` the content before
-  // the edit, `rate` the amounts per unit.  New units are paid at the rate; a
-  // change inside existing content without new units is a content edit.
-  // rowFallback: a per-row section filled with text instead of a table (a
-  // list of elements or characters) is one row, as in the article view.
-  function ruleEditAmounts(rule, rate, delta, baseContent, { rowFallback = false } = {}) {
-    let units = rule ? editorAddedUnits(rule, delta) : 0;
-    if (!units && rule && rowFallback && !contentHasData(baseContent)) {
-      units = editorAddedUnits({ reward: { variants: [{ unit: "flat" }] } }, delta);
-    }
-    if (units > 0 && rate) {
-      const times = (value) => ({ min: value.min * units, max: value.max * units });
-      return { rule, quantity: units, reward: times(rate.reward), localization: times(rate.localization) };
-    }
-    if (!hasAnyDelta(delta) || !contentHasData(delta.newContent)) return null;
-    const edit = textEditAmounts();
-    return {
-      rule: {
-        id: "content-edit",
-        sections: [rule ? rule.sections[0] : "Edit"],
-        reward: { variants: [{ unit: "flat", min: edit.original, max: edit.original }] },
-        localization: {
-          variants: [{ unit: "flat", min: edit.localization, max: edit.localization }]
-        }
-      },
-      quantity: 1,
-      reward: { min: edit.original, max: edit.original },
-      localization: { min: edit.localization, max: edit.localization }
-    };
-  }
-
-  function tableEditAmounts(table, section, type, delta, baseContent) {
-    // A section with no rate in this type (Trials of a Quest domain) or no
-    // section at all gets the base edit reward from ruleEditAmounts.
-    const rule = section ? table.ruleFor(section, type) : null;
-    return ruleEditAmounts(rule, rule && table.rateFor(section, type), delta, baseContent, {
-      rowFallback: Boolean(section && section.unit === "row")
-    });
-  }
-
   // Base edit reward (owner, 2026-12-05): any change that no specific rate
   // pays earns this, in every mode and for new content too.  Once per changed
   // module; inside a container module (Properties/Details) once per changed
@@ -8823,31 +7617,6 @@
   // Timeline (quests): not in the sheet; the team pays 100 / 100 in every
   // mode (owner, 2026-12-04).
   const TIMELINE_RATE = { reward: { min: 100, max: 100 }, localization: { min: 100, max: 100 } };
-  function timelineRule() {
-    return {
-      id: "timeline",
-      sections: ["Timeline"],
-      reward: { variants: [{ unit: "flat", min: 100, max: 100 }] },
-      localization: { variants: [{ unit: "flat", min: 100, max: 100 }] }
-    };
-  }
-  function timelineEditAmounts(delta, baseContent) {
-    return ruleEditAmounts(timelineRule(), TIMELINE_RATE, delta, baseContent);
-  }
-
-  // Editor, module level: a module that is one section, or a container's
-  // bare rewards table.  Inner sections are scored in the subsection loop.
-  function editorTableRows(table, module, type, base, moduleDelta) {
-    const section =
-      tableModuleSection(table, module, module.titleEn, module.title) ||
-      tableBareRewards(table, (module.subsections || []).length > 0, module.titleEn, module.title);
-    if (!section) return [];
-    const result = tableEditAmounts(table, section, type, moduleDelta, base.content);
-    if (!result) return [];
-    const key = `edit|${module.key}|${result.rule.id}`;
-    return [{ ...result, key, delta: moduleDelta }];
-  }
-
   // Fallback for a subsection that has no dedicated handler: use the 2.2
   // rules exactly as the generic module loop does.
   function genericSubsectionRows(subsection, candidates, allModules) {
@@ -9909,10 +8678,9 @@
   // Free-form modules the editor scores with its own rules: lore (words or
   // the check list), the timeline, Character Archive recommendations (added
   // weapons, sets, teams).
+  // Lore is paid by words or the check list, not by the module rules.
   function freeFormExcluded(menu, module) {
-    if (moduleLoreKind({ module }, menu)) return true;
-    if (isTimelineModule(module)) return true;
-    return menu === "Character Archive" && isRecommendationsModule(module);
+    return Boolean(moduleLoreKind({ module }, menu));
   }
 
   // The content of a module element: the editor wraps it in a title bar and
@@ -9933,8 +8701,9 @@
       element,
       customHtml: element.innerHTML,
       content,
-      // This state's own count, not the published page's.
+      // This state's own counts, not the published page's.
       mentionRows: content.mentionRows,
+      recommendations: content.recommendations || null,
       mediaRich: media.rich,
       mediaLink: media.link,
       subsections: buildSubsections(element, module.key)
@@ -10199,8 +8968,11 @@
       dataRows: value.dataRows || 0,
       linkedRows: value.linkedRows || 0,
       linkedTables: value.linkedTables || 0,
-      additionalEntries: value.additionalEntries || 0,
+      // No recognised records: unknown, which the rules count as one
+      // (unitBaseQuantity), not zero.
+      additionalEntries: value.additionalEntries || undefined,
       mentionRows: value.mentionRows || 0,
+      recommendations: value.recommendations || null,
       mediaRich: value.mediaRich || 0,
       mediaLink: value.mediaLink || 0,
       skills: component === "talent" ? items : module.skills && content === module.content ? module.skills : 0,
@@ -10218,8 +8990,9 @@
     // Abstract: a first fill pays the sheet (TCG 20); a later change gains
     // nothing here and gets the Abstract edit reward.
     if (module.abstract || String(module.id) === "0") return true;
-    if (!moduleComponentName(module)) return false;
-    if (isGalleryModule(module) || isTimelineModule(module)) return false;
+    // Gallery: paid per added image (scoreModuleEdit); lore: by words or
+    // the check list.
+    if (isGalleryModule(module)) return false;
     return !moduleLoreKind({ module }, menu);
   }
 

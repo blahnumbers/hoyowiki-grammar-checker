@@ -170,8 +170,9 @@ async function edit(entryId, change) {
   });
   console.log("NOTE EDIT", JSON.stringify(result));
   assert.equal(result.original, 10, `note edit: ${JSON.stringify(result)}`);
+  // Only the base edit reward (named after the module), no recommendation.
   assert.ok(
-    !result.rows.some((row) => /Recommendations|2\+2/.test(row.name) && row.points > 0),
+    result.rows.length === 1 && result.rows[0].points === 10,
     `no recommendation row for a note edit: ${JSON.stringify(result)}`
   );
 }

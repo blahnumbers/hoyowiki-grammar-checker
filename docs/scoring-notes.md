@@ -82,23 +82,33 @@ Decisions are dated; add new ones at the end of the relevant section.
 ### One scorer for every mode (2026-12-06)
 
 The rules exist once, as "the rows of a module in a given state"
-(`articleModuleRows` and the markup scorers in `MARKUP_SCORERS`). Every mode
-uses them:
+(`articleModuleRows` and the markup scorers in `MARKUP_SCORERS`). One
+function, `scoreModuleEdit`, pays a module in every mode: the rows of the new
+state minus the rows of the old state, per row group (rule and section).
 
-- Article view: the rows of the published page.
-- Editor and moderator audit (`scoreModuleEdit`): the rows of the new state
-  minus the rows of the old state, per row group (rule and section). Only
-  gains are paid. A free-form module is read from its markup; a component
-  module is read from its content (`moduleAtContent`), built the same way
-  from the editor and from the API.
+- Article view: the published page's API modules (read exactly as the audit
+  reads a revision) over an empty old state. Only page-level choices stay in
+  the article view: include, manual amounts, staff notices, Ascend reuse, the
+  error/unpublished modes, check lists.
+- Editor: the editor's modules over the state at the start of the edit.
+- Moderator audit: the pending revision over the published one. The card's
+  breakdown lists the scorer's own rows.
+- A free-form module is read from its markup (`moduleAtState`); a component
+  module from its content (`moduleAtContent`), built the same way from the
+  editor and from the API. Every count a rule reads comes from that state,
+  never from the published page.
+- Without a gain, a change pays a fallback: Gallery 10 per added image,
+  Abstract and Attributes their own amounts, anything else the base edit
+  reward. Lore is paid by words or the check list instead.
 - A section or module that already existed and was only changed pays the
   base edit reward, never its rate again: a rewritten book Text is 10, not
   60; a quest added to an existing Related Quests section is 10, not 20. The
   old editor and audit paid the rate again; that was wrong. (owner,
   2026-12-06)
-- Anything else that changed: the base edit reward (once per module, or once
-  per changed section in a Properties / Details container).
-- A new rule goes into the rows function only; the three modes follow.
+- The base edit reward is paid once per module, or once per changed section
+  in a Properties / Details container.
+- A new rule goes into the rows function only; the three modes follow. Do
+  not add mode-specific amounts in `scoreModuleEdit` or in the article view.
   `tests/golden-audit.mjs` replays every corpus article as an audit of a first
   fill and checks it pays what the article view pays, in every category.
 - The audit total is rounded up to a full ten like the other modes; where the

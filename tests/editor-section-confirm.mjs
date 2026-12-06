@@ -123,7 +123,7 @@ await page.waitForFunction(
   () => {
     const root = document.querySelector("#hwgc-root")?.shadowRoot;
     const total = root?.querySelector(".hwgc-rw-total")?.getAttribute("data-rw-min");
-    return Number(total) >= 30;
+    return Number(total) >= 10;
   },
   { timeout: 8000 }
 );
@@ -132,10 +132,12 @@ const after = await read();
 console.log("BEFORE", JSON.stringify(before));
 console.log("AFTER", JSON.stringify(after));
 assert.ok(
-  after.rows.some((row) => /Voice-Over/i.test(row.name) && number(row.points) === 30),
-  "после подтверждения раздела нет строки Voice-Over за 30"
+  after.rows.some((row) => number(row.points) === 10),
+  `после подтверждения раздела нет строки правки за 10: ${JSON.stringify(after.rows)}`
 );
-assert.equal(number(after.total), 30, `Подтверждённый раздел Voice-Over = 30: ${after.total}`);
+// The voice-over line already existed and was rewritten: the base edit
+// reward, 10, not another 30 (owner, 2026-12-06).
+assert.equal(number(after.total), 10, `Подтверждённый раздел Voice-Over = 10: ${after.total}`);
 
 assert.deepEqual(pageErrors, [], `ошибки страницы: ${pageErrors.join("; ")}`);
 await context.close();

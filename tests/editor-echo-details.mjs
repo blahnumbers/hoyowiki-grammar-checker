@@ -109,7 +109,7 @@ await page.waitForFunction(
   () => {
     const root = document.querySelector("#hwgc-root")?.shadowRoot;
     const total = root?.querySelector(".hwgc-rw-total")?.getAttribute("data-rw-min");
-    return Number(total) >= 50;
+    return Number(total) >= 10;
   },
   { timeout: 8000 }
 );
@@ -117,12 +117,12 @@ await page.waitForFunction(
 const after = await read();
 console.log("BEFORE", JSON.stringify(before));
 console.log("AFTER", JSON.stringify(after));
-assert.equal(number(after.total), 50, `Подробности в Эхо должны дать 50: ${after.total}`);
+// The Details text already existed and was rewritten: the base edit
+// reward, 10, not Challenge Information's 50 again (owner, 2026-12-06).
+assert.equal(number(after.total), 10, `Подробности в Эхо: правка = 10: ${after.total}`);
 assert.ok(
-  after.rows.some(
-    (row) => /Challenge Information/i.test(row.name) && number(row.points) === 50
-  ),
-  "в награде нет строки Challenge Information за 50"
+  after.rows.some((row) => number(row.points) === 10),
+  `в награде нет строки правки за 10: ${JSON.stringify(after.rows)}`
 );
 
 assert.deepEqual(pageErrors, [], `ошибки страницы: ${pageErrors.join("; ")}`);
