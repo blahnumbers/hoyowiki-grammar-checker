@@ -38,18 +38,18 @@
    "module": "Подробности",
    "included": true,
    "name": "Relationships",
-   "ruleId": "2.2/nations+affiliation/relationships",
+   "ruleId": "geography-relationships-2",
    "qty": 4,
-   "min": 120,
-   "max": 120,
-   "locMin": 80,
-   "locMax": 80
+   "min": 80,
+   "max": 80,
+   "locMin": 40,
+   "locMax": 40
   },
   {
    "module": "Подробности",
    "included": true,
    "name": "Related Items",
-   "ruleId": "2.2/nations+affiliation/related-items",
+   "ruleId": "geography-related-items-3",
    "qty": 1,
    "min": 20,
    "max": 20,
@@ -62,10 +62,10 @@
    "name": "Лор (по словам, ID 237301566)",
    "ruleId": "special-lore-words",
    "qty": 1,
-   "min": 1530,
-   "max": 1530,
-   "locMin": 1080,
-   "locMax": 1080
+   "min": 1510,
+   "max": 1510,
+   "locMin": 1060,
+   "locMax": 1060
   },
   {
    "module": "Abstract",
@@ -81,12 +81,12 @@
  ],
  "totals": {
   "orig": {
-   "min": 1730,
-   "max": 1730
+   "min": 1670,
+   "max": 1670
   },
   "loc": {
-   "min": 1230,
-   "max": 1230
+   "min": 1170,
+   "max": 1170
   }
  }
 }

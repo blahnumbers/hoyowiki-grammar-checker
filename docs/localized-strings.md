@@ -41,6 +41,7 @@ pattern itself.
 | `RECOMMENDATION_BLOCKS` "team" pattern, non-example headings | A teammates block: Teammate Recommendations 100/70 once | ru, es |
 | `RELATIONSHIPS_HEADING` | Character Archive lore: relationships sections (40/20 per block). Picker fallback. | ru, en, it, es |
 | `QUEST_SECTION_HEADING` | Character Archive lore: quest sections (80/60 per quest block); gold lines there are labels. Picker fallback. Also ends relationships. | ru, en, it (Archon, Story, Events) |
+| `geographyPropertiesRows` "Related Items" (via `englishSectionName`: Related Books and Items, Related Quests and their translations in `SECTION_ALIASES`) | Nations/Affiliations/Definitions Properties: 20 / 10 per section instead of per row (same amount for a one-row table) | the translation tables |
 | `CONTAINER_TITLE` | Properties/Details container modules (per-section scoring inside) | ru, en |
 | `HEADER_LABELS` | Table column labels treated as a header row, which changes row counts | ru |
 | `MEDIA_MODULE_NAME` | Media module title | ru, en, ja, ko, zh, fr, de, es, pt |

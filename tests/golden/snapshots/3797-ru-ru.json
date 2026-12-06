@@ -37,13 +37,277 @@
   {
    "module": "Подробности",
    "included": true,
-   "name": "Лор (по словам, ID 237301566)",
-   "ruleId": "special-lore-words",
+   "name": "Персонажи",
+   "ruleId": "geography-rows-2",
+   "qty": 2,
+   "min": 40,
+   "max": 40,
+   "locMin": 20,
+   "locMax": 20
+  },
+  {
+   "module": "Подробности",
+   "included": true,
+   "name": "Оружие",
+   "ruleId": "geography-rows-3",
+   "qty": 3,
+   "min": 60,
+   "max": 60,
+   "locMin": 30,
+   "locMax": 30
+  },
+  {
+   "module": "Подробности",
+   "included": true,
+   "name": "Артефакты",
+   "ruleId": "geography-rows-4",
    "qty": 1,
-   "min": 510,
-   "max": 510,
-   "locMin": 360,
-   "locMax": 360
+   "min": 20,
+   "max": 20,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Подробности",
+   "included": true,
+   "name": "Боссы",
+   "ruleId": "geography-rows-5",
+   "qty": 1,
+   "min": 20,
+   "max": 20,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Подробности",
+   "included": true,
+   "name": "Развитие персонажей",
+   "ruleId": "geography-rows-6",
+   "qty": 1,
+   "min": 20,
+   "max": 20,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Подробности",
+   "included": true,
+   "name": "Возвышение оружия",
+   "ruleId": "geography-rows-7",
+   "qty": 1,
+   "min": 20,
+   "max": 20,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Подробности",
+   "included": true,
+   "name": "Улучшение талантов",
+   "ruleId": "geography-rows-8",
+   "qty": 1,
+   "min": 20,
+   "max": 20,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Подробности",
+   "included": true,
+   "name": "Местные легенды",
+   "ruleId": "geography-rows-9",
+   "qty": 1,
+   "min": 20,
+   "max": 20,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Подробности",
+   "included": true,
+   "name": "Враги",
+   "ruleId": "geography-rows-10",
+   "qty": 1,
+   "min": 20,
+   "max": 20,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Подробности",
+   "included": true,
+   "name": "Диковинки",
+   "ruleId": "geography-rows-11",
+   "qty": 1,
+   "min": 20,
+   "max": 20,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Подробности",
+   "included": true,
+   "name": "Дикие животные",
+   "ruleId": "geography-rows-12",
+   "qty": 1,
+   "min": 20,
+   "max": 20,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Подробности",
+   "included": true,
+   "name": "Деревья",
+   "ruleId": "geography-rows-13",
+   "qty": 1,
+   "min": 20,
+   "max": 20,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Подробности",
+   "included": true,
+   "name": "Инструменты и расходные предметы",
+   "ruleId": "geography-rows-14",
+   "qty": 1,
+   "min": 20,
+   "max": 20,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Подробности",
+   "included": true,
+   "name": "Материалы и ингредиенты",
+   "ruleId": "geography-rows-15",
+   "qty": 1,
+   "min": 20,
+   "max": 20,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Подробности",
+   "included": true,
+   "name": "Предметы приключений",
+   "ruleId": "geography-rows-16",
+   "qty": 1,
+   "min": 20,
+   "max": 20,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Подробности",
+   "included": true,
+   "name": "Символ города",
+   "ruleId": "geography-rows-17",
+   "qty": 1,
+   "min": 20,
+   "max": 20,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Подробности",
+   "included": true,
+   "name": "Книги",
+   "ruleId": "geography-rows-18",
+   "qty": 1,
+   "min": 20,
+   "max": 20,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Подробности",
+   "included": true,
+   "name": "Исторические личности",
+   "ruleId": "geography-rows-19",
+   "qty": 1,
+   "min": 20,
+   "max": 20,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Подробности",
+   "included": true,
+   "name": "Группы",
+   "ruleId": "geography-rows-20",
+   "qty": 1,
+   "min": 20,
+   "max": 20,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Подробности",
+   "included": true,
+   "name": "Праздники",
+   "ruleId": "geography-rows-21",
+   "qty": 1,
+   "min": 20,
+   "max": 20,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Подробности",
+   "included": true,
+   "name": "Области",
+   "ruleId": "geography-rows-22",
+   "qty": 1,
+   "min": 20,
+   "max": 20,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Подробности",
+   "included": true,
+   "name": "Связанные цивилизации",
+   "ruleId": "geography-rows-23",
+   "qty": 1,
+   "min": 20,
+   "max": 20,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Подробности",
+   "included": true,
+   "name": "Торговцы",
+   "ruleId": "geography-rows-24",
+   "qty": 1,
+   "min": 20,
+   "max": 20,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Подробности",
+   "included": true,
+   "name": "Задания Архонтов",
+   "ruleId": "geography-rows-25",
+   "qty": 1,
+   "min": 20,
+   "max": 20,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Подробности",
+   "included": true,
+   "name": "Карта",
+   "ruleId": "geography-rows-26",
+   "qty": 1,
+   "min": 20,
+   "max": 20,
+   "locMin": 10,
+   "locMax": 10
   },
   {
    "module": "Задания Архонтов",
@@ -51,10 +315,10 @@
    "name": "Лор (по словам, ID 237301566)",
    "ruleId": "special-lore-words",
    "qty": 1,
-   "min": 1730,
-   "max": 1730,
-   "locMin": 1220,
-   "locMax": 1220
+   "min": 1700,
+   "max": 1700,
+   "locMin": 1190,
+   "locMax": 1190
   },
   {
    "module": "Медиа",
@@ -92,12 +356,12 @@
  ],
  "totals": {
   "orig": {
-   "min": 4180,
-   "max": 4180
+   "min": 4200,
+   "max": 4200
   },
   "loc": {
-   "min": 3360,
-   "max": 3360
+   "min": 3250,
+   "max": 3250
   }
  }
 }

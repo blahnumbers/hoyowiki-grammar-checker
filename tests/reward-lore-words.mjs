@@ -5,7 +5,8 @@ import { launchExtension } from "./helpers/extension.mjs";
 
 const entryId = "901109";
 
-const ruWords = Array.from({ length: 100 }, (_, index) => `слово${index + 1}`).join(" ");
+// The heading is a word too: 99 + "Лор" = 100 words.
+const ruWords = Array.from({ length: 99 }, (_, index) => `слово${index + 1}`).join(" ");
 const enWords = Array.from({ length: 50 }, (_, index) => `word${index + 1}`).join(" ");
 const ruHtml = `<h1>Лор</h1><p>${ruWords}</p>`;
 const enHtml = `<h1>Lore</h1><p>${enWords}</p>`;

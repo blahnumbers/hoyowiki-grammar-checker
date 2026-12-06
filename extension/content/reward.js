@@ -1240,6 +1240,7 @@
 
   function moduleLoreKind(item, menu) {
     const module = item.module || {};
+    if (isGeographyProperties(translateMenu(menu) || menu, module)) return "";
     const titles = [
       module.titleEn || module.title || "",
       ...(module.headings || []),
@@ -7873,7 +7874,25 @@
     return (String(text || "").match(/[\p{L}\p{N}]+/gu) || []).length;
   }
 
+  // Lore words, counted in the module's markup in every mode: each entry
+  // (a card or an inline link) is one word (owner, 2026-12-06).
+  function loreWordsInElement(root) {
+    if (!root) return 0;
+    const copy = root.cloneNode(true);
+    for (const entry of [...copy.querySelectorAll(ENTRY_SELECTOR)]) {
+      if (copy.contains(entry)) entry.replaceWith(document.createTextNode(" entry "));
+    }
+    // Block boundaries separate words ("…</h2><p>…" has no space between).
+    for (const block of copy.querySelectorAll("p, div, li, td, th, tr, h1, h2, h3, h4, h5, h6, br, blockquote")) {
+      block.after(document.createTextNode(" "));
+      block.before(document.createTextNode(" "));
+    }
+    return countWordsInText(copy.textContent || "");
+  }
+
   function countLoreWords(module) {
+    const root = module.customHtml != null ? htmlElement(module.customHtml) : moduleRoot(module);
+    if (root && (root.textContent || root.querySelector(ENTRY_SELECTOR))) return loreWordsInElement(root);
     const text = (module.content && module.content.text) || module.text || "";
     return countWordsInText(text);
   }
@@ -7893,7 +7912,7 @@
   function englishLoreWords(module) {
     const english = englishLoreModuleFor(module);
     if (!english) return 0;
-    return countWordsInText(extractContent(english).text || "");
+    return loreWordsInElement(apiModuleElement(english));
   }
 
   function loreLocalizationWords(module) {
@@ -8261,6 +8280,133 @@
       reward: { min: quantity * origRate, max: quantity * origRate },
       localization: { min: quantity * safeLocRate, max: quantity * safeLocRate }
     };
+  }
+
+  // ------------------------------------------------------------------ //
+  // Nations, Affiliations, Definitions: the Properties module, scored from
+  // its markup in every mode (owner, 2026-12-06).
+  //
+  // Each section (heading) pays by its tables:
+  //   - Related Items (Related Books and Items, Related Quests): 20 / 10 per
+  //     section;
+  //   - a two-column relationships table (names, then text): per row at
+  //     GEOGRAPHY_RELATIONSHIP_RATE;
+  //   - any other table: 20 / 10 per row (the Overview rate), whatever the
+  //     heading says ("Области", "Area", "Задания Архонтов" too: cards are
+  //     never lore words here);
+  //   - a section with text and no table: the base edit reward.
+  // ------------------------------------------------------------------ //
+  const GEOGRAPHY_MENUS = new Set(["Nations", "Affiliations", "Definitions"]);
+  const GEOGRAPHY_ROW_RATE = Object.freeze({ reward: 20, localization: 10 });
+  // The owner's count for 6998 (13 rows in English = 260 / 130) pays
+  // relationship rows like any other row.
+  const GEOGRAPHY_RELATIONSHIP_RATE = Object.freeze({ reward: 20, localization: 10 });
+  const GEOGRAPHY_RELATED_ITEMS_RATE = Object.freeze({ reward: 20, localization: 10 });
+
+  function isGeographyProperties(menu, module) {
+    return GEOGRAPHY_MENUS.has(menu) && isPropertiesModule(module);
+  }
+
+  // Rows of a table that carry content; a header row is not one.
+  function contentRowCount(table) {
+    const rows = [...table.querySelectorAll("tr")].filter((row) =>
+      Boolean((row.textContent || "").trim() || row.querySelector(`${ENTRY_SELECTOR}, img`))
+    );
+    if (rows.length > 1 && rowLooksLikeHeader(rows[0])) return rows.length - 1;
+    return rows.length;
+  }
+
+  // Sections of a module's markup split at its headings (headings inside a
+  // content table are table content).  Content before the first heading is
+  // a section without a title.
+  function markupSections(root) {
+    const sections = [{ title: "", tables: [], text: "" }];
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+    let node = walker.nextNode();
+    while (node) {
+      const current = sections[sections.length - 1];
+      if (node.nodeType === Node.TEXT_NODE) {
+        if (!node.parentElement.closest("table")) current.text += node.textContent;
+      } else if (/^H[1-4]$/.test(node.tagName) && (!node.closest("table") || resourceTableIsHeadingOnly(node.closest("table")))) {
+        sections.push({ title: (node.textContent || "").replace(/\s+/g, " ").trim(), tables: [], text: "" });
+        // Skip the heading's own text.
+        let next = walker.nextSibling();
+        while (!next && walker.parentNode()) next = walker.nextSibling();
+        node = next;
+        continue;
+      } else if (node.tagName === "TABLE" && !resourceTableIsHeadingOnly(node) && !node.parentElement.closest("table")) {
+        current.tables.push(node);
+      }
+      node = walker.nextNode();
+    }
+    return sections;
+  }
+
+  function geographyPropertiesRows(module, html) {
+    const root = moduleRoot(module);
+    const markup = html != null ? html : module.customHtml != null ? module.customHtml : root ? root.innerHTML : "";
+    const rows = [];
+    let index = 0;
+    for (const section of markupSections(htmlElement(markup))) {
+      index += 1;
+      const label = section.title || module.titleEn || module.title || "";
+      const english = englishSectionName(section.title);
+      const id = (kind) => `geography-${kind}-${index}`;
+      if (section.tables.length) {
+        // A Media section keeps the Media rule: 50 / 40 per entry with an
+        // image, 20 / 10 for a link only.
+        if (MEDIA_MODULE_NAME.test(section.title) || MEDIA_MODULE_NAME.test(english)) {
+          const holder = document.createElement("div");
+          holder.append(...section.tables.map((table) => table.cloneNode(true)));
+          const { rich, link } = mediaEntriesInElement(holder);
+          if (rich + link) {
+            const reward = rich * 50 + link * 20;
+            const localization = rich * 40 + link * 10;
+            rows.push({
+              rule: { ...mediaModuleRule(), id: id("media") },
+              key: `${module.key}|${id("media")}`,
+              quantity: rich + link,
+              reward: { min: reward, max: reward },
+              localization: { min: localization, max: localization }
+            });
+          }
+          continue;
+        }
+        if (/^related items$/i.test(english)) {
+          rows.push(flatRow(module, id("related-items"), "Related Items", 1, GEOGRAPHY_RELATED_ITEMS_RATE.reward, GEOGRAPHY_RELATED_ITEMS_RATE.localization));
+          continue;
+        }
+        let relationships = 0;
+        let other = 0;
+        for (const table of section.tables) {
+          // Relationship rows count with or without a wiki link (6998:
+          // "Ayizu"); other tables count functional rows, as the Overview
+          // always has: an entry, a link or the map button, not a words-only
+          // title row or an empty editor placeholder.
+          if (tableLooksLikeRelationships(table)) relationships += contentRowCount(table);
+          else other += [...table.querySelectorAll("tr")].filter((row) => row.closest("table") === table && rowHasLink(row)).length;
+        }
+        rows.push(flatRow(module, id("relationships"), "Relationships", relationships, GEOGRAPHY_RELATIONSHIP_RATE.reward, GEOGRAPHY_RELATIONSHIP_RATE.localization, "row"));
+        rows.push(flatRow(module, id("rows"), label, other, GEOGRAPHY_ROW_RATE.reward, GEOGRAPHY_ROW_RATE.localization, "row"));
+      } else if (countWordsInText(section.text)) {
+        rows.push(flatRow(module, id("text"), label, 1, BASE_EDIT_RATE.reward, BASE_EDIT_RATE.localization));
+      }
+    }
+    return rows.filter(Boolean);
+  }
+
+  // Editor and audit: one state of a geography Properties module.  Rows are
+  // grouped by kind and title, so a section moved within the module is not
+  // paid again.
+  function geographySummary(module, element) {
+    if (!element) return null;
+    return geographyPropertiesRows(module, element.innerHTML || "").map((row) => ({
+      group: `${row.rule.id.replace(/-\d+$/, "")}|${row.rule.sections[0]}`,
+      rule: row.rule,
+      quantity: row.quantity,
+      reward: row.reward,
+      localization: row.localization
+    }));
   }
 
   // html: the module's markup (the published one by default).
@@ -9633,7 +9779,8 @@
   function scoredFromMarkup(menu, module) {
     return (
       menu === RESOURCE_FAMILY ||
-      (menu === "Character Archive" && isCharacterLoreModule(module))
+      (menu === "Character Archive" && isCharacterLoreModule(module)) ||
+      isGeographyProperties(menu, module)
     );
   }
 
@@ -9724,7 +9871,12 @@
 
   function editRowsFromMarkup(menu, module, base, keyPrefix) {
     if (!scoredFromMarkup(menu, module)) return null;
-    const summarize = menu === RESOURCE_FAMILY ? resourceRowsSummary : characterLoreSummary;
+    const summarize =
+      menu === RESOURCE_FAMILY
+        ? resourceRowsSummary
+        : isGeographyProperties(menu, module)
+          ? geographySummary
+          : characterLoreSummary;
     return markupEditRows(module, base, keyPrefix, summarize);
   }
 
@@ -10572,6 +10724,8 @@
             special = echoRows(module);
           } else if (sectionTableFor(analysis.menu)) {
             special = tableRows(sectionTableFor(analysis.menu), module, domainType);
+          } else if (isGeographyProperties(analysis.menu, module)) {
+            special = geographyPropertiesRows(module);
           } else if (analysis.menu === "Teyvat's Resources") {
             special = resourcesRows(module, candidates, analysis.modules);
           } else if (

@@ -38,29 +38,29 @@
    "module": "Properties",
    "included": true,
    "name": "Relationships",
-   "ruleId": "2.2/nations+affiliation/relationships",
+   "ruleId": "geography-relationships-2",
    "qty": 7,
-   "min": 210,
-   "max": 210,
-   "locMin": 140,
-   "locMax": 140
+   "min": 140,
+   "max": 140,
+   "locMin": 70,
+   "locMax": 70
   },
   {
    "module": "Properties",
    "included": true,
    "name": "Relationships",
-   "ruleId": "2.2/nations+affiliation/relationships",
+   "ruleId": "geography-relationships-3",
    "qty": 2,
-   "min": 60,
-   "max": 60,
-   "locMin": 40,
-   "locMax": 40
+   "min": 40,
+   "max": 40,
+   "locMin": 20,
+   "locMax": 20
   },
   {
    "module": "Properties",
    "included": true,
-   "name": "Related Items",
-   "ruleId": "2.2/nations+affiliation/related-items",
+   "name": "Related Books and Items",
+   "ruleId": "geography-rows-4",
    "qty": 1,
    "min": 20,
    "max": 20,
@@ -70,12 +70,12 @@
  ],
  "totals": {
   "orig": {
-   "min": 370,
-   "max": 370
+   "min": 280,
+   "max": 280
   },
   "loc": {
-   "min": 270,
-   "max": 270
+   "min": 180,
+   "max": 180
   }
  }
 }

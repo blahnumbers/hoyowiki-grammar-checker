@@ -38,18 +38,18 @@
    "module": "Подробности",
    "included": true,
    "name": "Relationships",
-   "ruleId": "2.2/nations+affiliation/relationships",
+   "ruleId": "geography-relationships-2",
    "qty": 13,
-   "min": 390,
-   "max": 390,
-   "locMin": 260,
-   "locMax": 260
+   "min": 260,
+   "max": 260,
+   "locMin": 130,
+   "locMax": 130
   },
   {
    "module": "Подробности",
    "included": true,
    "name": "Related Items",
-   "ruleId": "2.2/nations+affiliation/related-items",
+   "ruleId": "geography-related-items-3",
    "qty": 1,
    "min": 20,
    "max": 20,
@@ -81,12 +81,12 @@
  ],
  "totals": {
   "orig": {
-   "min": 500,
-   "max": 500
+   "min": 370,
+   "max": 370
   },
   "loc": {
-   "min": 350,
-   "max": 350
+   "min": 220,
+   "max": 220
   }
  }
 }

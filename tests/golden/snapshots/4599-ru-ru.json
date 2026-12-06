@@ -27,18 +27,18 @@
    "module": "Подробности",
    "included": true,
    "name": "Relationships",
-   "ruleId": "2.2/nations+affiliation/relationships",
+   "ruleId": "geography-relationships-2",
    "qty": 15,
-   "min": 450,
-   "max": 450,
-   "locMin": 300,
-   "locMax": 300
+   "min": 300,
+   "max": 300,
+   "locMin": 150,
+   "locMax": 150
   },
   {
    "module": "Подробности",
    "included": true,
    "name": "Related Items",
-   "ruleId": "2.2/nations+affiliation/related-items",
+   "ruleId": "geography-related-items-3",
    "qty": 1,
    "min": 20,
    "max": 20,
@@ -51,10 +51,10 @@
    "name": "Лор (по словам, ID 237301566)",
    "ruleId": "special-lore-words",
    "qty": 1,
-   "min": 1950,
-   "max": 1950,
-   "locMin": 1370,
-   "locMax": 1370
+   "min": 1900,
+   "max": 1900,
+   "locMin": 1330,
+   "locMax": 1330
   },
   {
    "module": "Члены ордена",
@@ -103,12 +103,12 @@
  ],
  "totals": {
   "orig": {
-   "min": 2990,
-   "max": 2990
+   "min": 2790,
+   "max": 2790
   },
   "loc": {
-   "min": 2090,
-   "max": 2090
+   "min": 1900,
+   "max": 1900
   }
  }
 }

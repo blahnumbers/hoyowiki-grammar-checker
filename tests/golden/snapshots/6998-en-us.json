@@ -37,13 +37,46 @@
   {
    "module": "Properties",
    "included": true,
-   "name": "Lore (by words, ID 237301566)",
-   "ruleId": "special-lore-words",
-   "qty": 1,
+   "name": "Relationships",
+   "ruleId": "geography-relationships-2",
+   "qty": 10,
    "min": 200,
    "max": 200,
-   "locMin": 140,
-   "locMax": 140
+   "locMin": 100,
+   "locMax": 100
+  },
+  {
+   "module": "Properties",
+   "included": true,
+   "name": "Area",
+   "ruleId": "geography-rows-3",
+   "qty": 1,
+   "min": 20,
+   "max": 20,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Properties",
+   "included": true,
+   "name": "Relationships",
+   "ruleId": "geography-rows-4",
+   "qty": 1,
+   "min": 20,
+   "max": 20,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Properties",
+   "included": true,
+   "name": "Related Books and Items",
+   "ruleId": "geography-rows-5",
+   "qty": 1,
+   "min": 20,
+   "max": 20,
+   "locMin": 10,
+   "locMax": 10
   },
   {
    "module": "Media",
@@ -59,12 +92,12 @@
  ],
  "totals": {
   "orig": {
-   "min": 290,
-   "max": 290
+   "min": 350,
+   "max": 350
   },
   "loc": {
-   "min": 220,
-   "max": 220
+   "min": 210,
+   "max": 210
   }
  }
 }

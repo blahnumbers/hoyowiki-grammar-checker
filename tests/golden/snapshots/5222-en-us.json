@@ -38,23 +38,23 @@
    "module": "Properties",
    "included": true,
    "name": "Relationships",
-   "ruleId": "2.2/nations+affiliation/relationships",
+   "ruleId": "geography-relationships-2",
    "qty": 12,
-   "min": 360,
-   "max": 360,
-   "locMin": 240,
-   "locMax": 240
+   "min": 240,
+   "max": 240,
+   "locMin": 120,
+   "locMax": 120
   },
   {
    "module": "Properties",
    "included": true,
    "name": "Relationships",
-   "ruleId": "2.2/nations+affiliation/relationships",
+   "ruleId": "geography-relationships-3",
    "qty": 3,
-   "min": 90,
-   "max": 90,
-   "locMin": 60,
-   "locMax": 60
+   "min": 60,
+   "max": 60,
+   "locMin": 30,
+   "locMax": 30
   },
   {
    "module": "Lore",
@@ -62,20 +62,20 @@
    "name": "Lore (by words, ID 237301566)",
    "ruleId": "special-lore-words",
    "qty": 1,
-   "min": 1290,
-   "max": 1290,
-   "locMin": 910,
-   "locMax": 910
+   "min": 1280,
+   "max": 1280,
+   "locMin": 900,
+   "locMax": 900
   }
  ],
  "totals": {
   "orig": {
-   "min": 1790,
-   "max": 1790
+   "min": 1630,
+   "max": 1630
   },
   "loc": {
-   "min": 1260,
-   "max": 1260
+   "min": 1100,
+   "max": 1100
   }
  }
 }

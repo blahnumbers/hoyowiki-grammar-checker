@@ -89,17 +89,49 @@ Decisions are dated; add new ones at the end of the relevant section.
 - Confirmed as correct current behaviour on 2026-12-04, although the sheet now
   says "20/table".
 
+## Nations, Affiliations, Definitions: Properties
+
+(owner, 2026-12-06) The Properties module ("Подробности") is scored from its
+markup, the same way in the article view, the editor and the audit
+(`geographyPropertiesRows`):
+
+- **20 / 10 per table row**, section by section, whatever the heading says.
+  Ли Юэ (3797): Персонажи 2 rows = 40 / 20, Оружие 3 rows = 60 / 30, every
+  other one-row table 20 / 10, the map 20 / 10; 25 tables, 28 rows =
+  560 / 280. A row counts when it is functional, as the Overview rule always
+  had it: an entry, a link or the map button; a words-only title row or an
+  empty editor placeholder does not.
+- Relationships tables (two columns: names, then text; "Известные члены" /
+  "Notable Members" too) pay the same 20 / 10 per row. The owner's count for
+  Masters of the Night-Wind (6998): 13 rows in English = 260 / 130, 12 in
+  Russian = 240 / 120. (`GEOGRAPHY_RELATIONSHIP_RATE`)
+- Related Items (Related Books and Items, Related Quests): 20 / 10 per
+  section.
+- A Media section keeps the Media rule: 50 / 40 per entry with an image,
+  20 / 10 for a link only.
+- A section with text and no table: the base edit reward 10 / 10.
+- Cards are never lore words here: a lore heading inside Properties
+  ("Области", "Area", "Задания Архонтов") does not make the module lore.
+- An edit pays what each row group gained (a new row 20 / 10).
+
+## Lore words
+
+(owner, 2026-12-06) Lore paid by words counts the module's markup in every
+mode; each entry (card or inline link) is one word. Words are separated at
+block tags (a heading followed by a paragraph is two words, not one).
+
 ## Relationships
 
-For NPC, Geography (Nations), Groups (Affiliations) and Definitions articles a
-section is treated as **Relationships** when it looks like a two-column table:
+For NPC articles a section is treated as **Relationships** when it looks like
+a two-column table:
 
 - left column: names or wiki links / entries;
 - right column: text.
 
 The section title does not have to be literally "Relationships".
 
-- NPC, Nations/Affiliations, Definitions: **30 per relationship** (localization **20**).
+- NPC: **30 per relationship** (localization **20**).
+- Nations/Affiliations, Definitions: 20 / 10 per row, see above.
 - Character Archive: **40 per relationship** (localization **20**). (2026-12-04)
 
 ## Character Archive

@@ -23,7 +23,15 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { launchExtension, clickPanelAction } from "./helpers/extension.mjs";
 
-const UNIFIED = new Set(["Domain", "Firearm", "Teyvat's Resources", "Character Archive"]);
+const UNIFIED = new Set([
+  "Domain",
+  "Firearm",
+  "Teyvat's Resources",
+  "Character Archive",
+  "Nations",
+  "Affiliations",
+  "Definitions"
+]);
 const UNIFIED_MODULES = {};
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));

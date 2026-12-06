@@ -174,9 +174,10 @@ async function read(page) {
       localization: (totals.find((t) => /\bloc\b/.test(t.cls)) || {}).value || 0,
       details: details
         ? {
-            points: number(details.querySelector(".hwgc-rw-rule")?.getAttribute("data-rw-min")),
+            // One row per section (Properties scored section by section).
+            points: [...details.querySelectorAll(".hwgc-rw-rule")].reduce((sum, row) => sum + number(row.getAttribute("data-rw-min")), 0),
             pointsText: (details.querySelector(".hwgc-rw-points")?.innerText || "").trim(),
-            loc: number(details.querySelector(".hwgc-rw-rule")?.getAttribute("data-rw-loc-min")),
+            loc: [...details.querySelectorAll(".hwgc-rw-rule")].reduce((sum, row) => sum + number(row.getAttribute("data-rw-loc-min")), 0),
             rows: [...details.querySelectorAll(".hwgc-rw-rule")].map((row) => ({
               name: row.querySelector(".hwgc-rw-rule-name")?.innerText || "",
               qty: row.getAttribute("data-rw-qty"),
@@ -239,9 +240,10 @@ async function read(page) {
     30,
     `локализация трёх строк должна быть 30: ${result.details.loc}`
   );
-  assert.ok(
-    result.details.rows.some((row) => /Overview/i.test(row.name) && row.qty === "3"),
-    `нет строки Overview с количеством 3: ${JSON.stringify(result.details.rows)}`
+  assert.deepEqual(
+    result.details.rows.map((row) => [row.name, row.qty]),
+    [["Раздел 1", "2"], ["Карта", "1"]],
+    `строки по разделам: ${JSON.stringify(result.details.rows)}`
   );
   assert.deepEqual(errors, [], `ошибки страницы: ${errors.join("; ")}`);
   await page.close();
