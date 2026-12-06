@@ -178,11 +178,12 @@ assert.ok(details, "не найден модуль Подробности");
 assert.equal(gallery.type, "AddNewContent", "Галерея должна быть AddNewContent");
 assert.equal(Number(gallery.score), 10, "одно новое изображение = 10");
 assert.ok(Number(details.score) >= 10, "добавленные записи должны давать баллы");
-// A new relationship row 30; Related Quests changed (a new quest) pays its
-// section again, 20; the new Related Items section 20; the new image 10.
+// A new relationship row 30; Related Quests already existed, so a new quest
+// there is a change: the base edit reward 10, not its 20 again (owner,
+// 2026-12-06); the new Related Items section 20; the new image 10.
 assert.ok(
-  Number(result.total) === 80,
-  `итог должен быть 80 (10 за изображение + 30 + 20 + 20 за разделы), получено ${result.total}`
+  Number(result.total) === 70,
+  `итог должен быть 70 (10 за изображение + 30 за связь + 10 за правку заданий + 20 за предметы), получено ${result.total}`
 );
 assert.ok(
   details.sections.some((section) => section.includes("Связи")),

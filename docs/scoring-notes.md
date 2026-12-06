@@ -91,11 +91,11 @@ uses them:
   gains are paid. A free-form module is read from its markup; a component
   module is read from its content (`moduleAtContent`), built the same way
   from the editor and from the API.
-- A rule paid per section or per module as a whole (unit flat, section or
-  module) that already existed pays one unit again when its section changed
-  substantially (more than 1% of its text, or 20 new characters). This is how
-  the editor and the audit always paid such edits (a rewritten book Text: 60;
-  a quest added to Related Quests: the section's 20).
+- A section or module that already existed and was only changed pays the
+  base edit reward, never its rate again: a rewritten book Text is 10, not
+  60; a quest added to an existing Related Quests section is 10, not 20. The
+  old editor and audit paid the rate again; that was wrong. (owner,
+  2026-12-06)
 - Anything else that changed: the base edit reward (once per module, or once
   per changed section in a Properties / Details container).
 - A new rule goes into the rows function only; the three modes follow.
@@ -106,7 +106,7 @@ uses them:
 - Game Mechanics (Tutorial) articles: the check list is the whole article's
   reward in the audit too (first fill).
 - A quest's Additional Information: every heading opens a section (20 per
-  section), in every mode (11530: four H3 sections = 80).
+  section), in every mode (11530: four H3 sections = 80). (owner, 2026-12-06)
 
 ## Overview
 

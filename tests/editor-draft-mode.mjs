@@ -95,10 +95,13 @@ const result = await page.evaluate(() => {
 console.log("DRAFT", JSON.stringify(result));
 const number = (value) => Number(value) || 0;
 
-assert.equal(number(result.total), 60, `черновик сравнивается с публикацией: ${result.total}`);
+// The draft is compared with the published page (compared with itself it
+// would pay 0).  The published Text already has content: changing it pays the
+// base edit reward, 10, never its 60 again (owner, 2026-12-06).
+assert.equal(number(result.total), 10, `черновик сравнивается с публикацией: ${result.total}`);
 assert.ok(
-  result.rows.some((row) => /Text/i.test(row.name) && number(row.points) === 60),
-  "нет строки Text за 60"
+  result.rows.some((row) => /Text/i.test(row.name) && number(row.points) === 10),
+  "нет строки Text за 10"
 );
 
 assert.deepEqual(pageErrors, [], `ошибки страницы: ${pageErrors.join("; ")}`);

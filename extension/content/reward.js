@@ -10044,27 +10044,7 @@
       old = summarize(module, oldElement, true, context);
     } else return null;
     if (now == null && old == null) return null;
-    const sectionsOf = (element) =>
-      new Map((element ? buildSubsections(moduleContentRoot(element), module.key) : []).map((item) => [item.key, item]));
-    let oldSections = null;
-    let newSections = null;
-    const changed = (sectionKey) => {
-      if (!sectionKey) {
-        // A row of the whole module: in a module with sections, the change
-        // of one section is that section's (sectionBaseRows).
-        newSections = newSections || sectionsOf(module.element);
-        if (newSections.size) return false;
-        return substantialChange(
-          cachedDiffUnits(base.content || emptyContent(), module.content || emptyContent(), "custom")
-        );
-      }
-      oldSections = oldSections || sectionsOf(oldElement);
-      newSections = newSections || sectionsOf(module.element);
-      const before = oldSections.get(sectionKey);
-      const after = newSections.get(sectionKey);
-      return Boolean(before && after) && substantialChange(cachedDiffUnits(before.content, after.content, "custom"));
-    };
-    const rows = gainRows(now, old, keyPrefix, changed);
+    const rows = gainRows(now, old, keyPrefix);
     if (sectionBase && isContainerModule(module)) {
       rows.push(...sectionBaseRows(module, oldElement, now, rows, keyPrefix));
     }
@@ -10094,17 +10074,10 @@
   }
 
   // Edit rows: what each row group of the new state gained over the old.
-  // Rules paid for a section or a module as a whole (not per row, image,
-  // entry…): an existing one changed substantially pays one unit again, as the
-  // editor and the audit always did (editorAddedUnits).
-  const PRESENCE_UNITS = new Set(["flat", "section", "module"]);
-  function substantialChange(delta) {
-    return Boolean(delta) && (delta.volume > 0.01 || delta.addedTextChars >= 20);
-  }
-
-  // `changed(sectionKey)`: whether that section ("" = the whole module)
-  // changed substantially; without it existing presence rules pay nothing.
-  function gainRows(now, old, keyPrefix, changed = null) {
+  // Only gains are paid: a section or module that already existed and was
+  // only changed pays the base edit reward, never its rate again (owner,
+  // 2026-12-06).
+  function gainRows(now, old, keyPrefix) {
     const zero = () => ({ quantity: 0, reward: 0, rewardMax: 0, loc: 0, locMax: 0 });
     const groups = new Map();
     const add = (list, side) => {
@@ -10125,28 +10098,7 @@
     const rows = [];
     for (const [name, group] of groups) {
       const gain = (key) => Math.max(0, group.now[key] - group.old[key]);
-      if (!gain("reward") && !gain("loc")) {
-        const units = group.now.quantity;
-        if (
-          !changed ||
-          units <= 0 ||
-          group.old.quantity <= 0 ||
-          !PRESENCE_UNITS.has(editorRuleUnit(group.rule || {})) ||
-          !changed(group.sectionKey)
-        ) {
-          continue;
-        }
-        const one = (key) => Math.round(group.now[key] / units);
-        rows.push({
-          rule: group.rule,
-          group: name,
-          key: `${keyPrefix}|${name}`,
-          quantity: 1,
-          reward: { min: one("reward"), max: one("rewardMax") },
-          localization: { min: one("loc"), max: one("locMax") }
-        });
-        continue;
-      }
+      if (!gain("reward") && !gain("loc")) continue;
       rows.push({
         rule: group.rule,
         group: name,
@@ -10231,14 +10183,7 @@
         localization: row.localization
       }));
     };
-    const changed = () =>
-      substantialChange(cachedDiffUnits(base.content || emptyContent(), module.content || emptyContent(), "custom"));
-    return gainRows(
-      rowsOf(moduleAtContent(module, module.content)),
-      rowsOf(moduleAtContent(module, base.content)),
-      keyPrefix,
-      changed
-    );
+    return gainRows(rowsOf(moduleAtContent(module, module.content)), rowsOf(moduleAtContent(module, base.content)), keyPrefix);
   }
 
   function resourcesRows(module, candidates, allModules) {

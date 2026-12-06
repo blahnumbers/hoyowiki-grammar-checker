@@ -86,6 +86,8 @@ await page.evaluate(() => {
 });
 await page.waitForTimeout(1800);
 
+// The Text module already has content: changing it pays the base edit
+// reward, 10, never its 60 again (owner, 2026-12-06).
 const read = () =>
   page.evaluate(() => {
     const root = document.querySelector("#hwgc-root").shadowRoot;
@@ -116,7 +118,7 @@ await page.waitForFunction(
   () => {
     const root = document.querySelector("#hwgc-root")?.shadowRoot;
     const total = root?.querySelector(".hwgc-rw-total")?.getAttribute("data-rw-min");
-    return Number(total) >= 60;
+    return Number(total) >= 10;
   },
   { timeout: 10000 }
 );
@@ -126,12 +128,12 @@ console.log("BEFORE", JSON.stringify(before));
 console.log("AFTER", JSON.stringify(after));
 assert.equal(
   number(after.total),
-  60,
+  10,
   `загруженная отклонённая версия сравнивается с состоянием до загрузки: ${after.total}`
 );
 assert.ok(
-  after.rows.some((row) => /Text/i.test(row.name) && number(row.points) === 60),
-  "нет строки Text за 60 после загрузки отклонённой версии"
+  after.rows.some((row) => /Text/i.test(row.name) && number(row.points) === 10),
+  "нет строки Text за 10 после загрузки отклонённой версии"
 );
 
 assert.deepEqual(pageErrors, [], `ошибки страницы: ${pageErrors.join("; ")}`);

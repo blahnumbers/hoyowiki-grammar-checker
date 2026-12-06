@@ -93,6 +93,8 @@ await page.evaluate(() => {
 });
 await page.waitForTimeout(1200);
 
+// The Text module already has content: changing it pays the base edit
+// reward, 10, never its 60 again (owner, 2026-12-06).
 const read = () =>
   page.evaluate(() => {
     const root = document.querySelector("#hwgc-root").shadowRoot;
@@ -134,17 +136,17 @@ await page.waitForFunction(
   () => {
     const root = document.querySelector("#hwgc-root")?.shadowRoot;
     const total = root?.querySelector(".hwgc-rw-total")?.getAttribute("data-rw-min");
-    return Number(total) >= 60;
+    return Number(total) >= 10;
   },
   { timeout: 8000 }
 );
 
 const afterConfirm = await read();
 console.log("AFTER CONFIRM", JSON.stringify(afterConfirm));
-assert.equal(number(afterConfirm.total), 60, `подтверждённая правка = 60: ${afterConfirm.total}`);
+assert.equal(number(afterConfirm.total), 10, `подтверждённая правка = 10: ${afterConfirm.total}`);
 assert.ok(
-  afterConfirm.rows.some((row) => /Text/i.test(row.name) && number(row.points) === 60),
-  "нет строки Text за 60"
+  afterConfirm.rows.some((row) => /Text/i.test(row.name) && number(row.points) === 10),
+  "нет строки Text за 10"
 );
 
 assert.deepEqual(pageErrors, [], `ошибки страницы: ${pageErrors.join("; ")}`);

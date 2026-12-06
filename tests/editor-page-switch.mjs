@@ -84,6 +84,8 @@ await page.evaluate(() => {
 });
 await page.waitForTimeout(1400);
 
+// The Text module already has content: changing it pays the base edit
+// reward, 10, never its 60 again (owner, 2026-12-06).
 const read = () =>
   page.evaluate(() => {
     const root = document.querySelector("#hwgc-root").shadowRoot;
@@ -113,14 +115,14 @@ await page.waitForFunction(
   () => {
     const root = document.querySelector("#hwgc-root")?.shadowRoot;
     const total = root?.querySelector(".hwgc-rw-total")?.getAttribute("data-rw-min");
-    return Number(total) >= 60;
+    return Number(total) >= 10;
   },
   { timeout: 8000 }
 );
 
 const afterEdit = await read();
 console.log("AFTER EDIT", JSON.stringify(afterEdit));
-assert.equal(number(afterEdit.total), 60, `после добавления текста должно быть 60: ${afterEdit.total}`);
+assert.equal(number(afterEdit.total), 10, `после добавления текста должно быть 10: ${afterEdit.total}`);
 
 // Switch to another editor page (same article) without a reload.
 await page.evaluate(() => {
@@ -132,12 +134,12 @@ const afterSwitch = await read();
 console.log("AFTER SWITCH", JSON.stringify(afterSwitch));
 assert.equal(
   number(afterSwitch.total),
-  60,
+  10,
   `при переключении страницы награда не должна сбрасываться: ${afterSwitch.total}`
 );
 assert.ok(
-  afterSwitch.rows.some((row) => /Text/i.test(row.name) && number(row.points) === 60),
-  "после переключения пропала строка Text за 60"
+  afterSwitch.rows.some((row) => /Text/i.test(row.name) && number(row.points) === 10),
+  "после переключения пропала строка Text за 10"
 );
 
 assert.deepEqual(pageErrors, [], `ошибки страницы: ${pageErrors.join("; ")}`);
