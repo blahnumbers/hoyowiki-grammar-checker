@@ -24,11 +24,15 @@ const newGallery = JSON.stringify({
     { key: "C", img: "https://example.com/c.png", imgDesc: "" }
   ]
 });
+// Relationships as the wiki writes them: a two-column table, a card or a
+// name on the left, text on the right.
+const relation = (name, epid) =>
+  `<tr><td><p><custom-entry name="${name}" epid="${epid}" amount="0" displaystyle="card"></custom-entry></p></td><td><p>Старый друг, с которым ${name} путешествовал.</p></td></tr>`;
 const oldCustom = JSON.stringify({
-  data: `<h3>Связи</h3><p><custom-entry name="Rel A" epid="1" amount="0"></custom-entry></p><h3>Связанные задания</h3><p><custom-entry name="Quest A" epid="2" amount="0"></custom-entry></p>`
+  data: `<h3>Связи</h3><table><tbody>${relation("Rel A", 1)}</tbody></table><h3>Связанные задания</h3><p><custom-entry name="Quest A" epid="2" amount="0"></custom-entry></p>`
 });
 const newCustom = JSON.stringify({
-  data: `<h3>Связи</h3><p><custom-entry name="Rel A" epid="1" amount="0"></custom-entry><custom-entry name="Rel B" epid="3" amount="0"></custom-entry></p><h3>Связанные задания</h3><p><custom-entry name="Quest A" epid="2" amount="0"></custom-entry><custom-entry name="Quest B" epid="4" amount="0"></custom-entry></p><h3>Связанные предметы</h3><p><custom-entry name="Item A" epid="5" amount="0"></custom-entry></p>`
+  data: `<h3>Связи</h3><table><tbody>${relation("Rel A", 1)}${relation("Rel B", 3)}</tbody></table><h3>Связанные задания</h3><p><custom-entry name="Quest A" epid="2" amount="0"></custom-entry><custom-entry name="Quest B" epid="4" amount="0"></custom-entry></p><h3>Связанные предметы</h3><p><custom-entry name="Item A" epid="5" amount="0"></custom-entry></p>`
 });
 
 function makePage(name, version, gallery, custom) {
@@ -174,6 +178,8 @@ assert.ok(details, "не найден модуль Подробности");
 assert.equal(gallery.type, "AddNewContent", "Галерея должна быть AddNewContent");
 assert.equal(Number(gallery.score), 10, "одно новое изображение = 10");
 assert.ok(Number(details.score) >= 10, "добавленные записи должны давать баллы");
+// A new relationship row 30; Related Quests changed (a new quest) pays its
+// section again, 20; the new Related Items section 20; the new image 10.
 assert.ok(
   Number(result.total) === 80,
   `итог должен быть 80 (10 за изображение + 30 + 20 + 20 за разделы), получено ${result.total}`

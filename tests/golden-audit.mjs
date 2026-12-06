@@ -23,15 +23,9 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { launchExtension, clickPanelAction } from "./helpers/extension.mjs";
 
-const UNIFIED = new Set([
-  "Domain",
-  "Firearm",
-  "Teyvat's Resources",
-  "Character Archive",
-  "Nations",
-  "Affiliations",
-  "Definitions"
-]);
+// Every category is scored by the same rules in every mode (2026-12-06):
+// all entries are checked.
+const UNIFIED = { has: () => true };
 const UNIFIED_MODULES = {};
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -162,6 +156,8 @@ for (const entry of entries) {
   const page = await context.newPage();
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
+  // HWGC_DEBUG=1: print the page's console (debugging the extension).
+  if (process.env.HWGC_DEBUG) page.on("console", (message) => console.log(`  [page] ${message.text()}`));
   await page.goto(`https://wiki.hoyolab.com/pc/genshin/audit/9${entry.id}?audit_lang=${entry.lang}`, {
     waitUntil: "domcontentloaded",
     timeout: 60000
@@ -215,8 +211,10 @@ for (const entry of entries) {
     if (errors.length) console.log(`    page errors: ${errors.join("; ")}`);
     continue;
   }
-  let expected = { orig: snapshot.totals.orig, loc: snapshot.totals.loc };
-  let actual = { orig: audit.orig, loc: audit.loc };
+  // The audit suggests one number per module: the lower end of a sheet
+  // range (the moderator may raise it), so the lower ends are compared.
+  let expected = { orig: snapshot.totals.orig.min, loc: snapshot.totals.loc.min };
+  let actual = { orig: audit.orig?.min, loc: audit.loc?.min };
   const modulePattern = UNIFIED.has(entry.category) ? null : UNIFIED_MODULES[entry.category];
   if (modulePattern) {
     const rows = snapshot.rows.filter((row) => row.included && modulePattern.test(row.module));

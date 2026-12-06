@@ -3963,8 +3963,10 @@
       module.content && module.content.imageCount != null
         ? Number(module.content.imageCount)
         : contentImages.length;
+    // In the editor the published gallery is a floor for the baseline
+    // (lazy rendering); a page revision (article view, audit) is complete.
     const remote =
-      state.entryData && state.entryData.modules
+      !(base && base.fromPage) && state.entryData && state.entryData.modules
         ? state.entryData.modules[String(module.id)]
         : null;
     const published =
@@ -4167,7 +4169,10 @@
     const timeline = isTimelineModule(module);
     const recommendations =
       analysis.menu === "Character Archive" && isRecommendationsModule(module);
-    const markupRows = editRowsFromMarkup(analysis.menu, module, base, `edit|${module.key}`);
+    const ruleContext = { menu: analysis.menu, candidates, modules: analysis.modules, domainType };
+    const markupRows =
+      editRowsFromMarkup(analysis.menu, module, base, `edit|${module.key}`, ruleContext) ||
+      editRowsFromContent(analysis.menu, module, base, `edit|${module.key}`, ruleContext);
     if (!mediaModule && !tableWhole && !timeline && !recommendations && !markupRows) for (const subsection of module.subsections || []) {
       const baseSubsection = base.subsections[subsection.key] || { content: emptyContent() };
       const subsectionDelta = cachedDiffUnits(
@@ -5351,6 +5356,19 @@
         continue;
       }
 
+      // An artifact set: one object per piece (flower_of_life, …), not a list.
+      if (component.component_id === "artifact_list" && !Array.isArray(payload.list)) {
+        for (const [key, piece] of Object.entries(payload)) {
+          if (!piece || typeof piece !== "object") continue;
+          content.items.push({ key, value: JSON.stringify(piece) });
+          const text = listItemText(piece);
+          if (!text) continue;
+          textParts.push(text);
+          content.blocks.push(text);
+        }
+        continue;
+      }
+
       if (component.component_id === "video_collection") {
         // The video module stores one group per section (Cameo, Animation, …)
         // and several videos inside each group.  Count every video URL, not
@@ -6268,7 +6286,9 @@
       signature: "",
       element: oldModule.element || null,
       mediaRich: oldModule.mediaRich || 0,
-      mediaLink: oldModule.mediaLink || 0
+      mediaLink: oldModule.mediaLink || 0,
+      // A page revision: the whole old state, not an editor snapshot.
+      fromPage: true
     };
   }
 
@@ -6866,30 +6886,12 @@
       (row) => hasAnyDelta(row.delta) || row.type !== "Non"
     );
     if (questDialogue > 0 && hasAnyAuditChange) {
-      let dialogueRows = rows.filter(
-        (row) =>
-          /dialogue|диалог/i.test(String(row.name || "")) &&
-          hasAnyDelta(row.delta)
+      // The article view's test: the module's English name, then its own.
+      const dialogueRows = rows.filter(
+        (row) => isDialogueModule({ title: row.name, titleEn: row.nameEn }) && hasAnyDelta(row.delta)
       );
-      if (!dialogueRows.length) {
-        // Some quests keep dialogue in unnamed custom modules.  Pick the
-        // largest added table/text block as the dialogue module.
-        const candidates = rows.filter(
-          (row) =>
-            row.type !== "Non" &&
-            (row.components || []).includes("customize") &&
-            (row.delta.addedTables >= 3 || row.delta.addedRows >= 10)
-        );
-        if (candidates.length) {
-          candidates.sort(
-            (a, b) =>
-              (b.delta.addedTables || 0) * 100 +
-              (b.delta.addedRows || 0) -
-              ((a.delta.addedTables || 0) * 100 + (a.delta.addedRows || 0))
-          );
-          dialogueRows = [candidates[0]];
-        }
-      }
+      // Without a module titled Dialogue the check list is its own row, as in
+      // the article view (no guessing which module holds the dialogue).
       if (dialogueRows.length) {
         const weights = dialogueRows.map((row) => Math.max(1, row.suggested || 0));
         const weightSum = weights.reduce((sum, value) => sum + value, 0);
@@ -6927,6 +6929,36 @@
       }
     }
 
+    // Game Mechanics: the check list is the whole article's reward, as in
+    // the article view, for a first fill.
+    if (firstFill && checklist && checklist.kind === "game_mechanics") {
+      const total = roundReward(checklistOnlyTotal(checklist));
+      for (const row of rows) {
+        row.suggested = 0;
+        row.localization = 0;
+        row.editRows = [];
+        if (state.auditScores[row.id] == null) row.score = 0;
+      }
+      rows.push({
+        id: "checklist-game-mechanics",
+        name: `${checklist.sheet} — ${t("checklist.wholeArticle", "вся статья")}`,
+        nameEn: checklist.sheet,
+        components: [],
+        config: null,
+        delta: diffContent(emptyContent(), emptyContent(), "custom"),
+        sectionRows: [],
+        type: "AddNewContent",
+        suggested: total,
+        localization: total,
+        specialLoreWords: 0,
+        checklist: true,
+        score:
+          state.auditScores["checklist-game-mechanics"] != null
+            ? Number(state.auditScores["checklist-game-mechanics"]) || 0
+            : total
+      });
+    }
+
     rows.sort((a, b) => {
       const aNum = Number(a.id);
       const bNum = Number(b.id);
@@ -6944,7 +6976,8 @@
       warnings.push(auditQuoteWarning);
     }
 
-    const total = rows.reduce((sum, row) => sum + row.score, 0);
+    // Totals round up to a full ten, as in the article view and the editor.
+    const total = roundReward(rows.reduce((sum, row) => sum + row.score, 0));
     return {
       rows,
       total,
@@ -6969,9 +7002,7 @@
     if (count) count.textContent = String(computed.rows.filter((row) => row.score > 0 || row.type !== "Non").length);
     const locTotal = state.host.querySelector("[data-rw='summary'] .hwgc-rw-total.loc");
     if (locTotal) {
-      locTotal.innerHTML = `${fmt(
-        computed.rows.reduce((sum, row) => sum + (row.localization || 0), 0)
-      )}<small>${escapeHtml(t("res.localization", "локализация"))}</small>`;
+      locTotal.innerHTML = `${fmt(auditLocalizationTotal(computed))}<small>${escapeHtml(t("res.localization", "локализация"))}</small>`;
     }
     const banner = state.host.querySelector("[data-rw='banner']");
     if (banner) {
@@ -7120,7 +7151,7 @@
   }
 
   function auditLocalizationTotal(computed) {
-    return computed.rows.reduce((sum, row) => sum + (Number(row.localization) || 0), 0);
+    return roundReward(computed.rows.reduce((sum, row) => sum + (Number(row.localization) || 0), 0));
   }
 
   function renderAudit() {
@@ -8366,6 +8397,11 @@
       const label = section.title || module.titleEn || module.title || "";
       const english = englishSectionName(section.title);
       const id = (kind) => `geography-${kind}-${index}`;
+      // The section each row belongs to, keyed as buildSubsections keys it.
+      const sectionKey = section.title ? `${module.key}::${slug(section.title)}` : "";
+      const push = (row) => {
+        if (row) rows.push({ ...row, sectionKey });
+      };
       if (section.tables.length) {
         // A Media section keeps the Media rule: 50 / 40 per entry with an
         // image, 20 / 10 for a link only.
@@ -8376,7 +8412,7 @@
           if (rich + link) {
             const reward = rich * 50 + link * 20;
             const localization = rich * 40 + link * 10;
-            rows.push({
+            push({
               rule: { ...mediaModuleRule(), id: id("media") },
               key: `${module.key}|${id("media")}`,
               quantity: rich + link,
@@ -8387,7 +8423,7 @@
           continue;
         }
         if (/^related items$/i.test(english)) {
-          rows.push(flatRow(module, id("related-items"), "Related Items", 1, GEOGRAPHY_RELATED_ITEMS_RATE.reward, GEOGRAPHY_RELATED_ITEMS_RATE.localization));
+          push(flatRow(module, id("related-items"), "Related Items", 1, GEOGRAPHY_RELATED_ITEMS_RATE.reward, GEOGRAPHY_RELATED_ITEMS_RATE.localization));
           continue;
         }
         let relationships = 0;
@@ -8401,10 +8437,10 @@
           if (tableLooksLikeRelationships(table, 1)) relationships += contentRowCount(table);
           else other += [...table.querySelectorAll("tr")].filter((row) => row.closest("table") === table && rowHasLink(row)).length;
         }
-        rows.push(flatRow(module, id("relationships"), "Relationships", relationships, GEOGRAPHY_RELATIONSHIP_RATE.reward, GEOGRAPHY_RELATIONSHIP_RATE.localization, "row"));
-        rows.push(flatRow(module, id("rows"), label, other, GEOGRAPHY_ROW_RATE.reward, GEOGRAPHY_ROW_RATE.localization, "row"));
+        push(flatRow(module, id("relationships"), "Relationships", relationships, GEOGRAPHY_RELATIONSHIP_RATE.reward, GEOGRAPHY_RELATIONSHIP_RATE.localization, "row"));
+        push(flatRow(module, id("rows"), label, other, GEOGRAPHY_ROW_RATE.reward, GEOGRAPHY_ROW_RATE.localization, "row"));
       } else if (countWordsInText(section.text)) {
-        rows.push(flatRow(module, id("text"), label, 1, BASE_EDIT_RATE.reward, BASE_EDIT_RATE.localization));
+        push(flatRow(module, id("text"), label, 1, BASE_EDIT_RATE.reward, BASE_EDIT_RATE.localization));
       }
     }
     return rows.filter(Boolean);
@@ -8416,7 +8452,11 @@
   function geographySummary(module, element) {
     if (!element) return null;
     return geographyPropertiesRows(module, element.innerHTML || "").map((row) => ({
-      group: `${row.rule.id.replace(/-\d+$/, "")}|${row.rule.sections[0]}`,
+      // A per-section amount (Related Items, text) is its section's own.
+      group: `${row.rule.id.replace(/-\d+$/, "")}|${row.rule.sections[0]}${
+        editorRuleUnit(row.rule) === "flat" ? `|${row.sectionKey}` : ""
+      }`,
+      sectionKey: row.sectionKey,
       rule: row.rule,
       quantity: row.quantity,
       reward: row.reward,
@@ -8617,8 +8657,10 @@
     const own = tableModuleSection(table, module, module.titleEn, module.title);
     if (own) return [{ item: module, section: own }];
     const subsections = module.subsections || [];
+    // A bare table directly in the container is the rewards table; bare text
+    // is not.
     const bare = tableBareRewards(table, subsections.length > 0, module.titleEn, module.title);
-    if (bare) return [{ item: module, section: bare }];
+    if (bare && (Number(module.tables) || 0) > 0) return [{ item: module, section: bare }];
     return subsections
       .map((item) => ({ item, section: table.sectionFor(item.titleEn, item.title) }))
       .filter((entry) => all || entry.section);
@@ -8826,6 +8868,27 @@
           20
         )
       ];
+    }
+    // Additional Information (Quick start, Character Invitation, Limited
+    // Event, Post quest info): the sheet pays 20 per section, and every
+    // heading opens one, whatever its level (11530: four H3 sections = 80).
+    if (/^(additional information|дополнительная информация|дополнительно)$/i.test(title)) {
+      const rule = ((state.data && state.data.content) || []).find(
+        (item) => item.id === "2.2/quests/additional-information"
+      );
+      if (rule) {
+        const quantity = Math.max(1, Number(module.headingCount) || (module.headings || []).length || 0);
+        const key = `${module.key}|${rule.id}`;
+        return [
+          {
+            rule,
+            key,
+            quantity,
+            reward: amountFor(rule, quantity, false, key),
+            localization: localizationAmountFor(rule, quantity, key, module)
+          }
+        ];
+      }
     }
     if (/^quest infomation$/i.test(title)) {
       const rows = questRows(module, menu, candidates, allModules) || [];
@@ -9787,16 +9850,141 @@
       : null;
   }
 
-  // Modules scored from their markup (Teyvat's Resources, the Character
-  // Archive Lore module): in the editor and the audit the article view's rows
-  // are computed for the old and the new state of the module, from its own
-  // markup, and the change pays what each row group gained.
+  // ------------------------------------------------------------------ //
+  // Modules scored from their markup: one rule function per kind gives the
+  // rows of a module state.  The article view pays the rows of the page; the
+  // editor and the audit score the old and the new state with the same
+  // function and pay what each row group gained (markupEditRows).  Adding a
+  // category here is how its article view, editor and audit stay in step.
+  // ------------------------------------------------------------------ //
+
+  // The component of a module: from the API (audit, article data) or from
+  // the element id ("34_customize") in the editor and the article page.
+  function moduleComponentName(module) {
+    const components = (module && module.components) || [];
+    if (components.length) return String(components[0].component_id || "");
+    const id = (module && module.element && module.element.id) || "";
+    const match = /^\d+_([a-z_]+)$/i.exec(id);
+    return match ? match[1] : "";
+  }
+
+  function isFreeFormModule(module) {
+    return moduleComponentName(module) === "customize";
+  }
+
+  // Free-form modules the editor scores with its own rules: lore (words or
+  // the check list), the timeline, Character Archive recommendations (added
+  // weapons, sets, teams).
+  function freeFormExcluded(menu, module) {
+    if (moduleLoreKind({ module }, menu)) return true;
+    if (isTimelineModule(module)) return true;
+    return menu === "Character Archive" && isRecommendationsModule(module);
+  }
+
+  // The content of a module element: the editor wraps it in a title bar and
+  // buttons.
+  function moduleContentRoot(element) {
+    return (element && element.querySelector && element.querySelector(".ed-module-content")) || element;
+  }
+
+  // A module as it is in another state (the old markup of an edit): the
+  // content, counts and sections the rules read, rebuilt from `element`.
+  function moduleAtState(module, element) {
+    element = moduleContentRoot(element);
+    const media = mediaEntriesInElement(element);
+    const content = extractDomContent(element);
+    return {
+      ...module,
+      ...measureElement(element),
+      element,
+      customHtml: element.innerHTML,
+      content,
+      // This state's own count, not the published page's.
+      mentionRows: content.mentionRows,
+      mediaRich: media.rich,
+      mediaLink: media.link,
+      subsections: buildSubsections(element, module.key)
+    };
+  }
+
+  // Row group: the rule without its per-section index, and its label.
+  function stateRowGroup(row) {
+    return `${String(row.rule.id).replace(/(-\d+)+$/, "")}|${row.rule.sections[0] || ""}`;
+  }
+
+  // The section a row belongs to: its subsection, or the section key its own
+  // key starts with ("module::section|rule").
+  function rowSectionKey(row) {
+    if (row.subsection && row.subsection.key) return row.subsection.key;
+    const head = String(row.key || "").split("|")[0];
+    return head.includes("::") ? head : "";
+  }
+
+  // summarize() for a rule function rows(moduleState, context).
+  function stateSummary(rowsFor) {
+    return (module, element, quiet = false, context = {}) => {
+      if (!element) return null;
+      // null: the rule does not claim this state; false: claimed, unpaid.
+      const score = () => {
+        const rows = rowsFor(moduleAtState(module, element), context);
+        return rows === false ? [] : rows ? rows.filter(Boolean) : null;
+      };
+      const rows = quiet ? withoutSectionFlags(score) : score();
+      if (rows == null) return null;
+      return rows.map((row) => ({
+        // Per section: a gain in one section does not cover another.
+        group: `${stateRowGroup(row)}|${rowSectionKey(row)}`,
+        key: String(row.key || ""),
+        sectionKey: rowSectionKey(row),
+        rule: row.rule,
+        quantity: row.quantity,
+        reward: row.reward,
+        localization: row.localization
+      }));
+    };
+  }
+
+  const MARKUP_SCORERS = [
+    {
+      name: "Teyvat's Resources",
+      claims: (menu) => menu === RESOURCE_FAMILY,
+      summarize: (module, element, quiet) => resourceRowsSummary(module, element, quiet)
+    },
+    {
+      name: "Character Archive lore",
+      claims: (menu, module) => menu === "Character Archive" && isCharacterLoreModule(module),
+      summarize: (module, element, quiet) => characterLoreSummary(module, element, quiet)
+    },
+    {
+      name: "Geography Properties",
+      claims: (menu, module) => isGeographyProperties(menu, module),
+      summarize: (module, element) => geographySummary(module, element)
+    },
+    {
+      // Every other free-form module: the article view's rules, whole.
+      name: "Free-form modules",
+      sectionBase: true,
+      claims: (menu, module) => isFreeFormModule(module) && !freeFormExcluded(menu, module),
+      summarize: stateSummary((module, context) => {
+        // The article view pays nothing for a module without content.
+        if (!moduleHasContent(module)) return [];
+        const result = articleModuleRows(module, {
+          menu: context.menu,
+          modules: context.modules || [module],
+          candidates: context.candidates || [],
+          domainType: context.domainType || ""
+        });
+        return result.rows.length ? result.rows : null;
+      })
+    }
+  ];
+
+  function markupScorerFor(menu, module) {
+    return MARKUP_SCORERS.find((scorer) => scorer.claims(menu, module)) || null;
+  }
+
   function scoredFromMarkup(menu, module) {
-    return (
-      menu === RESOURCE_FAMILY ||
-      (menu === "Character Archive" && isCharacterLoreModule(module)) ||
-      isGeographyProperties(menu, module)
-    );
+    return Boolean(markupScorerFor(menu, module));
   }
 
   function resourceRowGroup(row) {
@@ -9839,24 +10027,89 @@
    * an older version).  summarize(module, element, quiet) gives the rows of
    * one state.
    */
-  function markupEditRows(module, base, keyPrefix, summarize) {
-    const now = summarize(module, module.element);
+  function markupEditRows(module, base, keyPrefix, summarize, context = {}, sectionBase = false) {
+    const now = summarize(module, module.element, false, context);
+    let oldElement = null;
     // The old state is scored again from its markup, so a heading chosen in
     // the picker after the baseline was taken is not paid as new content.
     const html = base.moduleHtml !== undefined ? base.moduleHtml : base.resourceHtml;
     let old;
     if (html !== undefined) {
-      old = html == null ? null : summarize(module, htmlElement(html), true);
+      oldElement = html == null ? null : htmlElement(html);
+      old = oldElement ? summarize(module, oldElement, true, context) : null;
     } else if (base.resourceRows !== undefined) old = base.resourceRows;
     else if (!contentHasData(base.content)) old = [];
-    else if (base.element) old = summarize(module, base.element, true);
-    else return null;
+    else if (base.element) {
+      oldElement = base.element;
+      old = summarize(module, oldElement, true, context);
+    } else return null;
     if (now == null && old == null) return null;
+    const sectionsOf = (element) =>
+      new Map((element ? buildSubsections(moduleContentRoot(element), module.key) : []).map((item) => [item.key, item]));
+    let oldSections = null;
+    let newSections = null;
+    const changed = (sectionKey) => {
+      if (!sectionKey) {
+        // A row of the whole module: in a module with sections, the change
+        // of one section is that section's (sectionBaseRows).
+        newSections = newSections || sectionsOf(module.element);
+        if (newSections.size) return false;
+        return substantialChange(
+          cachedDiffUnits(base.content || emptyContent(), module.content || emptyContent(), "custom")
+        );
+      }
+      oldSections = oldSections || sectionsOf(oldElement);
+      newSections = newSections || sectionsOf(module.element);
+      const before = oldSections.get(sectionKey);
+      const after = newSections.get(sectionKey);
+      return Boolean(before && after) && substantialChange(cachedDiffUnits(before.content, after.content, "custom"));
+    };
+    const rows = gainRows(now, old, keyPrefix, changed);
+    if (sectionBase && isContainerModule(module)) {
+      rows.push(...sectionBaseRows(module, oldElement, now, rows, keyPrefix));
+    }
+    return rows;
+  }
+
+  // Inside a container (Properties / Details) every changed section that no
+  // rate paid for earns the base edit reward (owner, 2026-12-05).
+  function sectionBaseRows(module, oldElement, now, paidRows, keyPrefix) {
+    const sectionsOf = (element) =>
+      element ? buildSubsections(moduleContentRoot(element), module.key) : [];
+    const oldSections = new Map(sectionsOf(oldElement).map((section) => [section.key, section]));
+    const gained = new Set(paidRows.map((row) => row.group));
+    // A gain in a rule for the whole module (no section) covers every section.
+    if ((now || []).some((row) => gained.has(row.group) && !row.sectionKey)) return [];
+    const rows = [];
+    for (const section of sectionsOf(module.element)) {
+      const previous = oldSections.get(section.key);
+      if (!contentHasData(section.content)) continue;
+      if (previous && !hasAnyDelta(cachedDiffUnits(previous.content, section.content, "custom"))) continue;
+      const paid = (now || []).some((row) => gained.has(row.group) && row.sectionKey === section.key);
+      if (paid) continue;
+      const row = baseEditRow(section);
+      if (row) rows.push({ ...row, key: `${keyPrefix}|${section.key}|base-edit`, subsection: section });
+    }
+    return rows;
+  }
+
+  // Edit rows: what each row group of the new state gained over the old.
+  // Rules paid for a section or a module as a whole (not per row, image,
+  // entry…): an existing one changed substantially pays one unit again, as the
+  // editor and the audit always did (editorAddedUnits).
+  const PRESENCE_UNITS = new Set(["flat", "section", "module"]);
+  function substantialChange(delta) {
+    return Boolean(delta) && (delta.volume > 0.01 || delta.addedTextChars >= 20);
+  }
+
+  // `changed(sectionKey)`: whether that section ("" = the whole module)
+  // changed substantially; without it existing presence rules pay nothing.
+  function gainRows(now, old, keyPrefix, changed = null) {
     const zero = () => ({ quantity: 0, reward: 0, rewardMax: 0, loc: 0, locMax: 0 });
     const groups = new Map();
     const add = (list, side) => {
       for (const row of list || []) {
-        const group = groups.get(row.group) || { rule: row.rule, old: zero(), now: zero() };
+        const group = groups.get(row.group) || { rule: row.rule, sectionKey: row.sectionKey || "", old: zero(), now: zero() };
         if (side === "now") group.rule = row.rule;
         const total = group[side];
         total.quantity += row.quantity;
@@ -9872,9 +10125,31 @@
     const rows = [];
     for (const [name, group] of groups) {
       const gain = (key) => Math.max(0, group.now[key] - group.old[key]);
-      if (!gain("reward") && !gain("loc")) continue;
+      if (!gain("reward") && !gain("loc")) {
+        const units = group.now.quantity;
+        if (
+          !changed ||
+          units <= 0 ||
+          group.old.quantity <= 0 ||
+          !PRESENCE_UNITS.has(editorRuleUnit(group.rule || {})) ||
+          !changed(group.sectionKey)
+        ) {
+          continue;
+        }
+        const one = (key) => Math.round(group.now[key] / units);
+        rows.push({
+          rule: group.rule,
+          group: name,
+          key: `${keyPrefix}|${name}`,
+          quantity: 1,
+          reward: { min: one("reward"), max: one("rewardMax") },
+          localization: { min: one("loc"), max: one("locMax") }
+        });
+        continue;
+      }
       rows.push({
         rule: group.rule,
+        group: name,
         key: `${keyPrefix}|${name}`,
         quantity: Math.max(1, group.now.quantity - group.old.quantity),
         reward: { min: gain("reward"), max: gain("rewardMax") },
@@ -9884,15 +10159,86 @@
     return rows;
   }
 
-  function editRowsFromMarkup(menu, module, base, keyPrefix) {
-    if (!scoredFromMarkup(menu, module)) return null;
-    const summarize =
-      menu === RESOURCE_FAMILY
-        ? resourceRowsSummary
-        : isGeographyProperties(menu, module)
-          ? geographySummary
-          : characterLoreSummary;
-    return markupEditRows(module, base, keyPrefix, summarize);
+  function editRowsFromMarkup(menu, module, base, keyPrefix, context = {}) {
+    const scorer = markupScorerFor(menu, module);
+    if (!scorer) return null;
+    return markupEditRows(module, base, keyPrefix, scorer.summarize, context, Boolean(scorer.sectionBase));
+  }
+
+  // A component module (attributes, skills, sets, Additional Information…)
+  // as one state: the counts the rules read, all derived from its content,
+  // the same way in every mode.
+  function moduleAtContent(module, content) {
+    const value = content || emptyContent();
+    const component = moduleComponentName(module);
+    const items = (value.items || []).length;
+    const headings = value.headings || [];
+    const isAbstract = Boolean(module.abstract || String(module.id) === "0");
+    return {
+      ...module,
+      // The article view's name for Abstract, which the rate sheet uses.
+      ...(isAbstract ? { titleEn: "Icons & Description" } : {}),
+      content: value,
+      // Abstract counts as content only when it has some.
+      abstract: isAbstract && contentHasData(value),
+      textLength: (value.text || "").length,
+      images: value.imageCount || (value.images || []).length,
+      videos: value.videoCount || (value.videos || []).length,
+      tables: value.tables || 0,
+      rows: value.rows || 0,
+      dataRows: value.dataRows || 0,
+      linkedRows: value.linkedRows || 0,
+      linkedTables: value.linkedTables || 0,
+      additionalEntries: value.additionalEntries || 0,
+      mentionRows: value.mentionRows || 0,
+      mediaRich: value.mediaRich || 0,
+      mediaLink: value.mediaLink || 0,
+      skills: component === "talent" ? items : module.skills && content === module.content ? module.skills : 0,
+      galleryItems: items,
+      headings,
+      headingCount: headings.length,
+      subsections: []
+    };
+  }
+
+  // Component modules the editor scores with its own rules: the gallery
+  // (lazy loading), Abstract (tags and filters), the timeline.
+  function componentScored(menu, module) {
+    if (!module || isFreeFormModule(module)) return false;
+    // Abstract: a first fill pays the sheet (TCG 20); a later change gains
+    // nothing here and gets the Abstract edit reward.
+    if (module.abstract || String(module.id) === "0") return true;
+    if (!moduleComponentName(module)) return false;
+    if (isGalleryModule(module) || isTimelineModule(module)) return false;
+    return !moduleLoreKind({ module }, menu);
+  }
+
+  function editRowsFromContent(menu, module, base, keyPrefix, context = {}) {
+    if (!componentScored(menu, module)) return null;
+    const rowsOf = (state) => {
+      if (!moduleHasContent(state) && !(state.content.items || []).length) return [];
+      const result = articleModuleRows(state, {
+        menu,
+        modules: context.modules || [module],
+        candidates: context.candidates || [],
+        domainType: context.domainType || ""
+      });
+      return result.rows.map((row) => ({
+        group: stateRowGroup(row),
+        rule: row.rule,
+        quantity: row.quantity,
+        reward: row.reward,
+        localization: row.localization
+      }));
+    };
+    const changed = () =>
+      substantialChange(cachedDiffUnits(base.content || emptyContent(), module.content || emptyContent(), "custom"));
+    return gainRows(
+      rowsOf(moduleAtContent(module, module.content)),
+      rowsOf(moduleAtContent(module, base.content)),
+      keyPrefix,
+      changed
+    );
   }
 
   function resourcesRows(module, candidates, allModules) {
@@ -10547,6 +10893,589 @@
       : overviewRow(module);
   }
 
+  // ------------------------------------------------------------------ //
+  // The rules for one module state: the category's own rules, then the rate
+  // sheet.  The article view pays these rows; the editor and the audit score
+  // the old and the new state of a free-form module with the same function
+  // and pay what each row group gained (MARKUP_SCORERS), so the three modes
+  // share one rule source.  Returns { rows, min, max, locMin, locMax }.
+  // ------------------------------------------------------------------ //
+  function articleModuleRows(module, { menu, modules, candidates, domainType = "", isLoreModule = false }) {
+    const analysis = { menu, modules: modules || [module] };
+    const rules = module.emptyEditor ? [] : findRulesForModule(module, candidates, analysis.modules);
+    const rows = [];
+    let moduleMin = 0;
+    let moduleMax = 0;
+    let moduleLocMin = 0;
+    let moduleLocMax = 0;
+    let challengeAdded = false;
+    let special = null;
+    if (analysis.menu === "Books" && isBookContentsModule(module)) {
+      special = bookContentsRows(module, analysis.modules);
+    } else if (isMediaModule(module)) {
+      const media = mediaModuleAmounts(module);
+      special = media
+        ? [
+            {
+              rule: mediaModuleRule(),
+              key: `${module.key}|media-module`,
+              quantity: media.quantity,
+              reward: media.reward,
+              localization: media.localization
+            }
+          ]
+        : false;
+    } else if (
+      analysis.menu === "Travelers' Tales" &&
+      isTravelersTalesAnthology(module)
+    ) {
+      special = travelersTalesRows(module);
+    } else if (isQuestMenu(analysis.menu)) {
+      special = questModuleRows(module, analysis.menu, candidates, analysis.modules);
+      if (
+        !special &&
+        /^gallery$/i.test(String(module.titleEn || module.title || "").trim())
+      ) {
+        special = [
+          flatRow(
+            module,
+            "quest-gallery",
+            "Gallery",
+            module.galleryItems || 1,
+            10,
+            10,
+            "image"
+          )
+        ];
+      }
+    } else if (
+      analysis.menu === "Affiliations" &&
+      /^mentions?$/i.test(String(module.titleEn || module.title || "").trim())
+    ) {
+      special = affiliationMentionsRows(module);
+    } else if (analysis.menu === "Offering System") {
+      special = offeringRows(module, candidates, analysis.modules);
+    } else if (analysis.menu === "Echo") {
+      special = echoRows(module);
+    } else if (sectionTableFor(analysis.menu)) {
+      special = tableRows(sectionTableFor(analysis.menu), module, domainType);
+    } else if (isGeographyProperties(analysis.menu, module)) {
+      special = geographyPropertiesRows(module);
+    } else if (analysis.menu === "Teyvat's Resources") {
+      special = resourcesRows(module, candidates, analysis.modules);
+    } else if (
+      analysis.menu === "Enemies and Monsters" ||
+      analysis.menu === "Wildlife"
+    ) {
+      special = enemyRows(module, analysis.menu);
+    } else if (
+      (analysis.menu === "Weapons" || analysis.menu === "Artifacts") &&
+      isRecommendedCharactersModule(module)
+    ) {
+      special = recommendedCharactersRows(module);
+    } else if (analysis.menu === "Weapons" && isPropertiesModule(module)) {
+      special = weaponsRows(module, candidates, analysis.modules);
+    } else if (isDressingMenu(analysis.menu)) {
+      special = dressingRows(module, analysis.menu, candidates, analysis.modules);
+    } else if (isTimelineModule(module)) {
+      special = [
+        flatRow(module, "timeline", "Timeline", 1, TIMELINE_RATE.reward.min, TIMELINE_RATE.localization.min)
+      ].filter(Boolean);
+    } else if (
+      analysis.menu === "Character Archive" &&
+      isRecommendationsModule(module) &&
+      (module.recommendations || (module.content && module.content.recommendations))
+    ) {
+      special = recommendationRows(module, candidates);
+    } else if (
+      analysis.menu === "Character Archive" &&
+      isCharacterLoreModule(module)
+    ) {
+      special = characterLoreRows(module);
+    } else if (
+      analysis.menu === "Character Archive" &&
+      /^voice-over$/i.test(String(module.titleEn || "").trim())
+    ) {
+      // Rewards 2.2: 100.  300 is the old 2.1 / HoYoWiki limit, never paid.
+      special = [flatRow(module, "voice-over-full", "Voice-Over", 1, 100, 100)];
+    } else if (
+      isOverviewModule(module, analysis.menu) ||
+      isOverviewLikeModule(module, analysis.menu)
+    ) {
+      special = [overviewRowFor(module, analysis.menu)].filter(Boolean);
+    }
+
+    if (special === false) {
+      // The menu-specific scorer handled this module and decided it is
+      // not rewarded for this domain subtype (e.g. Trials in a Quest
+      // Domain).  Do not fall back to the generic rules.
+    } else if (special && special.length) {
+      for (const row of special) {
+        moduleMin += row.reward.min;
+        moduleMax += row.reward.max;
+        moduleLocMin += row.localization.min;
+        moduleLocMax += row.localization.max;
+        rows.push(row);
+      }
+    } else if (isLoreModule) {
+      // Covered by the Lore check-list block below.
+    } else {
+      // A module can contain several reward sections (Relationships,
+      // Related Quests, Related Items…).  Prefer those over the generic
+      // module-level rate so each section is counted separately.
+      const subsectionRows = [];
+      let cardShopRow = null;
+      for (const subsection of module.subsections || []) {
+        let subRules = findRulesForModule(subsection, candidates, analysis.modules);
+        if (
+          analysis.menu === "Action Cards" &&
+          isActionCardSourceTitle(subsection.titleEn || subsection.title)
+        ) {
+          continue;
+        }
+        if (isRecommendationsModule(module)) {
+          subRules = subRules.filter(
+            (rule) =>
+              !ruleHasSection(rule, "Icon & Description") &&
+              !ruleHasSection(rule, "Attributes")
+          );
+        }
+        // "Properties-Guest Challenge" contains the generic word
+        // "Properties"; do not also match "Properties-Dynamic Skin" for
+        // the same challenge subsection.
+        if (analysis.menu === "Character Cards") {
+          const challengeTitle =
+            /Character Invitation Challenge|Properties-Guest Challenge/i.test(
+              subsection.titleEn || subsection.title || ""
+            );
+          if (challengeTitle) {
+            subRules = subRules.filter((rule) => !ruleHasSection(rule, "Dynamic Skin"));
+          }
+        }
+
+        // Known members of an affiliation are relationships.
+        if (
+          analysis.menu === "Affiliations" &&
+          /known|известные/i.test(subsection.titleEn || subsection.title || "")
+        ) {
+          const quantity = subsection.dataRows || subsection.rows || 0;
+          const row = flatRow(
+            module,
+            `affiliation-members-${subsection.key}`,
+            "Relationships",
+            quantity,
+            30,
+            20,
+            "relationship"
+          );
+          if (row) {
+            moduleMin += row.reward.min;
+            moduleMax += row.reward.max;
+            moduleLocMin += row.localization.min;
+            moduleLocMax += row.localization.max;
+            subsectionRows.push({ ...row, subsection });
+          }
+          continue;
+        }
+
+        // Character Cards keep the Card Shop inside Properties.
+        if (
+          analysis.menu === "Character Cards" &&
+          /card shop|карточн\w* магазин/i.test(
+            String(subsection.titleEn || subsection.title || "")
+          )
+        ) {
+          const row = flatRow(
+            module,
+            `cc-shop-${subsection.key}`,
+            "Shop",
+            1,
+            20,
+            10
+          );
+          if (row) {
+            cardShopRow = row;
+          }
+          continue;
+        }
+
+        // NPC properties: books are related items, visited worlds are
+        // relationships (one row per world).
+        if (analysis.menu === "NPC Archive") {
+          const subTitle = String(
+            subsection.titleEn || subsection.title || ""
+          );
+          if (/related books|связанные книги/i.test(subTitle)) {
+            const row = flatRow(
+              module,
+              `npc-related-books-${subsection.key}`,
+              "Related Items",
+              1,
+              20,
+              10
+            );
+            if (row) {
+              moduleMin += row.reward.min;
+              moduleMax += row.reward.max;
+              moduleLocMin += row.localization.min;
+              moduleLocMax += row.localization.max;
+              subsectionRows.push({ ...row, subsection });
+            }
+            continue;
+          }
+          if (/visited worlds|посещённые миры|посещенные миры/i.test(subTitle)) {
+            const quantity =
+              subsection.dataRows || subsection.rows || 1;
+            const row = flatRow(
+              module,
+              `npc-visited-worlds-${subsection.key}`,
+              "Relationships",
+              quantity,
+              30,
+              20,
+              "relationship"
+            );
+            if (row) {
+              moduleMin += row.reward.min;
+              moduleMax += row.reward.max;
+              moduleLocMin += row.localization.min;
+              moduleLocMax += row.localization.max;
+              subsectionRows.push({ ...row, subsection });
+            }
+            continue;
+          }
+        }
+
+        for (const rule of subRules) {
+          if (analysis.menu === "Character Cards" && isChallengeRule(rule)) {
+            if (challengeAdded) continue;
+            challengeAdded = true;
+            const key = `${module.key}|cc-challenges`;
+            const combo = {
+              id: "cc-challenges",
+              sections: ["Friendly Fracas + Serious Showdown"],
+              reward: { variants: [{ unit: "flat", min: 150, max: 150 }] },
+              localization: { variants: [{ unit: "flat", min: 100, max: 100 }] }
+            };
+            const reward = { min: 150, max: 150 };
+            const localization = { min: 100, max: 100 };
+            moduleMin += reward.min;
+            moduleMax += reward.max;
+            moduleLocMin += localization.min;
+            moduleLocMax += localization.max;
+            subsectionRows.push({
+              rule: combo,
+              key,
+              quantity: 1,
+              reward,
+              localization,
+              subsection
+            });
+            continue;
+          }
+          const key = `${subsection.key}|${rule.id}`;
+          const media = isMediaRule(rule) ? mediaAmounts(subsection) : null;
+          let quantity = media
+            ? media.quantity
+            : state.qty[key] != null
+              ? state.qty[key]
+              : suggestQuantity(rule, subsection, null);
+          let reward = media ? media.reward : amountFor(rule, quantity, false, key);
+          let localization = media
+            ? media.localization
+            : localizationAmountFor(rule, quantity, key, module);
+          if (isOverviewRule(rule)) {
+            const overview = overviewRowFor(module, analysis.menu);
+            if (overview) {
+              quantity = overview.quantity;
+              reward = overview.reward;
+              localization = overview.localization;
+            }
+          }
+          if (analysis.menu === "Books" && ruleHasSection(rule, "Text")) {
+            quantity = 1;
+            reward = amountFor(rule, 1, false, key);
+            localization = localizationAmountFor(rule, 1, key, module);
+          }
+          moduleMin += reward.min;
+          moduleMax += reward.max;
+          moduleLocMin += localization.min;
+          moduleLocMax += localization.max;
+          subsectionRows.push({ rule, key, quantity, reward, localization, subsection });
+        }
+      }
+
+      // The NPC TCG module is one paid stage even when its sub-headings
+      // are localised ("Приключения: …" instead of "Adventure Challenge").
+      // Keep the 80/50 stage rate next to a separately matched Guest
+      // Challenge subsection.
+      if (
+        analysis.menu === "NPC Archive" &&
+        /^genius invokation tcg stage$/i.test(
+          String(module.titleEn || module.title || "").trim()
+        )
+      ) {
+        const tcgRule = rules.find((rule) =>
+          ruleHasSection(rule, "Genius Invokation TCG Stage")
+        );
+        const already = subsectionRows.some(
+          (row) => tcgRule && row.rule && row.rule.id === tcgRule.id
+        );
+        if (tcgRule && !already) {
+          const key = `${module.key}|${tcgRule.id}`;
+          const reward = amountFor(tcgRule, 1, false, key);
+          const localization = localizationAmountFor(tcgRule, 1, key, module);
+          moduleMin += reward.min;
+          moduleMax += reward.max;
+          moduleLocMin += localization.min;
+          moduleLocMax += localization.max;
+          subsectionRows.push({
+            rule: tcgRule,
+            key,
+            quantity: 1,
+            reward,
+            localization
+          });
+        }
+      }
+
+      if (subsectionRows.length) {
+        rows.push(...subsectionRows);
+      } else {
+        for (const rule of rules) {
+          // Very large NPC shops are paid as two shops: recipes and
+          // food/ingredients each get their own size tier.
+          if (
+            analysis.menu === "NPC Archive" &&
+            ruleHasSection(rule, "Shop")
+          ) {
+            const parts = shopParts(module);
+            if (parts.length > 1) {
+              for (const part of parts) {
+                const key = `${module.key}|${rule.id}|${part.key}`;
+                const quantity =
+                  state.qty[key] != null ? state.qty[key] : part.quantity;
+                const reward = amountFor(rule, quantity, false, key);
+                const localization = localizationAmountFor(
+                  rule,
+                  quantity,
+                  key,
+                  module
+                );
+                moduleMin += reward.min;
+                moduleMax += reward.max;
+                moduleLocMin += localization.min;
+                moduleLocMax += localization.max;
+                rows.push({
+                  rule: { ...rule, sections: [part.label] },
+                  key,
+                  quantity,
+                  reward,
+                  localization
+                });
+              }
+              continue;
+            }
+          }
+          if (analysis.menu === "Character Cards" && isChallengeRule(rule)) {
+            if (challengeAdded) continue;
+            challengeAdded = true;
+            const key = `${module.key}|cc-challenges`;
+            const combo = {
+              id: "cc-challenges",
+              sections: ["Friendly Fracas + Serious Showdown"],
+              reward: { variants: [{ unit: "flat", min: 150, max: 150 }] },
+              localization: { variants: [{ unit: "flat", min: 100, max: 100 }] }
+            };
+            const reward = { min: 150, max: 150 };
+            const localization = { min: 100, max: 100 };
+            moduleMin += reward.min;
+            moduleMax += reward.max;
+            moduleLocMin += localization.min;
+            moduleLocMax += localization.max;
+            rows.push({ rule: combo, key, quantity: 1, reward, localization });
+            continue;
+          }
+          const key = `${module.key}|${rule.id}`;
+          const media = isMediaRule(rule) ? mediaAmounts(module) : null;
+          let quantity = media
+            ? media.quantity
+            : state.qty[key] != null
+              ? state.qty[key]
+              : suggestQuantity(rule, module, null);
+          let reward = media ? media.reward : amountFor(rule, quantity, false, key);
+          let localization = media
+            ? media.localization
+            : localizationAmountFor(rule, quantity, key, module);
+          if (isOverviewRule(rule)) {
+            const overview = overviewRowFor(module, analysis.menu);
+            if (overview) {
+              quantity = overview.quantity;
+              reward = overview.reward;
+              localization = overview.localization;
+            }
+          }
+          if (analysis.menu === "Books" && ruleHasSection(rule, "Text")) {
+            quantity = 1;
+            reward = amountFor(rule, 1, false, key);
+            localization = localizationAmountFor(rule, 1, key, module);
+          }
+          moduleMin += reward.min;
+          moduleMax += reward.max;
+          moduleLocMin += localization.min;
+          moduleLocMax += localization.max;
+          rows.push({ rule, key, quantity, reward, localization });
+        }
+      }
+
+
+      if (
+        cardShopRow &&
+        !rows.some((row) => row && ruleHasSection(row.rule, "Shop"))
+      ) {
+        moduleMin += cardShopRow.reward.min;
+        moduleMax += cardShopRow.reward.max;
+        moduleLocMin += cardShopRow.localization.min;
+        moduleLocMax += cardShopRow.localization.max;
+        rows.push(cardShopRow);
+      }
+
+      // Action Cards: the shop is a separate 20 / 10 section even though
+      // the 2.2 sheet has no dedicated Action Cards shop rule.
+      if (
+        analysis.menu === "Action Cards" &&
+        String(module.id) === "56" &&
+        !rows.some((row) => ruleHasSection(row.rule, "Shop"))
+      ) {
+        const shop = actionCardShopRow(module);
+        if (shop) {
+          moduleMin += shop.reward.min;
+          moduleMax += shop.reward.max;
+          moduleLocMin += shop.localization.min;
+          moduleLocMax += shop.localization.max;
+          rows.push(shop);
+        }
+      }
+
+      // Action Cards: Related Cards are paid per table, and the
+      // localization rate follows the same table count.
+      if (analysis.menu === "Action Cards" && String(module.id) === "56") {
+        const count = actionCardRelatedCount(module);
+        if (count) {
+          const existing = rows.find((row) =>
+            ruleHasSection(row.rule, "Related Cards")
+          );
+          const reward = { min: 20 * count, max: 20 * count };
+          const localization = { min: 10 * count, max: 10 * count };
+          if (existing) {
+            moduleMin += reward.min - existing.reward.min;
+            moduleMax += reward.max - existing.reward.max;
+            moduleLocMin += localization.min - existing.localization.min;
+            moduleLocMax += localization.max - existing.localization.max;
+            existing.quantity = count;
+            existing.reward = reward;
+            existing.localization = localization;
+          } else {
+            moduleMin += reward.min;
+            moduleMax += reward.max;
+            moduleLocMin += localization.min;
+            moduleLocMax += localization.max;
+            rows.push({
+              rule: {
+                id: "ac-related",
+                sections: ["Related Cards"],
+                reward: {
+                  variants: [{ unit: "table", min: 20, max: 20 }]
+                },
+                localization: {
+                  variants: [{ unit: "table", min: 10, max: 10 }]
+                }
+              },
+              key: `${module.key}|ac-related`,
+              quantity: count,
+              reward,
+              localization
+            });
+          }
+        }
+      }
+
+      // Card Box: Shop and Soundtrack are separate 20 / 10 sections.
+      if (analysis.menu === "Card Box") {
+        for (const row of cardBoxDetailsRows(module)) {
+          if (rows.some((existing) => ruleHasSection(existing.rule, row.rule.sections[0]))) {
+            continue;
+          }
+          moduleMin += row.reward.min;
+          moduleMax += row.reward.max;
+          moduleLocMin += row.localization.min;
+          moduleLocMax += row.localization.max;
+          rows.push(row);
+        }
+      }
+
+      // Character Cards keep the Dynamic Skin inside the Card Shop
+      // table, so it never becomes a heading/subsection.  It is still a
+      // separate 30 / 20 section when present.
+      if (
+        analysis.menu === "Character Cards" &&
+        /^(properties|details|подробности)$/i.test(
+          String(module.titleEn || module.title || "").trim()
+        ) &&
+        !rows.some((row) => ruleHasSection(row.rule, "Dynamic Skin")) &&
+        moduleHasDynamicSkin(module)
+      ) {
+        const rule = {
+          id: "cc-dynamic-skin",
+          sections: ["Properties-Dynamic Skin"],
+          reward: { variants: [{ unit: "flat", min: 30, max: 30 }] },
+          localization: { variants: [{ unit: "flat", min: 20, max: 20 }] }
+        };
+        moduleMin += 30;
+        moduleMax += 30;
+        moduleLocMin += 20;
+        moduleLocMax += 20;
+        rows.push({
+          rule,
+          key: `${module.key}|cc-dynamic-skin`,
+          quantity: 1,
+          reward: { min: 30, max: 30 },
+          localization: { min: 20, max: 20 }
+        });
+      }
+
+      // Inside a container module scored section by section, every
+      // section with content counts: one that no row covers gets the
+      // base edit reward.  Last, after the category passes above.
+      if (isContainerModule(module) && rows.some((row) => row.subsection)) {
+        for (const subsection of module.subsections || []) {
+          if (!contentHasData(subsection.content)) continue;
+          const title = subsection.titleEn || subsection.title || "";
+          const name = normalise(title);
+          const covered = rows.some(
+            (row) =>
+              row.subsection === subsection ||
+              (row.rule &&
+                (row.rule.sections || []).some((section) => {
+                  const label = normalise(section);
+                  return Boolean(label) && (name.includes(label) || label.includes(name));
+                }))
+          );
+          if (covered) continue;
+          if (analysis.menu === "Action Cards" && isActionCardSourceTitle(title)) continue;
+          const row = baseEditRow(subsection);
+          if (!row) continue;
+          moduleMin += row.reward.min;
+          moduleMax += row.reward.max;
+          moduleLocMin += row.localization.min;
+          moduleLocMax += row.localization.max;
+          rows.push({ ...row, subsection });
+        }
+      }
+    }
+    return { rows, min: moduleMin, max: moduleMax, locMin: moduleLocMin, locMax: moduleLocMax };
+  }
+
   // The result carries `sectionFlags`: headings this revision has that the
   // rules did not recognise (see flagUnrecognizedSection).
   function computeAnalysis() {
@@ -10689,577 +11618,25 @@
           moduleLocMin = moduleMin;
           moduleLocMax = moduleMin;
         } else {
-          let special = null;
-          if (analysis.menu === "Books" && isBookContentsModule(module)) {
-            special = bookContentsRows(module, analysis.modules);
-          } else if (isMediaModule(module)) {
-            const media = mediaModuleAmounts(module);
-            special = media
-              ? [
-                  {
-                    rule: mediaModuleRule(),
-                    key: `${module.key}|media-module`,
-                    quantity: media.quantity,
-                    reward: media.reward,
-                    localization: media.localization
-                  }
-                ]
-              : false;
-          } else if (
-            analysis.menu === "Travelers' Tales" &&
-            isTravelersTalesAnthology(module)
-          ) {
-            special = travelersTalesRows(module);
-          } else if (isQuestMenu(analysis.menu)) {
-            special = questModuleRows(module, analysis.menu, candidates, analysis.modules);
-            if (
-              !special &&
-              /^gallery$/i.test(String(module.titleEn || module.title || "").trim())
-            ) {
-              special = [
-                flatRow(
-                  module,
-                  "quest-gallery",
-                  "Gallery",
-                  module.galleryItems || 1,
-                  10,
-                  10,
-                  "image"
-                )
-              ];
-            }
-          } else if (
-            analysis.menu === "Affiliations" &&
-            /^mentions?$/i.test(String(module.titleEn || module.title || "").trim())
-          ) {
-            special = affiliationMentionsRows(module);
-          } else if (analysis.menu === "Offering System") {
-            special = offeringRows(module, candidates, analysis.modules);
-          } else if (analysis.menu === "Echo") {
-            special = echoRows(module);
-          } else if (sectionTableFor(analysis.menu)) {
-            special = tableRows(sectionTableFor(analysis.menu), module, domainType);
-          } else if (isGeographyProperties(analysis.menu, module)) {
-            special = geographyPropertiesRows(module);
-          } else if (analysis.menu === "Teyvat's Resources") {
-            special = resourcesRows(module, candidates, analysis.modules);
-          } else if (
-            analysis.menu === "Enemies and Monsters" ||
-            analysis.menu === "Wildlife"
-          ) {
-            special = enemyRows(module, analysis.menu);
-          } else if (
-            (analysis.menu === "Weapons" || analysis.menu === "Artifacts") &&
-            isRecommendedCharactersModule(module)
-          ) {
-            special = recommendedCharactersRows(module);
-          } else if (analysis.menu === "Weapons" && isPropertiesModule(module)) {
-            special = weaponsRows(module, candidates, analysis.modules);
-          } else if (isDressingMenu(analysis.menu)) {
-            special = dressingRows(module, analysis.menu, candidates, analysis.modules);
-          } else if (isTimelineModule(module)) {
-            special = [
-              flatRow(module, "timeline", "Timeline", 1, TIMELINE_RATE.reward.min, TIMELINE_RATE.localization.min)
-            ].filter(Boolean);
-          } else if (
-            analysis.menu === "Character Archive" &&
-            isRecommendationsModule(module) &&
-            (module.recommendations || (module.content && module.content.recommendations))
-          ) {
-            special = recommendationRows(module, candidates);
-          } else if (
-            analysis.menu === "Character Archive" &&
-            isCharacterLoreModule(module)
-          ) {
-            special = characterLoreRows(module);
-          } else if (
-            analysis.menu === "Character Archive" &&
-            /^voice-over$/i.test(String(module.titleEn || "").trim())
-          ) {
-            // Rewards 2.2: 100.  300 is the old 2.1 / HoYoWiki limit, never paid.
-            special = [flatRow(module, "voice-over-full", "Voice-Over", 1, 100, 100)];
-          } else if (
-            isOverviewModule(module, analysis.menu) ||
-            isOverviewLikeModule(module, analysis.menu)
-          ) {
-            special = [overviewRowFor(module, analysis.menu)].filter(Boolean);
-          }
-
-          if (special === false) {
-            // The menu-specific scorer handled this module and decided it is
-            // not rewarded for this domain subtype (e.g. Trials in a Quest
-            // Domain).  Do not fall back to the generic rules.
-          } else if (special && special.length) {
-            for (const row of special) {
-              moduleMin += row.reward.min;
-              moduleMax += row.reward.max;
-              moduleLocMin += row.localization.min;
-              moduleLocMax += row.localization.max;
-              rows.push(row);
-            }
-          } else if (isLoreModule) {
-            // Covered by the Lore check-list block below.
-          } else {
-            // A module can contain several reward sections (Relationships,
-            // Related Quests, Related Items…).  Prefer those over the generic
-            // module-level rate so each section is counted separately.
-            const subsectionRows = [];
-            let cardShopRow = null;
-            for (const subsection of module.subsections || []) {
-              let subRules = findRulesForModule(subsection, candidates, analysis.modules);
-              if (
-                analysis.menu === "Action Cards" &&
-                isActionCardSourceTitle(subsection.titleEn || subsection.title)
-              ) {
-                continue;
-              }
-              if (isRecommendationsModule(module)) {
-                subRules = subRules.filter(
-                  (rule) =>
-                    !ruleHasSection(rule, "Icon & Description") &&
-                    !ruleHasSection(rule, "Attributes")
-                );
-              }
-              // "Properties-Guest Challenge" contains the generic word
-              // "Properties"; do not also match "Properties-Dynamic Skin" for
-              // the same challenge subsection.
-              if (analysis.menu === "Character Cards") {
-                const challengeTitle =
-                  /Character Invitation Challenge|Properties-Guest Challenge/i.test(
-                    subsection.titleEn || subsection.title || ""
-                  );
-                if (challengeTitle) {
-                  subRules = subRules.filter((rule) => !ruleHasSection(rule, "Dynamic Skin"));
-                }
-              }
-
-              // Known members of an affiliation are relationships.
-              if (
-                analysis.menu === "Affiliations" &&
-                /known|известные/i.test(subsection.titleEn || subsection.title || "")
-              ) {
-                const quantity = subsection.dataRows || subsection.rows || 0;
-                const row = flatRow(
-                  module,
-                  `affiliation-members-${subsection.key}`,
-                  "Relationships",
-                  quantity,
-                  30,
-                  20,
-                  "relationship"
-                );
-                if (row) {
-                  moduleMin += row.reward.min;
-                  moduleMax += row.reward.max;
-                  moduleLocMin += row.localization.min;
-                  moduleLocMax += row.localization.max;
-                  subsectionRows.push({ ...row, subsection });
-                }
-                continue;
-              }
-
-              // Character Cards keep the Card Shop inside Properties.
-              if (
-                analysis.menu === "Character Cards" &&
-                /card shop|карточн\w* магазин/i.test(
-                  String(subsection.titleEn || subsection.title || "")
-                )
-              ) {
-                const row = flatRow(
-                  module,
-                  `cc-shop-${subsection.key}`,
-                  "Shop",
-                  1,
-                  20,
-                  10
-                );
-                if (row) {
-                  cardShopRow = row;
-                }
-                continue;
-              }
-
-              // NPC properties: books are related items, visited worlds are
-              // relationships (one row per world).
-              if (analysis.menu === "NPC Archive") {
-                const subTitle = String(
-                  subsection.titleEn || subsection.title || ""
-                );
-                if (/related books|связанные книги/i.test(subTitle)) {
-                  const row = flatRow(
-                    module,
-                    `npc-related-books-${subsection.key}`,
-                    "Related Items",
-                    1,
-                    20,
-                    10
-                  );
-                  if (row) {
-                    moduleMin += row.reward.min;
-                    moduleMax += row.reward.max;
-                    moduleLocMin += row.localization.min;
-                    moduleLocMax += row.localization.max;
-                    subsectionRows.push({ ...row, subsection });
-                  }
-                  continue;
-                }
-                if (/visited worlds|посещённые миры|посещенные миры/i.test(subTitle)) {
-                  const quantity =
-                    subsection.dataRows || subsection.rows || 1;
-                  const row = flatRow(
-                    module,
-                    `npc-visited-worlds-${subsection.key}`,
-                    "Relationships",
-                    quantity,
-                    30,
-                    20,
-                    "relationship"
-                  );
-                  if (row) {
-                    moduleMin += row.reward.min;
-                    moduleMax += row.reward.max;
-                    moduleLocMin += row.localization.min;
-                    moduleLocMax += row.localization.max;
-                    subsectionRows.push({ ...row, subsection });
-                  }
-                  continue;
-                }
-              }
-
-              for (const rule of subRules) {
-                if (analysis.menu === "Character Cards" && isChallengeRule(rule)) {
-                  if (challengeAdded) continue;
-                  challengeAdded = true;
-                  const key = `${module.key}|cc-challenges`;
-                  const combo = {
-                    id: "cc-challenges",
-                    sections: ["Friendly Fracas + Serious Showdown"],
-                    reward: { variants: [{ unit: "flat", min: 150, max: 150 }] },
-                    localization: { variants: [{ unit: "flat", min: 100, max: 100 }] }
-                  };
-                  const reward = { min: 150, max: 150 };
-                  const localization = { min: 100, max: 100 };
-                  moduleMin += reward.min;
-                  moduleMax += reward.max;
-                  moduleLocMin += localization.min;
-                  moduleLocMax += localization.max;
-                  subsectionRows.push({
-                    rule: combo,
-                    key,
-                    quantity: 1,
-                    reward,
-                    localization,
-                    subsection
-                  });
-                  continue;
-                }
-                const key = `${subsection.key}|${rule.id}`;
-                const media = isMediaRule(rule) ? mediaAmounts(subsection) : null;
-                let quantity = media
-                  ? media.quantity
-                  : state.qty[key] != null
-                    ? state.qty[key]
-                    : suggestQuantity(rule, subsection, null);
-                let reward = media ? media.reward : amountFor(rule, quantity, false, key);
-                let localization = media
-                  ? media.localization
-                  : localizationAmountFor(rule, quantity, key, module);
-                if (isOverviewRule(rule)) {
-                  const overview = overviewRowFor(module, analysis.menu);
-                  if (overview) {
-                    quantity = overview.quantity;
-                    reward = overview.reward;
-                    localization = overview.localization;
-                  }
-                }
-                if (analysis.menu === "Books" && ruleHasSection(rule, "Text")) {
-                  quantity = 1;
-                  reward = amountFor(rule, 1, false, key);
-                  localization = localizationAmountFor(rule, 1, key, module);
-                }
-                moduleMin += reward.min;
-                moduleMax += reward.max;
-                moduleLocMin += localization.min;
-                moduleLocMax += localization.max;
-                subsectionRows.push({ rule, key, quantity, reward, localization, subsection });
-              }
-            }
-
-            // The NPC TCG module is one paid stage even when its sub-headings
-            // are localised ("Приключения: …" instead of "Adventure Challenge").
-            // Keep the 80/50 stage rate next to a separately matched Guest
-            // Challenge subsection.
-            if (
-              analysis.menu === "NPC Archive" &&
-              /^genius invokation tcg stage$/i.test(
-                String(module.titleEn || module.title || "").trim()
-              )
-            ) {
-              const tcgRule = rules.find((rule) =>
-                ruleHasSection(rule, "Genius Invokation TCG Stage")
-              );
-              const already = subsectionRows.some(
-                (row) => tcgRule && row.rule && row.rule.id === tcgRule.id
-              );
-              if (tcgRule && !already) {
-                const key = `${module.key}|${tcgRule.id}`;
-                const reward = amountFor(tcgRule, 1, false, key);
-                const localization = localizationAmountFor(tcgRule, 1, key, module);
-                moduleMin += reward.min;
-                moduleMax += reward.max;
-                moduleLocMin += localization.min;
-                moduleLocMax += localization.max;
-                subsectionRows.push({
-                  rule: tcgRule,
-                  key,
-                  quantity: 1,
-                  reward,
-                  localization
-                });
-              }
-            }
-
-            if (subsectionRows.length) {
-              rows.push(...subsectionRows);
-            } else {
-              for (const rule of rules) {
-                // Very large NPC shops are paid as two shops: recipes and
-                // food/ingredients each get their own size tier.
-                if (
-                  analysis.menu === "NPC Archive" &&
-                  ruleHasSection(rule, "Shop")
-                ) {
-                  const parts = shopParts(module);
-                  if (parts.length > 1) {
-                    for (const part of parts) {
-                      const key = `${module.key}|${rule.id}|${part.key}`;
-                      const quantity =
-                        state.qty[key] != null ? state.qty[key] : part.quantity;
-                      const reward = amountFor(rule, quantity, false, key);
-                      const localization = localizationAmountFor(
-                        rule,
-                        quantity,
-                        key,
-                        module
-                      );
-                      moduleMin += reward.min;
-                      moduleMax += reward.max;
-                      moduleLocMin += localization.min;
-                      moduleLocMax += localization.max;
-                      rows.push({
-                        rule: { ...rule, sections: [part.label] },
-                        key,
-                        quantity,
-                        reward,
-                        localization
-                      });
-                    }
-                    continue;
-                  }
-                }
-                if (analysis.menu === "Character Cards" && isChallengeRule(rule)) {
-                  if (challengeAdded) continue;
-                  challengeAdded = true;
-                  const key = `${module.key}|cc-challenges`;
-                  const combo = {
-                    id: "cc-challenges",
-                    sections: ["Friendly Fracas + Serious Showdown"],
-                    reward: { variants: [{ unit: "flat", min: 150, max: 150 }] },
-                    localization: { variants: [{ unit: "flat", min: 100, max: 100 }] }
-                  };
-                  const reward = { min: 150, max: 150 };
-                  const localization = { min: 100, max: 100 };
-                  moduleMin += reward.min;
-                  moduleMax += reward.max;
-                  moduleLocMin += localization.min;
-                  moduleLocMax += localization.max;
-                  rows.push({ rule: combo, key, quantity: 1, reward, localization });
-                  continue;
-                }
-                const key = `${module.key}|${rule.id}`;
-                const media = isMediaRule(rule) ? mediaAmounts(module) : null;
-                let quantity = media
-                  ? media.quantity
-                  : state.qty[key] != null
-                    ? state.qty[key]
-                    : suggestQuantity(rule, module, null);
-                let reward = media ? media.reward : amountFor(rule, quantity, false, key);
-                let localization = media
-                  ? media.localization
-                  : localizationAmountFor(rule, quantity, key, module);
-                if (isOverviewRule(rule)) {
-                  const overview = overviewRowFor(module, analysis.menu);
-                  if (overview) {
-                    quantity = overview.quantity;
-                    reward = overview.reward;
-                    localization = overview.localization;
-                  }
-                }
-                if (analysis.menu === "Books" && ruleHasSection(rule, "Text")) {
-                  quantity = 1;
-                  reward = amountFor(rule, 1, false, key);
-                  localization = localizationAmountFor(rule, 1, key, module);
-                }
-                moduleMin += reward.min;
-                moduleMax += reward.max;
-                moduleLocMin += localization.min;
-                moduleLocMax += localization.max;
-                rows.push({ rule, key, quantity, reward, localization });
-              }
-            }
-
-            if (!rows.length) {
-              const manual = Math.max(0, Number(state.manual[module.key]) || 0);
-              if (manual) {
-                moduleMin += manual;
-                moduleMax += manual;
-                moduleLocMin += manual;
-                moduleLocMax += manual;
-              }
-            }
-
-            if (
-              cardShopRow &&
-              !rows.some((row) => row && ruleHasSection(row.rule, "Shop"))
-            ) {
-              moduleMin += cardShopRow.reward.min;
-              moduleMax += cardShopRow.reward.max;
-              moduleLocMin += cardShopRow.localization.min;
-              moduleLocMax += cardShopRow.localization.max;
-              rows.push(cardShopRow);
-            }
-
-            // Action Cards: the shop is a separate 20 / 10 section even though
-            // the 2.2 sheet has no dedicated Action Cards shop rule.
-            if (
-              analysis.menu === "Action Cards" &&
-              String(module.id) === "56" &&
-              !rows.some((row) => ruleHasSection(row.rule, "Shop"))
-            ) {
-              const shop = actionCardShopRow(module);
-              if (shop) {
-                moduleMin += shop.reward.min;
-                moduleMax += shop.reward.max;
-                moduleLocMin += shop.localization.min;
-                moduleLocMax += shop.localization.max;
-                rows.push(shop);
-              }
-            }
-
-            // Action Cards: Related Cards are paid per table, and the
-            // localization rate follows the same table count.
-            if (analysis.menu === "Action Cards" && String(module.id) === "56") {
-              const count = actionCardRelatedCount(module);
-              if (count) {
-                const existing = rows.find((row) =>
-                  ruleHasSection(row.rule, "Related Cards")
-                );
-                const reward = { min: 20 * count, max: 20 * count };
-                const localization = { min: 10 * count, max: 10 * count };
-                if (existing) {
-                  moduleMin += reward.min - existing.reward.min;
-                  moduleMax += reward.max - existing.reward.max;
-                  moduleLocMin += localization.min - existing.localization.min;
-                  moduleLocMax += localization.max - existing.localization.max;
-                  existing.quantity = count;
-                  existing.reward = reward;
-                  existing.localization = localization;
-                } else {
-                  moduleMin += reward.min;
-                  moduleMax += reward.max;
-                  moduleLocMin += localization.min;
-                  moduleLocMax += localization.max;
-                  rows.push({
-                    rule: {
-                      id: "ac-related",
-                      sections: ["Related Cards"],
-                      reward: {
-                        variants: [{ unit: "table", min: 20, max: 20 }]
-                      },
-                      localization: {
-                        variants: [{ unit: "table", min: 10, max: 10 }]
-                      }
-                    },
-                    key: `${module.key}|ac-related`,
-                    quantity: count,
-                    reward,
-                    localization
-                  });
-                }
-              }
-            }
-
-            // Card Box: Shop and Soundtrack are separate 20 / 10 sections.
-            if (analysis.menu === "Card Box") {
-              for (const row of cardBoxDetailsRows(module)) {
-                if (rows.some((existing) => ruleHasSection(existing.rule, row.rule.sections[0]))) {
-                  continue;
-                }
-                moduleMin += row.reward.min;
-                moduleMax += row.reward.max;
-                moduleLocMin += row.localization.min;
-                moduleLocMax += row.localization.max;
-                rows.push(row);
-              }
-            }
-
-            // Character Cards keep the Dynamic Skin inside the Card Shop
-            // table, so it never becomes a heading/subsection.  It is still a
-            // separate 30 / 20 section when present.
-            if (
-              analysis.menu === "Character Cards" &&
-              /^(properties|details|подробности)$/i.test(
-                String(module.titleEn || module.title || "").trim()
-              ) &&
-              !rows.some((row) => ruleHasSection(row.rule, "Dynamic Skin")) &&
-              moduleHasDynamicSkin(module)
-            ) {
-              const rule = {
-                id: "cc-dynamic-skin",
-                sections: ["Properties-Dynamic Skin"],
-                reward: { variants: [{ unit: "flat", min: 30, max: 30 }] },
-                localization: { variants: [{ unit: "flat", min: 20, max: 20 }] }
-              };
-              moduleMin += 30;
-              moduleMax += 30;
-              moduleLocMin += 20;
-              moduleLocMax += 20;
-              rows.push({
-                rule,
-                key: `${module.key}|cc-dynamic-skin`,
-                quantity: 1,
-                reward: { min: 30, max: 30 },
-                localization: { min: 20, max: 20 }
-              });
-            }
-
-            // Inside a container module scored section by section, every
-            // section with content counts: one that no row covers gets the
-            // base edit reward.  Last, after the category passes above.
-            if (isContainerModule(module) && rows.some((row) => row.subsection)) {
-              for (const subsection of module.subsections || []) {
-                if (!contentHasData(subsection.content)) continue;
-                const title = subsection.titleEn || subsection.title || "";
-                const name = normalise(title);
-                const covered = rows.some(
-                  (row) =>
-                    row.subsection === subsection ||
-                    (row.rule &&
-                      (row.rule.sections || []).some((section) => {
-                        const label = normalise(section);
-                        return Boolean(label) && (name.includes(label) || label.includes(name));
-                      }))
-                );
-                if (covered) continue;
-                if (analysis.menu === "Action Cards" && isActionCardSourceTitle(title)) continue;
-                const row = baseEditRow(subsection);
-                if (!row) continue;
-                moduleMin += row.reward.min;
-                moduleMax += row.reward.max;
-                moduleLocMin += row.localization.min;
-                moduleLocMax += row.localization.max;
-                rows.push({ ...row, subsection });
-              }
+          const result = articleModuleRows(module, {
+            menu: analysis.menu,
+            modules: analysis.modules,
+            candidates,
+            domainType,
+            isLoreModule
+          });
+          rows.push(...result.rows);
+          moduleMin += result.min;
+          moduleMax += result.max;
+          moduleLocMin += result.locMin;
+          moduleLocMax += result.locMax;
+          if (!rows.length) {
+            const manual = Math.max(0, Number(state.manual[module.key]) || 0);
+            if (manual) {
+              moduleMin += manual;
+              moduleMax += manual;
+              moduleLocMin += manual;
+              moduleLocMax += manual;
             }
           }
         }

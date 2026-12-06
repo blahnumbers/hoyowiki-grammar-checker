@@ -79,6 +79,35 @@ Decisions are dated; add new ones at the end of the relevant section.
     (`ABSTRACT_RATE`, `ATTRIBUTES_RATE`, both 10 / 10 today), separate from
     `BASE_EDIT_RATE` so each can change on its own.
 
+### One scorer for every mode (2026-12-06)
+
+The rules exist once, as "the rows of a module in a given state"
+(`articleModuleRows` and the markup scorers in `MARKUP_SCORERS`). Every mode
+uses them:
+
+- Article view: the rows of the published page.
+- Editor and moderator audit (`scoreModuleEdit`): the rows of the new state
+  minus the rows of the old state, per row group (rule and section). Only
+  gains are paid. A free-form module is read from its markup; a component
+  module is read from its content (`moduleAtContent`), built the same way
+  from the editor and from the API.
+- A rule paid per section or per module as a whole (unit flat, section or
+  module) that already existed pays one unit again when its section changed
+  substantially (more than 1% of its text, or 20 new characters). This is how
+  the editor and the audit always paid such edits (a rewritten book Text: 60;
+  a quest added to Related Quests: the section's 20).
+- Anything else that changed: the base edit reward (once per module, or once
+  per changed section in a Properties / Details container).
+- A new rule goes into the rows function only; the three modes follow.
+  `tests/golden-audit.mjs` replays every corpus article as an audit of a first
+  fill and checks it pays what the article view pays, in every category.
+- The audit total is rounded up to a full ten like the other modes; where the
+  sheet gives a range, the audit suggests the lower end.
+- Game Mechanics (Tutorial) articles: the check list is the whole article's
+  reward in the audit too (first fill).
+- A quest's Additional Information: every heading opens a section (20 per
+  section), in every mode (11530: four H3 sections = 80).
+
 ## Overview
 
 - **The old 100/200 "depending on size" Overview rate is cancelled.**
