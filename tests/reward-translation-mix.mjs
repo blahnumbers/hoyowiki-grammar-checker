@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import os from "node:os";
 import path from "node:path";
 import { launchExtension } from "./helpers/extension.mjs";
+import { baseInfoData } from "./helpers/page-api.mjs";
 
 const entryId = "900902";
 
@@ -28,11 +29,11 @@ const apiPage = {
   desc: "<p>Подземелье мастерства в Мондштадте.</p>",
   version: "1",
   modules: [
-    { id: "10177", name: "Характеристики", components: [{ component_id: "baseInfo", data: JSON.stringify({ list: [] }) }] },
+    { id: "10177", name: "Характеристики", components: [{ component_id: "baseInfo", data: baseInfoData([["Тип:", "Подземелье мастерства"], ["Регион:", "Мондштадт"]]) }] },
     {
       id: "20001",
       name: "Испытания",
-      components: [{ component_id: "customize", data: JSON.stringify({ data: "<p>Пройдите испытание.</p>" }) }]
+      components: [{ component_id: "customize", data: JSON.stringify({ data: "Пройдите испытание и победите врагов." }) }]
     }
   ]
 };

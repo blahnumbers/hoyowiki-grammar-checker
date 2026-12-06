@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import os from "node:os";
 import { launchExtension } from "./helpers/extension.mjs";
+import { withPageModules, baseInfoData, dropMaterialData, textualResearchData } from "./helpers/page-api.mjs";
 
 const entryId = "900006";
 
@@ -70,8 +71,8 @@ const apiPage = {
       ]
     },
     { id: "10178", name: "Галерея", components: [{ component_id: "gallery_character", data: gallery }] },
-    { id: "10181", name: "Трофеи", components: [{ component_id: "drop_material", data: JSON.stringify({ list: [] }) }] },
-    { id: "10185", name: "Дополнительно", components: [{ component_id: "textual_research", data: JSON.stringify({ list: [] }) }] }
+    { id: "10181", name: "Трофеи", components: [{ component_id: "drop_material", data: dropMaterialData(["Награды за прохождение подземелья."]) }] },
+    { id: "10185", name: "Дополнительно", components: [{ component_id: "textual_research", data: textualResearchData([["Дополнительно", "Сведения о прохождении."]]) }] }
   ]
 };
 
@@ -87,7 +88,7 @@ await context.route("https://sg-act-public-api.hoyolab.com/hoyowiki/genshin/wapi
   route.fulfill({
     status: 200,
     contentType: "application/json",
-    body: JSON.stringify({ retcode: 0, message: "OK", data: { page: apiPage } })
+    body: JSON.stringify({ retcode: 0, message: "OK", data: { page: withPageModules(apiPage, pageHtml) } })
   })
 );
 await context.route("https://bbs-api-os.hoyolab.com/**", (route) =>

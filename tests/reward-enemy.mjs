@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import os from "node:os";
 import path from "node:path";
 import { launchExtension } from "./helpers/extension.mjs";
+import { baseInfoData, dropMaterialData } from "./helpers/page-api.mjs";
 
 const entryId = "903001";
 
@@ -91,13 +92,13 @@ const apiPage = {
     {
       id: "11",
       name: "Attributes",
-      components: [{ component_id: "baseInfo", data: JSON.stringify({ list: [] }) }]
+      components: [{ component_id: "baseInfo", data: baseInfoData([["Type:", "Elemental creature."]]) }]
     },
     {
       id: "12",
       name: "Loot",
       components: [
-        { component_id: "drop_material", data: JSON.stringify({ list: [] }) }
+        { component_id: "drop_material", data: dropMaterialData(["Mora", "Crystal"]) }
       ]
     },
     {

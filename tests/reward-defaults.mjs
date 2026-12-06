@@ -38,7 +38,7 @@ const apiPage = {
   desc: "<p>Короткое описание статьи.</p>",
   version: "1",
   modules: [
-    { id: "20", name: "Характеристики", components: [{ component_id: "baseInfo", data: JSON.stringify({ list: [] }) }] },
+    { id: "20", name: "Характеристики", components: [{ component_id: "baseInfo", data: JSON.stringify({ list: [{ key: "Имя:", value: ["<p>Тестовая статья</p>"] }, { key: "Регион:", value: ["<p>Тейват</p>"] }] }) }] },
     { id: "23", name: "Галерея", components: [{ component_id: "gallery_character", data: gallery }] }
   ]
 };

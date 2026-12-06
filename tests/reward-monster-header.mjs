@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import os from "node:os";
 import path from "node:path";
 import { launchExtension } from "./helpers/extension.mjs";
+import { withPageModules, baseInfoData } from "./helpers/page-api.mjs";
 
 const entryId = "900903";
 
@@ -60,10 +61,26 @@ const apiPage = {
   desc: "<p>Подземелье мастерства в Мондштадте.</p>",
   version: "1",
   modules: [
-    { id: "10177", name: "Характеристики", components: [{ component_id: "baseInfo", data: JSON.stringify({ list: [] }) }] },
-    { id: "20001", name: "Список монстров", components: [{ component_id: "customize", data: JSON.stringify({ data: "" }) }] },
-    { id: "20002", name: "Список монстров", components: [{ component_id: "customize", data: JSON.stringify({ data: "" }) }] },
-    { id: "20003", name: "Список монстров", components: [{ component_id: "customize", data: JSON.stringify({ data: "" }) }] }
+    { id: "10177", name: "Характеристики", components: [{ component_id: "baseInfo", data: baseInfoData([["Тип:", "Подземелье мастерства"], ["Регион:", "Мондштадт"]]) }] },
+    // 20001 and 20002 as on the page (withPageModules); 20003 with the
+    // entries as the API stores them (the page shows them rendered).
+    {
+      id: "20003",
+      name: "Список монстров",
+      components: [
+        {
+          component_id: "customize",
+          data: JSON.stringify({
+            data:
+              "<table><tbody><tr><td><p><strong><span>Монстр</span></strong></p></td><td><p><strong><span>Уровень</span></strong></p></td></tr>" +
+              [["Пиро хиличурл", 38], ["Большой хиличурл", 38], ["Пиро стрелок", 54], ["Митачурл", 71]]
+                .map(([name, level], index) => `<tr><td><p><custom-entry name="${name}" epid="${index + 1}" amount="0"></custom-entry></p></td><td><p>${level}</p></td></tr>`)
+                .join("") +
+              "</tbody></table>"
+          })
+        }
+      ]
+    }
   ]
 };
 
@@ -84,7 +101,7 @@ await context.route(
     route.fulfill({
       status: 200,
       contentType: "application/json",
-      body: JSON.stringify({ retcode: 0, message: "OK", data: { page: apiPage } })
+      body: JSON.stringify({ retcode: 0, message: "OK", data: { page: withPageModules(apiPage, pageHtml) } })
     })
 );
 await context.route("https://bbs-api-os.hoyolab.com/**", (route) =>

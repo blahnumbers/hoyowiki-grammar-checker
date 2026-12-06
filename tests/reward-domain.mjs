@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import os from "node:os";
 import { launchExtension } from "./helpers/extension.mjs";
+import { withPageModules, baseInfoData, dropMaterialData, textualResearchData } from "./helpers/page-api.mjs";
 
 const entryId = "900001";
 
@@ -72,14 +73,14 @@ const apiPage = {
   desc: "<p>Подземелье воли в Мондштадте.</p>",
   version: "1",
   modules: [
-    { id: "10177", name: "Характеристики", components: [{ component_id: "baseInfo", data: JSON.stringify({ list: [] }) }] },
+    { id: "10177", name: "Характеристики", components: [{ component_id: "baseInfo", data: baseInfoData([["Тип:", "Подземелье воли"], ["Регион:", "Мондштадт"]]) }] },
     { id: "10178", name: "Галерея", components: [{ component_id: "gallery_character", data: JSON.stringify({ list: [
       { key: "1", img: "https://example.com/1.png", imgDesc: "" },
       { key: "2", img: "https://example.com/2.png", imgDesc: "" },
       { key: "3", img: "https://example.com/3.png", imgDesc: "" }
     ] }) }] },
-    { id: "10181", name: "Трофеи", components: [{ component_id: "drop_material", data: JSON.stringify({ list: [] }) }] },
-    { id: "10185", name: "Дополнительно", components: [{ component_id: "textual_research", data: JSON.stringify({ list: [] }) }] }
+    { id: "10181", name: "Трофеи", components: [{ component_id: "drop_material", data: dropMaterialData(["Награды за прохождение подземелья."]) }] },
+    { id: "10185", name: "Дополнительно", components: [{ component_id: "textual_research", data: textualResearchData([["Дополнительно", additionalHtml]]) }] }
   ]
 };
 
@@ -97,7 +98,7 @@ await context.route(
     route.fulfill({
       status: 200,
       contentType: "application/json",
-      body: JSON.stringify({ retcode: 0, message: "OK", data: { page: apiPage } })
+      body: JSON.stringify({ retcode: 0, message: "OK", data: { page: withPageModules(apiPage, pageHtml) } })
     })
 );
 await context.route("https://bbs-api-os.hoyolab.com/**", (route) =>

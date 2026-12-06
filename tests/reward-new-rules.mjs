@@ -114,7 +114,7 @@ const scenarios = {
       id: "13627",
       name: "Тестовый дробовик",
       menu_name: "Огнестрельное оружие",
-      desc: "",
+      desc: "<p>Дробовик.</p>",
       modules: [
         { id: "10162", name: "Характеристики", components: [{ component_id: "baseInfo", data: baseInfo("Тест") }] },
         {
@@ -157,13 +157,24 @@ const scenarios = {
       id: "13625",
       name: "Тестовое оружие",
       menu_name: "Оружие",
-      desc: "",
+      desc: "<p>Оружие.</p>",
       modules: [
         { id: "8", name: "Характеристики", components: [{ component_id: "baseInfo", data: baseInfo("Тест") }] },
         {
           id: "9",
           name: "Возвысить",
-          components: [{ component_id: "ascension", data: JSON.stringify({ list: [] }) }]
+          components: [
+            {
+              component_id: "ascension",
+              // As the page shows it: levels 1 to 90.
+              data: JSON.stringify({
+                list: [
+                  { key: "Lv.1", combatList: [{ key: "", values: ["Сила атаки"] }, { key: "", values: ["41"] }], materials: null },
+                  { key: "Lv.90", combatList: [{ key: "", values: ["Сила атаки"] }, { key: "", values: ["454"] }], materials: null }
+                ]
+              })
+            }
+          ]
         },
         {
           id: "10",
