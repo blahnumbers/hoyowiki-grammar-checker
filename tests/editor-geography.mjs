@@ -1,9 +1,12 @@
 // Nations / Affiliations / Definitions Properties in the editor, from the real
 // markup of 6998 (Повелители Ночного Ветра, RU): the same rows as the article
-// view (owner, 2026-12-06: 20 / 10 per table row).
+// view (owner, 2026-12-06: 30 / 20 per relationship row, 20 / 10 per other
+// table row).
 // - confirming without a change pays 0;
-// - a new member row in "Известные члены" pays 20 / 10;
-// - a new section with a two-row table pays 40 / 20.
+// - a new member row in "Известные члены" pays 30 / 20;
+// - a new section with a two-row table pays 40 / 20;
+// - a two-column table with cards on the right ("4★ || cards", as the editor
+//   renders them: icon and name) is not a relationship table: 20 / 10 per row.
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
@@ -26,6 +29,15 @@ const newSection =
   "<h3>Связанные места</h3><table><tbody>" +
   '<tr><td><p><custom-entry name="Кряж" displaystyle="card"></custom-entry></p></td></tr>' +
   '<tr><td><p><custom-entry name="Озеро" displaystyle="card"></custom-entry></p></td></tr>' +
+  "</tbody></table>";
+
+// The editor's card: a wrapper with an icon and the name as text.
+const editorCard = (name) =>
+  `<div data-node-view-wrapper="" class="custom-entry-wrapper" contenteditable="false"><div class="et-mce"><article class="common-game-icon genshin pc"><img src="https://example.com/${name}.png"><span>${name}</span></article></div></div>`;
+const starsSection =
+  "<h3>Персонажи</h3><table><tbody>" +
+  `<tr><td><p>4★</p></td><td><p>${editorCard("Чикиа")}${editorCard("Оророн")}</p></td></tr>` +
+  `<tr><td><p>5★</p></td><td><p>${editorCard("Ситлали")}</p></td></tr>` +
   "</tbody></table>";
 
 const editorHtml = `<!doctype html><html lang="ru"><body>
@@ -105,13 +117,18 @@ assert.equal(same.total, 0, `без изменений 0: ${JSON.stringify(same.
 
 const member = await confirm(withMember);
 console.log("MEMBER", JSON.stringify(member));
-assert.equal(member.total, 20, `новый член 20: ${JSON.stringify(member.rows)}`);
-assert.equal(member.loc, 10);
+assert.equal(member.total, 30, `новый член 30: ${JSON.stringify(member.rows)}`);
+assert.equal(member.loc, 20);
 
 const section = await confirm(withMember + newSection);
 console.log("SECTION", JSON.stringify(section));
-assert.equal(section.total, 60, `плюс раздел из двух строк 40: ${JSON.stringify(section.rows)}`);
-assert.equal(section.loc, 30);
+assert.equal(section.total, 70, `плюс раздел из двух строк 40: ${JSON.stringify(section.rows)}`);
+assert.equal(section.loc, 40);
+
+const stars = await confirm(withMember + newSection + starsSection);
+console.log("STARS", JSON.stringify(stars));
+assert.equal(stars.total, 110, `карточки справа — не связи, 2 × 20: ${JSON.stringify(stars.rows)}`);
+assert.equal(stars.loc, 60);
 
 assert.deepEqual(pageErrors, [], `ошибки страницы: ${pageErrors.join("; ")}`);
 await context.close();

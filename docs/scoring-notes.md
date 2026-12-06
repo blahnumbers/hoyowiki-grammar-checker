@@ -102,9 +102,10 @@ markup, the same way in the article view, the editor and the audit
   had it: an entry, a link or the map button; a words-only title row or an
   empty editor placeholder does not.
 - Relationships tables (two columns: names, then text; "Известные члены" /
-  "Notable Members" too) pay the same 20 / 10 per row. The owner's count for
-  Masters of the Night-Wind (6998): 13 rows in English = 260 / 130, 12 in
-  Russian = 240 / 120. (`GEOGRAPHY_RELATIONSHIP_RATE`)
+  "Notable Members" too, a one-row table as well) pay **30 / 20 per row**
+  (`GEOGRAPHY_RELATIONSHIP_RATE`). Masters of the Night-Wind (6998), Russian:
+  9 members + 1 "Связи" row = 300 / 200, "Область" and "Связанные предметы"
+  20 / 10 each.
 - Related Items (Related Books and Items, Related Quests): 20 / 10 per
   section.
 - A Media section keeps the Media rule: 50 / 40 per entry with an image,
@@ -122,16 +123,19 @@ block tags (a heading followed by a paragraph is two words, not one).
 
 ## Relationships
 
-For NPC articles a section is treated as **Relationships** when it looks like
-a two-column table:
+For NPC, Nations, Affiliations and Definitions articles a table is a
+**Relationships** table by its shape (owner, 2026-12-06):
 
-- left column: names or wiki links / entries;
-- right column: text.
+- two columns in every row;
+- left column: a card or a short name;
+- right column: text, which may link articles inline (a text-style entry) but
+  holds no cards. A row with cards on the right ("4★ || cards") is a list,
+  not a relationship.
 
 The section title does not have to be literally "Relationships".
 
 - NPC: **30 per relationship** (localization **20**).
-- Nations/Affiliations, Definitions: 20 / 10 per row, see above.
+- Nations/Affiliations, Definitions: also 30 / 20 per row, see above.
 - Character Archive: **40 per relationship** (localization **20**). (2026-12-04)
 
 ## Character Archive

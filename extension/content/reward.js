@@ -2301,14 +2301,28 @@
     return total;
   }
 
-  // A Relationships table is a two-column table: names/links on the left and
-  // text on the right.  This structure is used in NPC, Geography (Nations),
-  // Groups (Affiliations) and Definitions articles even when the section title
-  // is not literally "Relationships".
-  function tableLooksLikeRelationships(table) {
+  // A Relationships table (owner, 2026-12-06): two columns in every row; the
+  // left one holds a card or a short name, the right one text, which may link
+  // articles inline but holds no cards.  This structure is used in NPC,
+  // Geography (Nations), Groups (Affiliations) and Definitions articles even
+  // when the section title is not literally "Relationships".
+  function isEntryCard(element) {
+    if (element.matches("custom-entry")) return element.getAttribute("displaystyle") !== "text";
+    return Boolean(element.querySelector("article, img"));
+  }
+
+  function cellText(cell) {
+    const copy = cell.cloneNode(true);
+    for (const entry of [...copy.querySelectorAll(ENTRY_SELECTOR)]) {
+      if (copy.contains(entry) && isEntryCard(entry)) entry.remove();
+    }
+    return (copy.textContent || "").replace(/\s+/g, " ").trim();
+  }
+
+  function tableLooksLikeRelationships(table, minRows = 2) {
     if (!table || typeof table.querySelectorAll !== "function") return false;
-    const rows = [...table.querySelectorAll("tr")];
-    if (rows.length < 2) return false;
+    const rows = [...table.querySelectorAll("tr")].filter((row) => row.closest("table") === table);
+    if (rows.length < minRows) return false;
     let dataRows = 0;
     let matching = 0;
     for (let index = 0; index < rows.length; index += 1) {
@@ -2316,19 +2330,19 @@
       const cells = [...row.children].filter(
         (cell) => cell.tagName === "TD" || cell.tagName === "TH"
       );
-      if (cells.length !== 2) continue;
+      if (cells.length !== 2) return false;
       if (index === 0 && rowLooksLikeHeader(row)) continue;
-      const left = cells[0];
-      const right = cells[1];
-      const rightText = (right.innerText || right.textContent || "").trim();
+      const [left, right] = cells;
+      const rightText = cellText(right);
       if (!rightText) continue;
       dataRows += 1;
+      if ([...right.querySelectorAll(ENTRY_SELECTOR)].some(isEntryCard)) continue;
       const leftHasEntry = Boolean(
         left.querySelector(
           "custom-entry, .custom-entry-wrapper, a[href], [data-epid], [data-entry-id], img"
         )
       );
-      const leftText = (left.innerText || left.textContent || "").trim();
+      const leftText = cellText(left);
       if (leftHasEntry || (leftText && leftText.length <= 80 && !/[.!?]$/.test(leftText))) {
         matching += 1;
       }
@@ -8289,8 +8303,8 @@
   // Each section (heading) pays by its tables:
   //   - Related Items (Related Books and Items, Related Quests): 20 / 10 per
   //     section;
-  //   - a two-column relationships table (names, then text): per row at
-  //     GEOGRAPHY_RELATIONSHIP_RATE;
+  //   - a two-column relationships table (names, then text): 30 / 20 per
+  //     row (GEOGRAPHY_RELATIONSHIP_RATE);
   //   - any other table: 20 / 10 per row (the Overview rate), whatever the
   //     heading says ("Области", "Area", "Задания Архонтов" too: cards are
   //     never lore words here);
@@ -8298,9 +8312,9 @@
   // ------------------------------------------------------------------ //
   const GEOGRAPHY_MENUS = new Set(["Nations", "Affiliations", "Definitions"]);
   const GEOGRAPHY_ROW_RATE = Object.freeze({ reward: 20, localization: 10 });
-  // The owner's count for 6998 (13 rows in English = 260 / 130) pays
-  // relationship rows like any other row.
-  const GEOGRAPHY_RELATIONSHIP_RATE = Object.freeze({ reward: 20, localization: 10 });
+  // Sheet rate, confirmed by the owner: 30 / 20 per row of "Связи" and
+  // "Известные члены" (6998).
+  const GEOGRAPHY_RELATIONSHIP_RATE = Object.freeze({ reward: 30, localization: 20 });
   const GEOGRAPHY_RELATED_ITEMS_RATE = Object.freeze({ reward: 20, localization: 10 });
 
   function isGeographyProperties(menu, module) {
@@ -8383,7 +8397,8 @@
           // "Ayizu"); other tables count functional rows, as the Overview
           // always has: an entry, a link or the map button, not a words-only
           // title row or an empty editor placeholder.
-          if (tableLooksLikeRelationships(table)) relationships += contentRowCount(table);
+          // A one-row table is a relationship too (6998 "Связи").
+          if (tableLooksLikeRelationships(table, 1)) relationships += contentRowCount(table);
           else other += [...table.querySelectorAll("tr")].filter((row) => row.closest("table") === table && rowHasLink(row)).length;
         }
         rows.push(flatRow(module, id("relationships"), "Relationships", relationships, GEOGRAPHY_RELATIONSHIP_RATE.reward, GEOGRAPHY_RELATIONSHIP_RATE.localization, "row"));

@@ -29,10 +29,10 @@
    "name": "Relationships",
    "ruleId": "geography-relationships-2",
    "qty": 7,
-   "min": 140,
-   "max": 140,
-   "locMin": 70,
-   "locMax": 70
+   "min": 210,
+   "max": 210,
+   "locMin": 140,
+   "locMax": 140
   },
   {
    "module": "Properties",
@@ -70,12 +70,12 @@
  ],
  "totals": {
   "orig": {
-   "min": 240,
-   "max": 240
+   "min": 310,
+   "max": 310
   },
   "loc": {
-   "min": 150,
-   "max": 150
+   "min": 220,
+   "max": 220
   }
  }
 }
