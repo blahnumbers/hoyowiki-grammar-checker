@@ -13103,6 +13103,7 @@
     const audit = detectAudit();
     if (audit) {
       state.audit = audit;
+      let loaded = false;
       if (
         !state.auditData ||
         state.auditData.auditId !== audit.auditId ||
@@ -13117,6 +13118,7 @@
           await loadAuditTranslations(
             (state.auditData && state.auditData.entryId) || audit.entryId
           );
+          loaded = true;
         } catch (error) {
           state.host.querySelector("[data-rw='banner']").hidden = false;
           state.host.querySelector("[data-rw='banner']").innerHTML =
@@ -13131,6 +13133,10 @@
         }
       }
       renderAudit();
+      // The side panel showed the loading note while the data was on its
+      // way; tell it the audit is ready (it stayed on "loading" until
+      // Refresh).
+      if (loaded) notifyPanelUpdated();
       return;
     }
 
@@ -13180,6 +13186,9 @@
         try {
           await loadAuditData(state.audit);
           await loadAuthorIds();
+          renderAudit();
+          notifyPanelUpdated();
+          return;
         } catch (error) {
           state.host.querySelector("[data-rw='banner']").hidden = false;
           state.host.querySelector("[data-rw='banner']").innerHTML =
