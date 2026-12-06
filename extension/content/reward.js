@@ -4817,6 +4817,39 @@
     return parts.join(" ").replace(/\s+/g, " ").trim();
   }
 
+  // What identifies a structured list item when two revisions are compared:
+  // every field except ids and pictures, keys in a fixed order.  The editor
+  // writes a fresh random id ("drop_material95052") on every save, and
+  // icons are re-uploaded; neither is a content change (Domain Trophies
+  // showed "15→15 (+15)" for an unchanged list).
+  const LIST_VOLATILE_FIELDS = /^(id|icon|icon_url|img|image|url|talent_img)$/i;
+
+  function listItemIdentity(item) {
+    const canonical = (value) => {
+      if (typeof value === "string") {
+        const embedded = value.match(/^\$(\[.*\])\$$/s);
+        if (embedded) {
+          try {
+            return canonical(JSON.parse(embedded[1]));
+          } catch {}
+        }
+        return value;
+      }
+      if (Array.isArray(value)) return value.map(canonical);
+      if (value && typeof value === "object") {
+        const out = {};
+        for (const key of Object.keys(value).sort()) {
+          if (LIST_VOLATILE_FIELDS.test(key)) continue;
+          out[key] = canonical(value[key]);
+        }
+        return out;
+      }
+      return value;
+    };
+    const value = canonical(item);
+    return typeof value === "string" ? value : JSON.stringify(value);
+  }
+
   function extractContent(module) {
     const content = emptyContent();
     if (!module) return content;
@@ -4940,10 +4973,15 @@
         // Structured lists (ascension, talents, constellations, stories,
         // voice-over, loot…) keep their visible text in nested fields.
         // Without it a filled list looked empty to the audit and paid nothing.
+        // Measured without ids and pictures too: the raw length catches
+        // formatting changes, but here it changed with every fresh id.
+        content.rawLength -= (component.data || "").length;
         for (const item of payload.list) {
+          const value = listItemIdentity(item);
+          content.rawLength += value.length;
           content.items.push({
             key: (item && typeof item === "object" && item.key) || "",
-            value: typeof item === "string" ? item : JSON.stringify(item)
+            value
           });
           const text = listItemText(item);
           if (!text) continue;
