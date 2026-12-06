@@ -214,6 +214,8 @@ for (const entry of entries) {
     { name: "mi18nLang", value: entry.lang, domain: ".hoyolab.com", path: "/" }
   ]);
   const page = await context.newPage();
+  // HWGC_DEBUG=1: print the page's console (debugging the extension).
+  if (process.env.HWGC_DEBUG) page.on("console", (message) => console.log(`  [page] ${message.text()}`));
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto(`https://wiki.hoyolab.com/pc/genshin/entry/${entry.id}?lang=${entry.lang}`, {

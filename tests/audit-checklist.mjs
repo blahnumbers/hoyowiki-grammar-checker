@@ -153,6 +153,7 @@ await context.route("https://sg-act-public-api.hoyolab.com/hoyowiki/genshin/wapi
 });
 
 const page = await context.newPage();
+if (process.env.HWGC_DEBUG) page.on("console", (message) => console.log(`  [page] ${message.text()}`));
 page.on("pageerror", (error) => console.log("PAGE ERROR", error.message));
 
 async function readAudit(audit) {
