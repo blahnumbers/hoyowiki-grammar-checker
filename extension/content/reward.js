@@ -2238,13 +2238,22 @@
   // are naturally different, so those tables are ignored.  A table without
   // merges must have equal columns; an explicit <col style="width:…"> from a
   // column drag makes them unequal.
+  // Free-form ("customize") sections only: the wiki lays out the tables of
+  // its own sections itself (owner, 2026-12-07).  Tables are numbered over
+  // the whole page, as the reader counts them.
+  function isFreeFormElement(element) {
+    return /^\d+_customize$/i.test(element.id || "") ||
+      /(?:^|\s)anchor_entry_module_customize_/.test(element.className || "");
+  }
+
   function tableColumnWarnings(roots) {
     const warnings = [];
     let index = 0;
     for (const root of roots || []) {
+      const freeForm = isFreeFormElement(root);
       for (const table of root.querySelectorAll("table")) {
         index += 1;
-        if (!table.isConnected) continue;
+        if (!freeForm || !table.isConnected) continue;
         const signature = tableWidthSignature(table);
         if (unequalTableSignature(signature)) {
           warnings.push({ index, columns: signature.split("|").length });
@@ -2400,7 +2409,10 @@
       const payload = parseComponentData(component);
       if (!payload || typeof payload.data !== "string" || !payload.data) continue;
       const doc = new DOMParser().parseFromString(payload.data, "text/html");
-      for (const table of doc.querySelectorAll("table")) signatures.push(tableWidthSignature(table));
+      const freeForm = component.component_id === "customize";
+      for (const table of doc.querySelectorAll("table")) {
+        signatures.push(freeForm ? tableWidthSignature(table) : "");
+      }
     }
     return signatures;
   }

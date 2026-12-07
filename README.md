@@ -116,10 +116,12 @@ Colours are fixed: the original reward is always **lilac**, the localization
 reward is always **green**.
 
 Table columns are checked in all three modes: the published article, the
-moderator audit and the writer's editor. If a table without merged cells has
-unequal column widths (a column was dragged), a warning with a red background
-says that the column widths were changed. Merged cells are ignored, the rest of
-the table is still checked.
+moderator audit and the writer's editor. If a table in a free-form section
+has unequal stored column widths (a column was dragged), a warning with a red
+background says that the column widths were changed. Only the widths the
+editor stores count, not how wide the browser draws a column. Sections the
+wiki lays out itself (ascension, talents, …) and tables with merged cells in
+their first row are not checked.
 
 ### Current rates
 
@@ -284,8 +286,9 @@ In the audit reward:
 - an unchanged article gives **0**: the check-list dialogue value is applied
   only when the article actually changed;
 - column widths are read from `<colgroup><col>` and from the `colwidth`
-  attributes used by HoYoWiki, so an unequal table is reported in the audit
-  even when it is already present in the published version;
+  attributes used by HoYoWiki (on the live page too), only in free-form
+  (`customize`) sections, so an unequal table is reported in the audit even
+  when it is already present in the published version;
 - the default change type is **content addition** when the published article
   already had modules — including an existing but empty “Blank” module;
   “first fill” is used only when the published article had no modules at all;

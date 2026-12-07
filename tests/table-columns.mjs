@@ -38,9 +38,14 @@ const bodyView = `<!doctype html><html lang="ru"><head><title>Таблицы - H
 <div class="breadcrumb">Главная / Книги / Таблицы</div>
 <main>
   <div class="detail-header-common-describe">Тестовая статья.</div>
-  <div class="genshin-entry-child-page-module" id="18_body">
+  <div class="genshin-entry-child-page-module" id="18_customize">
     <div class="entry-common-module-title">Текст</div>
     <div class="et-custom-editor">${shiftedTable}</div>
+  </div>
+  <div class="genshin-entry-child-page-module" id="19_ascension">
+    <div class="entry-common-module-title">Возвышение</div>
+    <table><colgroup><col style="width: 120px"><col></colgroup>
+      <tbody><tr><td>Уровень</td><td>Материалы</td></tr></tbody></table>
   </div>
 </main>
 </body></html>`;
@@ -49,7 +54,7 @@ const bodyView = `<!doctype html><html lang="ru"><head><title>Таблицы - H
 // a column is dragged); the draft itself is in the editor's store.
 const editorModules = `
   <div class="genshin-editor-child-page"><div class="genshin-editor-child-page-content">
-    <div class="ed-module" id="18_body">
+    <div class="ed-module" id="18_customize">
       <div class="ed-module-wrapper">
         <div class="ed-module-top">
           <div class="ed-module-title">Текст</div>
@@ -118,7 +123,8 @@ console.log("VIEW BANNER", JSON.stringify(viewBanner));
 assert.match(viewBanner, /Ширина колонок изменена/, `нет предупреждения в просмотре: ${viewBanner}`);
 // Only stored (dragged) widths count: tables 2 and 3 have none, even though
 // table 3's columns are drawn very unequal by their text.
-assert.doesNotMatch(viewBanner, /таблица [23]\b/, `ложное предупреждение: ${viewBanner}`);
+assert.doesNotMatch(viewBanner, /таблица [234]\b/, `ложное предупреждение: ${viewBanner}`);
+// Table 4 is in a section the wiki lays out itself (ascension): not checked.
 const danger = await view.page.evaluate(() => {
   const root = document.querySelector("#hwgc-root")?.shadowRoot;
   const node = root?.querySelector(".hwgc-rw-warning-danger");

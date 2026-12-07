@@ -404,3 +404,7 @@ the page JSON (menu_id, filter value ids) over names.
   writer's own unpaid work and is paid over the published article like any
   draft.  Abstract filters and icon count as an Abstract change in the
   editor and in the audit alike.
+- Column-width warning (owner, 2026-12-07): only free-form (`customize`)
+  sections, whose tables the writer builds; the wiki lays out the tables of
+  its own sections.  Only stored widths count (a dragged column), never the
+  widths the browser draws.
