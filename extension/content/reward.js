@@ -1243,26 +1243,6 @@
     return "";
   }
 
-  function loreRowValue(rows, kind) {
-    if (!rows || !rows.length) return 0;
-    const matches = (pattern) =>
-      rows.filter(
-        (row) =>
-          pattern.test(String(row.name || "")) || pattern.test(String(row.notes || ""))
-      );
-    let chosen = [];
-    if (kind === "areas") chosen = matches(/subarea|area|област/i);
-    else if (kind === "lore") chosen = matches(/\(lore\)|lore|лор/i);
-    else if (kind === "archon") chosen = matches(/archon quest|задани/i);
-    else if (kind === "event") chosen = matches(/event|событ/i);
-    else if (kind === "building") chosen = matches(/building|здан/i);
-    if (!chosen.length) {
-      const generic = rows.filter((row) => !/[()]/.test(String(row.name || "")));
-      chosen = generic.length ? generic : rows;
-    }
-    return chosen.reduce((sum, row) => sum + (Number(row.reward) || 0), 0);
-  }
-
   function loreRowMatchesKind(row, kind) {
     const text = `${row.name || ""} ${row.notes || ""}`;
     if (kind === "lore") return /\(lore\)|lore|лор/i.test(text);
@@ -4412,324 +4392,110 @@
     const analysis = state.analysis;
     const baseline = state.editorBaseline;
     if (!analysis || !baseline) return null;
-    const candidates = candidatesFor(analysis.menu);
-    const domainType =
-      analysis.menu === "Domain" ? domainTypeForAnalysis(analysis) : "";
     const published = publishedEditorBaseline(analysis);
     const draftMode = state.draftMode || isDraftOrRejectedEditor();
-    const editorLoreChecklist = checklistScope(checklistFor(analysis.entryId));
-    const modules = [];
-    let totalMin = 0;
-    let totalMax = 0;
-    let localizationMin = 0;
-    let localizationMax = 0;
     const warnings = [];
     const tableWarnings = currentTableColumnWarnings();
-    if (tableWarnings.length) {
-      warnings.push(tableColumnsWarningText(tableWarnings));
-    }
-    const editorQuoteWarning = typographicQuoteWarning(
+    if (tableWarnings.length) warnings.push(tableColumnsWarningText(tableWarnings));
+    const quoteWarning = typographicQuoteWarning(
       (analysis.modules || [])
         .map((module) => (module.content && module.content.text ? module.content.text : ""))
         .join("\n")
     );
-    if (editorQuoteWarning) warnings.push(editorQuoteWarning);
+    if (quoteWarning) warnings.push(quoteWarning);
 
+    const entries = [];
     for (const module of analysis.modules) {
-      // Only modules the writer actually edited and confirmed are rewarded.
-      // Drafts and rejected articles are compared with the published version.
-      const confirmed = draftMode || state.editorConfirmed[module.key] === true;
-      if (!confirmed) continue;
-      if (state.editorOpen[module.key]) {
-        // Open for editing: keep the score of the last confirmation.
-        const frozen = state.confirmedRewards[module.key];
-        if (frozen) {
-          totalMin += frozen.min;
-          totalMax += frozen.max;
-          localizationMin += frozen.locMin;
-          localizationMax += frozen.locMax;
-          modules.push({
-            module,
-            rows: frozen.rows || [],
-            delta: frozen.delta || null,
-            min: frozen.min,
-            max: frozen.max,
-            locMin: frozen.locMin,
-            locMax: frozen.locMax
-          });
-        }
-        continue;
-      }
+      // Only modules the writer edited and confirmed are paid.  Drafts and
+      // rejected articles are compared with the version before the import.
+      if (!draftMode && state.editorConfirmed[module.key] !== true) continue;
       const editSession = state.editorEdits[module.key] || null;
       // Content loaded from the staff notification is not the writer's work.
       // It only counts if the writer then edits the module themselves.
       if (state.notificationModules[module.key] && !editSession) continue;
-      const publishedModule =
-        published && published.modules ? published.modules[module.key] : null;
-      const domBase = baseline.modules[module.key] || null;
-      const current = module.content || emptyContent();
-      const kind = editorKind(module);
-      const fromEntry = (entry, signature) => {
-        const content = (entry && entry.content) || emptyContent();
-        return {
-          content,
-          subsections: (entry && entry.subsections) || {},
-          signature,
-          mediaRich: (entry && entry.mediaRich) || content.mediaRich || 0,
-          mediaLink: (entry && entry.mediaLink) || content.mediaLink || 0,
-          ...(entry && entry.moduleHtml !== undefined ? { moduleHtml: entry.moduleHtml } : {}),
-          ...(entry && entry.resourceHtml !== undefined ? { resourceHtml: entry.resourceHtml } : {}),
-          ...(entry && entry.resourceRows !== undefined ? { resourceRows: entry.resourceRows } : {})
-        };
-      };
-      let base;
-      if (editSession) {
-        // Normal editing: measure only what changed between «Редактировать»
-        // and «Подтвердить».
-        base = fromEntry(editSession.baseline, editSession.baseline.signature || "");
-      } else if (draftMode) {
-        // A draft / rejected version was loaded on top of the version that was
-        // there before.  When the pre-import snapshot exists, always compare
-        // against it — including modules that did not exist before the import
-        // (their base is empty).  The published API is not used here: it can
-        // already contain the rejected text and would produce 0.
-        if (state.draftPreImport) {
-          base = fromEntry(domBase, domBase ? domBase.signature || "" : null);
-        } else {
-          const domDelta = domBase ? cachedDiffUnits(domBase.content, current, kind) : null;
-          if (domBase && hasAnyDelta(domDelta)) {
-            base = fromEntry(domBase, domBase.signature || "");
-          } else if (publishedModule) {
-            base = fromEntry(publishedModule, null);
-          } else {
-            base = fromEntry(domBase, domBase ? domBase.signature || "" : null);
-          }
-        }
-      } else if (domBase) {
-        // A confirmed module after a reload (the edit session is gone):
-        // compare with the editor as it was on the first visit.  The
-        // published API is rendered differently from the editor DOM (entry
-        // cards with amounts and number inputs, lazy icons), so comparing
-        // with it pays an unchanged module (1915 Butter).
-        base = fromEntry(domBase, domBase.signature || "");
-      } else if (publishedModule) {
-        base = fromEntry(publishedModule, null);
-      } else {
-        base = fromEntry(null, null);
+      const paid = state.confirmedRewards[module.key] || null;
+      if (state.editorOpen[module.key]) {
+        // Open for editing: keep the score of the last confirmation.
+        if (paid) entries.push({ module, hold: paid });
+        continue;
       }
-      const { rows, moduleDelta, signatureChanged, correctionsOnly } = scoreModuleEdit({
+      entries.push({
         module,
-        base,
-        menu: analysis.menu,
-        modules: analysis.modules,
-        candidates,
-        domainType
-      });
-
-      if (!rows.length) {
-        // The same module was already confirmed and rewarded.  Re-opening
-        // «Редактировать» without new changes must not drop its reward.
-        const cached = confirmed ? state.confirmedRewards[module.key] : null;
-        if (cached) {
-          totalMin += cached.min;
-          totalMax += cached.max;
-          localizationMin += cached.locMin;
-          localizationMax += cached.locMax;
-          modules.push({
-            module,
-            rows: cached.rows || [],
-            delta: moduleDelta,
-            min: cached.min,
-            max: cached.max,
-            locMin: cached.locMin,
-            locMax: cached.locMax
-          });
-          continue;
-        }
-        // Lore sections may have no 2.2 rule of their own; still keep the
-        // module so the check-list value can be assigned below.  Keep it even
-        // when neither the check list nor the author detection is ready yet:
-        // the card carries the "paid by words" toggle, and without the card
-        // that toggle could never be turned on for a new article.
-        const isLoreChange =
-          hasAnyDelta(moduleDelta) &&
-          Boolean(moduleLoreKind({ module }, analysis.menu));
-        if (!isLoreChange) continue;
-      }
-      let moduleMin = 0;
-      let moduleMax = 0;
-      let moduleLocMin = 0;
-      let moduleLocMax = 0;
-
-      // Abstract and Attributes are paid 20 when filled for the first time.
-      // A later addition to an already filled top section (a new filter or one
-      // Attributes line) is a small edit worth 10, not a second 20.
-      const topSection =
-        module.abstract ||
-        String(module.id) === "0" ||
-        isAttributesModule(module);
-      const topSectionFilled =
-        contentHasData(base.content) || Boolean(base.signature && module.signature);
-      if (
-        topSection &&
-        topSectionFilled &&
-        !correctionsOnly &&
-        (hasAnyDelta(moduleDelta) || signatureChanged)
-      ) {
-        rows.length = 0;
-        const label = isAttributesModule(module) ? "Attributes" : "Icons & Description";
-        const rule = {
-          id: "edit-top-section-10",
-          sections: [label],
-          reward: { variants: [{ unit: "flat", min: 10, max: 10 }] },
-          localization: { variants: [{ unit: "flat", min: 10, max: 10 }] }
-        };
-        rows.push({
-          rule,
-          key: `edit|${module.key}|top-section-10`,
-          quantity: 1,
-          reward: { min: 10, max: 10 },
-          localization: { min: 10, max: 10 },
-          delta: moduleDelta
-        });
-      }
-
-      for (const row of rows) {
-        moduleMin += row.reward.min;
-        moduleMax += row.reward.max;
-        moduleLocMin += row.localization.min;
-        moduleLocMax += row.localization.max;
-      }
-      // Never reduce an already confirmed module on a repeated edit.
-      const cachedReward = confirmed
-        ? state.confirmedRewards[module.key]
-        : null;
-      if (cachedReward) {
-        moduleMin = Math.max(moduleMin, cachedReward.min);
-        moduleMax = Math.max(moduleMax, cachedReward.max);
-        moduleLocMin = Math.max(moduleLocMin, cachedReward.locMin);
-        moduleLocMax = Math.max(moduleLocMax, cachedReward.locMax);
-      }
-      if (confirmed) {
-        state.confirmedRewards[module.key] = {
-          min: moduleMin,
-          max: moduleMax,
-          locMin: moduleLocMin,
-          locMax: moduleLocMax,
-          rows: rows.slice(),
-          delta: moduleDelta
-        };
-      }
-      totalMin += moduleMin;
-      totalMax += moduleMax;
-      localizationMin += moduleLocMin;
-      localizationMax += moduleLocMax;
-
-      modules.push({
-        module,
-        rows,
-        delta: moduleDelta,
-        min: moduleMin,
-        max: moduleMax,
-        locMin: moduleLocMin,
-        locMax: moduleLocMax
+        base: editorBaseFor(module, editSession, draftMode, published, baseline),
+        // Re-opening a confirmed module never lowers what it was paid.
+        floor: paid
       });
     }
-
-    // Quest dialogues are paid from the check-list file (Wiki Translation
-    // Check List), not by the per-row 2.2 rate.  When the writer changed a
-    // dialogue module, show the check-list value instead of the row total.
-    const questChecklist = checklistScope(checklistFor(analysis.entryId));
-    if (questChecklist && questChecklist.kind === "quest") {
-      const dialogue = roundReward(checklistTotal(questChecklist.rows, "dialogue"));
-      const dialogueModules = dialogue ? modules.filter(isDialogueComputed) : [];
-      if (dialogueModules.length) {
-        const weights = dialogueModules.map((item) => Math.max(1, item.max || 0));
-        const weightSum = weights.reduce((sum, value) => sum + value, 0);
-        let remaining = dialogue;
-        dialogueModules.forEach((item, index) => {
-          const value =
-            index === dialogueModules.length - 1
-              ? remaining
-              : Math.round((dialogue * weights[index]) / weightSum);
-          remaining -= value;
-          totalMin -= item.min;
-          totalMax -= item.max;
-          localizationMin -= item.locMin;
-          localizationMax -= item.locMax;
-          item.rows = [
-            {
-              rule: {
-                id: `checklist-dialogue-${index}`,
-                sections: [t("checklist.dialogue", "Dialogue (check list)")],
-                reward: { variants: [{ unit: "flat", min: value, max: value }] },
-                localization: { variants: [{ unit: "flat", min: value, max: value }] }
-              },
-              key: "checklist-dialogue",
-              quantity: 1,
-              reward: { min: value, max: value },
-              localization: { min: value, max: value }
-            }
-          ];
-          item.min = value;
-          item.max = value;
-          item.locMin = value;
-          item.locMax = value;
-          item.checklist = true;
-          totalMin += value;
-          totalMax += value;
-          localizationMin += value;
-          localizationMax += value;
-        });
-      }
+    const result = scoreArticle({
+      menu: analysis.menu,
+      modules: analysis.modules,
+      entries,
+      checklist: checklistScope(checklistFor(analysis.entryId)),
+      specialLore: isSpecialLoreAuthor(),
+      firstFill: Boolean(
+        published && Object.values(published.modules).every((item) => !contentHasData(item.content))
+      ),
+      domainType: analysis.menu === "Domain" ? domainTypeForAnalysis(analysis) : ""
+    });
+    for (const item of result.modules) {
+      if (item.held || !item.rows.length || item.module.virtual) continue;
+      const { min, max, locMin, locMax, delta } = item;
+      state.confirmedRewards[item.module.key] = { min, max, locMin, locMax, delta, rows: item.rows.slice() };
     }
-
-    // Lore-kind sections: the article view's calculation (loreResults); an
-    // edit that extends a lore section pays the share of words it added.
-    const loreChecklist =
-      editorLoreChecklist && editorLoreChecklist.kind === "lore" ? editorLoreChecklist : null;
-    for (const result of loreResults(
-      modules.filter((item) => !item.module.virtual),
-      analysis.menu,
-      loreChecklist,
-      isSpecialLoreAuthor()
-    )) {
-      const item = result.item;
-      totalMin += result.reward - item.min;
-      totalMax += result.reward - item.max;
-      localizationMin += result.localization - item.locMin;
-      localizationMax += result.localization - item.locMax;
-      item.rows = [result.row];
-      item.min = result.reward;
-      item.max = result.reward;
-      item.locMin = result.localization;
-      item.locMax = result.localization;
-      item.checklist = true;
-    }
-
-    let mixedMin = 0;
-    let mixedMax = 0;
-    let anyTranslation = false;
-    for (const item of modules) {
-      const translation = state.translation[item.module.key] === true;
-      if (translation) anyTranslation = true;
-      mixedMin += translation ? item.locMin : item.min;
-      mixedMax += translation ? item.locMax : item.max;
-    }
-
+    // Cards for what this edit pays; a changed lore module without a score
+    // yet keeps its card for the "paid by words" toggle.
+    const modules = result.modules.filter(
+      (item) =>
+        item.rows.length ||
+        item.min ||
+        (item.changed && hasAnyDelta(item.delta) && moduleLoreKind({ module: item.module }, analysis.menu))
+    );
     return {
+      ...result,
       analysis,
       modules,
-      totalMin: roundReward(totalMin),
-      totalMax: roundReward(totalMax),
-      localizationMin: roundReward(localizationMin),
-      localizationMax: roundReward(localizationMax),
-      mixedMin: roundReward(mixedMin),
-      mixedMax: roundReward(mixedMax),
-      anyTranslation,
-      warnings,
+      warnings: [...warnings, ...result.warnings],
       baselineAt: baseline.at
     };
+  }
+
+  // What an edited module is measured against.
+  function editorBaseFor(module, editSession, draftMode, published, baseline) {
+    const publishedModule = published && published.modules ? published.modules[module.key] : null;
+    const domBase = baseline.modules[module.key] || null;
+    const fromEntry = (entry, signature) => {
+      const content = (entry && entry.content) || emptyContent();
+      return {
+        content,
+        subsections: (entry && entry.subsections) || {},
+        signature,
+        mediaRich: (entry && entry.mediaRich) || content.mediaRich || 0,
+        mediaLink: (entry && entry.mediaLink) || content.mediaLink || 0,
+        ...(entry && entry.moduleHtml !== undefined ? { moduleHtml: entry.moduleHtml } : {}),
+        ...(entry && entry.resourceHtml !== undefined ? { resourceHtml: entry.resourceHtml } : {}),
+        ...(entry && entry.resourceRows !== undefined ? { resourceRows: entry.resourceRows } : {})
+      };
+    };
+    const fromDom = () => fromEntry(domBase, domBase ? domBase.signature || "" : null);
+    // Normal editing: what changed between «Редактировать» and «Подтвердить».
+    if (editSession) return fromEntry(editSession.baseline, editSession.baseline.signature || "");
+    if (draftMode) {
+      // A draft or rejected version loaded over the version before it.  With
+      // the pre-import snapshot, always compare with it, also for modules the
+      // import added (empty base).  Not with the published API: it can
+      // already hold the rejected text and would pay 0.
+      if (state.draftPreImport) return fromDom();
+      const current = module.content || emptyContent();
+      const domDelta = domBase ? cachedDiffUnits(domBase.content, current, editorKind(module)) : null;
+      if (domBase && hasAnyDelta(domDelta)) return fromDom();
+      return publishedModule ? fromEntry(publishedModule, null) : fromDom();
+    }
+    // A confirmed module after a reload (the edit session is gone): the
+    // editor as it was on the first visit.  The published API renders
+    // differently from the editor (entry cards with amounts, lazy icons);
+    // comparing with it pays an unchanged module (1915 Butter).
+    if (domBase) return fromDom();
+    return fromEntry(publishedModule, null);
   }
 
   function candidatesFor(menu) {
@@ -5916,18 +5682,14 @@
       (english && english.menu && (translateMenu(english.menu) || english.menu)) ||
       translateMenu(rawMenu) ||
       rawMenu;
-    const candidates = candidatesFor(menu);
-    const domainType = menu === "Domain" ? domainTypeForPage(newPage, oldPage) : "";
     const oldModules = new Map((oldPage.modules || []).map((module) => [String(module.id), module]));
     const newModules = new Map((newPage.modules || []).map((module) => [String(module.id), module]));
-
     const ids = new Set([
       ...newModules.keys(),
       ...oldModules.keys(),
       ...scoreConfig.map((item) => String(item.module_id))
     ]);
 
-    const rows = [];
     const warnings = [];
     for (const [id, newModule] of newModules) {
       const items = htmlTableColumnWarnings(newModule, oldModules.get(id));
@@ -5936,239 +5698,139 @@
       warnings.push(label + tableColumnsWarningText(items));
     }
     const firstFill = !oldPage.modules || !oldPage.modules.length || String(oldPage.version) === "0";
-    const checklist = checklistScope(checklistFor(data.entryId));
-    const questDialogue =
-      checklist && checklist.kind === "quest"
-        ? roundReward(checklistTotal(checklist.rows, "dialogue"))
-        : 0;
     if (!newPage.modules || !newPage.modules.length) {
+      warnings.push(t("audit.newMissing", "Новая версия страницы не загрузилась или не содержит модулей."));
+    }
+    if (firstFill) {
       warnings.push(
-        t(
-          "audit.newMissing",
-          "Новая версия страницы не загрузилась или не содержит модулей."
-        )
+        t("audit.oldMissing", "Опубликованная версия пуста: весь контент считается первичным заполнением.")
       );
     }
-    if (!oldPage.modules || !oldPage.modules.length || String(oldPage.version) === "0") {
-      warnings.push(
-        t(
-          "audit.oldMissing",
-          "Опубликованная версия пуста: весь контент считается первичным заполнением."
-        )
-      );
-    }
+    const quoteWarning = typographicQuoteWarning(
+      [newPage.desc || "", ...(newPage.modules || []).map((module) => extractContent(module).text || "")].join("\n")
+    );
+    if (quoteWarning) warnings.push(quoteWarning);
 
-    // All modules of the new revision, for rule matching (a heading that is
-    // a module of its own elsewhere on the page is not matched).
-    const auditScoringModules = (newPage.modules || []).map((item) => {
-      const name = String(item.name || "").trim();
-      return { key: `audit-${item.id}`, title: name, titleEn: englishSectionName(name) };
-    });
+    // The author's own Abstract score: the published entry may already hold
+    // an Abstract change, and then that score stands for it.
+    const selfScores =
+      (data.audit &&
+        data.audit.audit_scores &&
+        data.audit.audit_scores.self_score &&
+        data.audit.audit_scores.self_score.module_scores) ||
+      [];
+    const selfAbstract = selfScores.find((item) => String(item.module_id) === "0");
+    const selfAbstractScore = selfAbstract ? Number(selfAbstract.score && selfAbstract.score.score) || 0 : 0;
+
+    // The revision is scored as the editor scores an edit: the pending
+    // revision over the published one (owner: the audit scores exactly like
+    // the editor; HoYoWiki limits do not apply).
+    const cards = new Map();
+    const entries = [];
     for (const id of ids) {
-      let auditEditRows = null;
-      let scoringModule = null;
       const oldModule = oldModules.get(id) || null;
       const newModule = newModules.get(id) || null;
       const config = scoreConfig.find((item) => String(item.module_id) === id) || null;
       const kind = moduleKind(newModule || oldModule || { components: [] });
-
-      const oldContent = firstFill
-        ? emptyContent()
-        : id === "0"
-          ? {
-              ...emptyContent(),
-              text: String(oldPage.desc || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim(),
-              rawLength: String(oldPage.desc || "").length
-            }
-          : extractContent(oldModule);
-      const newContent = id === "0"
-        ? {
-            ...emptyContent(),
-            text: String(newPage.desc || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim(),
-            rawLength: String(newPage.desc || "").length
-          }
-        : extractContent(newModule);
+      const oldContent = firstFill ? emptyContent() : id === "0" ? descContent(oldPage.desc) : extractContent(oldModule);
+      const newContent = id === "0" ? descContent(newPage.desc) : extractContent(newModule);
       oldContent.textLen = oldContent.text.length;
       newContent.textLen = newContent.text.length;
-
       const delta = diffContent(oldContent, newContent, id === "0" ? "list" : kind);
-      const module = newModule || oldModule;
-      const moduleName = auditModuleName(module, config);
+      const shown = newModule || oldModule;
+      const name = auditModuleName(shown, config);
       const englishName = english
-        ? englishReferenceForModule({ id: String((module && module.id) || ""), title: moduleName }, english).name
+        ? englishReferenceForModule({ id: String((shown && shown.id) || ""), title: name }, english).name
         : "";
-      const component = (((module && module.components) || [])[0] || {}).component_id || "";
-      const moduleNameEn = moduleEnglishTitle(moduleName, component, englishName);
-      let type = state.auditTypes[id] || chooseAuditType(delta, { firstFill });
-      let suggested = suggestAuditScore(type, delta, config);
-      let fixedLocalization = null;
-      // Any change in Abstract (including a new tag) is one addition worth 10.
-      // The published entry may already contain the change, so the author's
-      // declared Abstract score is used as a fallback.
-      if (String(id) === "0" && state.auditTypes[id] == null) {
-        const selfScores =
-          (state.auditData &&
-            state.auditData.audit &&
-            state.auditData.audit.audit_scores &&
-            state.auditData.audit.audit_scores.self_score &&
-            state.auditData.audit.audit_scores.self_score.module_scores) ||
-          [];
-        const selfRow = selfScores.find((item) => String(item.module_id) === "0");
-        const selfScore = selfRow ? Number(selfRow.score && selfRow.score.score) || 0 : 0;
-        if (hasAnyDelta(delta) || selfScore > 0) {
-          type = "AddNewContent";
-          suggested = Math.max(10, suggested || 0);
-        }
-      }
-      // The amounts are the editor's for the same change (owner: the audit
-      // scores exactly like the editor; HoYoWiki limits do not apply).
-      if (hasAnyDelta(delta) || firstFill) {
-        const scoringKey = `audit-${id}`;
-        const scoringNew = scoringModuleFromApi(newModule, {
-          key: scoringKey,
-          id,
-          title: moduleName,
-          titleEn: moduleNameEn,
-          content: id === "0" ? newContent : null
-        });
-        const scoringOld = scoringModuleFromApi(firstFill ? null : oldModule, {
-          key: scoringKey,
-          id,
-          title: moduleName,
-          titleEn: moduleNameEn,
-          content: id === "0" || firstFill ? oldContent : null
-        });
-        const edit = scoreModuleEdit({
-          module: scoringNew,
-          base: scoringBaseFromApi(scoringOld, scoringNew),
-          menu,
-          modules: auditScoringModules,
-          candidates,
-          domainType
-        });
-        scoringModule = scoringNew;
-        auditEditRows = edit.rows;
-        suggested = edit.rows.reduce((sum, row) => sum + row.reward.min, 0);
-        fixedLocalization = edit.rows.reduce((sum, row) => sum + row.localization.min, 0);
-        if (suggested > 0 && type === "Non") type = "AddNewContent";
-      }
-      let localization = fixedLocalization != null ? fixedLocalization : 0;
-      // Abstract has no separate localization column; its localization
-      // mirrors the original (10 for a description/tag change).
-      if (String(id) === "0" && suggested > 0 && !localization) {
-        localization = suggested;
-      }
-      // Localization is a variant of the same reward: never above the original.
-      localization = suggested > 0 ? Math.min(localization, suggested) : 0;
-      const score = state.auditScores[id] != null ? Number(state.auditScores[id]) : suggested;
-
-      rows.push({
+      const component = (((shown && shown.components) || [])[0] || {}).component_id || "";
+      const names = { key: `audit-${id}`, id, title: name, titleEn: moduleEnglishTitle(name, component, englishName) };
+      const module = scoringModuleFromApi(newModule, { ...names, content: id === "0" ? newContent : null });
+      const old = scoringModuleFromApi(firstFill ? null : oldModule, {
+        ...names,
+        content: id === "0" || firstFill ? oldContent : null
+      });
+      const changed = hasAnyDelta(delta);
+      entries.push({
+        module,
+        base: scoringBaseFromApi(old, module),
+        unpaid: !changed && !firstFill,
+        hold:
+          id === "0" && !changed && selfAbstractScore > 0
+            ? setItemRows({ delta }, [
+                flatRow(module, "abstract-change", "Icons & Description", 1, ABSTRACT_RATE.reward, ABSTRACT_RATE.localization)
+              ])
+            : null
+      });
+      cards.set(module.key, {
         id,
-        name: moduleName,
-        nameEn: moduleNameEn,
-        components: ((newModule || oldModule || {}).components || []).map(
-          (component) => component.component_id
-        ),
+        name,
+        nameEn: names.titleEn,
+        components: ((shown || {}).components || []).map((item) => item.component_id),
         config,
-        delta,
-        sectionRows: [],
-        editRows: auditEditRows,
-        scoringModule,
+        delta
+      });
+    }
+    const result = scoreArticle({
+      menu,
+      // All modules of the new revision, for rule matching (a heading that
+      // is a module of its own elsewhere on the page is not matched).
+      modules: (newPage.modules || []).map((item) => {
+        const name = String(item.name || "").trim();
+        return { key: `audit-${item.id}`, title: name, titleEn: englishSectionName(name) };
+      }),
+      entries,
+      checklist: checklistScope(checklistFor(data.entryId)),
+      specialLore: isSpecialLoreAuthor(),
+      firstFill,
+      domainType: menu === "Domain" ? domainTypeForPage(newPage, oldPage) : ""
+    });
+
+    const special = isSpecialLoreAuthor();
+    const rows = result.modules.map((item) => {
+      if (item.module.virtual) {
+        // Game Mechanics: the check list's whole-article amount.
+        const id = "checklist-game-mechanics";
+        return {
+          id,
+          name: item.module.title,
+          nameEn: item.module.titleEn,
+          components: [],
+          config: null,
+          delta: diffContent(emptyContent(), emptyContent(), "custom"),
+          sectionRows: [],
+          type: "AddNewContent",
+          suggested: item.min,
+          localization: item.locMin,
+          specialLoreWords: 0,
+          checklist: true,
+          score: state.auditScores[id] != null ? Number(state.auditScores[id]) || 0 : item.min
+        };
+      }
+      const card = cards.get(item.module.key);
+      const id = card.id;
+      const scored = !item.entry.unpaid;
+      let type = state.auditTypes[id] || chooseAuditType(card.delta, { firstFill });
+      // A module the scorer did not look at (unchanged): the moderator's
+      // chosen type suggests HoYoWiki's amount for it.
+      const suggested = scored ? item.min : suggestAuditScore(type, card.delta, card.config);
+      // Any Abstract change (a new tag too) is an addition.
+      if (id === "0" && state.auditTypes[id] == null && (hasAnyDelta(card.delta) || selfAbstractScore > 0)) {
+        type = "AddNewContent";
+      }
+      if (scored && suggested > 0 && type === "Non") type = "AddNewContent";
+      const score = state.auditScores[id] != null ? Number(state.auditScores[id]) : suggested;
+      return {
+        ...card,
+        sectionRows: scored ? auditBreakdown(item.rows, card.delta || {}, item.module) : [],
+        editRows: scored ? item.rows : null,
+        scoringModule: scored ? item.module : null,
         type,
         suggested,
-        localization,
-        specialLoreWords: 0,
+        localization: suggested > 0 ? Math.min(scored ? item.locMin : 0, suggested) : 0,
+        specialLoreWords: special ? item.loreWords || 0 : 0,
         score: Math.max(0, Number(score) || 0)
-      });
-    }
-
-    // Lore-kind sections: the article view's calculation (loreResults); an
-    // edit that extends a lore section pays the share of words it added.
-    const special = isSpecialLoreAuthor();
-    for (const result of loreResults(
-      rows
-        .filter((row) => row.scoringModule)
-        .map((row) => ({ module: row.scoringModule, delta: row.delta, row })),
-      menu,
-      checklist,
-      special
-    )) {
-      const row = result.item.row;
-      row.suggested = result.reward;
-      row.localization = result.localization;
-      row.editRows = [result.row];
-      row.specialLoreWords = special ? result.words : 0;
-      if (row.type === "Non") row.type = "AddNewContent";
-      if (state.auditScores[row.id] == null) row.score = result.reward;
-    }
-
-    // A quest's dialogue reward comes from the check list, not from the
-    // per-row 2.2 rate.  Assign that value to the dialogue module(s) so the
-    // audit shows the same number as the reward panel.  An unchanged article
-    // must not receive any dialogue reward at all.
-    const hasAnyAuditChange = rows.some(
-      (row) => hasAnyDelta(row.delta) || row.type !== "Non"
-    );
-    if (questDialogue > 0 && hasAnyAuditChange) {
-      // The article view's test: the module's English name, then its own.
-      const dialogueRows = rows.filter(
-        (row) => isDialogueModule({ title: row.name, titleEn: row.nameEn }) && hasAnyDelta(row.delta)
-      );
-      // Only a dialogue module that changed is paid: an edit elsewhere in the
-      // quest, or a quest without a Dialogue section, gets no dialogue reward.
-      if (dialogueRows.length) {
-        const weights = dialogueRows.map((row) => Math.max(1, row.suggested || 0));
-        const weightSum = weights.reduce((sum, value) => sum + value, 0);
-        let remaining = questDialogue;
-        dialogueRows.forEach((row, index) => {
-          const value =
-            index === dialogueRows.length - 1
-              ? remaining
-              : Math.round((questDialogue * weights[index]) / weightSum);
-          remaining -= value;
-          row.suggested = value;
-          row.localization = value;
-          if (state.auditScores[row.id] == null) row.score = value;
-        });
-      }
-    }
-
-    // Game Mechanics: the check list is the whole article's reward, as in
-    // the article view, for a first fill.
-    if (firstFill && checklist && checklist.kind === "game_mechanics") {
-      const total = roundReward(checklistOnlyTotal(checklist));
-      for (const row of rows) {
-        row.suggested = 0;
-        row.localization = 0;
-        row.editRows = [];
-        if (state.auditScores[row.id] == null) row.score = 0;
-      }
-      rows.push({
-        id: "checklist-game-mechanics",
-        name: `${checklist.sheet} — ${t("checklist.wholeArticle", "вся статья")}`,
-        nameEn: checklist.sheet,
-        components: [],
-        config: null,
-        delta: diffContent(emptyContent(), emptyContent(), "custom"),
-        sectionRows: [],
-        type: "AddNewContent",
-        suggested: total,
-        localization: total,
-        specialLoreWords: 0,
-        checklist: true,
-        score:
-          state.auditScores["checklist-game-mechanics"] != null
-            ? Number(state.auditScores["checklist-game-mechanics"]) || 0
-            : total
-      });
-    }
-
-    // The breakdown shown under each module: the scorer's own rows (after
-    // the lore and check-list steps), each with the change of its section.
-    for (const row of rows) {
-      if (!row.checklist) row.sectionRows = auditBreakdown(row.editRows, row.delta || {}, row.scoringModule);
-    }
-
+      };
+    });
     rows.sort((a, b) => {
       const aNum = Number(a.id);
       const bNum = Number(b.id);
@@ -6176,22 +5838,11 @@
       return String(a.id).localeCompare(String(b.id));
     });
 
-    const auditQuoteWarning = typographicQuoteWarning(
-      [
-        newPage.desc || "",
-        ...(newPage.modules || []).map((module) => extractContent(module).text || "")
-      ].join("\n")
-    );
-    if (auditQuoteWarning && !warnings.includes(auditQuoteWarning)) {
-      warnings.push(auditQuoteWarning);
-    }
-
-    // Totals round up to a full ten, as in the article view and the editor.
-    const total = roundReward(rows.reduce((sum, row) => sum + row.score, 0));
     return {
       rows,
-      total,
-      warnings,
+      // Rounded up to a full ten, as in the article view and the editor.
+      total: roundReward(rows.reduce((sum, row) => sum + row.score, 0)),
+      warnings: [...warnings, ...result.warnings.filter((warning) => !warnings.includes(warning))],
       oldPage,
       newPage,
       entryName: newPage.name || oldPage.name || "",
