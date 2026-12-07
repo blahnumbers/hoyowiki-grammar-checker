@@ -117,6 +117,10 @@ state minus the rows of the old state, per row group (rule and section).
   reward in the audit too (first fill).
 - A quest's Additional Information: every heading opens a section (20 per
   section), in every mode (11530: four H3 sections = 80). (owner, 2026-12-06)
+- The check list is read only from the live sheet (downloaded by the
+  background script, refreshed every 6 hours). The extension ships no copy;
+  when it cannot be downloaded the panel says so. Tests use their own copy
+  (`tests/golden/fixtures/checklist.json`) and never download the sheet.
 
 ## Overview
 

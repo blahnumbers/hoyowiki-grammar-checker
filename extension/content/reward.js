@@ -1115,35 +1115,33 @@
     const rules = await rulesResponse.json();
     const caps = await capsResponse.json();
 
-    // The check list is refreshed in the background from Google Sheets.  Use
-    // the stored copy when present and fall back to the bundled snapshot.
-    let checklist = null;
-    let checklistMeta = null;
-    try {
-      const stored = await chrome.storage.local.get([
-        "translationChecklist",
-        "translationChecklistMeta"
-      ]);
-      if (
-        stored.translationChecklist &&
-        stored.translationChecklist.by_entry &&
-        Object.keys(stored.translationChecklist.by_entry).length
-      ) {
-        checklist = stored.translationChecklist;
-        checklistMeta = stored.translationChecklistMeta || null;
+    // The check list is the live Google Sheet, downloaded by the background
+    // script and kept in storage (refreshed every 6 hours).  There is no
+    // bundled copy: its amounts must be the ones currently in use.  With
+    // nothing stored yet (first run), ask for a download and wait for it.
+    const storedChecklist = async () => {
+      try {
+        const stored = await chrome.storage.local.get([
+          "translationChecklist",
+          "translationChecklistMeta"
+        ]);
+        const meta = stored.translationChecklistMeta || null;
+        const list = stored.translationChecklist;
+        const usable = list && list.by_entry && Object.keys(list.by_entry).length;
+        return { checklist: usable ? list : null, meta };
+      } catch (_) {
+        return { checklist: null, meta: null }; // storage can be unavailable
       }
-    } catch (_) {
-      /* storage can be unavailable on some pages */
-    }
+    };
+    let { checklist, meta: checklistMeta } = await storedChecklist();
     if (!checklist) {
-      const checklistResponse = await fetch(
-        chrome.runtime.getURL("data/translation_checklist.json")
-      ).catch(() => null);
-      checklist =
-        checklistResponse && checklistResponse.ok
-          ? await checklistResponse.json()
-          : { by_entry: {} };
+      await Promise.race([
+        chrome.runtime.sendMessage({ type: "REFRESH_CHECKLIST", maxAgeMs: 0 }).catch(() => null),
+        new Promise((resolve) => setTimeout(resolve, 20000))
+      ]);
+      ({ checklist, meta: checklistMeta } = await storedChecklist());
     }
+    if (!checklist) checklist = { by_entry: {} };
 
     state.data = {
       version: rules.version,
@@ -11697,16 +11695,22 @@
 
     renderHistoryControl();
 
-    const updated =
-      state.data.checklistMeta && state.data.checklistMeta.generated_at
-        ? new Date(state.data.checklistMeta.generated_at).toLocaleDateString()
+    const checklistMeta = state.data.checklistMeta || {};
+    const updated = !Object.keys(state.data.checklist || {}).length
+      ? null
+      : checklistMeta.generated_at
+        ? new Date(checklistMeta.generated_at).toLocaleDateString()
         : "";
     note.textContent = [
       t(
         "res.note",
         "Оригинал и локализация — взаимоисключающие варианты, их нельзя суммировать. Если отдельной ставки локализации нет, она равна оригинальной. Награда округляется до 10; потолки HoYoWiki не применяются."
       ),
-      updated ? `${t("res.checklist", "чек-лист")}: ${updated}` : ""
+      updated === null
+        ? `${t("res.checklistMissing", "check list not loaded")}${checklistMeta.error ? ` (${checklistMeta.error})` : ""}`
+        : updated
+          ? `${t("res.checklist", "чек-лист")}: ${updated}`
+          : ""
     ]
       .filter(Boolean)
       .join(" · ");

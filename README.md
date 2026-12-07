@@ -586,7 +586,6 @@ extension/
     ru_words-1/2.json        official EN-RU dump words (parts)
     rewards_rules_normalized.json  Rewards 2.2 rules
     reward_caps.json         module IDs and observed caps
-    translation_checklist.json  fixed Lore/Game Mechanics/quest rewards
     dictionaries/            Hunspell ru_RU / en_US
   vendor/
     nspell.bundle.js         nspell build (Hunspell for JS)

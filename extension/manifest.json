@@ -83,7 +83,6 @@
         "data/dictionaries/*.dic.txt",
         "data/rewards_rules_normalized.json",
         "data/reward_caps.json",
-        "data/translation_checklist.json",
         "data/ru_words-1.json",
         "data/ru_words-2.json",
         "icons/hoyowiki-logo.png",

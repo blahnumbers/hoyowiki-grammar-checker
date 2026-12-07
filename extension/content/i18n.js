@@ -3727,6 +3727,28 @@
     if (DICTS[code] && values[0]) DICTS[code]["checklist.loreWords"] = values[0];
   }
 
+  // The live check list could not be downloaded (and there is no stored copy).
+  const CHECKLIST_MISSING = {
+    "en-us": "Check list not loaded",
+    "ru-ru": "Чек-лист не загружен",
+    "es-es": "Lista de control no cargada",
+    "de-de": "Checkliste nicht geladen",
+    "fr-fr": "Liste de contrôle non chargée",
+    "it-it": "Lista di controllo non caricata",
+    "pt-pt": "Lista de verificação não carregada",
+    "tr-tr": "Kontrol listesi yüklenmedi",
+    "zh-cn": "检查清单未加载",
+    "zh-tw": "檢查清單未載入",
+    "ja-jp": "チェックリストが読み込まれていません",
+    "ko-kr": "체크리스트를 불러오지 못했습니다",
+    "id-id": "Daftar periksa tidak dimuat",
+    "th-th": "ยังไม่ได้โหลดรายการตรวจสอบ",
+    "vi-vn": "Chưa tải danh sách kiểm tra"
+  };
+  for (const [code, value] of Object.entries(CHECKLIST_MISSING)) {
+    if (DICTS[code]) DICTS[code]["res.checklistMissing"] = value;
+  }
+
   const COPIED_EXTRA = {
     "en-us": ["Copied"], "ru-ru": ["Скопировано"], "es-es": ["Copiado"],
     "de-de": ["Kopiert"], "fr-fr": ["Copié"], "it-it": ["Copiato"],

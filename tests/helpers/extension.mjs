@@ -46,6 +46,10 @@ export function tempDir(prefix) {
   return dir;
 }
 
+// The check list the tests use: a copy of the live sheet (Google Sheets) in
+// the golden fixtures.  The extension itself has no bundled copy.
+export const checklistFixture = path.join(repoRoot, "tests", "golden", "fixtures", "checklist.json");
+
 /**
  * Launch Chromium with the extension loaded.
  * Returns { context, worker, userDataDir }.
@@ -55,7 +59,8 @@ export async function launchExtension({
   settings = QUIET_SETTINGS,
   locale = TEST_LOCALE,
   viewport = { width: 1440, height: 1000 },
-  args = []
+  args = [],
+  checklist = true
 } = {}) {
   const userDataDir = tempDir(`hwgc-${name}`);
   const context = await chromium.launchPersistentContext(userDataDir, {
@@ -69,6 +74,10 @@ export async function launchExtension({
       `--lang=${locale}`,
       "--no-first-run",
       "--no-default-browser-check",
+      // The live check list is never downloaded in tests: its amounts change
+      // with the sheet.  (Pages a test serves itself go through page.route
+      // and are not affected.)
+      "--host-resolver-rules=MAP docs.google.com ~NOTFOUND, MAP *.googleusercontent.com ~NOTFOUND",
       ...args
     ]
   });
@@ -84,6 +93,12 @@ export async function launchExtension({
   if (!worker) worker = await context.waitForEvent("serviceworker", { timeout: 20000 });
   if (settings) {
     await worker.evaluate((values) => chrome.storage.sync.set(values), settings);
+  }
+  if (checklist) {
+    const data = JSON.parse(fs.readFileSync(checklistFixture, "utf8"));
+    // Stored as freshly downloaded, so the extension does not try to refresh it.
+    data.translationChecklistMeta = { ...data.translationChecklistMeta, generated_at: new Date().toISOString(), error: "" };
+    await worker.evaluate((values) => chrome.storage.local.set(values), data);
   }
   return { context, worker, userDataDir };
 }
