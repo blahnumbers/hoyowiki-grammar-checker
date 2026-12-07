@@ -2245,34 +2245,9 @@
       for (const table of root.querySelectorAll("table")) {
         index += 1;
         if (!table.isConnected) continue;
-        if (table.getBoundingClientRect().width < 60) continue;
-        // Ignore merged columns, but still check the rest of the table.  Use
-        // the first row that has at least two plain cells.
-        const rows = [...table.querySelectorAll("tr")];
-        const sample = rows
-          .map((row) =>
-            [...row.children].filter(
-              (cell) => cell.tagName === "TD" || cell.tagName === "TH"
-            )
-          )
-          .find(
-            (cells) =>
-              cells.filter(
-                (cell) => cell.colSpan === 1 && cell.rowSpan === 1
-              ).length >= 2
-          );
-        if (!sample) continue;
-        const plain = sample.filter(
-          (cell) => cell.colSpan === 1 && cell.rowSpan === 1
-        );
-        const widths = plain
-          .map((cell) => cell.getBoundingClientRect().width)
-          .filter((width) => width > 0);
-        if (widths.length < 2) continue;
-        const min = Math.min(...widths);
-        const max = Math.max(...widths);
-        if (max - min > 1) {
-          warnings.push({ index, columns: plain.length });
+        const signature = tableWidthSignature(table);
+        if (unequalTableSignature(signature)) {
+          warnings.push({ index, columns: signature.split("|").length });
         }
       }
     }
@@ -2388,61 +2363,44 @@
     );
   }
 
-  // Audit works with the API HTML, where widths are stored in <colgroup>.
+  // A table's stored column widths, "w1|w2|…" ("" for a column without
+  // one), or "span" when merged cells hide the columns.  The editor stores a
+  // dragged width in <colgroup> (live, while dragging) and as colwidth="…"
+  // on the cells; the article view renders the same HTML.  Rendered widths
+  // are not used: columns sized by their text are rarely equal.
+  function tableWidthSignature(table) {
+    const cols = [...table.querySelectorAll(":scope > colgroup > col")];
+    if (cols.length) {
+      if (cols.some((col) => Number(col.getAttribute("span") || 1) > 1)) return "span";
+      return cols
+        .map((col) => {
+          const match = String(col.getAttribute("style") || "").match(/(?:^|;)\s*width\s*:\s*([\d.]+)px/i);
+          return match ? String(Math.round(Number(match[1]))) : "";
+        })
+        .join("|");
+    }
+    // A table with colspan/rowspan in its first row cannot be mapped to plain
+    // columns, so it is ignored.
+    const firstRow = table.querySelector("tr");
+    if (!firstRow) return "";
+    const cells = [...firstRow.children].filter((cell) => cell.tagName === "TD" || cell.tagName === "TH");
+    if (!cells.length || cells.some((cell) => cell.colSpan > 1 || cell.rowSpan > 1)) return "span";
+    return cells
+      .map((cell) => {
+        const value = String(cell.getAttribute("colwidth") || "").trim();
+        return /^\d+(\.\d+)?$/.test(value) ? String(Math.round(Number(value))) : "";
+      })
+      .join("|");
+  }
+
+  // Audit works with the API HTML.
   function htmlTableSignatures(module) {
     const signatures = [];
     for (const component of (module && module.components) || []) {
       const payload = parseComponentData(component);
       if (!payload || typeof payload.data !== "string" || !payload.data) continue;
       const doc = new DOMParser().parseFromString(payload.data, "text/html");
-      for (const table of doc.querySelectorAll("table")) {
-        const cols = [...table.querySelectorAll("colgroup > col")];
-        if (cols.length) {
-          if (cols.some((col) => Number(col.getAttribute("span") || 1) > 1)) {
-            signatures.push("span");
-            continue;
-          }
-          signatures.push(
-            cols
-              .map((col) => {
-                const match = String(col.getAttribute("style") || "").match(
-                  /width\s*:\s*([\d.]+)px/i
-                );
-                return match ? String(Math.round(Number(match[1]))) : "";
-              })
-              .join("|")
-          );
-          continue;
-        }
-        // HoYoWiki stores column widths on the cells as colwidth="492".
-        // A table with colspan/rowspan in its first row cannot be mapped to
-        // plain columns, so it is ignored.
-        const firstRow = table.querySelector("tr");
-        if (!firstRow) {
-          signatures.push("");
-          continue;
-        }
-        const cells = [...firstRow.children].filter(
-          (cell) => cell.tagName === "TD" || cell.tagName === "TH"
-        );
-        if (
-          !cells.length ||
-          cells.some((cell) => cell.colSpan > 1 || cell.rowSpan > 1)
-        ) {
-          signatures.push("span");
-          continue;
-        }
-        signatures.push(
-          cells
-            .map((cell) => {
-              const value = String(cell.getAttribute("colwidth") || "").trim();
-              return /^\d+(\.\d+)?$/.test(value)
-                ? String(Math.round(Number(value)))
-                : "";
-            })
-            .join("|")
-        );
-      }
+      for (const table of doc.querySelectorAll("table")) signatures.push(tableWidthSignature(table));
     }
     return signatures;
   }

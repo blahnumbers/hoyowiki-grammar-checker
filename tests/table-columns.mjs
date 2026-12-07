@@ -26,6 +26,11 @@ const shiftedTable = `${tableCss}
     <tr><td>Один</td><td>Два</td></tr>
     <tr><td>Три</td><td>Четыре</td></tr>
   </tbody>
+</table>
+<table style="table-layout: auto">
+  <tbody>
+    <tr><td>Имя</td><td>Очень длинный текст во второй колонке, из-за которого она на экране намного шире первой, хотя ширину никто не менял.</td></tr>
+  </tbody>
 </table>`;
 
 const bodyView = `<!doctype html><html lang="ru"><head><title>Таблицы - HoYoWiki</title></head>
@@ -111,6 +116,9 @@ const viewBanner = await view.page.evaluate(() => {
 });
 console.log("VIEW BANNER", JSON.stringify(viewBanner));
 assert.match(viewBanner, /Ширина колонок изменена/, `нет предупреждения в просмотре: ${viewBanner}`);
+// Only stored (dragged) widths count: tables 2 and 3 have none, even though
+// table 3's columns are drawn very unequal by their text.
+assert.doesNotMatch(viewBanner, /таблица [23]\b/, `ложное предупреждение: ${viewBanner}`);
 const danger = await view.page.evaluate(() => {
   const root = document.querySelector("#hwgc-root")?.shadowRoot;
   const node = root?.querySelector(".hwgc-rw-warning-danger");
