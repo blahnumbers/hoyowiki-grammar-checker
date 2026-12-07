@@ -408,3 +408,6 @@ the page JSON (menu_id, filter value ids) over names.
   sections, whose tables the writer builds; the wiki lays out the tables of
   its own sections.  Only stored widths count (a dragged column), never the
   widths the browser draws.
+- Icons and pictures in structured lists are never content (owner,
+  2026-12-07): they are wiki-managed article cards, a writer cannot edit
+  only an icon.  Only the items' other fields count as a change.
