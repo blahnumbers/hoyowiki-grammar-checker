@@ -3682,6 +3682,32 @@
       if (typeof value === "string" && value) target[key] = value;
     });
   }
+  // The editor pays the draft over the published article (owner,
+  // 2026-12-07): the baseline is the published version until «База».
+  const EDITOR_PUBLISHED = {
+    "en-us": ["published version", "Only what differs from the published article is counted. “Baseline” makes the current state the comparison point; after that only later changes count."],
+    "ru-ru": ["опубликованная версия", "Считается только то, что отличается от опубликованной статьи. Кнопка «База» делает текущее состояние точкой отсчёта: дальше считаются только последующие изменения."],
+    "es-es": ["versión publicada", "Solo se cuenta lo que difiere del artículo publicado. El botón «Base» toma el estado actual como punto de comparación: después solo cuentan los cambios posteriores."],
+    "de-de": ["veröffentlichte Version", "Gezählt wird nur, was sich vom veröffentlichten Artikel unterscheidet. „Basis“ macht den aktuellen Stand zum Vergleichspunkt; danach zählen nur spätere Änderungen."],
+    "fr-fr": ["version publiée", "Seul ce qui diffère de l’article publié est compté. Le bouton « Base » fait de l’état actuel le point de comparaison : seules les modifications suivantes comptent ensuite."],
+    "it-it": ["versione pubblicata", "Viene conteggiato solo ciò che differisce dall’articolo pubblicato. Il pulsante «Base» rende lo stato attuale il punto di confronto: poi contano solo le modifiche successive."],
+    "pt-pt": ["versão publicada", "Só é contado o que difere do artigo publicado. O botão «Base» torna o estado atual o ponto de comparação: depois só contam as alterações seguintes."],
+    "tr-tr": ["yayımlanmış sürüm", "Yalnızca yayımlanmış makaleden farklı olanlar sayılır. «Taban» düğmesi geçerli durumu karşılaştırma noktası yapar; sonrasında yalnızca sonraki değişiklikler sayılır."],
+    "zh-cn": ["已发布版本", "仅计算与已发布文章不同的内容。“基准”按钮将当前状态设为比较点，之后只计算后续的更改。"],
+    "zh-tw": ["已發布版本", "僅計算與已發布文章不同的內容。「基準」按鈕將目前狀態設為比較點，之後只計算後續的變更。"],
+    "ja-jp": ["公開済みバージョン", "公開済みの記事と異なる内容のみが計算されます。「基準」ボタンは現在の状態を比較の基準にし、以降の変更のみを計算します。"],
+    "ko-kr": ["게시된 버전", "게시된 문서와 다른 내용만 계산됩니다. «기준» 버튼은 현재 상태를 비교 기준으로 삼으며, 이후의 변경만 계산됩니다."],
+    "id-id": ["versi terbit", "Hanya yang berbeda dari artikel yang terbit yang dihitung. Tombol «Dasar» menjadikan keadaan saat ini titik pembanding; setelah itu hanya perubahan berikutnya yang dihitung."],
+    "th-th": ["เวอร์ชันที่เผยแพร่", "นับเฉพาะส่วนที่ต่างจากบทความที่เผยแพร่แล้ว ปุ่ม «ฐาน» จะใช้สถานะปัจจุบันเป็นจุดเปรียบเทียบ หลังจากนั้นจะนับเฉพาะการเปลี่ยนแปลงที่ตามมา"],
+    "vi-vn": ["phiên bản đã xuất bản", "Chỉ tính phần khác với bài viết đã xuất bản. Nút «Mốc» lấy trạng thái hiện tại làm điểm so sánh; sau đó chỉ tính các thay đổi tiếp theo."]
+  };
+  for (const [code, [published, note]] of Object.entries(EDITOR_PUBLISHED)) {
+    const target = DICTS[code];
+    if (!target) continue;
+    target["editor.published"] = published;
+    target["editor.note"] = note;
+  }
+
 
   // Character counts used by the editor delta summary.
   const CHARS_EXTRA = {

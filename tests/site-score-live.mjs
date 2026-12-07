@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import os from "node:os";
 import path from "node:path";
 import { launchExtension, openRewardPanel } from "./helpers/extension.mjs";
+import { customModule, editorHtml, setModuleHtml } from "./helpers/editor-page.mjs";
 
 const entryId = "900907";
 const auditId = "sitescore1";
@@ -209,33 +210,15 @@ await waitWarning(audit.page, false);
 assert.deepEqual(audit.errors, [], `ошибки страницы аудита: ${audit.errors.join("; ")}`);
 
 // --------------------------------------------------------------- editor ----
-const editorHtml = `<!doctype html><html lang="ru"><body>
-  <div class="et-menu-type-value">Quests / Проверка окна</div>
-  <div class="genshin-editor-child-page"><div class="genshin-editor-child-page-content">
-    <div class="ed-module" id="131_customize">
-      <div class="ed-module-wrapper">
-        <div class="ed-module-top"><div class="ed-module-title">Подробности</div><div class="ed-module-btn-edit">✎</div>
-          <div class="ed-module-btn"><div class="tw-flex tw-gap-3"><div level="1" class="et-button">Подтвердить</div></div></div>
-        </div>
-        <div class="ed-module-content"><div class="ProseMirror">Текст статьи для проверки награды.</div></div>
-      </div>
-    </div>
-    <div class="ed-module" id="132_customize">
-      <div class="ed-module-wrapper">
-        <div class="ed-module-top"><div class="ed-module-title">Прохождение</div></div>
-        <div class="ed-module-content">
-          <p>Дополнительный текст прохождения задания.</p>
-          <table><tbody>
-            <tr><td>Шаг</td><td>Описание</td></tr>
-            <tr><td>1. Первый шаг</td><td>Описание шага</td></tr>
-          </tbody></table>
-        </div>
-      </div>
-    </div>
-  </div></div>
-</body></html>`;
+// The editor's draft: the published page with the details already reworded.
+const draft = {
+  ...oldPage,
+  modules: oldPage.modules.map((module) =>
+    module.id === "131" ? customModule("131", "Подробности", "<p>Текст статьи для проверки награды.</p>") : module
+  )
+};
 await context.route("https://wiki.hoyolab.com/pc/genshin/editor/**", (route) =>
-  route.fulfill({ status: 200, contentType: "text/html; charset=utf-8", body: editorHtml })
+  route.fulfill({ status: 200, contentType: "text/html; charset=utf-8", body: editorHtml(draft) })
 );
 const editor = await openPanel(`https://wiki.hoyolab.com/pc/genshin/editor/${entryId}`);
 const editorState = await editor.page.evaluate(() => {
@@ -273,13 +256,7 @@ await editor.page.evaluate(() => {
 await editor.page.waitForTimeout(1500);
 
 // Confirm a real edit so the current-edit reward is non-zero.
-await editor.page.evaluate(() => {
-  document.querySelector("[id='131_customize'] .ed-module-btn-edit")?.click();
-  const text = document.querySelector("[id='131_customize'] .ProseMirror");
-  if (text) text.textContent = "Новый текст статьи для проверки награды.";
-  document.querySelector("[id='131_customize'] .et-button[level='1']")?.click();
-});
-await editor.page.waitForTimeout(2200);
+await setModuleHtml(editor.page, "131", "<p>Новый текст статьи для проверки награды.</p>");
 const editReward = await editor.page.evaluate(() => {
   const root = document.querySelector("#hwgc-root")?.shadowRoot;
   return Number(root?.querySelector(".hwgc-rw-total.orig")?.getAttribute("data-rw-min")) || 0;

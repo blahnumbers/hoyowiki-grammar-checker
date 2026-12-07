@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
-import os from "node:os";
-import path from "node:path";
-import { launchExtension, openRewardPanel } from "./helpers/extension.mjs";
+import { launchExtension } from "./helpers/extension.mjs";
+import { openEditor, routeEditor, setModuleHtml } from "./helpers/editor-page.mjs";
 
 const entryId = "900905";
 
@@ -13,33 +12,10 @@ const rows = (from, to) => {
   return parts.join("");
 };
 
-const editorHtml = `<!doctype html><html lang="ru"><body>
-  <div class="et-menu-type-value">Книги / Тестовая статья</div>
-  <div class="genshin-editor-child-page"><div class="genshin-editor-child-page-content">
-    <div class="ed-module" id="10180_customize">
-      <div class="ed-module-wrapper">
-        <div class="ed-module-top">
-          <div class="ed-module-title">Blank</div>
-          <div class="ed-module-btn-edit">✎</div>
-          <div class="ed-module-btn">
-            <div class="tw-flex tw-gap-3"><div level="1" class="et-button">Подтвердить</div></div>
-          </div>
-        </div>
-        <div class="ed-module-content"><div class="ProseMirror" id="blank-content">
-          <h3>Достижения</h3>
-          <table><tbody>
-            <tr><th>Достижение</th><th>Описание</th></tr>
-            ${rows(1, 1)}
-          </tbody></table>
-        </div></div>
-      </div>
-    </div>
-  </div></div>
-  <div class="ed-bottom"><div class="ed-bottom-btn">
-    <div class="et-button">Сохранить черновик</div>
-  </div></div>
-</body></html>`;
 
+// An existing section with one achievement.
+const section = (from, to) =>
+  `<h3>Достижения</h3><table><tbody><tr><th>Достижение</th><th>Описание</th></tr>${rows(from, to)}</tbody></table>`;
 const apiPage = {
   id: entryId,
   name: "Тестовая статья",
@@ -50,7 +26,7 @@ const apiPage = {
     {
       id: "10180",
       name: "Blank",
-      components: [{ component_id: "customize", data: JSON.stringify({ data: "" }) }]
+      components: [{ component_id: "customize", data: JSON.stringify({ data: section(1, 1) }) }]
     }
   ]
 };
@@ -63,32 +39,9 @@ await context.addCookies([
   { name: "mi18nLang", value: "ru-ru", domain: ".hoyolab.com", path: "/" }
 ]);
 
-await context.route("https://wiki.hoyolab.com/pc/genshin/editor/**", (route) =>
-  route.fulfill({ status: 200, contentType: "text/html; charset=utf-8", body: editorHtml })
-);
-await context.route("https://sg-act-public-api.hoyolab.com/**/entry_page_v2**", (route) =>
-  route.fulfill({
-    status: 200,
-    contentType: "application/json",
-    body: JSON.stringify({ retcode: 0, message: "OK", data: { page: apiPage } })
-  })
-);
-await context.route("https://bbs-api-os.hoyolab.com/**", (route) =>
-  route.fulfill({
-    status: 200,
-    contentType: "application/json",
-    body: JSON.stringify({ retcode: 0, message: "OK", data: { user_info: { uid: "" } } })
-  })
-);
 
-const page = await context.newPage();
-const errors = [];
-page.on("pageerror", (error) => errors.push(error.message));
-await page.goto(`https://wiki.hoyolab.com/pc/genshin/editor/${entryId}`, {
-  waitUntil: "domcontentloaded",
-  timeout: 60000
-});
-await openRewardPanel(page);
+await routeEditor(context, { draft: () => apiPage, published: () => apiPage });
+const { page, errors } = await openEditor(context, entryId);
 
 const read = () =>
   page.evaluate(() => {
@@ -107,30 +60,11 @@ const number = (value) => Number(value) || 0;
 const initial = await read();
 assert.equal(number(initial.total), 0, `до правки награда 0: ${initial.total}`);
 
-const appendRows = (from, to) =>
-  page.evaluate(
-    ({ from, to, entryId }) => {
-      const content = document.querySelector("#blank-content");
-      const table = content.querySelector("table tbody");
-      for (let i = from; i <= to; i += 1) {
-        const tr = document.createElement("tr");
-        tr.innerHTML = `<td>Достижение ${i}</td><td>Описание ${i}</td>`;
-        table.appendChild(tr);
-      }
-    },
-    { from, to, entryId }
-  );
+const setRows = (to) => setModuleHtml(page, "10180", section(1, to));
 
 // Add five achievements to an existing section of one: the first-fill reward
 // for this section is 10, so the change cannot cost more than 10 (not 50).
-await page.evaluate(() => {
-  document.querySelector("[id='10180_customize'] .ed-module-btn-edit")?.click();
-});
-await appendRows(2, 6);
-await page.evaluate(() => {
-  document.querySelector("[id='10180_customize'] .et-button[level='1']")?.click();
-});
-await page.waitForTimeout(2000);
+await setRows(6);
 const afterOne = await read();
 console.log("AFTER ONE", JSON.stringify(afterOne));
 assert.equal(
@@ -140,11 +74,7 @@ assert.equal(
 );
 
 // Re-confirm without changes: stays 10.
-await page.evaluate(() => {
-  document.querySelector("[id='10180_customize'] .ed-module-btn-edit")?.click();
-  document.querySelector("[id='10180_customize'] .et-button[level='1']")?.click();
-});
-await page.waitForTimeout(2000);
+await setRows(6);
 const afterReconfirm = await read();
 console.log("AFTER RE-CONFIRM", JSON.stringify(afterReconfirm));
 assert.equal(
@@ -154,14 +84,7 @@ assert.equal(
 );
 
 // Add two more: still capped at the first-fill reward of 10.
-await page.evaluate(() => {
-  document.querySelector("[id='10180_customize'] .ed-module-btn-edit")?.click();
-});
-await appendRows(7, 8);
-await page.evaluate(() => {
-  document.querySelector("[id='10180_customize'] .et-button[level='1']")?.click();
-});
-await page.waitForTimeout(2000);
+await setRows(8);
 const afterThree = await read();
 console.log("AFTER MORE", JSON.stringify(afterThree));
 assert.equal(

@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
-import os from "node:os";
-import path from "node:path";
-import { launchExtension, openRewardPanel } from "./helpers/extension.mjs";
+import { launchExtension } from "./helpers/extension.mjs";
+import { customModule, openEditor, routeEditor } from "./helpers/editor-page.mjs";
 
 const entryId = "909997";
 
@@ -10,35 +9,6 @@ const words = (count, prefix) =>
 const loreText = words(100, "loreword");
 const eventText = words(50, "eventword");
 
-const editorHtml = `<!doctype html><html lang="en"><body>
-  <div class="et-menu-type-value">Definitions / New Lore Article</div>
-  <div class="genshin-editor-child-page"><div class="genshin-editor-child-page-content">
-    <div class="ed-module" id="95_customize">
-      <div class="ed-module-top">
-        <div class="ed-module-title">Lore</div>
-        <div class="ed-module-btn-edit">✎</div>
-        <div class="ed-module-btn"><div level="1" class="et-button">Confirm</div></div>
-      </div>
-      <div class="ed-module-content"><div class="ProseMirror">${loreText}</div></div>
-    </div>
-    <div class="ed-module" id="73_customize">
-      <div class="ed-module-top">
-        <div class="ed-module-title">Events</div>
-        <div class="ed-module-btn-edit">✎</div>
-        <div class="ed-module-btn"><div level="1" class="et-button">Confirm</div></div>
-      </div>
-      <div class="ed-module-content"><div class="ProseMirror">${eventText}</div></div>
-    </div>
-    <div class="ed-module" id="10082_timeline">
-      <div class="ed-module-top">
-        <div class="ed-module-title">Timeline</div>
-        <div class="ed-module-btn-edit">✎</div>
-        <div class="ed-module-btn"><div level="1" class="et-button">Confirm</div></div>
-      </div>
-      <div class="ed-module-content"><div class="ProseMirror">Empty</div></div>
-    </div>
-  </div></div>
-</body></html>`;
 
 const apiPage = {
   id: entryId,
@@ -59,39 +29,18 @@ const { context, worker } = await launchExtension({
   settings: { autoCheck: false, grammar: false, spelling: false, terms: false }
 });
 await context.addCookies([{ name: "mi18nLang", value: "en-us", domain: ".hoyolab.com", path: "/" }]);
-await context.route("https://wiki.hoyolab.com/pc/genshin/editor/**", (route) =>
-  route.fulfill({ status: 200, contentType: "text/html; charset=utf-8", body: editorHtml })
-);
-await context.route("https://sg-act-public-api.hoyolab.com/**", (route) => {
-  const url = new URL(route.request().url());
-  const payload = url.pathname.endsWith("/entry_page_v2")
-    ? { retcode: 0, message: "OK", data: { page: apiPage } }
-    : { retcode: 0, message: "OK", data: {} };
-  return route.fulfill({
-    status: 200,
-    contentType: "application/json",
-    body: JSON.stringify(payload)
-  });
-});
-await context.route("https://bbs-api-os.hoyolab.com/**", (route) =>
-  route.fulfill({
-    status: 200,
-    contentType: "application/json",
-    body: JSON.stringify({ retcode: 0, message: "OK", data: { user_info: { uid: "" } } })
-  })
-);
 
-const page = await context.newPage();
-const errors = [];
-page.on("pageerror", (error) => errors.push(error.message));
-await page.goto(`https://wiki.hoyolab.com/pc/genshin/editor/${entryId}`, {
-  waitUntil: "domcontentloaded",
-  timeout: 60000
-});
-await page.waitForFunction(() => document.querySelectorAll(".ed-module").length >= 3, {
-  timeout: 30000
-});
-await openRewardPanel(page);
+// The draft fills Lore and Events; the published modules are empty.
+const draft = {
+  ...apiPage,
+  modules: [
+    customModule("95", "Lore", `<p>${loreText}</p>`),
+    customModule("73", "Events", `<p>${eventText}</p>`),
+    { id: "10082", name: "Timeline", components: [] }
+  ]
+};
+await routeEditor(context, { draft: () => draft, published: () => apiPage });
+const { page, errors } = await openEditor(context, entryId);
 await page.waitForFunction(
   () =>
     Boolean(

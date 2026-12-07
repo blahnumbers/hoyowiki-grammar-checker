@@ -1,31 +1,9 @@
 import assert from "node:assert/strict";
-import os from "node:os";
-import path from "node:path";
-import { launchExtension, openRewardPanel } from "./helpers/extension.mjs";
+import { launchExtension } from "./helpers/extension.mjs";
+import { openEditor, routeEditor, setModuleHtml } from "./helpers/editor-page.mjs";
 
 const entryId = "900952";
 
-const editorHtml = `<!doctype html><html lang="ru"><body>
-  <div class="et-menu-type-value">Definitions / Тестовая статья</div>
-  <iframe id="preview" srcdoc="<div class='detail-header-common-tag'><div class='c-entry-tag-item active pc genshin'>Locations</div></div>"></iframe>
-  <div class="genshin-editor-child-page"><div class="genshin-editor-child-page-content">
-    <div class="ed-module" id="72_customize">
-      <div class="ed-module-wrapper">
-        <div class="ed-module-top">
-          <div class="ed-module-title">Сведения</div>
-          <div class="ed-module-btn-edit">✎</div>
-          <div class="ed-module-btn">
-            <div class="tw-flex tw-gap-3"><div level="1" class="et-button">Подтвердить</div></div>
-          </div>
-        </div>
-        <div class="ed-module-content"><div class="ProseMirror" id="overview-content"></div></div>
-      </div>
-    </div>
-  </div></div>
-  <div class="ed-bottom"><div class="ed-bottom-btn">
-    <div class="et-button">Сохранить черновик</div>
-  </div></div>
-</body></html>`;
 
 const apiPage = {
   id: entryId,
@@ -50,32 +28,11 @@ await context.addCookies([
   { name: "mi18nLang", value: "ru-ru", domain: ".hoyolab.com", path: "/" }
 ]);
 
-await context.route("https://wiki.hoyolab.com/pc/genshin/editor/**", (route) =>
-  route.fulfill({ status: 200, contentType: "text/html; charset=utf-8", body: editorHtml })
-);
-await context.route("https://sg-act-public-api.hoyolab.com/**", (route) => {
-  const url = new URL(route.request().url());
-  const payload = url.pathname.endsWith("/entry_page_v2")
-    ? { retcode: 0, message: "OK", data: { page: apiPage } }
-    : { retcode: 0, message: "OK", data: {} };
-  return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(payload) });
-});
-await context.route("https://bbs-api-os.hoyolab.com/**", (route) =>
-  route.fulfill({
-    status: 200,
-    contentType: "application/json",
-    body: JSON.stringify({ retcode: 0, message: "OK", data: { user_info: { uid: "" } } })
-  })
-);
 
-const page = await context.newPage();
-const errors = [];
-page.on("pageerror", (error) => errors.push(error.message));
-await page.goto(`https://wiki.hoyolab.com/pc/genshin/editor/${entryId}`, {
-  waitUntil: "domcontentloaded",
-  timeout: 60000
-});
-await openRewardPanel(page);
+// The "Locations" filter is set in the editor's header (not yet published).
+const LOCATIONS = { place: { value_types: [{ id: "3022", mi18n_key: "filter_3022", value: "Locations" }] } };
+await routeEditor(context, { draft: () => ({ ...apiPage, filter_values: LOCATIONS }), published: () => apiPage });
+const { page, errors } = await openEditor(context, entryId);
 
 const read = () =>
   page.evaluate(() => {
@@ -99,21 +56,11 @@ const read = () =>
 
 assert.equal((await read()).original, 0, "до правки награда должна быть 0");
 
-await page.evaluate(() => {
-  document.querySelector("[id='72_customize'] .ed-module-btn-edit")?.click();
-});
-await page.waitForTimeout(400);
-await page.evaluate(() => {
-  const content = document.querySelector("#overview-content");
-  const heading = document.createElement("h3");
-  heading.textContent = "Раздел 1";
-  const table = document.createElement("table");
-  table.innerHTML = '<tbody><tr><td><div class="custom-entry-wrapper" data-epid="1">Запись 1</div></td></tr></tbody>';
-  content.appendChild(heading);
-  content.appendChild(table);
-  document.querySelector("[id='72_customize'] .et-button[level='1']")?.click();
-});
-await page.waitForTimeout(2400);
+await setModuleHtml(
+  page,
+  "72",
+  '<h3>Раздел 1</h3><table><tbody><tr><td><p><custom-entry amount="0" epid="1" icon="" name="Запись 1" displaystyle="card" menuid="10"></custom-entry></p></td></tr></tbody></table>'
+);
 
 const result = await read();
 console.log("PREVIEW FILTER", JSON.stringify(result));

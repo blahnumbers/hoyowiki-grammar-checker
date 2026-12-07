@@ -1,29 +1,9 @@
 import assert from "node:assert/strict";
-import os from "node:os";
-import path from "node:path";
-import { launchExtension, openRewardPanel } from "./helpers/extension.mjs";
+import { launchExtension } from "./helpers/extension.mjs";
+import { openEditor, routeEditor, setModuleHtml } from "./helpers/editor-page.mjs";
 
 const entryId = "9096"; // Moon-Prayer Night, lore reward 2100.
 
-const editorHtml = `<!doctype html><html lang="en"><body>
-  <div class="et-menu-type-value">Definitions / Moon-Prayer Night</div>
-  <div class="genshin-editor-child-page"><div class="genshin-editor-child-page-content">
-    <div class="ed-module" id="95_events">
-      <div class="ed-module-wrapper">
-        <div class="ed-module-top">
-          <div class="ed-module-title">Events</div>
-          <div class="ed-module-btn-edit">✎</div>
-          <div class="ed-module-btn">
-            <div level="1" class="et-button">Confirm</div>
-          </div>
-        </div>
-        <div class="ed-module-content">
-          <div class="ProseMirror" id="events-text">Old event description.</div>
-        </div>
-      </div>
-    </div>
-  </div></div>
-</body></html>`;
 
 const apiPage = {
   id: entryId,
@@ -53,40 +33,15 @@ await context.addCookies([
   { name: "mi18nLang", value: "en-us", domain: ".hoyolab.com", path: "/" }
 ]);
 
-await context.route("https://wiki.hoyolab.com/pc/genshin/editor/**", (route) =>
-  route.fulfill({ status: 200, contentType: "text/html; charset=utf-8", body: editorHtml })
-);
-await context.route("https://sg-act-public-api.hoyolab.com/**/entry_page_v2**", (route) =>
-  route.fulfill({
-    status: 200,
-    contentType: "application/json",
-    body: JSON.stringify({ retcode: 0, message: "OK", data: { page: apiPage } })
-  })
-);
-await context.route("https://bbs-api-os.hoyolab.com/**", (route) =>
-  route.fulfill({
-    status: 200,
-    contentType: "application/json",
-    body: JSON.stringify({ retcode: 0, message: "OK", data: { user_info: { uid: "" } } })
-  })
-);
 
-const page = await context.newPage();
-const pageErrors = [];
-page.on("pageerror", (error) => pageErrors.push(error.message));
-await page.goto(`https://wiki.hoyolab.com/pc/genshin/editor/${entryId}`, {
-  waitUntil: "domcontentloaded",
-  timeout: 60000
-});
-await page.waitForFunction(() => Boolean(document.querySelector(".ed-module")), { timeout: 30000 });
-await openRewardPanel(page);
+await routeEditor(context, { draft: () => apiPage, published: () => apiPage });
+const { page, errors: pageErrors } = await openEditor(context, entryId);
 
-await page.evaluate(() => {
-  document.querySelector(".ed-module-btn-edit")?.click();
-  document.querySelector("#events-text").textContent =
-    "New event description with more lore text for the night of the praying moon.";
-  document.querySelector(".ed-module-btn .et-button[level='1']")?.click();
-});
+await setModuleHtml(
+  page,
+  "95",
+  "<p>New event description with more lore text for the night of the praying moon.</p>"
+);
 
 await page.waitForFunction(
   () => {

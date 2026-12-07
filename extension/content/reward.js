@@ -763,24 +763,11 @@
     auditOpen: Object.create(null),
     rewardRevision: 0,
     editorBaseline: null,
-    editorSettled: false,
-    editorSettlePromise: null,
-    editorEdits: Object.create(null),
     // Modules open for editing (pencil clicked, not yet confirmed or
     // cancelled).  Their score is frozen at the last confirmation: writers
     // paste large chunks and edit them in place, and a live score would be
     // misleading (owner, 2026-12-05).
-    editorOpen: Object.create(null),
-    editorConfirmed: Object.create(null),
-    confirmedRewards: Object.create(null),
-    notificationModules: Object.create(null),
-    notificationBaseline: null,
-    draftMode: false,
-    draftPreImport: false,
     rewardMode: "view",
-    importSource: "",
-    importSession: null,
-    networkObserver: false,
     scoreHistory: [],
     historyIndex: -1,
     diffCache: new Map(),
@@ -1409,8 +1396,6 @@
       "edit-new": t("mode.editNew", "Новый черновик"),
       "edit-existing": t("mode.editExisting", "Правка статьи"),
       audit: t("mode.audit", "Аудит"),
-      "rejected-import": t("mode.rejected", "Загрузка отклонённой"),
-      "notification-import": t("mode.notification", "Загрузка из уведомления"),
       "no-article": t("mode.noArticle", "Статья не открыта")
     };
     return labels[mode] || mode;
@@ -1420,12 +1405,7 @@
     if (auditIdFromUrl() || state.audit) return "audit";
     if (!isEditorPage()) {
       if (!entryIdFromUrl()) return "no-article";
-      if (state.importSource === "notification") return "notification-import";
       return "view";
-    }
-    if (state.importSource === "notification") return "notification-import";
-    if (state.draftPreImport || isDraftOrRejectedEditor()) {
-      return "rejected-import";
     }
     if (
       state.entryData &&
@@ -2299,6 +2279,11 @@
     return warnings;
   }
 
+  function tableWarningsNow() {
+    const items = currentTableColumnWarnings();
+    return items.length ? [tableColumnsWarningText(items)] : [];
+  }
+
   function currentTableColumnWarnings() {
     if (auditIdFromUrl()) return [];
     const roots = isEditorPage()
@@ -3097,8 +3082,14 @@
         ? state.entryEnglish.menu
         : "";
     const englishMenu = englishRaw ? translateMenu(englishRaw) || englishRaw : "";
+    const store = isEditorPage() ? editorStoreFor(entryId) : null;
+    const pageMenu = (store && store.page.menu_name) || "";
     const detectedMenu =
-      (capsEntry && capsEntry.menu) || englishMenu || translateMenu(menuFromBreadcrumb()) || "";
+      (capsEntry && capsEntry.menu) ||
+      englishMenu ||
+      translateMenu(menuFromBreadcrumb()) ||
+      (pageMenu && (translateMenu(pageMenu) || pageMenu)) ||
+      "";
     const menu = state.menuOverride || detectedMenu;
     const menuCaps = (caps.menu_sections || []).filter((row) => row[0] === menu);
     const edit = isEditMode();
@@ -3110,13 +3101,18 @@
       return modules;
     };
 
-    // The published page: its modules come from the API, read as the audit
-    // reads a revision.  The rendered page is read in the editor, or when the
-    // API page could not be loaded.
-    const page =
-      !edit && state.entryData && state.entryDataKey === `${entryId}|${pageLang()}`
+    // The page is read from the API, as the audit reads a revision: in the
+    // editor the draft in the editor's store, else the published page.  The
+    // rendered page is read only when the API page could not be loaded.
+    const page = store
+      ? store.page
+      : !isEditorPage() && state.entryData && state.entryDataKey === `${entryId}|${pageLang()}`
         ? state.entryData.page
         : null;
+    if (isEditorPage() && !page) {
+      // The editor's store has not reported yet.
+      return { entryId, title: "", menu, detectedMenu, edit, fallback: false, modules: [], capsEntry, url: location.href };
+    }
     if (page) {
       const english = state.entryEnglish && state.entryEnglishKey === entryId ? state.entryEnglish : null;
       const modules = apiPageModules(page, english);
@@ -3331,7 +3327,7 @@
 
   // A schema bump invalidates baselines captured by older versions (they could
   // be taken before the editor finished loading).
-  const EDITOR_BASELINE_SCHEMA = 5;
+  const EDITOR_BASELINE_SCHEMA = 6;
 
   function editorBaselineKey(entryId) {
     let token = "";
@@ -3362,153 +3358,46 @@
       const key = editorBaselineKey(entryId);
       const stored = await chrome.storage.local.get(key);
       const baseline = stored && stored[key];
-      return baseline && baseline.entryId === entryId && baseline.modules ? baseline : null;
+      return baseline && baseline.entryId === entryId && baseline.schema === EDITOR_BASELINE_SCHEMA ? baseline : null;
     } catch (_) {
       return null;
     }
   }
 
-  function snapshotEditorBaseline(analysis) {
-    if (!analysis) return;
+  // The editor's comparison point (owner, 2026-12-07): the published page,
+  // or the draft when the writer pressed «База».  Staff (PGC) content is
+  // measured from the state it was pushed in, so only the writer's own
+  // changes to it pay.
+  //   { entryId, at (0: published), schema, page: API page | null,
+  //     staff: { moduleId: API module, "0": { desc } } }
+  function snapshotEditorBaseline() {
+    const entryId = entryIdFromUrl();
+    const store = editorStoreFor(entryId);
+    if (!store) return;
     state.diffCache.clear();
-    state.draftPreImport = false;
-    state.editorEdits = Object.create(null);
-    state.editorOpen = Object.create(null);
-    state.editorConfirmed = Object.create(null);
-    state.confirmedRewards = Object.create(null);
-    state.notificationModules = Object.create(null);
-    state.notificationBaseline = null;
-    state.editorBaseline = {
-      entryId: analysis.entryId,
-      at: Date.now(),
-      schema: EDITOR_BASELINE_SCHEMA,
-      importSource: state.importSource || "",
-      importSession: state.importSession || null,
-      confirmed: {},
-      notification: {},
-      modules: Object.fromEntries(
-        (analysis.modules || []).map((module) => [
-          module.key,
-          {
-            content: module.content || emptyContent(),
-            signature: module.signature || "",
-            mediaRich: module.mediaRich || 0,
-            mediaLink: module.mediaLink || 0,
-            // Resource rows at the Edit click (the stored baseline has no DOM).
-            ...baselineMarkup(analysis.menu, module, module.element),
-            subsections: Object.fromEntries(
-              (module.subsections || []).map((subsection) => [
-                subsection.key,
-                {
-                  content: subsection.content || emptyContent(),
-                  mediaRich: subsection.mediaRich || 0,
-                  mediaLink: subsection.mediaLink || 0
-                }
-              ])
-            )
-          }
-        ])
-      )
-    };
+    state.editorBaseline = { entryId, at: Date.now(), schema: EDITOR_BASELINE_SCHEMA, page: store.page, staff: {} };
     saveEditorBaseline(state.editorBaseline);
-    state.editorSettled = true;
   }
 
-  function editorDomSignature() {
-    return [...document.querySelectorAll(".ed-module")]
-      .map((element) => {
-        const text = (element.innerText || "").replace(/\s+/g, " ").trim();
-        return `${text.length}:${element.querySelectorAll("img").length}:${element.querySelectorAll("table tbody tr").length}`;
-      })
-      .join("|");
+  // The editor's draft (editor-store.js), when it is this article's.
+  function editorStoreFor(entryId) {
+    const store = state.editorStore;
+    if (!store || !store.page || !entryId) return null;
+    return !store.page.id || String(store.page.id) === String(entryId) ? store : null;
   }
 
-  // The editor fills modules asynchronously (attributes, loot, images).  Wait
-  // until the module DOM stops changing so the baseline is not taken from a
-  // half-loaded state.
-  async function waitForEditorSettled() {
-    if (state.editorSettled) return;
-    if (state.editorSettlePromise) return state.editorSettlePromise;
-    state.editorSettlePromise = (async () => {
-      let last = "";
-      let stable = 0;
-      const started = Date.now();
-      // 1.6 s of quiet is enough for the editor to finish its first paint.
-      // The hard cap keeps the panel responsive even if images keep loading.
-      while (Date.now() - started < 4500) {
-        const signature = editorDomSignature();
-        if (signature && signature === last) {
-          stable += 1;
-          if (stable >= 4) {
-            state.editorSettled = true;
-            break;
-          }
-        } else {
-          stable = 0;
-          last = signature;
-        }
-        await new Promise((resolve) => setTimeout(resolve, 400));
-      }
-      state.editorSettlePromise = null;
-    })();
-    return state.editorSettlePromise;
+  // A module filled with content staff pushed (the editor's notification):
+  // not the writer's work, so the whole-article estimate does not pay it.
+  function editorStaffModule(module) {
+    const store = isEditorPage() ? editorStoreFor(entryIdFromUrl()) : null;
+    return Boolean(store && module && (store.staffModules || []).includes(String(module.id)));
   }
 
-  // The editor delta must be measured against the published article, not
-  // against whatever was already typed when the extension was opened.  For a
-  // new article the published modules are empty, so all editor content counts
-  // as added; for an existing article only the difference is rewarded.
-  function publishedEditorBaseline(analysis) {
-    const data = state.entryData;
-    if (!data || !data.page || !analysis) return null;
-    const page = data.page;
-    const publishedById = new Map(
-      (page.modules || []).map((module) => [String(module.id), module])
-    );
-    const modules = {};
-    for (const module of analysis.modules || []) {
-      const id = String(module.id || "");
-      let content;
-      let published = null;
-      if (id === "0") {
-        content = descContent(page.desc);
-      } else {
-        published = publishedById.get(id);
-        if (!published && (module.titleEn || module.title)) {
-          const target = normalise(module.titleEn || module.title);
-          published = (page.modules || []).find(
-            (item) =>
-              normalise(item.name || "") === target ||
-              normalise(translateModule(item.name || "")) === target
-          );
-        }
-        content = published ? extractContent(published) : emptyContent();
-      }
-      const sectionMap = new Map();
-      for (const section of content.sections || []) {
-        if (section.title) sectionMap.set(normalise(section.title), section.content);
-        if (section.titleEn) sectionMap.set(normalise(section.titleEn), section.content);
-      }
-      const subsections = {};
-      for (const subsection of module.subsections || []) {
-        const found =
-          sectionMap.get(normalise(subsection.title || "")) ||
-          sectionMap.get(normalise(subsection.titleEn || ""));
-        subsections[subsection.key] = { content: found || emptyContent() };
-      }
-      modules[module.key] = {
-        content,
-        subsections,
-        ...baselineMarkup(analysis.menu, module, published ? apiModuleElement(published) : null)
-      };
-    }
-    return {
-      entryId: analysis.entryId,
-      at: Date.now(),
-      version: String(page.version || ""),
-      published: true,
-      modules
-    };
+  // The published page: null while it loads, an empty page for an article
+  // that was never published.
+  function publishedPageFor(entryId) {
+    if (!entryId || state.entryDataKey !== `${entryId}|${pageLang()}`) return null;
+    return (state.entryData && state.entryData.page) || { id: entryId, desc: "", modules: [], version: "0" };
   }
 
   // Editor placeholders are not article text.  The wiki shows "Empty"/"Пусто"
@@ -3545,50 +3434,27 @@
     return false;
   }
 
-  async function ensureEditorBaseline(analysis) {
-    if (!isEditorPage() || !analysis) return;
-    // During SPA navigation the editor briefly renders no modules.  Do not
-    // overwrite a good baseline with that empty state; wait for the modules.
-    if (!analysis.modules || !analysis.modules.length) return;
-    // Reuse the baseline already captured for this article.  It survives page
-    // switches and reloads, so the reward keeps counting only additions.
-    if (
-      state.editorBaseline &&
-      state.editorBaseline.entryId === analysis.entryId &&
-      !state.editorBaseline.published &&
-      state.editorBaseline.schema === EDITOR_BASELINE_SCHEMA
-    ) {
-      if (!state.editorConfirmed || !Object.keys(state.editorConfirmed).length) {
-        state.editorConfirmed = { ...(state.editorBaseline.confirmed || {}) };
-      }
-      if (!state.notificationModules || !Object.keys(state.notificationModules).length) {
-        state.notificationModules = { ...(state.editorBaseline.notification || {}) };
-      }
-      return;
+  async function ensureEditorBaseline() {
+    const entryId = entryIdFromUrl();
+    if (!isEditorPage() || !entryId) return;
+    if (!(state.editorBaseline && state.editorBaseline.entryId === entryId)) {
+      const stored = await loadEditorBaseline(entryId);
+      state.editorBaseline = stored || { entryId, at: 0, schema: EDITOR_BASELINE_SCHEMA, page: null, staff: {} };
     }
-    const stored = await loadEditorBaseline(analysis.entryId);
-    if (
-      stored &&
-      stored.entryId === analysis.entryId &&
-      !stored.published &&
-      stored.schema === EDITOR_BASELINE_SCHEMA
-    ) {
-      state.editorBaseline = stored;
-      state.editorConfirmed = { ...(stored.confirmed || {}) };
-      state.notificationModules = { ...(stored.notification || {}) };
-      if (stored.importSource) state.importSource = stored.importSource;
-      if (stored.importSession) state.importSession = stored.importSession;
-      state.editorSettled = true;
-      return;
+    // Staff content: each module as it first shows as pushed.
+    const store = editorStoreFor(entryId);
+    if (!store) return;
+    const staff = state.editorBaseline.staff;
+    let added = false;
+    for (const id of store.staffModules || []) {
+      if (staff[id]) continue;
+      const module =
+        id === "0" ? { desc: store.page.desc || "" } : (store.page.modules || []).find((item) => String(item.id) === id);
+      if (!module) continue;
+      staff[id] = module;
+      added = true;
     }
-    // First visit to this article: remember the editor as it is now.  Wait
-    // until asynchronous modules finish loading so partially rendered content
-    // is not counted as a later addition.
-    state.editorBaseline = null;
-    await waitForEditorSettled();
-    const settled = analysePage();
-    if (!settled.modules || !settled.modules.length) return;
-    snapshotEditorBaseline(settled);
+    if (added) saveEditorBaseline(state.editorBaseline);
   }
 
   function editorKind(module) {
@@ -3622,189 +3488,13 @@
     }
   }
 
-  // The number of pictures of a gallery module on the published page (its
-  // cover included), or null when the page or the module is not known.
-  function publishedGalleryCount(moduleId) {
-    const page = state.entryData && state.entryData.page;
-    const module = page && (page.modules || []).find((item) => String(item.id) === String(moduleId));
-    const gallery = module && (module.components || []).find((item) => item.component_id === "gallery_character");
-    if (!gallery) return null;
-    const payload = parseComponentData(gallery) || {};
-    return (Array.isArray(payload.list) ? payload.list.length : 0) + (payload.pic ? 1 : 0);
-  }
-
   function editorGalleryAdded(module, base) {
     if (!isGalleryModule(module)) return 0;
-    const contentImages = (module.content && module.content.images) || [];
-    const current =
-      module.content && module.content.imageCount != null
-        ? Number(module.content.imageCount)
-        : contentImages.length;
-    // In the editor the published gallery is a floor for the baseline
-    // (lazy rendering); a page revision (article view, audit) is complete.
-    const published = !(base && base.fromPage) ? publishedGalleryCount(module.id) : null;
-    // Take the larger of the editor snapshot and the published count: lazy
-    // rendering can leave the snapshot short, while a draft may already have
-    // more images than the published version when the panel is opened.
-    const baseImages = (base && base.content && base.content.images) || [];
-    const domBaseline =
-      base && base.content && base.content.imageCount != null
-        ? Number(base.content.imageCount)
-        : baseImages.length;
-    let baseline = Math.max(domBaseline, published != null ? published : 0);
-    // An empty gallery still shows one "Enter content" tab.  It is not a
-    // picture: the first upload replaces it, so the baseline is zero.
-    if (!baseImages.length && !(published > 0)) baseline = 0;
-    return Math.max(0, current - baseline);
+    const count = (content) =>
+      content && content.imageCount != null ? Number(content.imageCount) : ((content && content.images) || []).length;
+    return Math.max(0, count(module.content) - count(base && base.content));
   }
 
-  function isDraftOrRejectedEditor() {
-    // Any draft/rejected marker in the query string, e.g. ?draft=1,
-    // ?status=rejected, ?is_unpublished=true.
-    if (/draft|reject|unpublished/i.test(String(location.search || ""))) {
-      return true;
-    }
-    if (/\/(?:draft|reject(?:ed)?)(?:\/|$)/i.test(location.pathname)) return true;
-
-    // A plain "Сохранить черновик" action button must not switch the whole
-    // editor into draft mode, otherwise every module is scored against the
-    // published API as changed.  Only an explicit state label counts.
-    // No \b here: JavaScript word boundaries do not treat Cyrillic letters as
-    // word characters, so "Отклонено" would never match.
-    const labels =
-      /^(черновик|отклонен|отклонён|статья\s+отклонен|draft|rejected|entwurf|borrador|brouillon|bozza|草案|초안|ฉบับร่าง|bản nháp|taslak|чернетка|abgelehnt|rechazado|rejeté|rifiutato|已拒绝|거부|ถูกปฏิเสธ|bị từ chối|reddedildi|відхилено)/i;
-    const classNodes = document.querySelectorAll(
-      "[class*='draft'], [class*='reject'], [class*='unpublish'], [class*='status-badge'], [class*='state-badge'], .ed-status, .editor-status"
-    );
-    for (const node of classNodes) {
-      if (
-        node.closest(
-          "button, a, [role='button'], .et-button, [class*='btn'], .ed-scores-pop, [class*='scores-pop'], .modals-container"
-        )
-      ) {
-        continue;
-      }
-      const value = (node.innerText || node.textContent || "").trim();
-      if (value.length <= 40 && labels.test(value)) return true;
-    }
-
-    // The real editor may render the state as plain text without a telling
-    // class (e.g. "Отклонено модератором").  Scan short visible labels.
-    const root =
-      document.querySelector(".genshin-editor-child-page, .genshin-editor, main") ||
-      document.body;
-    if (!root) return false;
-    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-    while (walker.nextNode()) {
-      const text = (walker.currentNode.nodeValue || "").trim();
-      if (!text || text.length > 40 || !labels.test(text)) continue;
-      const parent = walker.currentNode.parentElement;
-      if (
-        !parent ||
-        parent.closest(
-          "button, a, select, option, script, style, [role='button'], .et-button, [class*='btn'], .ed-bottom-btn, .ed-scores-pop, [class*='scores-pop'], .modals-container"
-        )
-      ) {
-        continue;
-      }
-      const style = window.getComputedStyle(parent);
-      if (style.display === "none" || style.visibility === "hidden") continue;
-      return true;
-    }
-    return false;
-  }
-
-  function editorModuleForElement(element) {
-    if (!element) return null;
-    const analysis = state.analysis || analysePage();
-    const modules = analysis.modules || [];
-    return (
-      modules.find((module) => module.element === element) ||
-      modules.find((module) => module.element && module.element.contains(element)) ||
-      null
-    );
-  }
-
-  // The module of an editor element and the child blocks promoted from it.
-  function editorModulesWithin(element) {
-    const analysis = state.analysis || analysePage();
-    return (analysis.modules || []).filter(
-      (module) =>
-        module.element &&
-        (module.element === element || (element.contains && element.contains(module.element)))
-    );
-  }
-
-  function setEditorOpen(element, open) {
-    for (const module of editorModulesWithin(element)) {
-      if (open) state.editorOpen[module.key] = true;
-      else delete state.editorOpen[module.key];
-    }
-  }
-
-  function captureEditorEdit(moduleElement) {
-    if (!moduleElement) return;
-    state.analysis = analysePage();
-    const module = editorModuleForElement(moduleElement);
-    if (!module) return;
-    // Keep the first Edit baseline for this module.  Pressing «Редактировать»
-    // again after a confirmation must not reset the reward: the second edit is
-    // cumulative with the first one.  Only Cancel or a baseline reset clears it.
-    if (state.editorEdits[module.key]) return;
-    // After a reload the in-memory edit session is gone, but the module may
-    // already be confirmed.  Reuse the original saved baseline instead of the
-    // current (already edited) DOM, otherwise the reward drops to zero.
-    const savedBaseline =
-      state.editorConfirmed[module.key] === true &&
-      state.editorBaseline &&
-      state.editorBaseline.modules
-        ? state.editorBaseline.modules[module.key] || null
-        : null;
-    state.editorEdits[module.key] = {
-      startedAt: Date.now(),
-      baseline: savedBaseline || {
-        content: module.content || emptyContent(),
-        signature: module.signature || "",
-        mediaRich: module.mediaRich || 0,
-        mediaLink: module.mediaLink || 0,
-        ...baselineMarkup(state.analysis && state.analysis.menu, module, module.element),
-        subsections: Object.fromEntries(
-          (module.subsections || []).map((subsection) => [
-            subsection.key,
-            {
-              content: subsection.content || emptyContent(),
-              mediaRich: subsection.mediaRich || 0,
-              mediaLink: subsection.mediaLink || 0
-            }
-          ])
-        )
-      }
-    };
-  }
-
-  function markEditorConfirmed(moduleElement) {
-    const analysis = state.analysis || analysePage();
-    // Confirming Abstract also confirms its child blocks (Description,
-    // Additional Information, Voice-Over).  The writer edits them inside the
-    // parent module and never sees a separate confirm button for the child.
-    const targets = (analysis.modules || []).filter(
-      (module) =>
-        module.element &&
-        (module.element === moduleElement ||
-          (moduleElement.contains && moduleElement.contains(module.element)))
-    );
-    if (!targets.length) return;
-    const confirmed = { ...(state.editorConfirmed || {}) };
-    for (const module of targets) confirmed[module.key] = true;
-    state.editorConfirmed = confirmed;
-    if (state.editorBaseline && state.editorBaseline.entryId === entryIdFromUrl()) {
-      state.editorBaseline.confirmed = {
-        ...(state.editorBaseline.confirmed || {}),
-        ...Object.fromEntries(targets.map((module) => [module.key, true]))
-      };
-      saveEditorBaseline(state.editorBaseline);
-    }
-  }
 
   // Rows for one module changed from `base` to `module.content`: what the
   // editor pays for an edit, and what the moderator audit pays for the same
@@ -3831,11 +3521,7 @@
       module.signature && base.signature != null && base.signature !== module.signature
     );
     const changed = hasAnyDelta(moduleDelta) || signatureChanged;
-    // A rejected import is a fix of moderator findings: corrections inside
-    // existing content are not rewarded, only new rows and sections.
-    const correctionsOnly = correctionOnlyModule(base.content, moduleDelta);
     const rows = [];
-    if (correctionsOnly) return { rows, moduleDelta, signatureChanged, correctionsOnly };
 
     const isAbstract = Boolean(module.abstract || String(module.id) === "0");
     const keyPrefix = `edit|${module.key}`;
@@ -3890,8 +3576,7 @@
     return {
       rows: rows.map((row) => ({ ...row, delta: row.delta || moduleDelta })),
       moduleDelta,
-      signatureChanged,
-      correctionsOnly
+      signatureChanged
     };
   }
 
@@ -4177,60 +3862,46 @@
     return collectSectionFlags(computeEditorDeltaScored);
   }
 
+  // The editor: the draft in the editor's store over the published page (or
+  // the «База» snapshot), scored exactly as the moderator audit scores a
+  // revision.  The store changes only when a module is confirmed, so a
+  // module open for editing keeps its last confirmed state.
   function computeEditorDeltaScored() {
     const analysis = state.analysis;
-    const baseline = state.editorBaseline;
-    if (!analysis || !baseline) return null;
-    const published = publishedEditorBaseline(analysis);
-    const draftMode = state.draftMode || isDraftOrRejectedEditor();
-    const warnings = [];
-    const tableWarnings = currentTableColumnWarnings();
-    if (tableWarnings.length) warnings.push(tableColumnsWarningText(tableWarnings));
-    const quoteWarning = typographicQuoteWarning(
-      (analysis.modules || [])
-        .map((module) => (module.content && module.content.text ? module.content.text : ""))
-        .join("\n")
-    );
-    if (quoteWarning) warnings.push(quoteWarning);
-
-    const entries = [];
-    for (const module of analysis.modules) {
-      // Only modules the writer edited and confirmed are paid.  Drafts and
-      // rejected articles are compared with the version before the import.
-      if (!draftMode && state.editorConfirmed[module.key] !== true) continue;
-      const editSession = state.editorEdits[module.key] || null;
-      // Content loaded from the staff notification is not the writer's work.
-      // It only counts if the writer then edits the module themselves.
-      if (state.notificationModules[module.key] && !editSession) continue;
-      const paid = state.confirmedRewards[module.key] || null;
-      if (state.editorOpen[module.key]) {
-        // Open for editing: keep the score of the last confirmation.
-        if (paid) entries.push({ module, hold: paid });
-        continue;
-      }
-      entries.push({
-        module,
-        base: editorBaseFor(module, editSession, draftMode, published, baseline),
-        // Re-opening a confirmed module never lowers what it was paid.
-        floor: paid
-      });
-    }
+    const entryId = analysis && analysis.entryId;
+    const store = editorStoreFor(entryId);
+    const baseline = state.editorBaseline && state.editorBaseline.entryId === entryId ? state.editorBaseline : null;
+    const basePage = baseline && baseline.page ? baseline.page : publishedPageFor(entryId);
+    if (!store || !baseline || !basePage) return null;
+    const english = state.entryEnglish && state.entryEnglishKey === entryId ? state.entryEnglish : null;
+    const byKey = (page) => new Map(apiPageModules(page, english).map((module) => [module.key, module]));
+    const baseModules = byKey(basePage);
+    const staff = baseline.staff || {};
+    const staffModules = byKey({
+      desc: staff[0] ? staff[0].desc : "",
+      modules: Object.entries(staff).filter(([id]) => id !== "0").map(([, module]) => module)
+    });
+    const firstFill = !publishedPageHasContent(basePage);
+    const entries = analysis.modules.map((module) => {
+      const old = staffModules.get(module.key) || baseModules.get(module.key);
+      const base = old ? scoringBaseFromApi(old, module) : emptyScoringBase();
+      const changed =
+        hasAnyDelta(cachedDiffUnits(base.content, module.content || emptyContent(), editorKind(module))) ||
+        Boolean(module.signature && module.signature !== base.signature);
+      return { module, base, unpaid: !changed && !firstFill };
+    });
     const result = scoreArticle({
       menu: analysis.menu,
       modules: analysis.modules,
       entries,
-      checklist: checklistScope(checklistFor(analysis.entryId)),
+      checklist: checklistScope(checklistFor(entryId)),
       specialLore: isSpecialLoreAuthor(),
-      firstFill: Boolean(
-        published && Object.values(published.modules).every((item) => !contentHasData(item.content))
-      ),
-      domainType: analysis.menu === "Domain" ? domainTypeForAnalysis(analysis) : ""
+      firstFill,
+      domainType:
+        analysis.menu === "Domain"
+          ? domainTypeForPage(store.page, basePage, english && english.page)
+          : ""
     });
-    for (const item of result.modules) {
-      if (item.held || !item.rows.length || item.module.virtual) continue;
-      const { min, max, locMin, locMax, delta } = item;
-      state.confirmedRewards[item.module.key] = { min, max, locMin, locMax, delta, rows: item.rows.slice() };
-    }
     // Cards for what this edit pays; a changed lore module without a score
     // yet keeps its card for the "paid by words" toggle.
     const modules = result.modules.filter(
@@ -4243,49 +3914,17 @@
       ...result,
       analysis,
       modules,
-      warnings: [...warnings, ...result.warnings],
-      baselineAt: baseline.at
+      // Column widths from the editor itself: the warning shows while a
+      // column is dragged, before the module is confirmed.
+      warnings: [
+        ...tableWarningsNow(),
+        ...revisionWarnings(basePage, store.page, { tables: false }),
+        ...result.warnings
+      ],
+      baselineAt: baseline.page ? baseline.at : 0
     };
   }
 
-  // What an edited module is measured against.
-  function editorBaseFor(module, editSession, draftMode, published, baseline) {
-    const publishedModule = published && published.modules ? published.modules[module.key] : null;
-    const domBase = baseline.modules[module.key] || null;
-    const fromEntry = (entry, signature) => {
-      const content = (entry && entry.content) || emptyContent();
-      return {
-        content,
-        subsections: (entry && entry.subsections) || {},
-        signature,
-        mediaRich: (entry && entry.mediaRich) || content.mediaRich || 0,
-        mediaLink: (entry && entry.mediaLink) || content.mediaLink || 0,
-        ...(entry && entry.moduleHtml !== undefined ? { moduleHtml: entry.moduleHtml } : {}),
-        ...(entry && entry.resourceHtml !== undefined ? { resourceHtml: entry.resourceHtml } : {}),
-        ...(entry && entry.resourceRows !== undefined ? { resourceRows: entry.resourceRows } : {})
-      };
-    };
-    const fromDom = () => fromEntry(domBase, domBase ? domBase.signature || "" : null);
-    // Normal editing: what changed between «Редактировать» and «Подтвердить».
-    if (editSession) return fromEntry(editSession.baseline, editSession.baseline.signature || "");
-    if (draftMode) {
-      // A draft or rejected version loaded over the version before it.  With
-      // the pre-import snapshot, always compare with it, also for modules the
-      // import added (empty base).  Not with the published API: it can
-      // already hold the rejected text and would pay 0.
-      if (state.draftPreImport) return fromDom();
-      const current = module.content || emptyContent();
-      const domDelta = domBase ? cachedDiffUnits(domBase.content, current, editorKind(module)) : null;
-      if (domBase && hasAnyDelta(domDelta)) return fromDom();
-      return publishedModule ? fromEntry(publishedModule, null) : fromDom();
-    }
-    // A confirmed module after a reload (the edit session is gone): the
-    // editor as it was on the first visit.  The published API renders
-    // differently from the editor (entry cards with amounts, lazy icons);
-    // comparing with it pays an unchanged module (1915 Butter).
-    if (domBase) return fromDom();
-    return fromEntry(publishedModule, null);
-  }
 
   function candidatesFor(menu) {
     const menus = (state.data && state.data.menus) || {};
@@ -4676,17 +4315,35 @@
     return typeof value === "string" ? value : JSON.stringify(value);
   }
 
+  // The length of a component's data, independent of how it was serialised.
+  function payloadLength(component, payload) {
+    if (payload == null) return String(component.data || "").length;
+    if (typeof payload === "string") return payload.length;
+    const keys = Object.keys(payload);
+    if (keys.length === 1 && typeof payload.data === "string") return payload.data.length;
+    const canonical = (value) =>
+      Array.isArray(value)
+        ? value.map(canonical)
+        : value && typeof value === "object"
+          ? Object.fromEntries(Object.keys(value).sort().map((key) => [key, canonical(value[key])]))
+          : value;
+    return JSON.stringify(canonical(payload)).length;
+  }
+
   function extractContent(module) {
     const content = emptyContent();
     if (!module) return content;
     // API markup is serialised differently from the editor DOM (entities,
     // attribute order), so its raw length is comparable only with API
-    // markup.  See hasAnyDelta.
+    // markup.  See hasAnyDelta.  It is measured on the parsed payload: the
+    // published page and the editor's draft serialise the same data
+    // differently (escapes, key order).
     content.source = "api";
     const textParts = [];
     for (const component of module.components || []) {
       const payload = parseComponentData(component);
-      content.rawLength += (component.data || "").length;
+      const dataLength = payloadLength(component, payload);
+      content.rawLength += dataLength;
       if (!payload) continue;
 
       if (component.component_id === "gallery_character") {
@@ -4801,7 +4458,7 @@
         // Without it a filled list looked empty to the audit and paid nothing.
         // Measured without ids and pictures too: the raw length catches
         // formatting changes, but here it changed with every fresh id.
-        content.rawLength -= (component.data || "").length;
+        content.rawLength -= dataLength;
         for (const item of payload.list) {
           const value = listItemIdentity(item);
           content.rawLength += value.length;
@@ -5198,18 +4855,6 @@
     return Math.max(min, Math.min(max, Math.round(min * units)));
   }
 
-  // New table rows added since the previous version.  The row count is the
-  // reliable signal: a sentence or a wiki link typed inside an existing row
-  // does not add a row.
-  function addedTableRows(delta) {
-    if (!delta) return 0;
-    const direct = Number(delta.addedDataRows);
-    if (Number.isFinite(direct) && direct > 0) return direct;
-    const rows = Math.max(0, Number(delta.addedRows) || 0);
-    const tables = Math.max(0, Number(delta.addedTables) || 0);
-    return Math.max(0, rows - tables);
-  }
-
   // NPC Additional Information pays 20 for localization per record even though
   // the sheet leaves the localization column empty.
   function npcAdditionalLocalizationRate(rule) {
@@ -5229,44 +4874,6 @@
       min: Math.min(Number(localization.min) || 0, Number(reward.min) || 0),
       max: Math.min(Number(localization.max) || 0, Number(reward.max) || 0)
     };
-  }
-
-  // The number of changed units inside an existing section (achievements,
-  // rows, entries, images…).  Used instead of a flat "whole section" rate.
-  // A new table, row, image or video is new content.  Text corrections inside
-  // an existing row or paragraph are fixes, not new content.
-  function deltaAddsNewStructure(delta) {
-    if (!delta) return false;
-    if ((delta.addedRows || 0) > 0) return true;
-    if (addedTableRows(delta) > 0) return true;
-    if ((delta.addedTables || 0) > 0) return true;
-    if ((delta.addedVideos || 0) > 0) return true;
-    if (((delta.images && delta.images.added) || []).length > 0) return true;
-    if (((delta.items && delta.items.added) || []).length > 0) return true;
-    if (((delta.headings && delta.headings.added) || []).length > 0) return true;
-    return false;
-  }
-
-  // A new record in Additional Information / Description.
-  function deltaAddsRecords(delta) {
-    if (!delta || !delta.newContent || !delta.oldContent) return false;
-    const count = (content) =>
-      content.additionalEntries != null
-        ? content.additionalEntries
-        : (content.items || []).length;
-    return count(delta.newContent) > count(delta.oldContent);
-  }
-
-  // After a rejected article is imported for fixing, moderator corrections are
-  // not rewarded.  Only genuinely new rows, tables, sections, records, images
-  // or modules are.
-  function correctionOnlyModule(baseContent, delta) {
-    return Boolean(
-      state.draftPreImport &&
-        contentHasData(baseContent) &&
-        !deltaAddsNewStructure(delta) &&
-        !deltaAddsRecords(delta)
-    );
   }
 
   function auditModuleName(module, config) {
@@ -5305,13 +4912,6 @@
       if (!entry.textContent.trim() && entry.getAttribute("name")) entry.textContent = entry.getAttribute("name");
     }
     return element;
-  }
-
-  // Module markup to keep in an editor baseline for modules scored from
-  // their markup (plain data: baselines are stored), scored again on every
-  // delta.
-  function baselineMarkup(menu, module, element) {
-    return scoredFromMarkup(menu, module) ? { moduleHtml: element ? element.innerHTML : null } : {};
   }
 
   function scoringModuleFromApi(apiModule, { key, id, title, titleEn, content }) {
@@ -5363,13 +4963,28 @@
   // An API page (the published page, or a revision in the audit) as the
   // modules the scorer and the panel read: the description as the Abstract
   // (id 0), then every module, named in English as everywhere else.
+  // The Abstract's filters and icon, which live outside its text: a change
+  // there is an Abstract change too (owner, 2026-12-05).
+  function pageSignature(page) {
+    const filters = [];
+    for (const [key, group] of Object.entries((page && page.filter_values) || {})) {
+      const types = (group && group.value_types) || [];
+      const values = types.length
+        ? types.map((type) => String((type && (type.id || type.value)) || ""))
+        : ((group && group.values) || []).map(String);
+      for (const value of values) if (value) filters.push(`${key}=${value}`);
+    }
+    return JSON.stringify([filters.sort(), String((page && page.icon_url) || "")]);
+  }
+
   function apiPageModules(page, english) {
     const modules = [];
     const desc = descContent(page.desc);
     if (desc.text) {
       modules.push({
         ...scoringModuleFromApi(null, { key: "0", id: "0", title: "Abstract", titleEn: "Icons & Description", content: desc }),
-        abstract: true
+        abstract: true,
+        signature: pageSignature(page)
       });
     }
     for (const apiModule of page.modules || []) {
@@ -5397,7 +5012,7 @@
 
   // An empty old state: the article view scores a page as its first fill.
   function emptyScoringBase() {
-    return { content: emptyContent(), subsections: {}, signature: "", element: null, mediaRich: 0, mediaLink: 0, fromPage: true };
+    return { content: emptyContent(), subsections: {}, signature: "", element: null, mediaRich: 0, mediaLink: 0 };
   }
 
   // The editor's base for `module`: the old revision, section by section.
@@ -5418,12 +5033,10 @@
           ];
         })
       ),
-      signature: "",
+      signature: oldModule.signature || "",
       element: oldModule.element || null,
       mediaRich: oldModule.mediaRich || 0,
-      mediaLink: oldModule.mediaLink || 0,
-      // A page revision: the whole old state, not an editor snapshot.
-      fromPage: true
+      mediaLink: oldModule.mediaLink || 0
     };
   }
 
@@ -5474,6 +5087,24 @@
     });
   }
 
+  // Warnings about a page revision: table columns changed, typographic
+  // quotes in the new text.
+  function revisionWarnings(oldPage, newPage, { tables = true } = {}) {
+    const warnings = [];
+    const oldModules = new Map((oldPage.modules || []).map((module) => [String(module.id), module]));
+    for (const newModule of tables ? newPage.modules || [] : []) {
+      const items = htmlTableColumnWarnings(newModule, oldModules.get(String(newModule.id)));
+      if (!items.length) continue;
+      const label = newModule.name ? `${newModule.name}: ` : "";
+      warnings.push(label + tableColumnsWarningText(items));
+    }
+    const quoteWarning = typographicQuoteWarning(
+      [newPage.desc || "", ...(newPage.modules || []).map((module) => extractContent(module).text || "")].join("\n")
+    );
+    if (quoteWarning) warnings.push(quoteWarning);
+    return warnings;
+  }
+
   function computeAuditRowsScored() {
     const data = state.auditData;
     if (!data) return null;
@@ -5498,13 +5129,7 @@
       ...scoreConfig.map((item) => String(item.module_id))
     ]);
 
-    const warnings = [];
-    for (const [id, newModule] of newModules) {
-      const items = htmlTableColumnWarnings(newModule, oldModules.get(id));
-      if (!items.length) continue;
-      const label = newModule && newModule.name ? `${newModule.name}: ` : "";
-      warnings.push(label + tableColumnsWarningText(items));
-    }
+    const warnings = revisionWarnings(oldPage, newPage);
     const firstFill = !oldPage.modules || !oldPage.modules.length || String(oldPage.version) === "0";
     if (!newPage.modules || !newPage.modules.length) {
       warnings.push(t("audit.newMissing", "Новая версия страницы не загрузилась или не содержит модулей."));
@@ -5514,11 +5139,6 @@
         t("audit.oldMissing", "Опубликованная версия пуста: весь контент считается первичным заполнением.")
       );
     }
-    const quoteWarning = typographicQuoteWarning(
-      [newPage.desc || "", ...(newPage.modules || []).map((module) => extractContent(module).text || "")].join("\n")
-    );
-    if (quoteWarning) warnings.push(quoteWarning);
-
     // The author's own Abstract score: the published entry may already hold
     // an Abstract change, and then that score stands for it.
     const selfScores =
@@ -5557,7 +5177,13 @@
         ...names,
         content: id === "0" || firstFill ? oldContent : null
       });
-      const changed = hasAnyDelta(delta);
+      // A filter or icon change of an existing Abstract; a first fill pays
+      // the Abstract for its description, as the article view does.
+      if (id === "0" && !firstFill) {
+        module.signature = pageSignature(newPage);
+        old.signature = pageSignature(oldPage);
+      }
+      const changed = hasAnyDelta(delta) || (id === "0" && !firstFill && module.signature !== old.signature);
       entries.push({
         module,
         base: scoringBaseFromApi(old, module),
@@ -6394,7 +6020,9 @@
   }
 
   async function loadAuthorIds() {
-    if (!state.currentUid) {
+    // Asked once per page: the editor refreshes on every confirmed module.
+    if (!state.currentUid && !state.currentUidAsked) {
+      state.currentUidAsked = true;
       try {
         const response = await fetch(
           "https://bbs-api-os.hoyolab.com/community/user/wapi/getUserFullInfo",
@@ -6414,6 +6042,8 @@
     collectAuthorIds(audit.oldPage, ids);
     collectAuthorIds(audit.audit, ids);
     collectAuthorIds(state.entryData && state.entryData.page, ids);
+    const store = isEditorPage() ? editorStoreFor(entryIdFromUrl()) : null;
+    collectAuthorIds(store && store.page, ids);
     collectAuthorIds(state.entryEnglish && state.entryEnglish.page, ids);
     for (const element of document.querySelectorAll(
       "[data-uid], [data-author-id], [data-user-id]"
@@ -7953,11 +7583,21 @@
       : null;
   }
 
+  // The pages whose filters describe the article, newest first: the
+  // revision under audit, the editor's draft, the published page, the
+  // English one.
+  function filterPages() {
+    const store = isEditorPage() ? editorStoreFor(entryIdFromUrl()) : null;
+    return [
+      state.auditData && state.auditData.newPage,
+      store && store.page,
+      state.entryData && state.entryData.page,
+      state.entryEnglish && state.entryEnglish.page
+    ].filter(Boolean);
+  }
+
   function currentRewardFilterIds() {
-    const pages = [];
-    if (state.auditData && state.auditData.newPage) pages.push(state.auditData.newPage);
-    if (state.entryData && state.entryData.page) pages.push(state.entryData.page);
-    if (state.entryEnglish && state.entryEnglish.page) pages.push(state.entryEnglish.page);
+    const pages = filterPages();
     const ids = new Set();
     for (const page of pages) {
       const filters = page && page.filter_values;
@@ -8469,10 +8109,6 @@
     return MARKUP_SCORERS.find((scorer) => scorer.claims(menu, module)) || null;
   }
 
-  function scoredFromMarkup(menu, module) {
-    return Boolean(markupScorerFor(menu, module));
-  }
-
   function resourceRowGroup(row) {
     const stem = String(row.rule.id).replace(/(-\d+)+$/, "");
     if (stem === "resource-cooking-ingredient") return stem;
@@ -8511,8 +8147,7 @@
 
   /**
    * Edit rows for a module scored from its markup, or null when the scorer
-   * does not claim it (or the old state is unknown: an editor baseline from
-   * an older version).  summarize(module, element, quiet) gives the rows of
+   * does not claim it.  summarize(module, element, quiet) gives the rows of
    * one state.
    */
   function markupEditRows(module, base, keyPrefix, summarize, context = {}, sectionBase = false) {
@@ -8520,13 +8155,8 @@
     let oldElement = null;
     // The old state is scored again from its markup, so a heading chosen in
     // the picker after the baseline was taken is not paid as new content.
-    const html = base.moduleHtml !== undefined ? base.moduleHtml : base.resourceHtml;
     let old;
-    if (html !== undefined) {
-      oldElement = html == null ? null : htmlElement(html);
-      old = oldElement ? summarize(module, oldElement, true, context) : null;
-    } else if (base.resourceRows !== undefined) old = base.resourceRows;
-    else if (!contentHasData(base.content)) old = [];
+    if (!contentHasData(base.content)) old = [];
     else if (base.element) {
       oldElement = base.element;
       old = summarize(module, oldElement, true, context);
@@ -9158,10 +8788,7 @@
   }
 
   function placeNameFilterState() {
-    const pages = [];
-    if (state.auditData && state.auditData.newPage) pages.push(state.auditData.newPage);
-    if (state.entryData && state.entryData.page) pages.push(state.entryData.page);
-    if (state.entryEnglish && state.entryEnglish.page) pages.push(state.entryEnglish.page);
+    const pages = filterPages();
     let known = false;
     let other = false;
     for (const page of pages) {
@@ -9968,9 +9595,7 @@
     // The article as it is, measured against nothing: a first fill.
     const entries = analysis.modules.map((module) => {
       const included = state.include[module.key] !== false;
-      const staffZero =
-        state.notificationModules[module.key] === true;
-      const paid = included && !staffZero && moduleHasContent(module);
+      const paid = included && !editorStaffModule(module) && moduleHasContent(module);
       return {
         module,
         base: emptyScoringBase(),
@@ -10240,15 +9865,6 @@
         : "";
     const why = [
       rewardModeLabel(state.rewardMode),
-      state.importSource
-        ? `${t("import.source", "источник")}: ${
-            state.importSource === "notification"
-              ? t("import.notification", "уведомление")
-              : state.importSource === "rejected"
-                ? t("import.rejected", "отклонённая статья")
-                : state.importSource
-          }`
-        : "",
       computed && computed.delta ? t("why.changed", "изменение") : ""
     ]
       .filter(Boolean)
@@ -10340,10 +9956,9 @@
       }
     }
 
-    const staffZero = state.notificationModules[module.key] === true;
     const ascendReuse = ascendReuseEnabled(module);
     let body = "";
-    if (staffZero) {
+    if (editorStaffModule(module)) {
       body = `<div class="hwgc-rw-empty-row">${escapeHtml(
         t("staff.zero", "Контент загружен из уведомления — 0 баллов.")
       )}</div>`;
@@ -10539,7 +10154,9 @@
     }
 
     const uiLang = (window.__HWGC_I18N__ && window.__HWGC_I18N__.lang) || "en-us";
-    const baselineText = new Date(computed.baselineAt).toLocaleString(uiLang);
+    const baselineText = computed.baselineAt
+      ? new Date(computed.baselineAt).toLocaleString(uiLang)
+      : t("editor.published", "опубликованная версия");
     sub.textContent = [
       computed.analysis.title || `entry ${computed.analysis.entryId}`,
       computed.analysis.menu || "",
@@ -10957,18 +10574,11 @@
     renderSummary(computed);
     const sub = state.host.querySelector("[data-rw='sub']");
     if (sub && computed) {
-      const importLabel =
-        state.importSource === "notification"
-          ? t("import.notification", "уведомление")
-          : state.importSource === "rejected"
-            ? t("import.rejected", "отклонённая статья")
-            : state.importSource;
       sub.textContent = [
         computed.analysis.title || `entry ${computed.analysis.entryId}`,
         computed.analysis.menu || "",
         editor ? t("status.editor", "Редактор · вся статья") : "",
         rewardModeLabel(state.rewardMode),
-        importLabel ? `${t("import.source", "источник")}: ${importLabel}` : "",
         `${t("rules.label", "правила")} ${state.data.version}`
       ]
         .filter(Boolean)
@@ -11390,11 +11000,11 @@
       } else if (name === "editor-delta") {
         state.editorView = "delta";
         state.analysis = analysePage();
-        await ensureEditorBaseline(state.analysis);
+        await ensureEditorBaseline();
         renderEditorDelta();
       } else if (name === "baseline") {
+        snapshotEditorBaseline();
         state.analysis = analysePage();
-        snapshotEditorBaseline(state.analysis);
         state.editorView = "delta";
         renderEditorDelta();
       } else if (name === "diagnostics") {
@@ -11412,8 +11022,6 @@
           entryId: entryIdFromUrl(),
           menu: (state.analysis && state.analysis.menu) || "",
           mode: state.rewardMode,
-          importSource: state.importSource,
-          importSession: state.importSession,
           rules: (state.data && state.data.version) || "",
           structure: state.entryEnglish ? "english-api" : "local",
           modules: (state.analysis && state.analysis.modules
@@ -11516,7 +11124,7 @@
       await loadAuthorIds();
       state.analysis = analysePage();
       if (isEditorPage() && state.editorView === "delta") {
-        await ensureEditorBaseline(state.analysis);
+        await ensureEditorBaseline();
         renderEditorDelta();
       } else {
         render();
@@ -11553,12 +11161,14 @@
     }), 1500);
   }
 
-  function refreshEditorAfterConfirm() {
+  function refreshEditor() {
     try {
       if (!isEditorPage() || !state.active || !state.mounted) return;
       state.analysis = analysePage();
       if (state.editorView === "delta") {
-        ensureEditorBaseline(state.analysis)
+        loadEntryData(entryIdFromUrl())
+          .then(() => loadAuthorIds())
+          .then(() => ensureEditorBaseline())
           .then(() => {
             if (!state.active) return;
             renderEditorDelta();
@@ -11580,238 +11190,6 @@
     }
   }
 
-  // Localised labels differ on all 15 wiki languages, so match the common
-  // words for "notification" and "load" instead of Russian only.
-  const NOTIFICATION_PANEL_TEXT =
-    /уведомлен|notification|benachrichtigung|notificaci|notifica|通知|お知らせ|알림|notificação|การแจ้งเตือน|thông báo|bildirim|ilmoitus/i;
-
-  function notificationPanelOpen(button) {
-    let node = button;
-    for (let depth = 0; depth < 8 && node; depth += 1) {
-      if (node === document.body || node === document.documentElement) break;
-      const text = node.innerText || "";
-      if (text.length <= 3000 && NOTIFICATION_PANEL_TEXT.test(text)) {
-        return true;
-      }
-      node = node.parentElement;
-    }
-    return false;
-  }
-
-  function snapshotNotificationBaseline() {
-    state.analysis = analysePage();
-    state.notificationBaseline = {
-      modules: Object.fromEntries(
-        (state.analysis.modules || []).map((module) => [
-          module.key,
-          {
-            content: module.content || emptyContent(),
-            subsections: Object.fromEntries(
-              (module.subsections || []).map((subsection) => [
-                subsection.key,
-                { content: subsection.content || emptyContent() }
-              ])
-            )
-          }
-        ])
-      )
-    };
-  }
-
-  // Content loaded from the staff notification is not the writer's work: mark
-  // every module that changed after «Загрузить» so its reward becomes 0.
-  function markNotificationModules() {
-    const base = state.notificationBaseline;
-    if (!base) return;
-    if (state.draftMode || state.draftPreImport || isDraftOrRejectedEditor()) return;
-    const analysis = analysePage();
-    const marked = { ...state.notificationModules };
-    for (const module of analysis.modules || []) {
-      const before = base.modules[module.key];
-      let changed = !before;
-      if (before) {
-        changed = hasAnyDelta(
-          diffUnits(before.content, module.content || emptyContent(), editorKind(module))
-        );
-        if (!changed) {
-          for (const subsection of module.subsections || []) {
-            const baseSubsection = before.subsections[subsection.key];
-            if (
-              !baseSubsection ||
-              hasAnyDelta(
-                diffUnits(
-                  baseSubsection.content || emptyContent(),
-                  subsection.content || emptyContent(),
-                  "custom"
-                )
-              )
-            ) {
-              changed = true;
-              break;
-            }
-          }
-        }
-      }
-      if (changed) marked[module.key] = true;
-    }
-    state.notificationModules = marked;
-    state.analysis = analysis;
-    if (state.editorBaseline && state.editorBaseline.entryId === analysis.entryId) {
-      state.editorBaseline.notification = { ...marked };
-      saveEditorBaseline(state.editorBaseline);
-    }
-    if (state.active) {
-      if (isEditorPage() && state.editorView === "delta") renderEditorDelta();
-      else render();
-    }
-  }
-
-  function handleNotificationLoadClick(target) {
-    let button = target.closest("button, [role='button'], [class*='btn'], .et-button");
-    if (!button) {
-      const own = (target.innerText || target.textContent || "").replace(/\s+/g, " ").trim();
-      if (!/^(загрузить|load)(\s|$)/i.test(own)) return false;
-      button = target;
-    }
-    const label = (button.innerText || button.textContent || "")
-      .replace(/\s+/g, " ")
-      .trim();
-    if (!/^(загрузить|load)(\s|$)/i.test(label)) return false;
-    if (!notificationPanelOpen(button)) return false;
-    state.importSource = "notification";
-    state.importSession = {
-      at: Date.now(),
-      source: "notification"
-    };
-    snapshotNotificationBaseline();
-    setTimeout(guard("notification", markNotificationModules), 500);
-    setTimeout(guard("notification", markNotificationModules), 1200);
-    setTimeout(guard("notification", markNotificationModules), 2600);
-    setTimeout(guard("editor-refresh", refreshEditorAfterConfirm), 400);
-    setTimeout(guard("editor-refresh", refreshEditorAfterConfirm), 1200);
-    setTimeout(guard("editor-refresh", refreshEditorAfterConfirm), 2400);
-    return true;
-  }
-
-  function draftImportPromptOpen() {
-    const dialog = document.querySelector(
-      "[class*='dialog'], [class*='modal'], [role='dialog'], [class*='popup']"
-    );
-    const text = `${dialog ? dialog.innerText || "" : ""} ${
-      document.body ? document.body.innerText || "" : ""
-    }`;
-    return /не прошла проверку|импортировать повторно|did not pass|import again|re-import|nicht bestanden|no pasó|n'a pas passé|non ha superato|未通过|통과하지|ไม่ผ่าน|không vượt qua|geçmedi|не пройшла/i.test(
-      text
-    );
-  }
-
-  // "Внимание! Поданная статья не прошла проверку. Импортировать повторно
-  // для редактирования?" — pressing «Использовать» loads the rejected version.
-  // Remember the editor before the import, then score what the import changed.
-  function handleDraftImportClick(target) {
-    let button = target.closest("button, [role='button'], [class*='btn'], .et-button");
-    if (!button) {
-      // Some dialogs use a plain div for the action.
-      const own = (target.innerText || target.textContent || "")
-        .replace(/\s+/g, " ")
-        .trim();
-      if (
-        !/^(использовать|use|import|import again|verwenden|usar|utiliser|utilizza|使用|사용|ใช้|dùng|kullan|застосувати)$/i.test(
-          own
-        )
-      ) {
-        return false;
-      }
-      button = target;
-    }
-    const label = (button.innerText || button.textContent || "")
-      .replace(/\s+/g, " ")
-      .trim();
-    if (
-      !/^(использовать|use|import|import again|verwenden|usar|utiliser|utilizza|使用|사용|ใช้|dùng|kullan|застосувати)$/i.test(
-        label
-      )
-    ) {
-      return false;
-    }
-    if (!draftImportPromptOpen()) return false;
-    state.importSource = "rejected";
-    state.importSession = {
-      at: Date.now(),
-      source: "rejected",
-      beforeAt: (state.editorBaseline && state.editorBaseline.at) || null
-    };
-    state.draftMode = true;
-    // The rejected article is the writer's own work: do not treat its modules
-    // as staff notification content (that would zero Abstract, Attributes and
-    // Additional Information).
-    state.notificationModules = Object.create(null);
-    if (state.editorBaseline) {
-      state.editorBaseline.notification = {};
-      saveEditorBaseline(state.editorBaseline);
-    }
-    state.analysis = analysePage();
-    if (state.analysis.modules && state.analysis.modules.length) {
-      snapshotEditorBaseline(state.analysis);
-    }
-    // Mark the current state as the pre-import version.  Every module loaded
-    // by the draft is compared with it, not with the published API — even when
-    // the module did not exist before the import.
-    state.draftPreImport = true;
-    setTimeout(guard("editor-refresh", refreshEditorAfterConfirm), 400);
-    setTimeout(guard("editor-refresh", refreshEditorAfterConfirm), 1200);
-    setTimeout(guard("editor-refresh", refreshEditorAfterConfirm), 2400);
-    return true;
-  }
-
-  function onEditorConfirmClick(event) {
-    if (!isEditorPage()) return;
-    const target = event.target;
-    if (!(target instanceof Element)) return;
-    // The site's own score dialog has a "Подтвердить" button too; it must not
-    // confirm the writer's module.
-    if (target.closest(".ed-scores-pop, [class*='scores-pop']")) return;
-    if (handleNotificationLoadClick(target)) return;
-    if (handleDraftImportClick(target)) return;
-    // The pencil starts an edit session: remember the module as it is now.
-    const editButton = target.closest(".ed-module-btn-edit");
-    if (editButton) {
-      const moduleElement = editButton.closest(".ed-module");
-      if (moduleElement) {
-        captureEditorEdit(moduleElement);
-        setEditorOpen(moduleElement, true);
-      }
-      return;
-    }
-    // Module and section ("child block") buttons: inside an .ed-module, or
-    // inside a child block of the article header (the character story).
-    const button = target.closest(".ed-module .et-button, .ed-module-header-child .et-button");
-    if (!button) return;
-    const label = (button.innerText || "").replace(/\s+/g, " ").trim();
-    const isConfirm =
-      button.getAttribute("level") === "1" ||
-      /Подтвердить|Confirm|Apply|Применить|Готово/i.test(label);
-    const isCancel =
-      button.getAttribute("level") === "3" || /Отменить|Cancel/i.test(label);
-    if (!isConfirm && !isCancel) return;
-    const child = button.closest(".ed-module-header-child");
-    const moduleElement = child || button.closest(".ed-module");
-    if (!moduleElement) return;
-    setEditorOpen(button.closest(".ed-module") || moduleElement, false);
-    if (isConfirm) {
-      markEditorConfirmed(moduleElement);
-      // The editor commits the module after the click handler; check twice so
-      // both immediate and API-backed updates are picked up.
-      setTimeout(guard("editor-refresh", refreshEditorAfterConfirm), 200);
-      setTimeout(guard("editor-refresh", refreshEditorAfterConfirm), 900);
-      setTimeout(guard("editor-refresh", refreshEditorAfterConfirm), 1600);
-    } else {
-      const module = editorModuleForElement(moduleElement);
-      if (module) delete state.editorEdits[module.key];
-      setTimeout(guard("editor-refresh", refreshEditorAfterConfirm), 300);
-    }
-  }
-
   function resetQuantities() {
     state.variant = Object.create(null);
     state.tier = Object.create(null);
@@ -11828,82 +11206,6 @@
     state.auditOpen = Object.create(null);
   }
 
-  function installNetworkImportObserver() {
-    if (state.networkObserver) return;
-    state.networkObserver = true;
-    try {
-      const script = document.createElement("script");
-      script.textContent = `(() => {
-        if (window.__hwgcNetImportInstalled) return;
-        window.__hwgcNetImportInstalled = true;
-        const report = (url, body) => {
-          try {
-            window.postMessage({
-              __hwgc: "net-import",
-              url: String(url || ""),
-              body: String(body || "")
-            }, "*");
-          } catch (_) {}
-        };
-        const originalFetch = window.fetch;
-        if (typeof originalFetch === "function") {
-          window.fetch = function (input, init) {
-            try {
-              const url = typeof input === "string" ? input : input && input.url;
-              const body = init && init.body;
-              if (/import|draft|reject|notification|staff|apply|restore/i.test(String(url || "") + " " + String(body || ""))) {
-                report(url, body);
-              }
-            } catch (_) {}
-            return originalFetch.apply(this, arguments);
-          };
-        }
-        const originalOpen = XMLHttpRequest.prototype.open;
-        const originalSend = XMLHttpRequest.prototype.send;
-        XMLHttpRequest.prototype.open = function (method, url) {
-          this.__hwgcUrl = url;
-          return originalOpen.apply(this, arguments);
-        };
-        XMLHttpRequest.prototype.send = function (body) {
-          try {
-            if (/import|draft|reject|notification|staff|apply|restore/i.test(String(this.__hwgcUrl || "") + " " + String(body || ""))) {
-              report(this.__hwgcUrl, body);
-            }
-          } catch (_) {}
-          return originalSend.apply(this, arguments);
-        };
-      })();`;
-      (document.head || document.documentElement).appendChild(script);
-      script.remove();
-    } catch (_) {
-      /* CSP may block inline page scripts; DOM detection still works. */
-    }
-    window.addEventListener(
-      "message",
-      guard("network-import", (event) => {
-        if (!event.data || event.data.__hwgc !== "net-import") return;
-        const url = String(event.data.url || "").toLowerCase();
-        const body = String(event.data.body || "").toLowerCase();
-        const combined = `${url} ${body}`;
-        if (/notification|staff|уведом|стафф/.test(combined)) {
-          state.importSource = "notification";
-        } else if (/reject|draft|отклон|чернов/.test(combined)) {
-          state.importSource = "rejected";
-        } else if (/import|apply|restore|восстанов|применить/.test(combined)) {
-          state.importSource = "article";
-        } else {
-          return;
-        }
-        state.importSession = {
-          at: Date.now(),
-          source: state.importSource
-        };
-        console.debug("HWGC network import", state.importSource, url);
-      }),
-      true
-    );
-  }
-
   // The editor's draft as an API page (editor-store.js, which runs in the
   // page's own world and reads the editor's store): { page, initPage, open,
   // staffModules, draftLoaded }.
@@ -11916,14 +11218,17 @@
         state.editorStore = { ...JSON.parse(event.data.message), at: Date.now() };
       } catch (_) {
         // A message the extension did not write.
+        return;
       }
+      ensureEditorBaseline()
+        .then(refreshEditor)
+        .catch((error) => console.debug("HWGC editor store", error));
     });
     window.postMessage({ source: "hwgc-reward", type: "editor-store-request" }, location.origin);
   }
 
   function watch() {
     installEditorStoreListener();
-    installNetworkImportObserver();
     if (state.observer) return;
     state.observer = new MutationObserver(
       guard("page-observer", (mutations) => {
@@ -11984,7 +11289,6 @@
         subtree: true
       });
     }
-    document.addEventListener("click", guard("editor-click", onEditorConfirmClick), true);
     // The site's "Самооценка редактора" dialog opens after "Подать на проверку".
     // Its slider changes a value, not the DOM structure, so the panel must be
     // told to re-read it: otherwise the over-score warning appears only on the
@@ -12031,17 +11335,7 @@
         if (entry !== state.lastEntryId) {
           state.lastEntryId = entry;
           state.editorBaseline = null;
-          state.editorSettled = false;
-          state.editorEdits = Object.create(null);
-          state.editorOpen = Object.create(null);
-          state.editorConfirmed = Object.create(null);
-          state.confirmedRewards = Object.create(null);
-          state.notificationModules = Object.create(null);
-          state.notificationBaseline = null;
-          state.draftMode = false;
           state.editorView = "delta";
-          state.importSource = "";
-          state.importSession = null;
           state.diffCache.clear();
           state.ruleHints = Object.create(null);
           state.scoreHistory = [];
@@ -12097,7 +11391,7 @@
       if (state.active && !state.audit) {
         state.analysis = analysePage();
         if (isEditorPage() && state.editorView === "delta") {
-          await ensureEditorBaseline(state.analysis);
+          await ensureEditorBaseline();
           renderEditorDelta();
         } else {
           render();
@@ -12120,17 +11414,7 @@
       if (entry !== state.lastEntryId) {
         state.lastEntryId = entry;
         state.editorBaseline = null;
-        state.editorSettled = false;
-        state.editorEdits = Object.create(null);
-        state.editorOpen = Object.create(null);
-        state.editorConfirmed = Object.create(null);
-        state.confirmedRewards = Object.create(null);
-        state.notificationModules = Object.create(null);
-        state.notificationBaseline = null;
-        state.draftMode = false;
         state.editorView = "delta";
-        state.importSource = "";
-        state.importSession = null;
         state.diffCache.clear();
         state.ruleHints = Object.create(null);
         state.scoreHistory = [];
@@ -12218,25 +11502,12 @@
         else render();
         return;
       }
-      state.analysis = analysePage();
-      await ensureEditorBaseline(state.analysis);
       if (state.editorView === "delta") {
+        await loadEntryData(entryIdFromUrl());
+        await loadAuthorIds();
+        await ensureEditorBaseline();
+        state.analysis = analysePage();
         renderEditorDelta();
-        // The delta is DOM-based; enrich with API data in the background so
-        // the panel opens immediately.
-        loadEntryData(entryIdFromUrl())
-          .then((data) => {
-            if (!data || !state.active) return;
-            state.analysis = analysePage();
-            ensureEditorBaseline(state.analysis)
-              .then(() => {
-                if (!state.active) return;
-                if (state.editorView === "delta") renderEditorDelta();
-                else render();
-              })
-              .catch((error) => console.debug("HWGC editor baseline", error));
-          })
-          .catch((error) => console.debug("HWGC editor data", error));
         return;
       }
     }
@@ -12274,7 +11545,7 @@
       await loadAuthorIds();
     state.analysis = analysePage();
     if (isEditorPage() && state.editorView === "delta") {
-      await ensureEditorBaseline(state.analysis);
+      await ensureEditorBaseline();
       renderEditorDelta();
       return;
     }
@@ -12328,29 +11599,6 @@
     });
   } catch (_) {
     /* storage events are unavailable outside the extension */
-  }
-
-  // On an editor page, remember the initial article as the baseline before
-  // the panel is opened.  The editor loads asynchronously, so wait for modules.
-  if (isEditorPage()) {
-    const timer = setInterval(async () => {
-      if (state.editorBaseline) {
-        clearInterval(timer);
-        return;
-      }
-      if (!document.querySelector(".ed-module")) return;
-      try {
-        await ensureData();
-        await loadEntryData(entryIdFromUrl());
-      await loadAuthorIds();
-        state.analysis = analysePage();
-        await ensureEditorBaseline(state.analysis);
-        clearInterval(timer);
-      } catch (_) {
-        /* try again on the next tick */
-      }
-    }, 800);
-    setTimeout(() => clearInterval(timer), 20000);
   }
 
   // If the panel is already present, mount immediately; content.js also calls

@@ -1,142 +1,47 @@
+// Edits in a free-form module, paid over the published article: a sentence
+// added inside an existing row is a content edit (10); a new row is new
+// content, paid in full (30 / 20 per relationship row).
 import assert from "node:assert/strict";
-import os from "node:os";
-import path from "node:path";
 import { launchExtension, openRewardPanel } from "./helpers/extension.mjs";
+import { customModule, readReward, routeEditor, setDraft } from "./helpers/editor-page.mjs";
 
-const rowsHtml = (from, to) => {
-  const parts = [];
-  for (let i = from; i <= to; i += 1) {
-    parts.push(`<tr><td>Связь ${i}</td><td>Описание связи ${i}</td></tr>`);
-  }
-  return parts.join("");
-};
-
-const sectionHtml = (from, to) => `
-  <h3>Связи</h3>
-  <table><tbody>${rowsHtml(from, to)}</tbody></table>`;
-
-const editorHtml = () => `<!doctype html><html lang="ru"><body>
-  <div class="et-menu-type-value">NPC Archive / Тестовая статья</div>
-  <div class="genshin-editor-child-page"><div class="genshin-editor-child-page-content">
-    <div class="ed-module" id="10180_customize">
-      <div class="ed-module-wrapper">
-        <div class="ed-module-top">
-          <div class="ed-module-title">Подробности</div>
-          <div class="ed-module-btn-edit">✎</div>
-          <div class="ed-module-btn">
-            <div class="tw-flex tw-gap-3"><div level="1" class="et-button">Подтвердить</div></div>
-          </div>
-        </div>
-        <div class="ed-module-content"><div class="ProseMirror" id="details-content">
-          ${sectionHtml(1, 2)}
-        </div></div>
-      </div>
-    </div>
-  </div></div>
-  <div class="ed-bottom"><div class="ed-bottom-btn">
-    <div class="et-button">Сохранить черновик</div>
-  </div></div>
-</body></html>`;
-
-const apiPage = (entryId) => ({
-  id: entryId,
+const rowsHtml = (rows) => rows.map(([name, text]) => `<tr><td>${name}</td><td>${text}</td></tr>`).join("");
+const sectionHtml = (rows) => `<h3>Связи</h3><table><tbody>${rowsHtml(rows)}</tbody></table>`;
+const ROWS = [
+  ["Связь 1", "Описание связи 1"],
+  ["Связь 2", "Описание связи 2"]
+];
+const articlePage = (rows) => ({
   name: "Тестовая статья",
   menu_name: "NPC Archive",
   desc: "",
   version: "1",
-  modules: [
-    {
-      id: "10180",
-      name: "Подробности",
-      components: [
-        { component_id: "customize", data: JSON.stringify({ data: sectionHtml(1, 2) }) }
-      ]
-    }
-  ]
+  modules: [customModule("10180", "Подробности", sectionHtml(rows))]
 });
 
-const { context, worker } = await launchExtension({
+const { context } = await launchExtension({
   name: "editor-text-edit",
   settings: { autoCheck: false, grammar: false, spelling: false, terms: false }
 });
-await context.addCookies([
-  { name: "mi18nLang", value: "ru-ru", domain: ".hoyolab.com", path: "/" }
-]);
-
-await context.route("https://wiki.hoyolab.com/pc/genshin/editor/**", (route) =>
-  route.fulfill({ status: 200, contentType: "text/html; charset=utf-8", body: editorHtml() })
-);
-await context.route("https://sg-act-public-api.hoyolab.com/**", (route) => {
-  const url = new URL(route.request().url());
-  let payload = { retcode: 0, message: "OK", data: {} };
-  if (url.pathname.endsWith("/entry_page_v2")) {
-    const entryId = url.searchParams.get("entry_page_id") || "900909";
-    payload = { retcode: 0, message: "OK", data: { page: apiPage(entryId) } };
-  }
-  return route.fulfill({
-    status: 200,
-    contentType: "application/json",
-    body: JSON.stringify(payload)
-  });
-});
-await context.route("https://bbs-api-os.hoyolab.com/**", (route) =>
-  route.fulfill({
-    status: 200,
-    contentType: "application/json",
-    body: JSON.stringify({ retcode: 0, message: "OK", data: { user_info: { uid: "" } } })
-  })
-);
+await context.addCookies([{ name: "mi18nLang", value: "ru-ru", domain: ".hoyolab.com", path: "/" }]);
+await routeEditor(context, { draft: () => articlePage(ROWS), published: () => articlePage(ROWS) });
 
 async function openEditor(entryId) {
   const page = await context.newPage();
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
-  await page.goto(`https://wiki.hoyolab.com/pc/genshin/editor/${entryId}`, {
-    waitUntil: "domcontentloaded",
-    timeout: 60000
-  });
+  await page.goto(`https://wiki.hoyolab.com/pc/genshin/editor/${entryId}`, { waitUntil: "domcontentloaded", timeout: 60000 });
   await openRewardPanel(page);
   return { page, errors };
-}
-
-async function read(page) {
-  return page.evaluate(() => {
-    const root = document.querySelector("#hwgc-root").shadowRoot;
-    const number = (value) => Number(value) || 0;
-    const totals = [...root.querySelectorAll(".hwgc-rw-total")].map((node) => ({
-      cls: node.className,
-      value: number(node.getAttribute("data-rw-min"))
-    }));
-    const orig = totals.find((item) => !/\bloc\b/.test(item.cls));
-    const loc = totals.find((item) => /\bloc\b/.test(item.cls));
-    return {
-      original: orig ? orig.value : 0,
-      localization: loc ? loc.value : 0,
-      rows: [...root.querySelectorAll(".hwgc-rw-rule")].map((row) => ({
-        name: row.querySelector(".hwgc-rw-rule-name")?.innerText || "",
-        points: number(row.getAttribute("data-rw-min")),
-        loc: number(row.getAttribute("data-rw-loc-min"))
-      }))
-    };
-  });
 }
 
 // A sentence added inside an existing relationship row: content edit, 10.
 {
   const { page, errors } = await openEditor("900909");
-  assert.equal((await read(page)).original, 0, "до правки награда должна быть 0");
-  await page.evaluate(() => {
-    document.querySelector("[id='10180_customize'] .ed-module-btn-edit")?.click();
-  });
-  await page.waitForTimeout(400);
-  await page.evaluate(() => {
-    const cell = document.querySelector("#details-content table tbody tr td:nth-child(2)");
-    if (cell) cell.textContent = "Дополнительное предложение в той же строке.";
-    document.querySelector("[id='10180_customize'] .et-button[level='1']")?.click();
-  });
-  await page.waitForTimeout(2400);
-  const textEdit = await read(page);
-  console.log("TEXT EDIT", JSON.stringify(textEdit));
+  assert.equal((await readReward(page)).original, 0, "до правки награда должна быть 0");
+  await setDraft(page, articlePage([ROWS[0], ["Связь 2", "Дополнительное предложение в той же строке."]]));
+  const textEdit = await readReward(page);
+  console.log("TEXT EDIT", JSON.stringify(textEdit.rows));
   assert.equal(textEdit.original, 10, `текст в существующей строке должен стоить 10: ${textEdit.original}`);
   assert.ok(textEdit.localization <= textEdit.original, `локализация больше оригинала: ${JSON.stringify(textEdit)}`);
   assert.deepEqual(errors, [], `ошибки страницы: ${errors.join("; ")}`);
@@ -146,22 +51,22 @@ async function read(page) {
 // A new table row is new content and is paid in full: 30 / 20.
 {
   const { page, errors } = await openEditor("900908");
-  await page.evaluate(() => {
-    document.querySelector("[id='10180_customize'] .ed-module-btn-edit")?.click();
-  });
-  await page.waitForTimeout(400);
-  await page.evaluate(() => {
-    const table = document.querySelector("#details-content table tbody");
-    const tr = document.createElement("tr");
-    tr.innerHTML = "<td>Связь 3</td><td>Описание связи 3</td>";
-    table.appendChild(tr);
-    document.querySelector("[id='10180_customize'] .et-button[level='1']")?.click();
-  });
-  await page.waitForTimeout(2400);
-  const newRow = await read(page);
-  console.log("NEW ROW", JSON.stringify(newRow));
+  await setDraft(page, articlePage([...ROWS, ["Связь 3", "Описание связи 3"]]));
+  const newRow = await readReward(page);
+  console.log("NEW ROW", JSON.stringify(newRow.rows));
   assert.equal(newRow.original, 30, `новая строка должна стоить 30: ${newRow.original}`);
   assert.equal(newRow.localization, 20, `локализация новой строки должна быть 20: ${newRow.localization}`);
+  assert.deepEqual(errors, [], `ошибки страницы: ${errors.join("; ")}`);
+  await page.close();
+}
+
+// Three new rows: 90 / 60.
+{
+  const { page, errors } = await openEditor("900907");
+  await setDraft(page, articlePage([...ROWS, ...[3, 4, 5].map((index) => [`Связь ${index}`, `Описание связи ${index}`])]));
+  const rows = await readReward(page);
+  assert.equal(rows.original, 90, `три новые строки должны стоить 90: ${rows.original}`);
+  assert.equal(rows.localization, 60, `локализация трёх строк должна быть 60: ${rows.localization}`);
   assert.deepEqual(errors, [], `ошибки страницы: ${errors.join("; ")}`);
   await page.close();
 }

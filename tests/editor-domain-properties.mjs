@@ -1,41 +1,10 @@
 import assert from "node:assert/strict";
-import os from "node:os";
-import path from "node:path";
-import { launchExtension, openRewardPanel } from "./helpers/extension.mjs";
+import { launchExtension } from "./helpers/extension.mjs";
+import { openEditor, routeEditor, setModuleData, setModuleHtml } from "./helpers/editor-page.mjs";
+import { dropMaterialData } from "./helpers/page-api.mjs";
 
 const entryId = "900004";
 
-const editorHtml = `<!doctype html><html lang="ru"><body>
-  <div class="et-menu-type-value">Подземелье / Святилище мастерства</div>
-  <div class="genshin-editor-child-page"><div class="genshin-editor-child-page-content">
-    <div class="ed-module" id="10177_baseInfo">
-      <div class="ed-module-wrapper">
-        <div class="ed-module-top"><div class="ed-module-title">Характеристики</div></div>
-        <div class="ed-module-content"><div class="ProseMirror">Тип: Подземелье мастерства. Регион: Мондштадт.</div></div>
-      </div>
-    </div>
-    <div class="ed-module" id="20001_customize">
-      <div class="ed-module-wrapper">
-        <div class="ed-module-top">
-          <div class="ed-module-title">Подробности</div>
-          <div class="ed-module-btn-edit">✎</div>
-          <div class="ed-module-btn"><div level="1" class="et-button">Подтвердить</div></div>
-        </div>
-        <div class="ed-module-content"><div class="ProseMirror" id="props"><p>Старое описание.</p></div></div>
-      </div>
-    </div>
-    <div class="ed-module" id="10181_drop_material">
-      <div class="ed-module-wrapper">
-        <div class="ed-module-top">
-          <div class="ed-module-title">Трофеи</div>
-          <div class="ed-module-btn-edit">✎</div>
-          <div class="ed-module-btn"><div level="1" class="et-button">Подтвердить</div></div>
-        </div>
-        <div class="ed-module-content"><div class="ProseMirror" id="loot"><p></p></div></div>
-      </div>
-    </div>
-  </div></div>
-</body></html>`;
 
 const apiPage = {
   id: entryId,
@@ -77,32 +46,9 @@ await context.addCookies([
   { name: "mi18nLang", value: "ru-ru", domain: ".hoyolab.com", path: "/" }
 ]);
 
-await context.route("https://wiki.hoyolab.com/pc/genshin/editor/**", (route) =>
-  route.fulfill({ status: 200, contentType: "text/html; charset=utf-8", body: editorHtml })
-);
-await context.route("https://sg-act-public-api.hoyolab.com/**/entry_page_v2**", (route) =>
-  route.fulfill({
-    status: 200,
-    contentType: "application/json",
-    body: JSON.stringify({ retcode: 0, message: "OK", data: { page: apiPage } })
-  })
-);
-await context.route("https://bbs-api-os.hoyolab.com/**", (route) =>
-  route.fulfill({
-    status: 200,
-    contentType: "application/json",
-    body: JSON.stringify({ retcode: 0, message: "OK", data: { user_info: { uid: "" } } })
-  })
-);
 
-const page = await context.newPage();
-const pageErrors = [];
-page.on("pageerror", (error) => pageErrors.push(error.message));
-await page.goto(`https://wiki.hoyolab.com/pc/genshin/editor/${entryId}`, {
-  waitUntil: "domcontentloaded",
-  timeout: 60000
-});
-await openRewardPanel(page);
+await routeEditor(context, { draft: () => apiPage, published: () => apiPage });
+const { page, errors: pageErrors } = await openEditor(context, entryId);
 
 const read = () =>
   page.evaluate(() => {
@@ -143,13 +89,7 @@ const pasted = `
     <tr><td><custom-entry name="Книга" epid="3" amount="0"></custom-entry></td></tr>
   </tbody></table>`;
 
-await page.evaluate((html) => {
-  document.querySelector("[id='20001_customize'] .ed-module-btn-edit")?.click();
-  document.querySelector("#props").innerHTML = html;
-  document.querySelector("[id='20001_customize'] .ed-module-btn .et-button[level='1']").click();
-}, pasted);
-
-await page.waitForTimeout(2200);
+await setModuleHtml(page, "20001", pasted);
 const after = await read();
 console.log("AFTER", JSON.stringify(after));
 // Rewards: 3 rows x 20 = 60.  "Связи" and "Связанные предметы" are no domain
@@ -165,14 +105,7 @@ assert.ok(
 );
 
 // Trophies added without switching pages: Loot is a fixed 20 for a domain.
-await page.evaluate(() => {
-  document.querySelector("[id='10181_drop_material'] .ed-module-btn-edit")?.click();
-  document.querySelector("#loot").innerHTML = "<p>Новые трофеи подземелья мастерства.</p>";
-  document
-    .querySelector("[id='10181_drop_material'] .ed-module-btn .et-button[level='1']")
-    ?.click();
-});
-await page.waitForTimeout(2200);
+await setModuleData(page, "10181", "drop_material", JSON.parse(dropMaterialData(["Перо удачи", "Мора"])));
 const afterLoot = await read();
 console.log("AFTER LOOT", JSON.stringify(afterLoot));
 assert.equal(

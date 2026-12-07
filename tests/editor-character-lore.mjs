@@ -3,6 +3,7 @@
 // the module's markup before and after.
 import assert from "node:assert/strict";
 import { launchExtension } from "./helpers/extension.mjs";
+import { openEditor, routeEditor, setModuleHtml } from "./helpers/editor-page.mjs";
 
 const entryId = "900420";
 
@@ -24,21 +25,6 @@ const relationships = (names) =>
   `<table><tbody><tr><td><h1>Задания Архонтов</h1></td></tr></tbody></table>${gold("Не связь:")}`;
 const oldLore = relationships(["Царице", "Тугарине"]);
 
-const editorHtml = `<!doctype html><html lang="ru"><body>
-  <div class="et-menu-type-value">Галерея персонажей / Играбельные персонажи</div>
-  <div class="genshin-editor-child-page"><div class="genshin-editor-child-page-content">
-    <div class="ed-module" id="35_customize">
-      <div class="ed-module-wrapper">
-        <div class="ed-module-top">
-          <div class="ed-module-title">Лор</div>
-          <div class="ed-module-btn-edit">✎</div>
-          <div class="ed-module-btn"><div level="1" class="et-button">Подтвердить</div></div>
-        </div>
-        <div class="ed-module-content"><div class="ProseMirror" id="lore">${oldLore}</div></div>
-      </div>
-    </div>
-  </div></div>
-</body></html>`;
 
 const apiPage = {
   id: entryId,
@@ -60,36 +46,9 @@ const { context, worker } = await launchExtension({
   settings: { autoCheck: false, grammar: false, spelling: false, terms: false }
 });
 await context.addCookies([{ name: "mi18nLang", value: "ru-ru", domain: ".hoyolab.com", path: "/" }]);
-await context.route("https://wiki.hoyolab.com/pc/genshin/editor/**", (route) =>
-  route.fulfill({ status: 200, contentType: "text/html; charset=utf-8", body: editorHtml })
-);
-await context.route("https://sg-act-public-api.hoyolab.com/**/entry_page_v2**", (route) =>
-  route.fulfill({
-    status: 200,
-    contentType: "application/json",
-    body: JSON.stringify({ retcode: 0, message: "OK", data: { page: apiPage } })
-  })
-);
-await context.route("https://bbs-api-os.hoyolab.com/**", (route) =>
-  route.fulfill({
-    status: 200,
-    contentType: "application/json",
-    body: JSON.stringify({ retcode: 0, message: "OK", data: { user_info: { uid: "" } } })
-  })
-);
 
-const page = await context.newPage();
-const pageErrors = [];
-page.on("pageerror", (error) => pageErrors.push(error.message));
-await page.goto(`https://wiki.hoyolab.com/pc/genshin/editor/${entryId}`, {
-  waitUntil: "domcontentloaded",
-  timeout: 60000
-});
-await page.waitForTimeout(2600);
-await page.evaluate(() => document.querySelector("#hwgc-root")?.shadowRoot?.querySelector("[data-action='open-floating']")?.click());
-await page.waitForTimeout(300);
-await page.evaluate(() => document.querySelector("#hwgc-root")?.shadowRoot?.querySelector("[data-action='view-reward']")?.click());
-await page.waitForTimeout(1600);
+await routeEditor(context, { draft: () => apiPage, published: () => apiPage });
+const { page, errors: pageErrors } = await openEditor(context, entryId);
 
 const read = () =>
   page.evaluate(() => {
@@ -109,11 +68,7 @@ const read = () =>
     };
   });
 const confirmLore = (html) =>
-  page.evaluate((value) => {
-    document.querySelector("[id='35_customize'] .ed-module-btn-edit")?.click();
-    document.querySelector("#lore").innerHTML = value;
-    document.querySelector("[id='35_customize'] .ed-module-btn .et-button[level='1']").click();
-  }, html);
+  setModuleHtml(page, "35", html);
 
 assert.equal((await read()).total, 0, "до правки 0");
 

@@ -5,13 +5,14 @@
 // - confirming without a change pays 0;
 // - a new member row in "Известные члены" pays 30 / 20;
 // - a new section with a two-row table pays 40 / 20;
-// - a two-column table with cards on the right ("4★ || cards", as the editor
-//   renders them: icon and name) is not a relationship table: 20 / 10 per row.
+// - a two-column table with cards on the right ("4★ || cards", as the API
+//   stores them) is not a relationship table: 20 / 10 per row.
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { launchExtension } from "./helpers/extension.mjs";
+import { openEditor, routeEditor, setModuleHtml } from "./helpers/editor-page.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const fixture = JSON.parse(fs.readFileSync(path.join(__dirname, "golden", "fixtures", "6998-ru-ru.json"), "utf8"));
@@ -31,61 +32,23 @@ const newSection =
   '<tr><td><p><custom-entry name="Озеро" displaystyle="card"></custom-entry></p></td></tr>' +
   "</tbody></table>";
 
-// The editor's card: a wrapper with an icon and the name as text.
-const editorCard = (name) =>
-  `<div data-node-view-wrapper="" class="custom-entry-wrapper" contenteditable="false"><div class="et-mce"><article class="common-game-icon genshin pc"><img src="https://example.com/${name}.png"><span>${name}</span></article></div></div>`;
+const card = (name) => `<custom-entry name="${name}" displaystyle="card"></custom-entry>`;
 const starsSection =
   "<h3>Персонажи</h3><table><tbody>" +
-  `<tr><td><p>4★</p></td><td><p>${editorCard("Чикиа")}${editorCard("Оророн")}</p></td></tr>` +
-  `<tr><td><p>5★</p></td><td><p>${editorCard("Ситлали")}</p></td></tr>` +
+  `<tr><td><p>4★</p></td><td><p>${card("Чикиа")}${card("Оророн")}</p></td></tr>` +
+  `<tr><td><p>5★</p></td><td><p>${card("Ситлали")}</p></td></tr>` +
   "</tbody></table>";
-
-const editorHtml = `<!doctype html><html lang="ru"><body>
-  <div class="et-menu-type-value">География / Группы</div>
-  <div class="genshin-editor-child-page"><div class="genshin-editor-child-page-content">
-    <div class="ed-module" id="80_customize">
-      <div class="ed-module-wrapper">
-        <div class="ed-module-top">
-          <div class="ed-module-title">Подробности</div>
-          <div class="ed-module-btn-edit">✎</div>
-          <div class="ed-module-btn"><div level="1" class="et-button">Подтвердить</div></div>
-        </div>
-        <div class="ed-module-content"><div class="ProseMirror" id="props">${props}</div></div>
-      </div>
-    </div>
-  </div></div>
-</body></html>`;
 
 const { context } = await launchExtension({
   name: "editor-geography",
   settings: { autoCheck: false, grammar: false, spelling: false, terms: false }
 });
 await context.addCookies([{ name: "mi18nLang", value: "ru-ru", domain: ".hoyolab.com", path: "/" }]);
-await context.route("https://wiki.hoyolab.com/pc/genshin/editor/**", (route) =>
-  route.fulfill({ status: 200, contentType: "text/html; charset=utf-8", body: editorHtml })
-);
-await context.route("https://sg-act-public-api.hoyolab.com/**/entry_page_v2**", (route) => {
-  const lang = new URL(route.request().url()).searchParams.get("lang") || "ru-ru";
-  const data = fixture.apis[lang]?.data || fixture.apis["ru-ru"].data;
-  return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ retcode: 0, message: "OK", data }) });
+await routeEditor(context, {
+  draft: () => apiPage,
+  published: (id, lang) => (fixture.apis[lang] || fixture.apis["ru-ru"]).data.page
 });
-await context.route("https://bbs-api-os.hoyolab.com/**", (route) =>
-  route.fulfill({
-    status: 200,
-    contentType: "application/json",
-    body: JSON.stringify({ retcode: 0, message: "OK", data: { user_info: { uid: "" } } })
-  })
-);
-
-const page = await context.newPage();
-const pageErrors = [];
-page.on("pageerror", (error) => pageErrors.push(error.message));
-await page.goto(`https://wiki.hoyolab.com/pc/genshin/editor/${entryId}`, { waitUntil: "domcontentloaded", timeout: 60000 });
-await page.waitForTimeout(2600);
-await page.evaluate(() => document.querySelector("#hwgc-root")?.shadowRoot?.querySelector("[data-action='open-floating']")?.click());
-await page.waitForTimeout(300);
-await page.evaluate(() => document.querySelector("#hwgc-root")?.shadowRoot?.querySelector("[data-action='view-reward']")?.click());
-await page.waitForTimeout(1800);
+const { page, errors: pageErrors } = await openEditor(context, entryId);
 
 const read = () =>
   page.evaluate(() => {
@@ -100,12 +63,7 @@ const read = () =>
     };
   });
 const confirm = async (html) => {
-  await page.evaluate((value) => {
-    document.querySelector("[id='80_customize'] .ed-module-btn-edit")?.click();
-    document.querySelector("#props").innerHTML = value;
-    document.querySelector("[id='80_customize'] .ed-module-btn .et-button[level='1']").click();
-  }, html);
-  await page.waitForTimeout(2200);
+  await setModuleHtml(page, "80", html);
   return read();
 };
 

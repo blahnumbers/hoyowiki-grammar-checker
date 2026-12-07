@@ -390,3 +390,17 @@ the page JSON (menu_id, filter value ids) over names.
   the panel keeps the score of its last confirmation. Writers often paste
   large chunks from other articles and edit them in place, so a live score
   would be misleading. (owner, 2026-12-05)
+- Editor base: the editor pays the draft's delta over the published article,
+  exactly like the moderator audit, not over a per-browser-session base taken
+  when Edit was clicked.  Rewards are always assigned on published -> new, so
+  a continued draft shows its full amount.  The draft is read from the
+  editor's own store, which changes only on Confirm, so an open module keeps
+  its last confirmed state by itself.  «База» still resets the comparison
+  point to "now". (owner, 2026-12-07)
+- Editor details that follow from the published base: content pushed by
+  staff (the editor's content notification) is measured from the state it
+  was pushed in, so only the writer's own changes to it pay; the
+  whole-article estimate pays it nothing.  A loaded rejected version is the
+  writer's own unpaid work and is paid over the published article like any
+  draft.  Abstract filters and icon count as an Abstract change in the
+  editor and in the audit alike.

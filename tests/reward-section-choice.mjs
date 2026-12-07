@@ -4,6 +4,7 @@
 // (owner, 2026-12-05).
 import assert from "node:assert/strict";
 import { launchExtension } from "./helpers/extension.mjs";
+import { editorHtml, setModuleHtml } from "./helpers/editor-page.mjs";
 
 const entryId = "900310";
 const editorId = "900311";
@@ -29,21 +30,6 @@ const articleHtml = `<!doctype html><html><head><title>Материал - Genshi
 </main>
 </body></html>`;
 
-const editorHtml = `<!doctype html><html lang="ru"><body>
-  <div class="et-menu-type-value">Ресурсы Тейвата / Материал возвышения</div>
-  <div class="genshin-editor-child-page"><div class="genshin-editor-child-page-content">
-    <div class="ed-module" id="41_customize">
-      <div class="ed-module-wrapper">
-        <div class="ed-module-top">
-          <div class="ed-module-title">Подробности</div>
-          <div class="ed-module-btn-edit">✎</div>
-          <div class="ed-module-btn"><div level="1" class="et-button">Подтвердить</div></div>
-        </div>
-        <div class="ed-module-content"><div class="ProseMirror" id="props">${props}</div></div>
-      </div>
-    </div>
-  </div></div>
-</body></html>`;
 
 const apiPage = (id) => ({
   id,
@@ -68,8 +54,9 @@ await context.addCookies([{ name: "mi18nLang", value: "ru-ru", domain: ".hoyolab
 await context.route(`https://wiki.hoyolab.com/pc/genshin/entry/${entryId}**`, (route) =>
   route.fulfill({ status: 200, contentType: "text/html; charset=utf-8", body: articleHtml })
 );
+// The editor's draft is in its store: the published page as it is.
 await context.route(`https://wiki.hoyolab.com/pc/genshin/editor/${editorId}**`, (route) =>
-  route.fulfill({ status: 200, contentType: "text/html; charset=utf-8", body: editorHtml })
+  route.fulfill({ status: 200, contentType: "text/html; charset=utf-8", body: editorHtml(apiPage(editorId)) })
 );
 await context.route("https://sg-act-public-api.hoyolab.com/**/entry_page_v2**", (route) => {
   const id = new URL(route.request().url()).searchParams.get("entry_page_id") || entryId;
@@ -185,7 +172,8 @@ assert.equal(number(unpaid.total), number(flagged.total), "итог как бе�
 await page.close();
 
 // ---------------------------------------------------------------- editor
-// A choice made after the baseline does not pay the section as new content;
+// A choice made in the editor does not pay the published section as new
+// content;
 // a table added under it later is paid at the chosen rate.
 await setChoices({});
 const editor = await context.newPage();
@@ -199,12 +187,7 @@ const afterChoice = await read(editor);
 console.log("EDITOR CHOICE", JSON.stringify(afterChoice));
 assert.equal(number(afterChoice.total), 0, "выбор не делает старый раздел новым контентом");
 
-await editor.evaluate((html) => {
-  document.querySelector("[id='41_customize'] .ed-module-btn-edit")?.click();
-  document.querySelector("#props").innerHTML = html;
-  document.querySelector("[id='41_customize'] .ed-module-btn .et-button[level='1']").click();
-}, `<h3>Получение</h3>${table(2)}<h3>${heading}</h3>${table(1)}${table(2)}`);
-await editor.waitForTimeout(2200);
+await setModuleHtml(editor, "41", `<h3>Получение</h3>${table(2)}<h3>${heading}</h3>${table(1)}${table(2)}`);
 const added = await read(editor);
 console.log("EDITOR ADDED", JSON.stringify(added));
 assert.equal(rowSum(added.rows, /Forging/), 50, `вторая таблица в выбранном разделе: 50: ${JSON.stringify(added.rows)}`);

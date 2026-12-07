@@ -1,28 +1,9 @@
 import assert from "node:assert/strict";
-import os from "node:os";
 import { launchExtension, parseRangeText, openRewardPanel } from "./helpers/extension.mjs";
+import { routeEditor } from "./helpers/editor-page.mjs";
 
 const entryId = "900705";
 
-const editorHtml = `<!doctype html><html lang="ru"><body>
-  <div class="et-menu-type-value">Книги / Тестовая статья</div>
-  <div class="genshin-editor-child-page"><div class="genshin-editor-child-page-content">
-    <div class="ed-module" id="18_body">
-      <div class="ed-module-wrapper">
-        <div class="ed-module-top">
-          <div class="ed-module-title">Текст</div>
-          <div class="ed-module-btn-edit">✎</div>
-        </div>
-        <div class="ed-module-content">
-          <div class="ProseMirror">Небольшой текст статьи для проверки.</div>
-        </div>
-      </div>
-    </div>
-  </div></div>
-  <div class="ed-bottom"><div class="ed-bottom-btn">
-    <div class="et-button">Подать на проверку</div>
-  </div></div>
-</body></html>`;
 
 const apiPage = {
   id: entryId,
@@ -57,24 +38,7 @@ const { context, worker } = await launchExtension({
   settings: { autoCheck: false, grammar: false, spelling: false, terms: false }
 });
 
-await context.route("https://wiki.hoyolab.com/pc/genshin/editor/**", (route) =>
-  route.fulfill({ status: 200, contentType: "text/html; charset=utf-8", body: editorHtml })
-);
-await context.route("https://sg-act-public-api.hoyolab.com/**/entry_page_v2**", (route) =>
-  route.fulfill({
-    status: 200,
-    contentType: "application/json",
-    body: JSON.stringify({ retcode: 0, message: "OK", data: { page: apiPage } })
-  })
-);
-await context.route("https://bbs-api-os.hoyolab.com/**", (route) =>
-  route.fulfill({
-    status: 200,
-    contentType: "application/json",
-    body: JSON.stringify({ retcode: 0, message: "OK", data: { user_info: { uid: "" } } })
-  })
-);
-
+await routeEditor(context, { draft: () => apiPage, published: () => apiPage });
 const page = await context.newPage();
 const pageErrors = [];
 page.on("pageerror", (error) => pageErrors.push(error.message));
@@ -82,7 +46,6 @@ await page.goto(`https://wiki.hoyolab.com/pc/genshin/editor/${entryId}`, {
   waitUntil: "domcontentloaded",
   timeout: 60000
 });
-await page.waitForFunction(() => Boolean(document.querySelector(".ed-module")), { timeout: 30000 });
 await openRewardPanel(page);
 
 const bannerState = () =>

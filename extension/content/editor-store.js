@@ -14,7 +14,8 @@
 //   one ({} or no payload) means the type is kept elsewhere:
 // - headerChildEntryData.{story, voice, textual_research}: the blocks shown
 //   inside the Abstract (Additional Information lives only here).
-// - editDesc (empty until edited) / headerModuleData.desc: the description.
+// - editDesc (empty until edited) / headerModuleData.desc: the description;
+//   headerModuleData also holds the name, icon and filter_values.
 // - moduleEditStatus (by type) / customModuleEditStatus (by module id):
 //   which modules are open for editing.
 // - moduleIdsUsedPGCContent: modules filled with content staff pushed.
@@ -111,8 +112,13 @@
         components: [{ component_id: "customize", data: JSON.stringify({ data: (own && own.data) || "" }) }]
       });
     }
+    // The header: name, icon and filters as edited.
     const header = state.headerModuleData || {};
-    return { ...init, desc: state.editDesc || header.desc || init.desc || "", modules };
+    const own = {};
+    for (const key of ["name", "icon_url", "header_img_url", "filter_values"]) {
+      if (header[key] != null && header[key] !== "") own[key] = header[key];
+    }
+    return { ...init, ...own, desc: state.editDesc || header.desc || init.desc || "", modules };
   }
 
   // Module ids open for editing.  moduleEditStatus is keyed by component
@@ -132,6 +138,10 @@
     return [...new Set(open)];
   }
 
+  // moduleIdsUsedPGCContent: an array of ids, or an object keyed by id.
+  const staffModules = (value) =>
+    (Array.isArray(value) ? value : Object.keys(value || {}).filter((key) => value[key])).map(String);
+
   let last = "";
   function send(force) {
     if (!/\/editor\//.test(location.pathname)) return;
@@ -143,7 +153,7 @@
       page,
       initPage: state.initEntryPageData,
       open: openModules(state, page),
-      staffModules: (state.moduleIdsUsedPGCContent || []).map(String),
+      staffModules: staffModules(state.moduleIdsUsedPGCContent),
       draftLoaded: Boolean(state.draftPageData && Object.keys(state.draftPageData).length)
     });
     if (!force && message === last) return;

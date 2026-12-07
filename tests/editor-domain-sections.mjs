@@ -1,45 +1,10 @@
 import assert from "node:assert/strict";
-import os from "node:os";
-import path from "node:path";
-import { launchExtension, openRewardPanel } from "./helpers/extension.mjs";
+import { launchExtension } from "./helpers/extension.mjs";
+import { openEditor, routeEditor, setModuleData, setModuleHtml } from "./helpers/editor-page.mjs";
+import { baseInfoData, dropMaterialData } from "./helpers/page-api.mjs";
 
 const entryId = "900004";
 
-const editorHtml = `<!doctype html><html lang="ru"><body>
-  <div class="et-menu-type-value">Подземелье / Святилище мастерства</div>
-  <div class="genshin-editor-child-page"><div class="genshin-editor-child-page-content">
-    <div class="ed-module" id="10177_baseInfo">
-      <div class="ed-module-wrapper">
-        <div class="ed-module-top">
-          <div class="ed-module-title">Характеристики</div>
-          <div class="ed-module-btn-edit">✎</div>
-          <div class="ed-module-btn"><div level="1" class="et-button">Подтвердить</div></div>
-        </div>
-        <div class="ed-module-content"><div class="ProseMirror" id="attributes">Тип: Подземелье мастерства. Регион: Мондштадт.</div></div>
-      </div>
-    </div>
-    <div class="ed-module" id="20001_customize">
-      <div class="ed-module-wrapper">
-        <div class="ed-module-top">
-          <div class="ed-module-title">Подробности</div>
-          <div class="ed-module-btn-edit">✎</div>
-          <div class="ed-module-btn"><div level="1" class="et-button">Подтвердить</div></div>
-        </div>
-        <div class="ed-module-content"><div class="ProseMirror" id="props"><p>Старое описание.</p></div></div>
-      </div>
-    </div>
-    <div class="ed-module" id="10181_drop_material">
-      <div class="ed-module-wrapper">
-        <div class="ed-module-top">
-          <div class="ed-module-title">Трофеи</div>
-          <div class="ed-module-btn-edit">✎</div>
-          <div class="ed-module-btn"><div level="1" class="et-button">Подтвердить</div></div>
-        </div>
-        <div class="ed-module-content"><div class="ProseMirror" id="loot"><p></p></div></div>
-      </div>
-    </div>
-  </div></div>
-</body></html>`;
 
 const apiPage = {
   id: entryId,
@@ -51,7 +16,7 @@ const apiPage = {
     {
       id: "10177",
       name: "Характеристики",
-      components: [{ component_id: "baseInfo", data: JSON.stringify({ list: [] }) }]
+      components: [{ component_id: "baseInfo", data: baseInfoData([["Тип", "Подземелье мастерства"], ["Регион", "Мондштадт"]]) }]
     },
     {
       id: "20001",
@@ -81,32 +46,9 @@ await context.addCookies([
   { name: "mi18nLang", value: "ru-ru", domain: ".hoyolab.com", path: "/" }
 ]);
 
-await context.route("https://wiki.hoyolab.com/pc/genshin/editor/**", (route) =>
-  route.fulfill({ status: 200, contentType: "text/html; charset=utf-8", body: editorHtml })
-);
-await context.route("https://sg-act-public-api.hoyolab.com/**/entry_page_v2**", (route) =>
-  route.fulfill({
-    status: 200,
-    contentType: "application/json",
-    body: JSON.stringify({ retcode: 0, message: "OK", data: { page: apiPage } })
-  })
-);
-await context.route("https://bbs-api-os.hoyolab.com/**", (route) =>
-  route.fulfill({
-    status: 200,
-    contentType: "application/json",
-    body: JSON.stringify({ retcode: 0, message: "OK", data: { user_info: { uid: "" } } })
-  })
-);
 
-const page = await context.newPage();
-const pageErrors = [];
-page.on("pageerror", (error) => pageErrors.push(error.message));
-await page.goto(`https://wiki.hoyolab.com/pc/genshin/editor/${entryId}`, {
-  waitUntil: "domcontentloaded",
-  timeout: 60000
-});
-await openRewardPanel(page);
+await routeEditor(context, { draft: () => apiPage, published: () => apiPage });
+const { page, errors: pageErrors } = await openEditor(context, entryId);
 
 const read = () =>
   page.evaluate(() => {
@@ -148,13 +90,7 @@ const pasted = `
   <h3>Местоположение</h3>
   <p>Мондштадт, Вольфендом.</p>`;
 
-await page.evaluate((html) => {
-  document.querySelector("[id='20001_customize'] .ed-module-btn-edit")?.click();
-  document.querySelector("#props").innerHTML = html;
-  document.querySelector("[id='20001_customize'] .ed-module-btn .et-button[level='1']").click();
-}, pasted);
-
-await page.waitForTimeout(2200);
+await setModuleHtml(page, "20001", pasted);
 const afterProps = await read();
 console.log("AFTER PROPS", JSON.stringify(afterProps));
 assert.equal(
@@ -176,25 +112,17 @@ for (const [pattern, expected, loc] of [
   assert.equal(number(row.loc), loc, `${pattern}: локализация ${loc}`);
 }
 
-await page.evaluate(() => {
-  document.querySelector("[id='10177_baseInfo'] .ed-module-btn-edit")?.click();
-  document.querySelector("#attributes").textContent =
-    "Тип: Подземелье мастерства. Регион: Мондштадт. Рекомендуемый уровень: 90.";
-  document.querySelector("[id='10177_baseInfo'] .ed-module-btn .et-button[level='1']").click();
-});
-await page.waitForTimeout(2200);
+await setModuleData(
+  page,
+  "10177",
+  "baseInfo",
+  JSON.parse(baseInfoData([["Тип", "Подземелье мастерства"], ["Регион", "Мондштадт"], ["Рекомендуемый уровень", "90"]]))
+);
 const afterAttributes = await read();
 console.log("AFTER ATTRS", JSON.stringify(afterAttributes));
 assert.equal(number(afterAttributes.total), 280, `Характеристики +10: ${afterAttributes.total}`);
 
-await page.evaluate(() => {
-  document.querySelector("[id='10181_drop_material'] .ed-module-btn-edit")?.click();
-  document.querySelector("#loot").innerHTML = "<p>Новые трофеи подземелья мастерства.</p>";
-  document
-    .querySelector("[id='10181_drop_material'] .ed-module-btn .et-button[level='1']")
-    ?.click();
-});
-await page.waitForTimeout(2200);
+await setModuleData(page, "10181", "drop_material", JSON.parse(dropMaterialData(["Перо удачи", "Мора"])));
 const afterLoot = await read();
 console.log("AFTER LOOT", JSON.stringify(afterLoot));
 assert.equal(number(afterLoot.total), 300, `итог: 270 + 10 + 20 = 300: ${afterLoot.total}`);
@@ -241,8 +169,8 @@ await page.evaluate(() => {
 });
 await page.waitForTimeout(500);
 
-// The published-article view and the writer mode must use the same section
-// rules and produce the same 300 / 170.
+// The whole-article estimate uses the same section rules: the edit's
+// 300 / 170 plus the Abstract, which the edit did not change: 310 / 180.
 await page.evaluate(() => {
   const root = document.querySelector("#hwgc-root").shadowRoot;
   root?.querySelector("[data-rw-action='editor-total']")?.click();
@@ -250,8 +178,8 @@ await page.evaluate(() => {
 await page.waitForTimeout(2200);
 const whole = await read();
 console.log("WHOLE ARTICLE", JSON.stringify(whole));
-assert.equal(number(whole.total), 300, `вся статья: ожидалось 300: ${whole.total}`);
-assert.equal(number(whole.loc), 170, `локализация всей статьи: 170: ${whole.loc}`);
+assert.equal(number(whole.total), 310, `вся статья: ожидалось 310: ${whole.total}`);
+assert.equal(number(whole.loc), 180, `локализация всей статьи: 180: ${whole.loc}`);
 
 assert.deepEqual(pageErrors, [], `ошибки страницы: ${pageErrors.join("; ")}`);
 await context.close();

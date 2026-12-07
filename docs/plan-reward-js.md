@@ -65,13 +65,24 @@ mistake of unifying one layer and calling it finished.
    top of extension/content/editor-store.js. Plumbing committed: that
    MAIN-world script posts an API-shaped draft page + open modules + staff
    (PGC) modules + draft-loaded; reward.js keeps it in state.editorStore
-   (not used for scoring yet). Waiting on the owner: editor base =
-   (a) published page (= what the audit pays; recommended) or (b) today's
-   per-session Edit-click base. Then: editor modules from
-   apiPageModules(store page), delete the DOM readers, rewrite the editor
-   tests on a fake store (tests/editor-store.mjs shows the shape).
-   Unverified: which copy follows a voice-over edit; whether editDesc or
-   headerModuleData.desc follows an Abstract edit.
+   Owner chose (a) (2026-12-07): the editor pays the store draft over the
+   published page (or the «База» snapshot), as the audit does.  DONE in
+   the commit after 317df2f: computeEditorDeltaScored builds entries like
+   the audit (apiPageModules of both pages, scoringBaseFromApi), staff
+   modules measured from their first pushed state (baseline.staff), Edit/
+   Confirm click tracking, notification/rejected-import handlers, draft
+   detection, confirmedRewards/floor and the network observer deleted.
+   Editor tests run on tests/helpers/editor-page.mjs (fake store); tests of
+   deleted behaviour removed.  Found on the way: raw length compared
+   serialisations (payloadLength), Abstract filters/icon as a page
+   signature (editor and audit), author ids and filters from the draft.
+   Live table-width warning still read from the editor DOM (before Confirm).
+   Still to verify on the real editor: Abstract description and voice-over
+   edits reach the draft; filter_values shape in headerModuleData equals
+   the API's; moduleIdsUsedPGCContent shape.
+   Next in step 2: the DOM readers are now used only by the article view's
+   fallback (API page not loaded) — decide: delete them and show "page
+   data unavailable" instead.
    Original idea: Feed the editor's module HTML through the API
    reader (`extractContent` / markup path) and delete the DOM twins
    (`mediaEntriesInElement`/`InDoc`, `countMentionRowsInElement`/`InDoc`,

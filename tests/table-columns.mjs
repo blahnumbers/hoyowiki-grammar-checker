@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import os from "node:os";
 import path from "node:path";
 import { launchExtension, openRewardPanel } from "./helpers/extension.mjs";
+import { routeEditor } from "./helpers/editor-page.mjs";
 
 const entryId = "900904";
 
@@ -39,8 +40,9 @@ const bodyView = `<!doctype html><html lang="ru"><head><title>Таблицы - H
 </main>
 </body></html>`;
 
-const bodyEditor = `<!doctype html><html lang="ru"><body>
-  <div class="et-menu-type-value">Книги / Тестовая статья</div>
+// The editor's own markup (the extension reads column widths from it while
+// a column is dragged); the draft itself is in the editor's store.
+const editorModules = `
   <div class="genshin-editor-child-page"><div class="genshin-editor-child-page-content">
     <div class="ed-module" id="18_body">
       <div class="ed-module-wrapper">
@@ -51,8 +53,7 @@ const bodyEditor = `<!doctype html><html lang="ru"><body>
         <div class="ed-module-content"><div class="ProseMirror" id="body">${shiftedTable}</div></div>
       </div>
     </div>
-  </div></div>
-</body></html>`;
+  </div></div>`;
 
 const apiPage = {
   id: entryId,
@@ -84,25 +85,7 @@ await context.addCookies([
 await context.route(`https://wiki.hoyolab.com/pc/genshin/entry/${entryId}**`, (route) =>
   route.fulfill({ status: 200, contentType: "text/html; charset=utf-8", body: bodyView })
 );
-await context.route(`https://wiki.hoyolab.com/pc/genshin/editor/${entryId}**`, (route) =>
-  route.fulfill({ status: 200, contentType: "text/html; charset=utf-8", body: bodyEditor })
-);
-await context.route(
-  "https://sg-act-public-api.hoyolab.com/hoyowiki/genshin/wapi/entry_page_v2**",
-  (route) =>
-    route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify({ retcode: 0, message: "OK", data: { page: apiPage } })
-    })
-);
-await context.route("https://bbs-api-os.hoyolab.com/**", (route) =>
-  route.fulfill({
-    status: 200,
-    contentType: "application/json",
-    body: JSON.stringify({ retcode: 0, message: "OK", data: { user_info: { uid: "" } } })
-  })
-);
+await routeEditor(context, { draft: () => apiPage, published: () => apiPage, extraHtml: editorModules });
 
 async function openReward(url) {
   const page = await context.newPage();
