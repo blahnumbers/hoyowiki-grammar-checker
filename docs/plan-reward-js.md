@@ -36,7 +36,8 @@ mistake of unifying one layer and calling it finished.
 ## Steps
 
 0. [x] Dead code (ESLint no-unused-vars, repeated): −248 lines, cbd25ef.
-1. [ ] **One orchestrator.** `scoreArticle(input)` does: module loop over
+1. [x] **One orchestrator.** Done: 815f02c (article), 04293d0 (editor,
+   audit), cf05aea (dead panel inputs), then shared totals/row rendering. `scoreArticle(input)` does: module loop over
    `{module, base}` entries → `scoreModuleEdit` → check-list steps (one
    implementation each: Game Mechanics, quest dialogue, lore) → totals
    (original, localization, mixed by translation toggles). One result shape.
@@ -90,8 +91,32 @@ anything that changes a number goes to the owner.
 
 ## Decisions
 
-- (none yet)
+Step 1 (2026-12-07), each by an existing owner rule:
+
+- Quest Dialogue is scored like any module; a check-list dialogue amount
+  replaces the rows of a changed Dialogue module (all modes). No module, no
+  amount. Without an amount it is paid its rate ("no pays-nothing cases").
+- The dialogue amount sits on the real Dialogue module, not a virtual one.
+- No virtual "Lore (check list)" module (a check-list amount needs its
+  section, owner 2026-12-07).
+- Game Mechanics whole-article amount: on a first fill, in every mode
+  (editor: nothing published yet).
+- "Filled Abstract/Attributes changed = 10" lives in scoreModuleEdit.
+- The shared warnings (no rates, unrecognised, duplicates, loc > orig, lore
+  heuristic) show in every mode.
+- Lore modules in lore mode are paid only by loreResults (rate rows dropped).
+
+Mode-specific, kept in adapters on purpose: editor base choice, held
+(open) and floor (confirmed) scores; audit's HoYoWiki suggestion for an
+unchanged module whose type the moderator picks, the author's Abstract
+self-score, manual audit scores/types; article view's include toggle,
+error-correction mode (flat 10), Ascend reuse toggle.
 
 ## Open questions for the owner
 
-- (fill in as found)
+- (none yet)
+
+## Notes
+
+- tests/e2e.mjs runs against the live wiki (not fixtures): slow and flaky
+  (failed once in step 1, passed alone). Replace with fixtures in step 5.

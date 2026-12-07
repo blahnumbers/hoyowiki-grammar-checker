@@ -4351,8 +4351,6 @@
     return {
       totalMin: roundReward(min),
       totalMax: roundReward(max),
-      originalMin: roundReward(min),
-      originalMax: roundReward(max),
       localizationMin: roundReward(locMin),
       localizationMax: roundReward(locMax),
       mixedMin: roundReward(mixedMin),
@@ -10442,6 +10440,37 @@
       </div>`;
   }
 
+  // A module's rows, with a subheading where a section of it starts.
+  function ruleRowsHtml(module, rows) {
+    let lastSubsection = null;
+    return rows
+      .map((row) => {
+        let subhead = "";
+        if (row.subsection && row.subsection.key !== lastSubsection) {
+          lastSubsection = row.subsection.key;
+          subhead = `<div class="hwgc-rw-subhead">${escapeHtml(row.subsection.title)}</div>`;
+        }
+        return subhead + ruleRow(module, row.rule, row);
+      })
+      .join("");
+  }
+
+  // The totals of the article view and the editor.  The original and the
+  // localization are always shown; when modules are marked as a translation,
+  // the mixed "Сумма" is shown as well, never instead of the localization.
+  function totalsHtml(computed) {
+    const total = (kind, min, max, label) =>
+      `<div class="hwgc-rw-total ${kind}" data-rw-min="${Number(min) || 0}" data-rw-max="${Number(max) || 0}">${fmtRange(
+        min,
+        max
+      )}<small>${escapeHtml(label)}</small></div>`;
+    return [
+      computed.anyTranslation ? total("sum", computed.mixedMin, computed.mixedMax, t("res.sum", "Сумма")) : "",
+      total("orig", computed.totalMin, computed.totalMax, t("res.original", "оригинал")),
+      total("loc", computed.localizationMin, computed.localizationMax, t("res.localization", "локализация"))
+    ].join("");
+  }
+
   function moduleCard(moduleComputed) {
     const module = moduleComputed.module;
     const mode = MODES[state.mode] || MODES.first;
@@ -10496,17 +10525,7 @@
         included ? t("module.included", "учтён") : t("module.excluded", "отключён")
       )}</div>`;
     } else if (rows.length) {
-      let lastSubsection = null;
-      body = rows
-        .map((row) => {
-          let subhead = "";
-          if (row.subsection && row.subsection.key !== lastSubsection) {
-            lastSubsection = row.subsection.key;
-            subhead = `<div class="hwgc-rw-subhead">${escapeHtml(row.subsection.title)}</div>`;
-          }
-          return subhead + ruleRow(module, row.rule, row);
-        })
-        .join("");
+      body = ruleRowsHtml(module, rows);
     } else {
       const hint = state.ruleHints[module.key] || "";
       const sections = hintSectionsFor(state.analysis && state.analysis.menu);
@@ -10626,17 +10645,7 @@
   function editorModuleCard(moduleComputed) {
     const module = moduleComputed.module;
     const translation = state.translation[module.key] === true;
-    let lastSubsection = null;
-    const rows = moduleComputed.rows
-      .map((row) => {
-        let subhead = "";
-        if (row.subsection && row.subsection.key !== lastSubsection) {
-          lastSubsection = row.subsection.key;
-          subhead = `<div class="hwgc-rw-subhead">${escapeHtml(row.subsection.title)}</div>`;
-        }
-        return subhead + ruleRow(module, row.rule, row);
-      })
-      .join("");
+    const rows = ruleRowsHtml(module, moduleComputed.rows);
     return `
       <article class="hwgc-rw-mod" data-rw-module="${escapeAttr(module.key)}">
         <div class="hwgc-rw-mod-head">
@@ -10709,22 +10718,8 @@
       .filter(Boolean)
       .join(" · ");
 
-    const summaryTotal = computed.anyTranslation
-      ? `<div class="hwgc-rw-total sum" data-rw-min="${Number(computed.mixedMin) || 0}" data-rw-max="${Number(computed.mixedMax) || 0}">${fmtRange(
-          computed.mixedMin,
-          computed.mixedMax
-        )}<small>${escapeHtml(t("res.sum", "Сумма"))}</small></div>`
-      : "";
     summary.innerHTML = `
-      ${summaryTotal}
-      <div class="hwgc-rw-total orig" data-rw-min="${Number(computed.totalMin) || 0}" data-rw-max="${Number(computed.totalMax) || 0}">${fmtRange(
-          computed.totalMin,
-          computed.totalMax
-        )}<small>${escapeHtml(t("res.original", "Оригинал"))}</small></div>
-      <div class="hwgc-rw-total loc" data-rw-min="${Number(computed.localizationMin) || 0}" data-rw-max="${Number(computed.localizationMax) || 0}">${fmtRange(
-          computed.localizationMin,
-          computed.localizationMax
-        )}<small>${escapeHtml(t("res.localization", "Локализация"))}</small></div>
+      ${totalsHtml(computed)}
       <div class="hwgc-rw-break">
         <span>${escapeHtml(t("editor.modules", "Модулей с добавлениями"))}: <b>${computed.modules.length}</b></span>
         <span>${escapeHtml(t("editor.baseline", "База"))}: <b>${escapeHtml(
@@ -10732,9 +10727,8 @@
         )}</b></span>
       </div>`;
 
-    // The site's "Самооценка редактора" dialog scores the current submission.
-    // Compare it with the reward for the current edit: computeEditorDelta
-    // stores the edit total in totalMin, not originalMin.
+    // The site's "Самооценка редактора" dialog scores the current submission:
+    // compare it with the reward for the current edit.
     const editReward = Number(computed.totalMin) || 0;
     state.lastEditReward = editReward;
     state.siteExpected = editReward;
@@ -10981,8 +10975,8 @@
       const expected = computeAnalysis();
       if (
         expected &&
-        expected.originalMin > 0 &&
-        computed.originalMin > expected.originalMin * 1.1 + 0.001
+        expected.totalMin > 0 &&
+        computed.totalMin > expected.totalMin * 1.1 + 0.001
       ) {
         warnings.push(
           t(
@@ -11036,29 +11030,10 @@
         )
     ].join("");
 
-    // The original and the full localization totals are always visible.
-    // When modules are marked as localization, the mixed "Сумма" is shown in
-    // addition, but it never replaces the localization total.
-    summary.innerHTML = `
-      ${
-        computed.anyTranslation
-          ? `<div class="hwgc-rw-total sum" data-rw-min="${Number(computed.mixedMin) || 0}" data-rw-max="${Number(computed.mixedMax) || 0}">${fmtRange(
-        computed.mixedMin,
-        computed.mixedMax
-      )}<small>${escapeHtml(t("res.sum", "Сумма"))}</small></div>`
-          : ""
-      }
-      <div class="hwgc-rw-total orig" data-rw-min="${Number(computed.originalMin) || 0}" data-rw-max="${Number(computed.originalMax) || 0}">${fmtRange(
-        computed.originalMin,
-        computed.originalMax
-      )}<small>${escapeHtml(t("res.original", "оригинал"))}</small></div>
-      <div class="hwgc-rw-total loc" data-rw-min="${Number(computed.localizationMin) || 0}" data-rw-max="${Number(computed.localizationMax) || 0}">${fmtRange(
-        computed.localizationMin,
-        computed.localizationMax
-      )}<small>${escapeHtml(t("res.localization", "локализация"))}</small></div>`;
+    summary.innerHTML = totalsHtml(computed);
 
     const warnings = warningList(computed);
-    state.siteExpected = Number(computed.originalMin) || 0;
+    state.siteExpected = Number(computed.totalMin) || 0;
     fillBanner(banner, warnings, computed);
     updateSiteWarning();
 
@@ -11228,8 +11203,8 @@
     const origTotal = summary.querySelector(".hwgc-rw-total.orig");
     if (origTotal) {
       origTotal.innerHTML = `${fmtRange(
-        computed.originalMin,
-        computed.originalMax
+        computed.totalMin,
+        computed.totalMax
       )}<small>${escapeHtml(t("res.original", "оригинал"))}</small>`;
     }
     const locTotal = summary.querySelector(".hwgc-rw-total.loc");
