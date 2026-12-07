@@ -4079,6 +4079,19 @@
       rows.push(...gained);
     }
 
+    // Abstract and Attributes pay their first fill (20 in TCG); any change
+    // to them once filled is their own amount, 10 / 10 (owner, 2026-12-05).
+    const attributes = isAttributesModule(module);
+    const topSectionFilled =
+      contentHasData(base.content) || Boolean(base.signature && module.signature);
+    if ((isAbstract || attributes) && topSectionFilled && changed) {
+      const rate = attributes ? ATTRIBUTES_RATE : ABSTRACT_RATE;
+      const label = attributes ? "Attributes" : "Icons & Description";
+      const row = flatRow(module, "edit-top-section-10", label, 1, rate.reward, rate.localization);
+      rows.length = 0;
+      rows.push({ ...row, key: `edit|${module.key}|top-section-10` });
+    }
+
     if (!rows.length && changed) {
       let row = null;
       if (isAbstract) {
@@ -4107,6 +4120,286 @@
       signatureChanged,
       correctionsOnly
     };
+  }
+
+  // ------------------------------------------------------------------ //
+  // Scoring an article: the one orchestration for the article view, the
+  // editor and the audit.  A mode only builds the entries (each module and
+  // the state it is measured against) and shows the result.
+  //
+  // entries, in page order: { module, scoring, base, hold, floor, unpaid,
+  //   localizationAsOriginal }
+  //   module   the module as the mode shows it (title, key, counts)
+  //   scoring  the module as it is scored, when read differently (the
+  //            article view scores the published API module); else module
+  //   base     the state it is measured against; emptyScoringBase() for a
+  //            first fill
+  //   hold     { rows, delta, min, max, locMin, locMax }: shown as it is,
+  //            not scored (the editor's module open for editing)
+  //   floor    the same shape: the score already paid; never pay less
+  //   unpaid   shown, not paid (switched off, staff notice)
+  //   localizationAsOriginal  Ascend filled from another language
+  // firstFill: the article had no content before (Game Mechanics: the
+  // check list pays the whole article).
+  //
+  // Returns { modules: items, wholeArticle, warnings, ...articleTotals }.
+  // An item: { module, entry, rows, delta, changed, min, max, locMin,
+  // locMax, checklist, loreWords }.
+  // ------------------------------------------------------------------ //
+  function scoreArticle({ menu, modules, entries, checklist, specialLore, firstFill, domainType }) {
+    const candidates = candidatesFor(menu);
+    const warnings = [];
+    if (!candidates.length) {
+      warnings.push(
+        menu
+          ? `${t("warn.noRates", "Для этой категории в правилах 2.2 нет ставок.")} (${menu})`
+          : t("warn.noCategory", "Категория статьи не определена — выберите её вручную.")
+      );
+    }
+    const items = [];
+    const loreMode = Boolean((checklist && checklist.kind === "lore") || specialLore);
+    for (const entry of entries) {
+      const module = entry.module;
+      let item;
+      if (entry.hold) {
+        item = { ...entry.hold, rows: entry.hold.rows || [], changed: false, held: true };
+      } else if (entry.unpaid) {
+        item = { rows: [], delta: null, changed: false };
+      } else {
+        const edit = scoreModuleEdit({
+          module: entry.scoring || module,
+          base: entry.base,
+          menu,
+          modules,
+          candidates,
+          domainType
+        });
+        let rows = edit.rows;
+        // Lore is paid by words or from the check list (below), not by rate.
+        if (loreMode && moduleLoreKind({ module }, menu)) rows = [];
+        if (entry.localizationAsOriginal) {
+          rows = rows.map((row) => ({ ...row, reward: { ...row.localization } }));
+        }
+        item = {
+          rows,
+          delta: edit.moduleDelta,
+          changed: hasAnyDelta(edit.moduleDelta) || edit.signatureChanged
+        };
+      }
+      item.module = module;
+      item.entry = entry;
+      if (!item.held) sumItemRows(item);
+      items.push(item);
+
+      const fallbackOnly = item.rows.every((row) => row.rule && row.rule.id === "base-edit");
+      if (
+        item.changed &&
+        fallbackOnly &&
+        !module.virtual &&
+        !module.abstract &&
+        !isAttributesModule(module) &&
+        !isGalleryModule(module) &&
+        !(loreMode && moduleLoreKind({ module }, menu))
+      ) {
+        warnings.push(
+          `${t("warn.unrecognized", "Раздел не распознан и не оценён")}: ${
+            module.title || module.titleEn || module.id || "?"
+          }`
+        );
+      }
+    }
+
+    // Game Mechanics: on a first fill the check list is the whole article's
+    // reward, the same for the original and the localization.
+    if (firstFill && checklist && checklist.kind === "game_mechanics") {
+      const total = roundReward(checklistOnlyTotal(checklist));
+      const label = `${checklist.sheet} — ${t("checklist.wholeArticle", "вся статья")}`;
+      for (const item of items) setItemRows(item, []);
+      const module = checklistModule(`checklist-${checklist.sheet}`, label, checklist.sheet);
+      const item = { module, entry: { module }, delta: null, changed: true, checklist: true };
+      setItemRows(item, [checklistRow(module.key, label, total)]);
+      items.push(item);
+      return { modules: items, wholeArticle: true, warnings, ...articleTotals(items) };
+    }
+
+    // Quests: a changed Dialogue module is paid the check list's dialogue
+    // amount instead of its rows, split by their size when there are
+    // several.  No dialogue module, no dialogue amount (owner, 2026-12-07).
+    const dialogueAmount =
+      checklist && checklist.kind === "quest"
+        ? roundReward(checklistTotal(checklist.rows, "dialogue"))
+        : 0;
+    if (dialogueAmount) {
+      const dialogue = items.filter(
+        (item) =>
+          item.changed &&
+          !item.entry.unpaid &&
+          (isDialogueModule(item.module) || isDialogueComputed(item))
+      );
+      const weights = dialogue.map((item) => Math.max(1, item.max || 0));
+      const weightSum = weights.reduce((sum, value) => sum + value, 0);
+      let remaining = dialogueAmount;
+      dialogue.forEach((item, index) => {
+        const value =
+          index === dialogue.length - 1
+            ? remaining
+            : Math.round((dialogueAmount * weights[index]) / weightSum);
+        remaining -= value;
+        const label = t("checklist.dialogue", "Dialogue (check list)");
+        setItemRows(item, [checklistRow(`checklist-dialogue|${item.module.key}`, label, value)]);
+        item.checklist = true;
+      });
+    }
+
+    // Lore: by words for the special lore author, else from the check
+    // list's Lore sheet (loreResults).
+    for (const result of loreResults(
+      items.filter((item) => !item.held && !item.entry.unpaid && !item.module.virtual),
+      menu,
+      checklist,
+      specialLore
+    )) {
+      setItemRows(result.item, [result.row]);
+      result.item.checklist = true;
+      result.item.loreWords = result.words;
+    }
+    const loreSheet =
+      checklist && checklist.kind === "lore"
+        ? checklist.rows.some((row) => !row.kind || row.kind === "lore")
+        : false;
+    if (
+      loreSheet &&
+      items.some(
+        (item) =>
+          !item.module.virtual &&
+          item.module.textLength > 1500 &&
+          (item.module.images || 0) >= 3 &&
+          !item.rows.length
+      )
+    ) {
+      // A large text block with images is often lore even when no rule
+      // matched it; ask the writer to check the Lore sheet.
+      warnings.push(
+        t(
+          "warn.loreHeuristic",
+          "A large text block with images may be lore. Check its reward in the Lore sheet."
+        )
+      );
+    }
+
+    for (const item of items) {
+      const floor = item.entry.floor;
+      if (!floor || item.held) continue;
+      if (!item.rows.length) {
+        setItemRows(item, floor.rows || []);
+        Object.assign(item, { min: floor.min, max: floor.max, locMin: floor.locMin, locMax: floor.locMax });
+      } else {
+        item.min = Math.max(item.min, floor.min);
+        item.max = Math.max(item.max, floor.max);
+        item.locMin = Math.max(item.locMin, floor.locMin);
+        item.locMax = Math.max(item.locMax, floor.locMax);
+      }
+    }
+
+    // Invariants: a row key is unique, and the localization never exceeds
+    // the original.
+    const seenRowKeys = new Set();
+    let duplicateRows = 0;
+    for (const item of items) {
+      for (const row of item.rows) {
+        const key = row.key || `${item.module.key}|${row.rule && row.rule.id}`;
+        if (seenRowKeys.has(key)) duplicateRows += 1;
+        else seenRowKeys.add(key);
+      }
+    }
+    if (duplicateRows) {
+      warnings.push(`${t("warn.duplicateRows", "Дублирующиеся строки награды")}: ${duplicateRows}`);
+    }
+    const totals = articleTotals(items);
+    if (totals.localizationMax > totals.totalMax) {
+      warnings.push(
+        t("warn.localizationAboveOriginal", "Локализация больше оригинала — проверьте строки вручную.")
+      );
+    }
+    return { modules: items, wholeArticle: false, warnings, ...totals };
+  }
+
+  function sumItemRows(item) {
+    item.min = item.max = item.locMin = item.locMax = 0;
+    for (const row of item.rows) {
+      item.min += row.reward.min;
+      item.max += row.reward.max;
+      item.locMin += row.localization.min;
+      item.locMax += row.localization.max;
+    }
+    return item;
+  }
+
+  function setItemRows(item, rows) {
+    item.rows = rows;
+    return sumItemRows(item);
+  }
+
+  // A row paid a fixed amount from the check list (or by words), the same
+  // for the original and the localization unless given.
+  function checklistRow(key, label, reward, localization = reward) {
+    const id = key.split("|")[0];
+    return {
+      rule: {
+        id,
+        sections: [label],
+        reward: { variants: [{ unit: "flat", min: reward, max: reward }] },
+        localization: { variants: [{ unit: "flat", min: localization, max: localization }] }
+      },
+      key,
+      quantity: 1,
+      reward: { min: reward, max: reward },
+      localization: { min: localization, max: localization }
+    };
+  }
+
+  function checklistModule(key, title, titleEn) {
+    return { key, id: "", virtual: true, title, titleEn, subsections: [] };
+  }
+
+  // Totals of scored items, rounded up to a full ten.  "Mixed" pays the
+  // modules marked as a translation their localization value.
+  function articleTotals(items) {
+    let min = 0;
+    let max = 0;
+    let locMin = 0;
+    let locMax = 0;
+    let mixedMin = 0;
+    let mixedMax = 0;
+    let anyTranslation = false;
+    for (const item of items) {
+      const translation = state.translation[item.module.key] === true;
+      if (translation) anyTranslation = true;
+      min += item.min;
+      max += item.max;
+      locMin += item.locMin;
+      locMax += item.locMax;
+      mixedMin += translation ? item.locMin : item.min;
+      mixedMax += translation ? item.locMax : item.max;
+    }
+    return {
+      totalMin: roundReward(min),
+      totalMax: roundReward(max),
+      originalMin: roundReward(min),
+      originalMax: roundReward(max),
+      localizationMin: roundReward(locMin),
+      localizationMax: roundReward(locMax),
+      mixedMin: roundReward(mixedMin),
+      mixedMax: roundReward(mixedMax),
+      anyTranslation
+    };
+  }
+
+  // An article's description (Abstract, module 0) as module content.
+  function descContent(desc) {
+    const html = String(desc || "");
+    const text = html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+    return { ...emptyContent(), text, rawLength: html.length, textLen: text.length };
   }
 
   // The result carries `sectionFlags`: headings this revision has that the
@@ -10202,20 +10495,10 @@
     const analysis = state.analysis;
     if (!analysis) return null;
     const mode = MODES[state.mode] || MODES.first;
-    const candidates = candidatesFor(analysis.menu);
-    const checklistRows = checklistFor(analysis.entryId);
-    const checklist = checklistScope(checklistRows);
-    const checklistOnly = Boolean(checklist && checklist.kind === "game_mechanics");
-    const modules = [];
-    let contentMin = 0;
-    let contentMax = 0;
-    let localizationMin = 0;
-    let localizationMax = 0;
+    const checklist = checklistScope(checklistFor(analysis.entryId));
     const warnings = [];
     const tableWarnings = currentTableColumnWarnings();
-    if (tableWarnings.length) {
-      warnings.push(tableColumnsWarningText(tableWarnings));
-    }
+    if (tableWarnings.length) warnings.push(tableColumnsWarningText(tableWarnings));
     const quoteWarning = typographicQuoteWarning(
       [
         ...(analysis.modules || []).map((module) =>
@@ -10226,439 +10509,44 @@
     );
     if (quoteWarning) warnings.push(quoteWarning);
 
-    if (!candidates.length) {
-      warnings.push(
-        analysis.menu
-          ? `${t(
-              "warn.noRates",
-              "Для этой категории в правилах 2.2 нет ставок."
-            )} (${analysis.menu})`
-          : t(
-              "warn.noCategory",
-              "Категория статьи не определена — выберите её вручную."
-            )
-      );
-    }
-
-    // Game Mechanics: the check list is the whole article reward.  The value
-    // is duplicated into both variants (original and localization).
-    if (checklistOnly) {
-      const total = roundReward(checklistOnlyTotal(checklist));
-      const label = `${checklist.sheet} — вся статья`;
-      const rule = {
-        id: `checklist-${checklist.sheet}`,
-        sections: [label],
-        reward: { variants: [{ unit: "flat", min: total, max: total }] },
-        localization: { variants: [{ unit: "flat", min: total, max: total }] }
-      };
-      const module = {
-        key: `checklist-${checklist.sheet}`,
-        id: "",
-        virtual: true,
-        title: label,
-        titleEn: checklist.sheet,
-        subsections: []
-      };
-      modules.push({
-        module,
-        included: true,
-        rows: [
-          {
-            rule,
-            key: `checklist-${checklist.sheet}`,
-            quantity: 1,
-            reward: { min: total, max: total },
-            localization: { min: total, max: total }
-          }
-        ],
-        min: total,
-        max: total,
-        locMin: total,
-        locMax: total,
-        checklist: true
-      });
-      return {
-        analysis,
-        mode,
-        candidates,
-        modules,
-        contentMin: total,
-        contentMax: total,
-        localizationMin: total,
-        localizationMax: total,
-        mixedMin: total,
-        mixedMax: total,
-        anyTranslation: false,
-        totalMin: total,
-        totalMax: total,
-        originalMin: total,
-        originalMax: total,
-        checklist,
-        checklistOnly: false,
-        wholeArticle: true,
-        warnings
-      };
-    }
-
-    const specialLore = isSpecialLoreAuthor();
-    const domainType =
-      analysis.menu === "Domain" ? domainTypeForAnalysis(analysis) : "";
     // The published page as the API gives it (not in the editor, where the
-    // draft on screen is the article).
+    // draft on screen is the article), measured against nothing: a first fill.
     const apiPage = !isEditMode() && state.entryData ? state.entryData.page || null : null;
-    // A quest's Dialogue module is paid from the check list, not module by
-    // module; remember whether the page has one with content.
-    let questDialoguePresent = false;
-    for (const module of analysis.modules) {
-      if (isQuestMenu(analysis.menu) && isDialogueModule(module)) {
-        if (moduleHasContent(module)) questDialoguePresent = true;
-        continue;
-      }
+    const entries = analysis.modules.map((module) => {
       const included = state.include[module.key] !== false;
-      const rows = [];
-      let moduleMin = 0;
-      let moduleMax = 0;
-      let moduleLocMin = 0;
-      let moduleLocMax = 0;
-      const loreKind = moduleLoreKind({ module }, analysis.menu);
-      const isLoreModule = Boolean(
-        loreKind &&
-          ((checklist && checklist.kind === "lore") || specialLore)
-      );
-      const hasContent = moduleHasContent(module);
       const staffZero =
-        state.staffZero[module.key] === true ||
-        state.notificationModules[module.key] === true;
-      const ascendReuse = ascendReuseEnabled(module);
-
-      if (included && hasContent && !staffZero) {
-        if (!mode.useRules) {
-          moduleMin = state.mode === "unpublished" ? 100 : 10;
-          moduleMax = moduleMin;
-          moduleLocMin = moduleMin;
-          moduleLocMax = moduleMin;
-        } else if (!isLoreModule) {
-          // The one scorer: this page as the first fill of the module (lore
-          // paid from the check list or by words is filled in below).
-          const scored = scoreModuleEdit({
-            module: pageScoringModule(module, apiPage),
-            base: emptyScoringBase(),
-            menu: analysis.menu,
-            modules: analysis.modules,
-            candidates,
-            domainType
-          }).rows;
-          for (const row of scored) {
-            rows.push(row);
-            moduleMin += row.reward.min;
-            moduleMax += row.reward.max;
-            moduleLocMin += row.localization.min;
-            moduleLocMax += row.localization.max;
-          }
-          if (!rows.length) {
-            const manual = Math.max(0, Number(state.manual[module.key]) || 0);
-            if (manual) {
-              moduleMin += manual;
-              moduleMax += manual;
-              moduleLocMin += manual;
-              moduleLocMax += manual;
-            }
-          }
-        }
-      }
-
-      // Rows of the base edit reward only: no rate recognised the module.
-      const baseFallback = rows.length > 0 && rows.every((row) => row.rule && row.rule.id === "base-edit");
-
-      // Ascend with "use existing content in another language" is a
-      // localization reward, not an original one.
-      if (ascendReuse && isAscendModule(module)) {
-        for (const row of rows) {
-          row.reward = { min: row.localization.min, max: row.localization.max };
-        }
-        moduleMin = moduleLocMin;
-        moduleMax = moduleLocMax;
-      }
-
-      if (
-        included &&
-        hasContent &&
-        (baseFallback || !rows.length) &&
-        !module.virtual &&
-        (module.textLength || 0) > 0 &&
-        !module.abstract &&
-        !isAttributesModule(module) &&
-        !/^gallery$/i.test(String(module.titleEn || module.title || "").trim())
-      ) {
-        warnings.push(
-          `${t("warn.unrecognized", "Раздел не распознан и не оценён")}: ${
-            module.title || module.titleEn || module.id || "?"
-          }`
-        );
-      }
-
-      if (!moduleIsPresent(module, rows, moduleMin)) continue;
-
-      contentMin += moduleMin;
-      contentMax += moduleMax;
-      localizationMin += moduleLocMin;
-      localizationMax += moduleLocMax;
-      modules.push({
+        state.staffZero[module.key] === true || state.notificationModules[module.key] === true;
+      const paid = included && !staffZero && moduleHasContent(module);
+      return {
         module,
-        included,
-        rows,
-        manual: Math.max(0, Number(state.manual[module.key]) || 0),
-        min: moduleMin,
-        max: moduleMax,
-        locMin: moduleLocMin,
-        locMax: moduleLocMax,
-        checklistLore: isLoreModule
-      });
-    }
-
-    // Quests: the check list applies to the Dialogues section only.  The rest
-    // of the article is counted module by module.  Dialogue value is the same
-    // for the original and the localization.
-    if (checklist && checklist.kind === "quest") {
-      const dialogue = roundReward(checklistTotal(checklistRows, "dialogue"));
-      if (dialogue > 0) {
-        // Replace the rule-based dialogue reward with the check-list value;
-        // adding it on top would count dialogues twice.
-        const dialogueModules = modules.filter(isDialogueComputed);
-        if (dialogueModules.length) {
-          const weights = dialogueModules.map((row) => Math.max(1, row.max || 0));
-          const weightSum = weights.reduce((sum, value) => sum + value, 0);
-          let remaining = dialogue;
-          dialogueModules.forEach((row, index) => {
-            const value =
-              index === dialogueModules.length - 1
-                ? remaining
-                : Math.round((dialogue * weights[index]) / weightSum);
-            remaining -= value;
-            contentMin -= row.min;
-            contentMax -= row.max;
-            localizationMin -= row.locMin;
-            localizationMax -= row.locMax;
-            row.rows = [
-              {
-                rule: {
-                  id: `checklist-dialogue-${index}`,
-                  sections: [t("checklist.dialogue", "Dialogue (check list)")],
-                  reward: { variants: [{ unit: "flat", min: value, max: value }] },
-                  localization: {
-                    variants: [{ unit: "flat", min: value, max: value }]
-                  }
-                },
-                key: "checklist-dialogue",
-                quantity: 1,
-                reward: { min: value, max: value },
-                localization: { min: value, max: value }
-              }
-            ];
-            row.min = value;
-            row.max = value;
-            row.locMin = value;
-            row.locMax = value;
-            row.checklist = true;
-            contentMin += value;
-            contentMax += value;
-            localizationMin += value;
-            localizationMax += value;
-          });
-        } else if (questDialoguePresent) {
-          // Only for an article that has dialogue: the check list names the
-          // amount, not whether the section was written (6402 has no
-          // Dialogue section and was paid 60).
-          const rule = {
-            id: "checklist-dialogue",
-            sections: [t("checklist.dialogue", "Dialogue (check list)")],
-            reward: { variants: [{ unit: "flat", min: dialogue, max: dialogue }] },
-            localization: { variants: [{ unit: "flat", min: dialogue, max: dialogue }] }
-          };
-          const module = {
-            key: "checklist-dialogue",
-            id: "",
-            virtual: true,
-            title: "Диалоги (чек-лист)",
-            titleEn: "Dialogue",
-            subsections: []
-          };
-          modules.push({
-            module,
-            included: true,
-            rows: [
-              {
-                rule,
-                key: "checklist-dialogue",
-                quantity: 1,
-                reward: { min: dialogue, max: dialogue },
-                localization: { min: dialogue, max: dialogue }
-              }
-            ],
-            min: dialogue,
-            max: dialogue,
-            locMin: dialogue,
-            locMax: dialogue,
-            checklist: true
-          });
-          contentMin += dialogue;
-          contentMax += dialogue;
-          localizationMin += dialogue;
-          localizationMax += dialogue;
-        }
-      }
-    }
-
-    // Lore-kind sections: paid from the check list's "Lore" sheet, or by
-    // words for the special lore author.  The calculation is shared with the
-    // editor and the moderator audit (loreResults).
-    const loreChecklist = checklist && checklist.kind === "lore" ? checklist : null;
-    if (loreChecklist || specialLore) {
-      const lore = loreResults(
-        modules.filter(
-          (item) => !item.module.virtual && item.included && moduleHasContent(item.module)
-        ),
-        analysis.menu,
-        loreChecklist,
-        specialLore
-      );
-      for (const result of lore) {
-        const item = result.item;
-        contentMin += result.reward - item.min;
-        contentMax += result.reward - item.max;
-        localizationMin += result.localization - item.locMin;
-        localizationMax += result.localization - item.locMax;
-        item.rows = [result.row];
-        item.min = result.reward;
-        item.max = result.reward;
-        item.locMin = result.localization;
-        item.locMax = result.localization;
-        item.checklist = true;
-      }
-      const loreRows = loreChecklist
-        ? checklistRows.filter((row) => !row.kind || row.kind === "lore")
-        : [];
-      if (loreRows.length) {
-        const loreLabel = t("checklist.lore", "Lore (check list)");
-        // A large text block with images is often lore even when no rule
-        // matched it; ask the writer to check the Lore sheet.
-        if (
-          modules.some(
-            (item) =>
-              !item.module.virtual &&
-              item.module.textLength > 1500 &&
-              (item.module.images || 0) >= 3 &&
-              !(item.rows || []).length
-          )
-        ) {
-          warnings.push(
-            t(
-              "warn.loreHeuristic",
-              "A large text block with images may be lore. Check its reward in the Lore sheet."
-            )
-          );
-        }
-        if (!lore.length && !specialLore) {
-          const total = roundReward(loreRowValue(loreRows, "lore"));
-          if (total > 0) {
-            const rule = {
-              id: "checklist-lore",
-              sections: [loreLabel],
-              reward: { variants: [{ unit: "flat", min: total, max: total }] },
-              localization: { variants: [{ unit: "flat", min: total, max: total }] }
-            };
-            modules.push({
-              module: {
-                key: "checklist-lore",
-                id: "",
-                virtual: true,
-                title: loreLabel,
-                titleEn: "Lore",
-                subsections: []
-              },
-              included: true,
-              rows: [
-                {
-                  rule,
-                  key: "checklist-lore",
-                  quantity: 1,
-                  reward: { min: total, max: total },
-                  localization: { min: total, max: total }
-                }
-              ],
-              min: total,
-              max: total,
-              locMin: total,
-              locMax: total,
-              checklist: true
-            });
-            contentMin += total;
-            contentMax += total;
-            localizationMin += total;
-            localizationMax += total;
-          }
-        }
-      }
-    }
-
-    // Invariants: one row key must be unique, and localization must never
-    // exceed the original reward for the same scope.
-    const seenRowKeys = new Set();
-    let duplicateRows = 0;
-    for (const item of modules) {
-      for (const row of item.rows || []) {
-        const key = row.key || `${item.module.key}|${row.rule && row.rule.id}`;
-        if (seenRowKeys.has(key)) duplicateRows += 1;
-        else seenRowKeys.add(key);
-      }
-    }
-    if (duplicateRows) {
-      warnings.push(
-        `${t("warn.duplicateRows", "Дублирующиеся строки награды")}: ${duplicateRows}`
-      );
-    }
-    if (localizationMin > contentMin + 0.001 || localizationMax > contentMax + 0.001) {
-      warnings.push(
-        t(
-          "warn.localizationAboveOriginal",
-          "Локализация больше оригинала — проверьте строки вручную."
-        )
-      );
-    }
-
-    // Per-module translation checkbox: modules marked as localization contribute
-    // their localization value, the rest keep the original one.  The result is
-    // one "Сумма", not a third exclusive variant.
-    let mixedMin = 0;
-    let mixedMax = 0;
-    let anyTranslation = false;
-    for (const item of modules) {
-      if (!item.included) continue;
-      const translation = state.translation[item.module.key] === true;
-      if (translation) anyTranslation = true;
-      mixedMin += translation ? item.locMin : item.min;
-      mixedMax += translation ? item.locMax : item.max;
-    }
-
+        scoring: pageScoringModule(module, apiPage),
+        base: emptyScoringBase(),
+        unpaid: !paid,
+        // The error-correction mode pays every module a flat 10.
+        hold: paid && !mode.useRules ? setItemRows({ delta: null }, [flatRow(module, "mode-fixed", mode.label, 1, 10, 10)]) : null,
+        localizationAsOriginal: ascendReuseEnabled(module) && isAscendModule(module)
+      };
+    });
+    const result = scoreArticle({
+      menu: analysis.menu,
+      modules: analysis.modules,
+      entries,
+      checklist,
+      specialLore: isSpecialLoreAuthor(),
+      firstFill: true,
+      domainType: analysis.menu === "Domain" ? domainTypeForAnalysis(analysis) : ""
+    });
+    const modules = result.modules.filter((item) =>
+      result.wholeArticle ? item.checklist : moduleIsPresent(item.module, item.rows, item.min)
+    );
+    for (const item of modules) item.included = state.include[item.module.key] !== false;
     return {
+      ...result,
       analysis,
       mode,
-      candidates,
-      modules,
-      contentMin,
-      contentMax,
-      localizationMin: roundReward(localizationMin),
-      localizationMax: roundReward(localizationMax),
-      mixedMin: roundReward(mixedMin),
-      mixedMax: roundReward(mixedMax),
-      anyTranslation,
-      totalMin: roundReward(contentMin),
-      totalMax: roundReward(contentMax),
-      originalMin: roundReward(contentMin),
-      originalMax: roundReward(contentMax),
       checklist,
-      checklistOnly: false,
-      warnings
+      modules,
+      warnings: [...warnings, ...result.warnings]
     };
   }
 

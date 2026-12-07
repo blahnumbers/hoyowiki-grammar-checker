@@ -5,7 +5,7 @@
    "module": "Attributes",
    "included": true,
    "name": "Attributes",
-   "ruleId": "base-attributes",
+   "ruleId": "edit-attributes",
    "qty": 1,
    "min": 10,
    "max": 10,
@@ -35,18 +35,7 @@
    "locMax": 50
   },
   {
-   "module": "Abstract",
-   "included": true,
-   "name": "Icons & Description",
-   "ruleId": "base-abstract",
-   "qty": 1,
-   "min": 10,
-   "max": 10,
-   "locMin": 10,
-   "locMax": 10
-  },
-  {
-   "module": "Диалоги (чек-лист)",
+   "module": "Dialogue",
    "included": true,
    "name": "Dialogue (check list)",
    "ruleId": "checklist-dialogue",
@@ -55,6 +44,17 @@
    "max": 1620,
    "locMin": 1620,
    "locMax": 1620
+  },
+  {
+   "module": "Abstract",
+   "included": true,
+   "name": "Icons & Description",
+   "ruleId": "abstract-change",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
   }
  ],
  "totals": {
