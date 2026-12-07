@@ -59,6 +59,19 @@ mistake of unifying one layer and calling it finished.
    editor with apiPageModules too; then delete the DOM readers. Note: the
    inline-script network import observer is blocked by the wiki's CSP on
    the live site (it never ran there).
+   Found (user's console runs, 2026-12-07): the draft is in the Vuex store
+   state.editor.module, updated on Confirm only (open modules: only in the
+   ProseMirror widget), nothing sent before submit. Shape documented at the
+   top of extension/content/editor-store.js. Plumbing committed: that
+   MAIN-world script posts an API-shaped draft page + open modules + staff
+   (PGC) modules + draft-loaded; reward.js keeps it in state.editorStore
+   (not used for scoring yet). Waiting on the owner: editor base =
+   (a) published page (= what the audit pays; recommended) or (b) today's
+   per-session Edit-click base. Then: editor modules from
+   apiPageModules(store page), delete the DOM readers, rewrite the editor
+   tests on a fake store (tests/editor-store.mjs shows the shape).
+   Unverified: which copy follows a voice-over edit; whether editDesc or
+   headerModuleData.desc follows an Abstract edit.
    Original idea: Feed the editor's module HTML through the API
    reader (`extractContent` / markup path) and delete the DOM twins
    (`mediaEntriesInElement`/`InDoc`, `countMentionRowsInElement`/`InDoc`,

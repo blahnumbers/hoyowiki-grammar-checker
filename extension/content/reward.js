@@ -11904,7 +11904,25 @@
     );
   }
 
+  // The editor's draft as an API page (editor-store.js, which runs in the
+  // page's own world and reads the editor's store): { page, initPage, open,
+  // staffModules, draftLoaded }.
+  function installEditorStoreListener() {
+    if (state.editorStoreListener) return;
+    state.editorStoreListener = true;
+    window.addEventListener("message", (event) => {
+      if (event.source !== window || !event.data || event.data.source !== "hwgc-editor-store") return;
+      try {
+        state.editorStore = { ...JSON.parse(event.data.message), at: Date.now() };
+      } catch (_) {
+        // A message the extension did not write.
+      }
+    });
+    window.postMessage({ source: "hwgc-reward", type: "editor-store-request" }, location.origin);
+  }
+
   function watch() {
+    installEditorStoreListener();
     installNetworkImportObserver();
     if (state.observer) return;
     state.observer = new MutationObserver(

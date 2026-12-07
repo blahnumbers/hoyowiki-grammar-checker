@@ -70,6 +70,16 @@
         "content/content.css"
       ],
       "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://wiki.hoyolab.com/*"
+      ],
+      "js": [
+        "content/editor-store.js"
+      ],
+      "world": "MAIN",
+      "run_at": "document_idle"
     }
   ],
   "web_accessible_resources": [
