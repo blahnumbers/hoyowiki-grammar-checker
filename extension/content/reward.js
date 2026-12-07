@@ -796,13 +796,10 @@
     mode: "first",
     loc: false,
     menuOverride: "",
-    qty: Object.create(null),
     variant: Object.create(null),
     tier: Object.create(null),
     include: Object.create(null),
-    manual: Object.create(null),
     ascendReuse: Object.create(null),
-    staffZero: Object.create(null),
     translation: Object.create(null),
     specialLore: null,
     specialLoreAuto: null,
@@ -1082,12 +1079,6 @@
     const title = String(module.title || "").trim();
     if (title && translateModule(title) !== title) return { name: "", markup: "" };
     return { name, markup };
-  }
-
-  function clampQuantity(value) {
-    const number = Math.floor(Number(value));
-    if (!Number.isFinite(number) || number < 0) return 0;
-    return Math.min(number, 100000);
   }
 
   // ------------------------------------------------------------------ //
@@ -3679,12 +3670,7 @@
       let content;
       let published = null;
       if (id === "0") {
-        const desc = String(page.desc || "");
-        content = {
-          ...emptyContent(),
-          text: desc.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim(),
-          rawLength: desc.length
-        };
+        content = descContent(page.desc);
       } else {
         published = publishedById.get(id);
         if (!published && (module.titleEn || module.title)) {
@@ -5572,14 +5558,7 @@
     const id = String(module.id == null ? "" : module.id);
     const names = { key: module.key, id, title: module.title, titleEn: module.titleEn };
     if (id === "0" || module.abstract) {
-      const desc = String(page.desc || "");
-      const content = {
-        ...emptyContent(),
-        text: desc.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim(),
-        rawLength: desc.length
-      };
-      content.textLen = content.text.length;
-      return { ...scoringModuleFromApi(null, { ...names, id: "0", content }), abstract: true };
+      return { ...scoringModuleFromApi(null, { ...names, id: "0", content: descContent(page.desc) }), abstract: true };
     }
     // Virtual modules too: story, voice-over and the Additional Information
     // popup are not rendered as modules but are in the API.
@@ -7445,7 +7424,7 @@
       let row = null;
       if (section) {
         const key = `${item.key}|${table.name}/${section.id}`;
-        const quantity = state.qty[key] != null ? state.qty[key] : tablePageUnits(item, section);
+        const quantity = tablePageUnits(item, section);
         row = tableRow(table, section, type, key, quantity);
       }
       // A section the table does not know (Related Domains) or does not pay
@@ -7503,9 +7482,7 @@
       if (isMediaRule(rule) && !media) continue;
       const quantity = media
         ? media.quantity
-        : state.qty[key] != null
-          ? state.qty[key]
-          : suggestQuantity(rule, subsection, null);
+        : suggestQuantity(rule, subsection, null);
       rows.push({
         rule,
         key,
@@ -8790,8 +8767,7 @@
       const gain = (key) => Math.max(0, group.now[key] - group.old[key]);
       if (!gain("reward") && !gain("loc")) continue;
       // A group the old state did not have is new as it is: its rows, with
-      // their own names and keys (a quantity typed in the panel, state.qty,
-      // reaches the rule through the key).
+      // their own names and keys.
       if (!group.hadOld) {
         for (const row of group.nowRows || []) {
           if (row.source) rows.push({ ...row.source, group: name, order: row.order });
@@ -9837,9 +9813,7 @@
           const media = isMediaRule(rule) ? mediaAmounts(subsection) : null;
           let quantity = media
             ? media.quantity
-            : state.qty[key] != null
-              ? state.qty[key]
-              : suggestQuantity(rule, subsection, null);
+            : suggestQuantity(rule, subsection, null);
           let reward = media ? media.reward : amountFor(rule, quantity, false, key);
           let localization = media
             ? media.localization
@@ -9914,7 +9888,7 @@
               for (const part of parts) {
                 const key = `${module.key}|${rule.id}|${part.key}`;
                 const quantity =
-                  state.qty[key] != null ? state.qty[key] : part.quantity;
+                  part.quantity;
                 const reward = amountFor(rule, quantity, false, key);
                 const localization = localizationAmountFor(
                   rule,
@@ -9960,9 +9934,7 @@
           const media = isMediaRule(rule) ? mediaAmounts(module) : null;
           let quantity = media
             ? media.quantity
-            : state.qty[key] != null
-              ? state.qty[key]
-              : suggestQuantity(rule, module, null);
+            : suggestQuantity(rule, module, null);
           let reward = media ? media.reward : amountFor(rule, quantity, false, key);
           let localization = media
             ? media.localization
@@ -10166,7 +10138,7 @@
     const entries = analysis.modules.map((module) => {
       const included = state.include[module.key] !== false;
       const staffZero =
-        state.staffZero[module.key] === true || state.notificationModules[module.key] === true;
+        state.notificationModules[module.key] === true;
       const paid = included && !staffZero && moduleHasContent(module);
       return {
         module,
@@ -10508,9 +10480,7 @@
       }
     }
 
-    const staffZero =
-      state.staffZero[module.key] === true ||
-      state.notificationModules[module.key] === true;
+    const staffZero = state.notificationModules[module.key] === true;
     const ascendReuse = ascendReuseEnabled(module);
     let body = "";
     if (staffZero) {
@@ -10791,19 +10761,6 @@
     );
   }
 
-  function computeExpected() {
-    const qty = state.qty;
-    const manual = state.manual;
-    state.qty = Object.create(null);
-    state.manual = Object.create(null);
-    try {
-      return computeAnalysis();
-    } finally {
-      state.qty = qty;
-      state.manual = manual;
-    }
-  }
-
   // The site has its own "Самооценка редактора" dialog where the editor or
   // moderator types the final reward.  Read its total so the panel can warn
   // as soon as the chosen reward becomes much higher than the calculated one.
@@ -11021,7 +10978,7 @@
       );
     }
     if (!computed.wholeArticle) {
-      const expected = computeExpected();
+      const expected = computeAnalysis();
       if (
         expected &&
         expected.originalMin > 0 &&
@@ -11079,41 +11036,26 @@
         )
     ].join("");
 
-    if (computed.checklistOnly) {
-      summary.innerHTML = `
-        <div class="hwgc-rw-total loc" data-rw-min="${Number(computed.localizationMin) || 0}" data-rw-max="${Number(computed.localizationMax) || 0}">${fmtRange(
-          computed.localizationMin,
-          computed.localizationMax
-        )}<small>${escapeHtml(t("res.localization", "локализация"))}</small></div>
-        <div class="hwgc-rw-break">
-          <span>${escapeHtml(t("checklist.full", "Полная награда статьи из чек-листа"))}</span>
-          <span>${escapeHtml(
-            t("checklist.noOriginal", "Оригинал для этих статей не рассчитывается")
-          )}</span>
-          <span>${escapeHtml(t("res.modules", "Модулей"))}: <b>${computed.modules.filter((row) => row.included).length}</b></span>
-        </div>`;
-    } else {
-      // The original and the full localization totals are always visible.
-      // When modules are marked as localization, the mixed "Сумма" is shown in
-      // addition, but it never replaces the localization total.
-      summary.innerHTML = `
-        ${
-          computed.anyTranslation
-            ? `<div class="hwgc-rw-total sum" data-rw-min="${Number(computed.mixedMin) || 0}" data-rw-max="${Number(computed.mixedMax) || 0}">${fmtRange(
-          computed.mixedMin,
-          computed.mixedMax
-        )}<small>${escapeHtml(t("res.sum", "Сумма"))}</small></div>`
-            : ""
-        }
-        <div class="hwgc-rw-total orig" data-rw-min="${Number(computed.originalMin) || 0}" data-rw-max="${Number(computed.originalMax) || 0}">${fmtRange(
-          computed.originalMin,
-          computed.originalMax
-        )}<small>${escapeHtml(t("res.original", "оригинал"))}</small></div>
-        <div class="hwgc-rw-total loc" data-rw-min="${Number(computed.localizationMin) || 0}" data-rw-max="${Number(computed.localizationMax) || 0}">${fmtRange(
-          computed.localizationMin,
-          computed.localizationMax
-        )}<small>${escapeHtml(t("res.localization", "локализация"))}</small></div>`;
-    }
+    // The original and the full localization totals are always visible.
+    // When modules are marked as localization, the mixed "Сумма" is shown in
+    // addition, but it never replaces the localization total.
+    summary.innerHTML = `
+      ${
+        computed.anyTranslation
+          ? `<div class="hwgc-rw-total sum" data-rw-min="${Number(computed.mixedMin) || 0}" data-rw-max="${Number(computed.mixedMax) || 0}">${fmtRange(
+        computed.mixedMin,
+        computed.mixedMax
+      )}<small>${escapeHtml(t("res.sum", "Сумма"))}</small></div>`
+          : ""
+      }
+      <div class="hwgc-rw-total orig" data-rw-min="${Number(computed.originalMin) || 0}" data-rw-max="${Number(computed.originalMax) || 0}">${fmtRange(
+        computed.originalMin,
+        computed.originalMax
+      )}<small>${escapeHtml(t("res.original", "оригинал"))}</small></div>
+      <div class="hwgc-rw-total loc" data-rw-min="${Number(computed.localizationMin) || 0}" data-rw-max="${Number(computed.localizationMax) || 0}">${fmtRange(
+        computed.localizationMin,
+        computed.localizationMax
+      )}<small>${escapeHtml(t("res.localization", "локализация"))}</small></div>`;
 
     const warnings = warningList(computed);
     state.siteExpected = Number(computed.originalMin) || 0;
@@ -11412,13 +11354,10 @@
       at: Date.now(),
       mode: state.mode,
       loc: state.loc,
-      qty: { ...state.qty },
       variant: { ...state.variant },
       tier: { ...state.tier },
       include: { ...state.include },
-      manual: { ...state.manual },
       ascendReuse: { ...state.ascendReuse },
-      staffZero: { ...state.staffZero },
       translation: { ...state.translation },
       specialLore: state.specialLore
     };
@@ -11476,13 +11415,10 @@
     if (!snapshot) return;
     state.mode = snapshot.mode || state.mode;
     state.loc = snapshot.loc != null ? snapshot.loc : state.loc;
-    state.qty = { ...snapshot.qty };
     state.variant = { ...snapshot.variant };
     state.tier = { ...snapshot.tier };
     state.include = { ...snapshot.include };
-    state.manual = { ...snapshot.manual };
     state.ascendReuse = { ...snapshot.ascendReuse };
-    state.staffZero = { ...snapshot.staffZero };
     state.translation = { ...snapshot.translation };
     state.specialLore = snapshot.specialLore;
     state.historyIndex = index;
@@ -11528,11 +11464,7 @@
     if (!kind) return;
     pushScoreHistory(kind);
 
-    if (kind === "qty") {
-      state.qty[key] = clampQuantity(target.value);
-    } else if (kind === "manual") {
-      state.manual[key] = Math.max(0, Number(target.value) || 0);
-    } else if (kind === "include") {
+    if (kind === "include") {
       state.include[key] = target.checked;
       return;
     } else if (kind === "variant") {
@@ -11585,11 +11517,6 @@
     if (kind) pushScoreHistory(kind);
     if (kind === "ascend-reuse") {
       state.ascendReuse[key] = target.checked;
-      render();
-      return;
-    }
-    if (kind === "staff-zero") {
-      state.staffZero[key] = target.checked;
       render();
       return;
     }
@@ -11706,7 +11633,6 @@
           state.auditScores = Object.create(null);
           renderAudit();
         } else if (isEditorPage() && state.editorView === "delta") {
-          state.qty = Object.create(null);
           state.variant = Object.create(null);
           state.tier = Object.create(null);
           state.scoreHistory = [];
@@ -12081,13 +12007,10 @@
   }
 
   function resetQuantities() {
-    state.qty = Object.create(null);
     state.variant = Object.create(null);
     state.tier = Object.create(null);
     state.include = Object.create(null);
-    state.manual = Object.create(null);
     state.ascendReuse = Object.create(null);
-    state.staffZero = Object.create(null);
     state.translation = Object.create(null);
     state.specialLore = null;
     state.menuOverride = "";
