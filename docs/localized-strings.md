@@ -17,17 +17,30 @@ Language codes: ru, en, it, vi, es, pt, fr, de, ja, ko, zh, th, id, tr.
 The other checks mostly read the English name these tables produce, so a
 language missing here is missing everywhere.
 
-| Table | Translates | Keys (2026-12-05) | Notes |
+| Table | Translates | Keys (2026-12-07) | Notes |
 |---|---|---|---|
-| `MENU_RU` | category names (menu) → English | 98: ru 58, Latin 23, **17 damaged** | |
-| `MODULE_RU` | module titles → English | 243: ru 84, Latin 83, vi 10, ko 9, zh/ja 18, th 2, **37 damaged** | Free-form modules (`customize`) are named only from this table. A missing title falls back to the English page's module with the same id, which can be a different module. |
+| `MENU_RU` | category names (menu) → English | 103 | Definitions, Nations, Affiliations: every wiki language, from the API. |
+| `MODULE_RU` | module titles → English | 237 | Free-form modules (`customize`) are named only from this table. A missing title falls back to the English page's module with the same id, which is often a different module (see below). |
 | `SECTION_EN`, `SECTION_ALIASES` | section headings → English | 138: Latin 83, vi 11, zh/ja 29, ko 7, th 8 | Used by `sectionEnglish()` and `englishSectionName()`. |
 | `MODULE_RU` "Visão Geral do Personagem" | Portuguese Talent Overview module | pt |
 | `STORY_TITLES` | "Story" words (câu chuyện, histoire, história, historia, kisah) | 5 | A story component is Description; a free-form module is Lore. |
 
-**Damaged keys** are entries whose original text was replaced by `??`
-(an encoding accident). They match nothing; the strings must be fetched
-again.
+**Damaged keys (repaired 2026-12-07).** Every non-ASCII character of 76
+keys had become `?` (an encoding accident before 1.10.1). Each `?` was one
+character, so the keys were matched against the names the API returns in
+every language. 57 were restored, 19 that no fetched page could confirm
+were removed (they matched nothing), and 17 names the wiki uses were added.
+Still missing, no example page found: **Buildings** in zh-cn, zh-tw, ja,
+ko, th; **Government Structure** in zh-cn, zh-tw, ja, ko, th; **Areas** in
+zh-tw, ja, th; **Archon Quests** in th; **Event** in ko. Not added on
+purpose: ru «Здания» and ja «施設紹介» (Buildings) title a module that
+4778 scores as Locations lore; th «กิจกรรม» (event) titles lore modules.
+
+**Module ids do not line up across languages.** Each language team names
+and orders modules itself: on 4599 the module with the English Properties
+id is «Geschichte» (de, lore) and «考据» (zh, lore), and 4938's English
+"Event" id holds «Medien» (de). Match module titles, never the English
+module with the same id, when a title is known.
 
 ## 2. Headings matched by their own wording
 
@@ -82,3 +95,4 @@ no English name exists.
 | it | 10920, 10842, 4022, 2850 |
 | vi, fr | 10920 |
 | es, pt | 9122 |
+| all 15 (API only, for module and category names) | 3797, 4599, 11670, 3979, 4938, 4936, 4778, 8826, 5112, 2461 |
