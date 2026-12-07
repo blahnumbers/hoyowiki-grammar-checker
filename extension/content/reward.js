@@ -4268,29 +4268,43 @@
   // showed "15→15 (+15)" for an unchanged list).
   const LIST_VOLATILE_FIELDS = /^(id|icon|icon_url|img|image|url|talent_img)$/i;
 
-  function listItemIdentity(item) {
-    const canonical = (value) => {
-      if (typeof value === "string") {
-        const embedded = value.match(/^\$(\[.*\])\$$/s);
-        if (embedded) {
-          try {
-            return canonical(JSON.parse(embedded[1]));
-          } catch {}
-        }
-        return value;
-      }
-      if (Array.isArray(value)) return value.map(canonical);
-      if (value && typeof value === "object") {
-        const out = {};
-        for (const key of Object.keys(value).sort()) {
-          if (LIST_VOLATILE_FIELDS.test(key)) continue;
-          out[key] = canonical(value[key]);
-        }
-        return out;
+  // Structured data as content, whatever form it is stored in: the API
+  // keeps an item as a "$[{…}]$" string, the editor parses it into an object
+  // (or a one-item array), numbers may be strings, ids and pictures change
+  // on every save.  Keys sorted; empty values dropped; lists flattened.
+  function canonicalData(value) {
+    if (typeof value === "string") {
+      const embedded = value.match(/^\$(\[.*\])\$$/s);
+      if (embedded) {
+        try {
+          return canonicalData(JSON.parse(embedded[1]));
+        } catch {}
       }
       return value;
-    };
-    const value = canonical(item);
+    }
+    if (typeof value === "number" || typeof value === "boolean") return String(value);
+    if (Array.isArray(value)) {
+      return value.flatMap((entry) => {
+        const item = canonicalData(entry);
+        return Array.isArray(item) ? item : [item];
+      });
+    }
+    if (value && typeof value === "object") {
+      const out = {};
+      for (const key of Object.keys(value).sort()) {
+        if (LIST_VOLATILE_FIELDS.test(key)) continue;
+        const item = canonicalData(value[key]);
+        if (item == null || item === "") continue;
+        out[key] = item;
+      }
+      return out;
+    }
+    return value;
+  }
+
+  function listItemIdentity(item) {
+    let value = canonicalData(item);
+    if (Array.isArray(value) && value.length === 1) value = value[0];
     return typeof value === "string" ? value : JSON.stringify(value);
   }
 
@@ -4300,13 +4314,7 @@
     if (typeof payload === "string") return payload.length;
     const keys = Object.keys(payload);
     if (keys.length === 1 && typeof payload.data === "string") return payload.data.length;
-    const canonical = (value) =>
-      Array.isArray(value)
-        ? value.map(canonical)
-        : value && typeof value === "object"
-          ? Object.fromEntries(Object.keys(value).sort().map((key) => [key, canonical(value[key])]))
-          : value;
-    return JSON.stringify(canonical(payload)).length;
+    return JSON.stringify(canonicalData(payload)).length;
   }
 
   function extractContent(module) {
