@@ -1,0 +1,81 @@
+{
+ "entry": "6402-ru-ru",
+ "rows": [
+  {
+   "module": "Abstract",
+   "included": true,
+   "name": "Icons & Description",
+   "ruleId": "abstract-change",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Характеристики",
+   "included": true,
+   "name": "Attributes",
+   "ruleId": "edit-attributes",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Подробности",
+   "included": true,
+   "name": "Properties",
+   "ruleId": "quest-properties-110::информация-о-задании",
+   "qty": 1,
+   "min": 50,
+   "max": 50,
+   "locMin": 30,
+   "locMax": 30
+  },
+  {
+   "module": "Подробности",
+   "included": true,
+   "name": "Starting Location",
+   "ruleId": "quest-start-110::начальная-точка",
+   "qty": 1,
+   "min": 20,
+   "max": 20,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Подробности",
+   "included": true,
+   "name": "Quest objectives",
+   "ruleId": "quest-objectives-110::цели-задания",
+   "qty": 1,
+   "min": 50,
+   "max": 50,
+   "locMin": 50,
+   "locMax": 50
+  },
+  {
+   "module": "Подробности",
+   "included": true,
+   "name": "Связанные персонажи",
+   "ruleId": "quest-related-110::связанные-персонажи",
+   "qty": 1,
+   "min": 20,
+   "max": 20,
+   "locMin": 10,
+   "locMax": 10
+  }
+ ],
+ "totals": {
+  "orig": {
+   "min": 160,
+   "max": 160
+  },
+  "loc": {
+   "min": 120,
+   "max": 120
+  }
+ }
+}

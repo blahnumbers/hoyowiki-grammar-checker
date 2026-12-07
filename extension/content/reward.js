@@ -5848,8 +5848,8 @@
       const dialogueRows = rows.filter(
         (row) => isDialogueModule({ title: row.name, titleEn: row.nameEn }) && hasAnyDelta(row.delta)
       );
-      // Without a module titled Dialogue the check list is its own row, as in
-      // the article view (no guessing which module holds the dialogue).
+      // Only a dialogue module that changed is paid: an edit elsewhere in the
+      // quest, or a quest without a Dialogue section, gets no dialogue reward.
       if (dialogueRows.length) {
         const weights = dialogueRows.map((row) => Math.max(1, row.suggested || 0));
         const weightSum = weights.reduce((sum, value) => sum + value, 0);
@@ -5863,26 +5863,6 @@
           row.suggested = value;
           row.localization = value;
           if (state.auditScores[row.id] == null) row.score = value;
-        });
-      } else {
-        const emptyDelta = diffContent(emptyContent(), emptyContent(), "custom");
-        rows.push({
-          id: "checklist-dialogue",
-          name: t("checklist.dialogue", "Dialogue (check list)"),
-          nameEn: "Dialogue",
-          components: [],
-          config: null,
-          delta: emptyDelta,
-          sectionRows: [],
-          type: "AddNewContent",
-          suggested: questDialogue,
-          localization: questDialogue,
-          specialLoreWords: 0,
-          checklist: true,
-          score:
-            state.auditScores["checklist-dialogue"] != null
-              ? Number(state.auditScores["checklist-dialogue"]) || 0
-              : questDialogue
         });
       }
     }
@@ -10411,8 +10391,14 @@
     // The published page as the API gives it (not in the editor, where the
     // draft on screen is the article).
     const apiPage = !isEditMode() && state.entryData ? state.entryData.page || null : null;
+    // A quest's Dialogue module is paid from the check list, not module by
+    // module; remember whether the page has one with content.
+    let questDialoguePresent = false;
     for (const module of analysis.modules) {
-      if (isQuestMenu(analysis.menu) && isDialogueModule(module)) continue;
+      if (isQuestMenu(analysis.menu) && isDialogueModule(module)) {
+        if (moduleHasContent(module)) questDialoguePresent = true;
+        continue;
+      }
       const included = state.include[module.key] !== false;
       const rows = [];
       let moduleMin = 0;
@@ -10564,7 +10550,10 @@
             localizationMin += value;
             localizationMax += value;
           });
-        } else {
+        } else if (questDialoguePresent) {
+          // Only for an article that has dialogue: the check list names the
+          // amount, not whether the section was written (6402 has no
+          // Dialogue section and was paid 60).
           const rule = {
             id: "checklist-dialogue",
             sections: [t("checklist.dialogue", "Dialogue (check list)")],

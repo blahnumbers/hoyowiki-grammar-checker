@@ -85,7 +85,7 @@
    "category": "World Quests",
    "review": {
     "status": "unreviewed",
-    "notes": "Quest objectives is a 10–50 range (the old test read it as 1050)."
+    "notes": "Quest objectives is a 10–50 range (the old test read it as 1050). No Dialogue section, so no check-list dialogue reward (owner, 2026-12-07: the check list applies only when the section exists; was 290)."
    }
   },
   {
@@ -743,6 +743,15 @@
    "review": {
     "status": "unreviewed",
     "notes": "Geography / lore article (owner's pick, 2026-12-05)."
+   }
+  },
+  {
+   "id": "6402",
+   "lang": "ru-ru",
+   "category": "Archon Quests",
+   "review": {
+    "status": "partial",
+    "notes": "Wanderer's Trail: in the check list with dialogue 60, but the article has no Dialogue section, so no dialogue reward (owner, 2026-12-07)."
    }
   }
  ]
