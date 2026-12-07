@@ -27,7 +27,7 @@
    "module": "Галерея",
    "included": true,
    "name": "Gallery",
-   "ruleId": "domain/gallery",
+   "ruleId": "edit-gallery-10",
    "qty": 1,
    "min": 10,
    "max": 10,
@@ -44,6 +44,17 @@
    "max": 20,
    "locMin": 20,
    "locMax": 20
+  },
+  {
+   "module": "Дополнительно",
+   "included": true,
+   "name": "Additional Information",
+   "ruleId": "domain/additional-information",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
   },
   {
    "module": "Подробности",
@@ -75,17 +86,6 @@
    "qty": 1,
    "min": 20,
    "max": 20,
-   "locMin": 10,
-   "locMax": 10
-  },
-  {
-   "module": "Дополнительно",
-   "included": true,
-   "name": "Additional Information",
-   "ruleId": "domain/additional-information",
-   "qty": 1,
-   "min": 10,
-   "max": 10,
    "locMin": 10,
    "locMax": 10
   }

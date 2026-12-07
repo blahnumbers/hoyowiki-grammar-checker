@@ -181,7 +181,8 @@ const mentions = result.modules.find((module) => module.title === "Упомин�
 assert.equal(mentions?.rows[0]?.qty, "3", "упоминания: 3 строки без строк-ссылок");
 assert.equal(number(mentions?.rows[0]?.points), 120, "упоминания: 3 × 40");
 
-const additional = result.modules.find((module) => module.title === "Additional Information");
+// The module keeps the page's own name («Дополнительно»).
+const additional = result.modules.find((module) => module.rows.some((row) => row.name === "Additional Information"));
 assert.equal(additional?.rows[0]?.qty, "2", "дополнительно: 2 записи");
 assert.equal(number(additional?.rows[0]?.points), 60, "дополнительно: 2 × 30");
 

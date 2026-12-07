@@ -29,8 +29,8 @@
    "name": "Ascend",
    "ruleId": "2.2/character-archive/ascend",
    "qty": 1,
-   "min": 100,
-   "max": 100,
+   "min": 70,
+   "max": 70,
    "locMin": 70,
    "locMax": 70
   },
@@ -38,7 +38,7 @@
    "module": "Galleria",
    "included": true,
    "name": "Gallery",
-   "ruleId": "2.2/character-archive+npc/gallery",
+   "ruleId": "edit-gallery-10",
    "qty": 5,
    "min": 50,
    "max": 50,
@@ -77,6 +77,28 @@
    "max": 200,
    "locMin": 200,
    "locMax": 200
+  },
+  {
+   "module": "Descrizione",
+   "included": true,
+   "name": "Character Stories (pushed)",
+   "ruleId": "2.2/character-archive/character-stories",
+   "qty": 1,
+   "min": 100,
+   "max": 100,
+   "locMin": 100,
+   "locMax": 100
+  },
+  {
+   "module": "Battute",
+   "included": true,
+   "name": "Voice-Over",
+   "ruleId": "voice-over-full",
+   "qty": 1,
+   "min": 100,
+   "max": 100,
+   "locMin": 100,
+   "locMax": 100
   },
   {
    "module": "Armi e Manufatti consigliati",
@@ -165,34 +187,12 @@
    "max": 50,
    "locMin": 40,
    "locMax": 40
-  },
-  {
-   "module": "Descrizione",
-   "included": true,
-   "name": "Character Stories (pushed)",
-   "ruleId": "2.2/character-archive/character-stories",
-   "qty": 1,
-   "min": 100,
-   "max": 100,
-   "locMin": 100,
-   "locMax": 100
-  },
-  {
-   "module": "Battute",
-   "included": true,
-   "name": "Voice-Over",
-   "ruleId": "voice-over-full",
-   "qty": 1,
-   "min": 100,
-   "max": 100,
-   "locMin": 100,
-   "locMax": 100
   }
  ],
  "totals": {
   "orig": {
-   "min": 2050,
-   "max": 2050
+   "min": 2020,
+   "max": 2020
   },
   "loc": {
    "min": 1700,

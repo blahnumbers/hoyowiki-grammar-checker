@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import os from "node:os";
 import { launchExtension, openRewardPanel } from "./helpers/extension.mjs";
+import { withPageModules } from "./helpers/page-api.mjs";
 
 const entryId = "900201";
 
@@ -69,7 +70,7 @@ await context.route("https://sg-act-public-api.hoyolab.com/hoyowiki/genshin/wapi
   route.fulfill({
     status: 200,
     contentType: "application/json",
-    body: JSON.stringify({ retcode: 0, message: "OK", data: { page: apiPage } })
+    body: JSON.stringify({ retcode: 0, message: "OK", data: { page: withPageModules(apiPage, pageHtml) } })
   })
 );
 await context.route("https://bbs-api-os.hoyolab.com/**", (route) =>

@@ -29,8 +29,8 @@
    "name": "Ascend",
    "ruleId": "2.2/character-archive/ascend",
    "qty": 1,
-   "min": 100,
-   "max": 100,
+   "min": 70,
+   "max": 70,
    "locMin": 70,
    "locMax": 70
   },
@@ -38,7 +38,7 @@
    "module": "Galerie",
    "included": true,
    "name": "Gallery",
-   "ruleId": "2.2/character-archive+npc/gallery",
+   "ruleId": "edit-gallery-10",
    "qty": 6,
    "min": 60,
    "max": 60,
@@ -79,28 +79,6 @@
    "locMax": 100
   },
   {
-   "module": "Relations",
-   "included": true,
-   "name": "Relationship",
-   "ruleId": "char-relationship",
-   "qty": 16,
-   "min": 640,
-   "max": 640,
-   "locMin": 320,
-   "locMax": 320
-  },
-  {
-   "module": "Média",
-   "included": true,
-   "name": "Media",
-   "ruleId": "media-module",
-   "qty": 21,
-   "min": 1050,
-   "max": 1050,
-   "locMin": 840,
-   "locMax": 840
-  },
-  {
    "module": "Histoire",
    "included": true,
    "name": "Character Stories (pushed)",
@@ -121,12 +99,34 @@
    "max": 100,
    "locMin": 100,
    "locMax": 100
+  },
+  {
+   "module": "Relations",
+   "included": true,
+   "name": "Relationship",
+   "ruleId": "char-relationship",
+   "qty": 16,
+   "min": 640,
+   "max": 640,
+   "locMin": 320,
+   "locMax": 320
+  },
+  {
+   "module": "Média",
+   "included": true,
+   "name": "Media",
+   "ruleId": "media-module",
+   "qty": 21,
+   "min": 1050,
+   "max": 1050,
+   "locMin": 840,
+   "locMax": 840
   }
  ],
  "totals": {
   "orig": {
-   "min": 2470,
-   "max": 2470
+   "min": 2440,
+   "max": 2440
   },
   "loc": {
    "min": 1910,

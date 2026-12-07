@@ -1610,10 +1610,6 @@
     return { rich, link };
   }
 
-  function mediaEntriesInDoc(doc) {
-    return mediaEntriesInElement(doc);
-  }
-
   // Character Archive lore module: relationships 40 / 20 per block, quest
   // descriptions 80 / 60 per quest block (owner, 2026-12-05).
   //
@@ -2027,62 +2023,7 @@
       );
       const page = (data && data.page) || null;
       if (!page) throw new Error("empty page");
-      const modules = {};
-      let additional = null;
-      for (const module of page.modules || []) {
-        const id = String(module.id || "");
-        const entry = { id, name: module.name || "", components: [] };
-        for (const component of module.components || []) {
-          entry.components.push(component.component_id);
-          if (component.component_id === "gallery_character") {
-            const payload = parseComponentData(component);
-            entry.galleryCount =
-              (payload && Array.isArray(payload.list) ? payload.list.length : 0) +
-              (payload && payload.pic ? 1 : 0);
-          } else if (component.component_id === "video_collection") {
-            const payload = parseComponentData(component);
-            entry.videoCount = ((payload && payload.list) || []).reduce(
-              (sum, group) => sum + ((group.videos || []).length),
-              0
-            );
-          } else if (component.component_id === "talent") {
-            const payload = parseComponentData(component);
-            entry.skillsCount = payload && Array.isArray(payload.list) ? payload.list.length : 0;
-          } else if (component.component_id === "story") {
-            const payload = parseComponentData(component);
-            entry.storyCount = payload && Array.isArray(payload.list) ? payload.list.length : 0;
-          } else if (component.component_id === "voice") {
-            const payload = parseComponentData(component);
-            entry.voiceCount = payload && Array.isArray(payload.list) ? payload.list.length : 0;
-          } else if (component.component_id === "textual_research") {
-            const payload = parseComponentData(component);
-            entry.additionalEntries = payload && Array.isArray(payload.list) ? payload.list.length : 0;
-          } else if (component.component_id === "customize") {
-            const payload = parseComponentData(component);
-            if (payload && typeof payload.data === "string") {
-              const doc = new DOMParser().parseFromString(payload.data, "text/html");
-              const name = normalise(translateModule(module.name || ""));
-              if (/^mentions?$/.test(name) || /mention|упоминан/.test(name)) {
-                entry.mentionRows = countMentionRowsInDoc(doc);
-              }
-              // Media can be a whole module or a section inside another one.
-              const media = mediaEntriesInDoc(doc);
-              entry.mediaRich = (entry.mediaRich || 0) + media.rich;
-              entry.mediaLink = (entry.mediaLink || 0) + media.link;
-              // Kept for every free-form module: its title may be in any
-              // language.  Scored when the panel renders (characterLoreRows),
-              // so a section picked in the panel counts at once.
-              entry.customHtml = (entry.customHtml || "") + payload.data;
-              if (/рекомендац|recommend/.test(name)) {
-                entry.recommendations = recommendationKeysFromHtml(payload.data);
-              }
-            }
-          }
-        }
-        modules[id] = entry;
-        if (entry.additionalEntries != null) additional = entry;
-      }
-      state.entryData = { page, modules, additional };
+      state.entryData = { page };
       state.entryDataKey = key;
       return state.entryData;
     } catch (_) {
@@ -3140,6 +3081,35 @@
     const menu = state.menuOverride || detectedMenu;
     const menuCaps = (caps.menu_sections || []).filter((row) => row[0] === menu);
     const edit = isEditMode();
+    const setMenu = (modules) => {
+      for (const module of modules) {
+        module.analysisMenu = menu;
+        for (const subsection of module.subsections || []) subsection.analysisMenu = menu;
+      }
+      return modules;
+    };
+
+    // The published page: its modules come from the API, read as the audit
+    // reads a revision.  The rendered page is read in the editor, or when the
+    // API page could not be loaded.
+    const page =
+      !edit && state.entryData && state.entryDataKey === `${entryId}|${pageLang()}`
+        ? state.entryData.page
+        : null;
+    if (page) {
+      const english = state.entryEnglish && state.entryEnglishKey === entryId ? state.entryEnglish : null;
+      return {
+        entryId,
+        title: page.name || (capsEntry && capsEntry.name) || document.title.replace(/\s*[-|].*$/, "") || "",
+        menu,
+        detectedMenu,
+        edit,
+        fallback: false,
+        modules: setMenu(apiPageModules(page, english)),
+        capsEntry,
+        url: location.href
+      };
+    }
 
     let moduleElements = uniqueElements([
       ...document.querySelectorAll(".genshin-entry-child-page-module"),
@@ -3316,199 +3286,20 @@
       }
     }
 
-    // Merge module data from the entry API: gallery/video counts, skills,
-    // mentions (rows minus the character-link row), media entries and the
-    // "Дополнительно" popup, which is not rendered as a normal module.
-    if (state.entryData) {
-      for (const module of modules) {
-        const remote = state.entryData.modules[String(module.id)];
-        if (!remote) continue;
-        // The editor sometimes shows the placeholder name "Blank" while the
-        // module is known as "Медиа"/"Media" in the API.  Use the API name so
-        // the module is classified (and titled) correctly.
-        const rawTitle = String(module.title || "").trim();
-        if (remote.name && (!rawTitle || /^(blank|модуль \d+|module \d+)$/i.test(rawTitle))) {
-          module.title = remote.name;
-          const english =
-            state.entryEnglish &&
-            state.entryEnglish.names &&
-            state.entryEnglish.names[String(module.id)];
-          // A known name is translated; the English module of the same id
-          // can be another module (11163: id 34 is "Media" in English).
-          const known = translateModule(remote.name) !== remote.name;
-          module.titleEn = englishSectionName(known ? remote.name : english || remote.name);
-        }
-        // The editor draft is the source of truth for counts; the public API
-        // only enriches the viewer.
-        if (!edit) {
-          if (remote.galleryCount != null) {
-            module.galleryItems = remote.galleryCount;
-            module.images = remote.galleryCount;
-          }
-          if (remote.videoCount != null) module.videos = remote.videoCount;
-          if (remote.skillsCount != null) module.skills = Math.max(module.skills || 0, remote.skillsCount);
-          if (remote.storyCount > 0) {
-            module.textLength = Math.max(module.textLength || 0, 1);
-            module.sections = Math.max(module.sections || 0, 1);
-            module.storyCount = remote.storyCount;
-          }
-          if (remote.voiceCount > 0) {
-            module.textLength = Math.max(module.textLength || 0, 1);
-            module.sections = Math.max(module.sections || 0, 1);
-            module.voiceCount = remote.voiceCount;
-          }
-        }
-        if (remote.mentionRows != null) module.mentionRows = remote.mentionRows;
-        if (remote.customHtml != null) module.customHtml = remote.customHtml;
-        if (remote.recommendations) module.recommendations = remote.recommendations;
-        if (remote.mediaRich != null) {
-          module.mediaRich = remote.mediaRich;
-          module.mediaLink = remote.mediaLink || 0;
-        }
-        if (remote.additionalEntries != null) {
-          const editorPath = /\/editor\//.test(location.pathname);
-          if (!editorPath) {
-            // The published API is authoritative for the viewer.  Counting
-            // selector matches on the rendered page can pick up unrelated
-            // nodes (e.g. comment editors) and inflate one record to dozens.
-            module.additionalEntries = remote.additionalEntries;
-          } else {
-            const localEntries =
-              Number(module.content && module.content.additionalEntries) || 0;
-            module.additionalEntries = Math.min(
-              500,
-              Math.max(
-                remote.additionalEntries,
-                localEntries,
-                moduleHasContent(module) ? 1 : 0
-              )
-            );
-          }
-        }
-      }
-
-      for (const remote of Object.values(state.entryData.modules || {})) {
-        if (!remote.id || modules.some((module) => String(module.id) === String(remote.id))) continue;
-        const isStory = (remote.storyCount || 0) > 0;
-        const isVoice = (remote.voiceCount || 0) > 0;
-        if (!isStory && !isVoice) continue;
-        modules.push({
-          key: `api-${remote.id}`,
-          id: String(remote.id),
-          virtual: true,
-          index: modules.length,
-          element: null,
-          title: remote.name || (isStory ? "Описание" : "Озвучивание"),
-          titleEn: isStory ? "Description" : "Voice-Over",
-          content: emptyContent(),
-          textLength: 1,
-          sections: 1,
-          headingCount: 0,
-          headings: [],
-          images: 0,
-          galleryItems: 0,
-          videos: 0,
-          tables: 0,
-          rows: 0,
-          listItems: 0,
-          gifs: 0,
-          links: 0,
-          skills: 0,
-          storyCount: remote.storyCount || 0,
-          voiceCount: remote.voiceCount || 0,
-          subsections: []
-        });
-      }
-
-      const additional = state.entryData.additional;
-      if (
-        additional &&
-        additional.additionalEntries > 0 &&
-        !modules.some((module) => String(module.id) === String(additional.id))
-      ) {
-        modules.push({
-          key: `additional-${additional.id || "25"}`,
-          id: additional.id || "25",
-          virtual: true,
-          index: modules.length,
-          element: null,
-          title: additional.name || "Дополнительно",
-          titleEn: "Additional Information",
-          content: emptyContent(),
-          textLength: 0,
-          sections: 0,
-          headingCount: 0,
-          headings: [],
-          images: 0,
-          galleryItems: 0,
-          videos: 0,
-          tables: 0,
-          rows: 0,
-          listItems: 0,
-          gifs: 0,
-          links: 0,
-          skills: 0,
-          additionalEntries: additional.additionalEntries,
-          subsections: []
-        });
-      }
-    }
-
-    // Abstract is the article header (icon + short description), not a DOM
-    // module in the public view.
-    const abstractModule = modules.find(
-      (module) =>
-        String(module.id) === "0" ||
-        /icons?\s*(&|and)\s*description|^abstract$/i.test(module.titleEn || module.title)
-    );
-    const headerDesc =
-      document.querySelector(".detail-header-common-describe")?.innerText?.trim() ||
-      document.querySelector(".detail-header-cover-describe")?.innerText?.trim() ||
-      "";
-    if (!edit && abstractModule) {
-      if (!moduleHasContent(abstractModule)) {
-        // A name-only page has no Abstract: do not invent a description or a
-        // section for it.  Only real header content is rewarded.
-        abstractModule.textLength = headerDesc.length;
-        abstractModule.sections = headerDesc ? 1 : 0;
-        abstractModule.titleEn = "Icons & Description";
-        abstractModule.abstract = Boolean(headerDesc.trim());
-      }
-    } else if (!edit && !abstractModule && entryId && headerDesc.trim()) {
-      // Only a real article page gets an Abstract.  List pages such as the
-      // Review Center have no entry id and must not show a phantom 10.
-      modules.unshift({
-          key: "abstract",
-          id: "0",
-          virtual: true,
-          abstract: true,
-          index: 0,
-          element: null,
-          title: "Abstract",
-          titleEn: "Icons & Description",
-          content: emptyContent(),
-          textLength: headerDesc.length,
-          sections: headerDesc ? 1 : 0,
-          headingCount: 0,
-          headings: [],
-          images: 0,
-          galleryItems: 0,
-          videos: 0,
-          tables: 0,
-          rows: 0,
-          listItems: 0,
-          gifs: 0,
-          links: 0,
-          skills: 0,
-          subsections: []
-        });
-    }
-
-    for (const module of modules) {
-      module.analysisMenu = menu;
-      for (const subsection of module.subsections || []) {
-        subsection.analysisMenu = menu;
-      }
+    // The editor can show the placeholder "Blank" for a module the API names
+    // ("Медиа"): take the API name, so the module is classified and titled
+    // correctly.
+    const published = state.entryData && state.entryData.page;
+    for (const module of published ? modules : []) {
+      const remote = (published.modules || []).find((item) => String(item.id) === String(module.id));
+      const rawTitle = String(module.title || "").trim();
+      if (!remote || !remote.name || (rawTitle && !/^(blank|модуль \d+|module \d+)$/i.test(rawTitle))) continue;
+      module.title = remote.name;
+      const english = state.entryEnglish && state.entryEnglish.names && state.entryEnglish.names[String(module.id)];
+      // A known name is translated; the English module of the same id can be
+      // another module (11163: id 34 is "Media" in English).
+      const known = translateModule(remote.name) !== remote.name;
+      module.titleEn = englishSectionName(known ? remote.name : english || remote.name);
     }
 
     return {
@@ -3518,7 +3309,7 @@
       detectedMenu,
       edit,
       fallback,
-      modules,
+      modules: setMenu(modules),
       capsEntry,
       url: location.href
     };
@@ -3821,6 +3612,17 @@
     }
   }
 
+  // The number of pictures of a gallery module on the published page (its
+  // cover included), or null when the page or the module is not known.
+  function publishedGalleryCount(moduleId) {
+    const page = state.entryData && state.entryData.page;
+    const module = page && (page.modules || []).find((item) => String(item.id) === String(moduleId));
+    const gallery = module && (module.components || []).find((item) => item.component_id === "gallery_character");
+    if (!gallery) return null;
+    const payload = parseComponentData(gallery) || {};
+    return (Array.isArray(payload.list) ? payload.list.length : 0) + (payload.pic ? 1 : 0);
+  }
+
   function editorGalleryAdded(module, base) {
     if (!isGalleryModule(module)) return 0;
     const contentImages = (module.content && module.content.images) || [];
@@ -3830,12 +3632,7 @@
         : contentImages.length;
     // In the editor the published gallery is a floor for the baseline
     // (lazy rendering); a page revision (article view, audit) is complete.
-    const remote =
-      !(base && base.fromPage) && state.entryData && state.entryData.modules
-        ? state.entryData.modules[String(module.id)]
-        : null;
-    const published =
-      remote && remote.galleryCount != null ? Number(remote.galleryCount) : null;
+    const published = !(base && base.fromPage) ? publishedGalleryCount(module.id) : null;
     // Take the larger of the editor snapshot and the published count: lazy
     // rendering can leave the snapshot short, while a draft may already have
     // more images than the published version when the panel is opened.
@@ -4093,18 +3890,14 @@
   // editor and the audit.  A mode only builds the entries (each module and
   // the state it is measured against) and shows the result.
   //
-  // entries, in page order: { module, scoring, base, hold, floor, unpaid,
-  //   localizationAsOriginal }
-  //   module   the module as the mode shows it (title, key, counts)
-  //   scoring  the module as it is scored, when read differently (the
-  //            article view scores the published API module); else module
+  // entries, in page order: { module, base, hold, floor, unpaid }
+  //   module   the module, as it is scored and shown
   //   base     the state it is measured against; emptyScoringBase() for a
   //            first fill
   //   hold     { rows, delta, min, max, locMin, locMax }: shown as it is,
   //            not scored (the editor's module open for editing)
   //   floor    the same shape: the score already paid; never pay less
   //   unpaid   shown, not paid (switched off, staff notice)
-  //   localizationAsOriginal  Ascend filled from another language
   // firstFill: the article had no content before (Game Mechanics: the
   // check list pays the whole article).
   //
@@ -4133,7 +3926,7 @@
         item = { rows: [], delta: null, changed: false };
       } else {
         const edit = scoreModuleEdit({
-          module: entry.scoring || module,
+          module,
           base: entry.base,
           menu,
           modules,
@@ -4143,7 +3936,9 @@
         let rows = edit.rows;
         // Lore is paid by words or from the check list (below), not by rate.
         if (loreMode && moduleLoreKind({ module }, menu)) rows = [];
-        if (entry.localizationAsOriginal) {
+        // Ascend filled from another language pays its localization
+        // amount (the article view's toggle can say otherwise).
+        if (isAscendModule(module) && ascendReuseEnabled(module)) {
           rows = rows.map((row) => ({ ...row, reward: { ...row.localization } }));
         }
         item = {
@@ -5542,26 +5337,52 @@
       galleryItems: (moduleContent.items || []).length,
       mediaRich: moduleContent.mediaRich || 0,
       mediaLink: moduleContent.mediaLink || 0,
+      videos: moduleContent.videoCount || (moduleContent.videos || []).length,
+      mentionRows: moduleContent.mentionRows || 0,
+      additionalEntries: moduleContent.additionalEntries || 0,
+      recommendations: moduleContent.recommendations || null,
+      skills: apiModule && (apiModule.components || []).some((item) => item.component_id === "talent")
+        ? (moduleContent.items || []).length
+        : 0,
+      sections: headings.length,
       signature: "",
       abstract: String(id) === "0"
     };
   }
 
-  // The article view's module for the scorer: the published page's API
-  // module, read exactly as the moderator audit reads a revision, under the
-  // article view's key and names.  Without API data (the editor's whole
-  // article, a virtual module) the module itself.
-  function pageScoringModule(module, page) {
-    if (!page || module.fallback) return module;
-    const id = String(module.id == null ? "" : module.id);
-    const names = { key: module.key, id, title: module.title, titleEn: module.titleEn };
-    if (id === "0" || module.abstract) {
-      return { ...scoringModuleFromApi(null, { ...names, id: "0", content: descContent(page.desc) }), abstract: true };
+  // An API page (the published page, or a revision in the audit) as the
+  // modules the scorer and the panel read: the description as the Abstract
+  // (id 0), then every module, named in English as everywhere else.
+  function apiPageModules(page, english) {
+    const modules = [];
+    const desc = descContent(page.desc);
+    if (desc.text) {
+      modules.push({
+        ...scoringModuleFromApi(null, { key: "0", id: "0", title: "Abstract", titleEn: "Icons & Description", content: desc }),
+        abstract: true
+      });
     }
-    // Virtual modules too: story, voice-over and the Additional Information
-    // popup are not rendered as modules but are in the API.
-    const apiModule = (page.modules || []).find((item) => String(item.id) === id);
-    return apiModule ? scoringModuleFromApi(apiModule, names) : module;
+    for (const apiModule of page.modules || []) {
+      const id = String(apiModule.id);
+      const title = String(apiModule.name || "").trim() || `${t("audit.module", "Модуль")} ${id}`;
+      const englishName = english ? englishReferenceForModule({ id, title }, english).name : "";
+      const component = ((apiModule.components || [])[0] || {}).component_id || "";
+      const module = scoringModuleFromApi(apiModule, {
+        key: id,
+        id,
+        title,
+        titleEn: moduleEnglishTitle(title, component, englishName)
+      });
+      // Free-form markup, which the lore and relationship counters read.
+      const html = (apiModule.components || [])
+        .filter((item) => item.component_id === "customize")
+        .map((item) => (parseComponentData(item) || {}).data)
+        .filter((data) => typeof data === "string")
+        .join("");
+      if (html) module.customHtml = html;
+      modules.push(module);
+    }
+    return modules;
   }
 
   // An empty old state: the article view scores a page as its first fill.
@@ -8212,8 +8033,9 @@
 
   // Every language version is scored on its own content: the teams write
   // their own pages, so nothing is borrowed from the English article.
+  // A module's content: in the editor without its title bar and buttons.
   function moduleRoot(module) {
-    return (module && module.element) || null;
+    return moduleContentRoot(module && module.element) || null;
   }
 
   function headingSections(module, options = {}) {
@@ -9530,7 +9352,10 @@
   function articleModuleRows(module, { menu, modules, candidates, domainType = "" }) {
     // The rules read the article's category from the module and its sections
     // too (moduleLooksLikeRelationships, findRulesForModule).
-    if (module.analysisMenu !== menu) {
+    if (
+      module.analysisMenu !== menu ||
+      (module.subsections || []).some((item) => item.analysisMenu !== menu)
+    ) {
       module = {
         ...module,
         analysisMenu: menu,
@@ -10130,9 +9955,7 @@
     );
     if (quoteWarning) warnings.push(quoteWarning);
 
-    // The published page as the API gives it (not in the editor, where the
-    // draft on screen is the article), measured against nothing: a first fill.
-    const apiPage = !isEditMode() && state.entryData ? state.entryData.page || null : null;
+    // The article as it is, measured against nothing: a first fill.
     const entries = analysis.modules.map((module) => {
       const included = state.include[module.key] !== false;
       const staffZero =
@@ -10140,12 +9963,10 @@
       const paid = included && !staffZero && moduleHasContent(module);
       return {
         module,
-        scoring: pageScoringModule(module, apiPage),
         base: emptyScoringBase(),
         unpaid: !paid,
         // The error-correction mode pays every module a flat 10.
-        hold: paid && !mode.useRules ? setItemRows({ delta: null }, [flatRow(module, "mode-fixed", mode.label, 1, 10, 10)]) : null,
-        localizationAsOriginal: ascendReuseEnabled(module) && isAscendModule(module)
+        hold: paid && !mode.useRules ? setItemRows({ delta: null }, [flatRow(module, "mode-fixed", mode.label, 1, 10, 10)]) : null
       };
     });
     const result = scoreArticle({

@@ -2,6 +2,17 @@
  "entry": "11982-ru-ru",
  "rows": [
   {
+   "module": "Abstract",
+   "included": true,
+   "name": "Icons & Description",
+   "ruleId": "domain/icons-description",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
    "module": "Характеристики",
    "included": true,
    "name": "Attributes",
@@ -16,7 +27,7 @@
    "module": "Галерея",
    "included": true,
    "name": "Gallery",
-   "ruleId": "domain/gallery",
+   "ruleId": "edit-gallery-10",
    "qty": 1,
    "min": 10,
    "max": 10,
@@ -33,6 +44,17 @@
    "max": 20,
    "locMin": 20,
    "locMax": 20
+  },
+  {
+   "module": "Дополнительно",
+   "included": true,
+   "name": "Additional Information",
+   "ruleId": "domain/additional-information",
+   "qty": 3,
+   "min": 30,
+   "max": 30,
+   "locMin": 30,
+   "locMax": 30
   },
   {
    "module": "Подробности",
@@ -77,28 +99,6 @@
    "max": 20,
    "locMin": 10,
    "locMax": 10
-  },
-  {
-   "module": "Abstract",
-   "included": true,
-   "name": "Icons & Description",
-   "ruleId": "domain/icons-description",
-   "qty": 1,
-   "min": 10,
-   "max": 10,
-   "locMin": 10,
-   "locMax": 10
-  },
-  {
-   "module": "Additional Information",
-   "included": true,
-   "name": "Additional Information",
-   "ruleId": "domain/additional-information",
-   "qty": 3,
-   "min": 30,
-   "max": 30,
-   "locMin": 30,
-   "locMax": 30
   }
  ],
  "totals": {

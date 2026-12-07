@@ -24,6 +24,17 @@
    "locMax": 20
   },
   {
+   "module": "Описание",
+   "included": true,
+   "name": "Story (pushed)",
+   "ruleId": "2.2/artifacts/story",
+   "qty": 1,
+   "min": 100,
+   "max": 100,
+   "locMin": 100,
+   "locMax": 100
+  },
+  {
    "module": "Рекомендации по персонажам",
    "included": true,
    "name": "Recommended Characters",
@@ -33,17 +44,6 @@
    "max": 200,
    "locMin": 160,
    "locMax": 160
-  },
-  {
-   "module": "Description",
-   "included": true,
-   "name": "Story (pushed)",
-   "ruleId": "2.2/artifacts/story",
-   "qty": 1,
-   "min": 100,
-   "max": 100,
-   "locMin": 100,
-   "locMax": 100
   }
  ],
  "totals": {

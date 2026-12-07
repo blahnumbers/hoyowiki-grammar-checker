@@ -38,7 +38,7 @@
    "module": "Gallery",
    "included": true,
    "name": "Gallery",
-   "ruleId": "2.2/character-archive+npc/gallery",
+   "ruleId": "edit-gallery-10",
    "qty": 4,
    "min": 40,
    "max": 40,
@@ -79,17 +79,6 @@
    "locMax": 80
   },
   {
-   "module": "Media",
-   "included": true,
-   "name": "Media",
-   "ruleId": "media-module",
-   "qty": 15,
-   "min": 750,
-   "max": 750,
-   "locMin": 600,
-   "locMax": 600
-  },
-  {
    "module": "Description",
    "included": true,
    "name": "Character Stories (pushed)",
@@ -110,6 +99,17 @@
    "max": 100,
    "locMin": 100,
    "locMax": 100
+  },
+  {
+   "module": "Media",
+   "included": true,
+   "name": "Media",
+   "ruleId": "media-module",
+   "qty": 15,
+   "min": 750,
+   "max": 750,
+   "locMin": 600,
+   "locMax": 600
   }
  ],
  "totals": {

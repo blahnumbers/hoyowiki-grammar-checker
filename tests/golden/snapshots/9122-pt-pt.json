@@ -2,6 +2,17 @@
  "entry": "9122-pt-pt",
  "rows": [
   {
+   "module": "Abstract",
+   "included": true,
+   "name": "Icon & Description / Attributes",
+   "ruleId": "2.2/character-archive+npc/icon-description+attributes",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
    "module": "Atributos",
    "included": true,
    "name": "Icon & Description / Attributes",
@@ -18,8 +29,8 @@
    "name": "Ascend",
    "ruleId": "2.2/character-archive/ascend",
    "qty": 1,
-   "min": 100,
-   "max": 100,
+   "min": 70,
+   "max": 70,
    "locMin": 70,
    "locMax": 70
   },
@@ -27,7 +38,7 @@
    "module": "Galeria",
    "included": true,
    "name": "Gallery",
-   "ruleId": "2.2/character-archive+npc/gallery",
+   "ruleId": "edit-gallery-10",
    "qty": 4,
    "min": 40,
    "max": 40,
@@ -66,6 +77,28 @@
    "max": 50,
    "locMin": 50,
    "locMax": 50
+  },
+  {
+   "module": "História",
+   "included": true,
+   "name": "Character Stories (pushed)",
+   "ruleId": "2.2/character-archive/character-stories",
+   "qty": 1,
+   "min": 100,
+   "max": 100,
+   "locMin": 100,
+   "locMax": 100
+  },
+  {
+   "module": "Voz",
+   "included": true,
+   "name": "Voice-Over",
+   "ruleId": "voice-over-full",
+   "qty": 1,
+   "min": 100,
+   "max": 100,
+   "locMin": 100,
+   "locMax": 100
   },
   {
    "module": "Visão Geral do Personagem",
@@ -132,45 +165,12 @@
    "max": 350,
    "locMin": 280,
    "locMax": 280
-  },
-  {
-   "module": "Abstract",
-   "included": true,
-   "name": "Icon & Description / Attributes",
-   "ruleId": "2.2/character-archive+npc/icon-description+attributes",
-   "qty": 1,
-   "min": 10,
-   "max": 10,
-   "locMin": 10,
-   "locMax": 10
-  },
-  {
-   "module": "Description",
-   "included": true,
-   "name": "Character Stories (pushed)",
-   "ruleId": "2.2/character-archive/character-stories",
-   "qty": 1,
-   "min": 100,
-   "max": 100,
-   "locMin": 100,
-   "locMax": 100
-  },
-  {
-   "module": "Voice-Over",
-   "included": true,
-   "name": "Voice-Over",
-   "ruleId": "voice-over-full",
-   "qty": 1,
-   "min": 100,
-   "max": 100,
-   "locMin": 100,
-   "locMax": 100
   }
  ],
  "totals": {
   "orig": {
-   "min": 1770,
-   "max": 1770
+   "min": 1740,
+   "max": 1740
   },
   "loc": {
    "min": 1490,

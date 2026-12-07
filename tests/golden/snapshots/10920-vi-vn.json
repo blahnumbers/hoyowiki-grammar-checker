@@ -38,7 +38,7 @@
    "module": "Thư Viện Ảnh",
    "included": true,
    "name": "Gallery",
-   "ruleId": "2.2/character-archive+npc/gallery",
+   "ruleId": "edit-gallery-10",
    "qty": 5,
    "min": 50,
    "max": 50,
@@ -77,6 +77,28 @@
    "max": 160,
    "locMin": 160,
    "locMax": 160
+  },
+  {
+   "module": "Câu Chuyện",
+   "included": true,
+   "name": "Character Stories (pushed)",
+   "ruleId": "2.2/character-archive/character-stories",
+   "qty": 1,
+   "min": 100,
+   "max": 100,
+   "locMin": 100,
+   "locMax": 100
+  },
+  {
+   "module": "Lồng Tiếng",
+   "included": true,
+   "name": "Voice-Over",
+   "ruleId": "voice-over-full",
+   "qty": 1,
+   "min": 100,
+   "max": 100,
+   "locMin": 100,
+   "locMax": 100
   },
   {
    "module": "Câu Chuyện",
@@ -154,28 +176,6 @@
    "max": 1500,
    "locMin": 1200,
    "locMax": 1200
-  },
-  {
-   "module": "Câu Chuyện",
-   "included": true,
-   "name": "Character Stories (pushed)",
-   "ruleId": "2.2/character-archive/character-stories",
-   "qty": 1,
-   "min": 100,
-   "max": 100,
-   "locMin": 100,
-   "locMax": 100
-  },
-  {
-   "module": "Lồng Tiếng",
-   "included": true,
-   "name": "Voice-Over",
-   "ruleId": "voice-over-full",
-   "qty": 1,
-   "min": 100,
-   "max": 100,
-   "locMin": 100,
-   "locMax": 100
   }
  ],
  "totals": {

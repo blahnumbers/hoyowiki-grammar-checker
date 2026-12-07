@@ -38,7 +38,7 @@
    "module": "Галерея",
    "included": true,
    "name": "Gallery",
-   "ruleId": "2.2/character-archive+npc/gallery",
+   "ruleId": "edit-gallery-10",
    "qty": 10,
    "min": 100,
    "max": 100,
@@ -77,6 +77,28 @@
    "max": 190,
    "locMin": 190,
    "locMax": 190
+  },
+  {
+   "module": "Описание",
+   "included": true,
+   "name": "Character Stories (pushed)",
+   "ruleId": "2.2/character-archive/character-stories",
+   "qty": 1,
+   "min": 100,
+   "max": 100,
+   "locMin": 100,
+   "locMax": 100
+  },
+  {
+   "module": "Озвучивание",
+   "included": true,
+   "name": "Voice-Over",
+   "ruleId": "voice-over-full",
+   "qty": 1,
+   "min": 100,
+   "max": 100,
+   "locMin": 100,
+   "locMax": 100
   },
   {
    "module": "Рекомендации по оружию, артефактам и отрядам",
@@ -165,28 +187,6 @@
    "max": 1850,
    "locMin": 1480,
    "locMax": 1480
-  },
-  {
-   "module": "Описание",
-   "included": true,
-   "name": "Character Stories (pushed)",
-   "ruleId": "2.2/character-archive/character-stories",
-   "qty": 1,
-   "min": 100,
-   "max": 100,
-   "locMin": 100,
-   "locMax": 100
-  },
-  {
-   "module": "Озвучивание",
-   "included": true,
-   "name": "Voice-Over",
-   "ruleId": "voice-over-full",
-   "qty": 1,
-   "min": 100,
-   "max": 100,
-   "locMin": 100,
-   "locMax": 100
   }
  ],
  "totals": {

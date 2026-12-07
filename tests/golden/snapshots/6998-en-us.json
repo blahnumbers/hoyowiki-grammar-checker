@@ -27,7 +27,7 @@
    "module": "Gallery",
    "included": true,
    "name": "Gallery",
-   "ruleId": "2.2/nation+affiliation/gallery",
+   "ruleId": "edit-gallery-10",
    "qty": 2,
    "min": 20,
    "max": 20,

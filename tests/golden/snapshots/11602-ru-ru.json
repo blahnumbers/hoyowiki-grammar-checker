@@ -27,7 +27,7 @@
    "module": "Галерея",
    "included": true,
    "name": "Gallery",
-   "ruleId": "firearm/gallery",
+   "ruleId": "edit-gallery-10",
    "qty": 1,
    "min": 10,
    "max": 10,

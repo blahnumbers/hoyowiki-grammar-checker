@@ -2,6 +2,17 @@
  "entry": "9122-en-us",
  "rows": [
   {
+   "module": "Abstract",
+   "included": true,
+   "name": "Icon & Description / Attributes",
+   "ruleId": "2.2/character-archive+npc/icon-description+attributes",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
    "module": "Attributes",
    "included": true,
    "name": "Icon & Description / Attributes",
@@ -27,7 +38,7 @@
    "module": "Gallery",
    "included": true,
    "name": "Gallery",
-   "ruleId": "2.2/character-archive+npc/gallery",
+   "ruleId": "edit-gallery-10",
    "qty": 5,
    "min": 50,
    "max": 50,
@@ -68,28 +79,6 @@
    "locMax": 50
   },
   {
-   "module": "Media",
-   "included": true,
-   "name": "Media",
-   "ruleId": "media-module",
-   "qty": 10,
-   "min": 500,
-   "max": 500,
-   "locMin": 400,
-   "locMax": 400
-  },
-  {
-   "module": "Abstract",
-   "included": true,
-   "name": "Icon & Description / Attributes",
-   "ruleId": "2.2/character-archive+npc/icon-description+attributes",
-   "qty": 1,
-   "min": 10,
-   "max": 10,
-   "locMin": 10,
-   "locMax": 10
-  },
-  {
    "module": "Description",
    "included": true,
    "name": "Character Stories (pushed)",
@@ -110,6 +99,17 @@
    "max": 100,
    "locMin": 100,
    "locMax": 100
+  },
+  {
+   "module": "Media",
+   "included": true,
+   "name": "Media",
+   "ruleId": "media-module",
+   "qty": 10,
+   "min": 500,
+   "max": 500,
+   "locMin": 400,
+   "locMax": 400
   }
  ],
  "totals": {

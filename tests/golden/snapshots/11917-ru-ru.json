@@ -2,6 +2,17 @@
  "entry": "11917-ru-ru",
  "rows": [
   {
+   "module": "Abstract",
+   "included": true,
+   "name": "Icons & Description",
+   "ruleId": "domain/icons-description",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
    "module": "Характеристики",
    "included": true,
    "name": "Attributes",
@@ -16,7 +27,7 @@
    "module": "Галерея",
    "included": true,
    "name": "Gallery",
-   "ruleId": "domain/gallery",
+   "ruleId": "edit-gallery-10",
    "qty": 1,
    "min": 10,
    "max": 10,
@@ -75,17 +86,6 @@
    "qty": 1,
    "min": 20,
    "max": 20,
-   "locMin": 10,
-   "locMax": 10
-  },
-  {
-   "module": "Abstract",
-   "included": true,
-   "name": "Icons & Description",
-   "ruleId": "domain/icons-description",
-   "qty": 1,
-   "min": 10,
-   "max": 10,
    "locMin": 10,
    "locMax": 10
   }

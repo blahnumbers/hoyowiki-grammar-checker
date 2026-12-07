@@ -38,12 +38,23 @@
    "module": "Gallery",
    "included": true,
    "name": "Gallery",
-   "ruleId": "2.2/weapons/gallery",
+   "ruleId": "edit-gallery-10",
    "qty": 2,
    "min": 20,
    "max": 20,
    "locMin": 20,
    "locMax": 20
+  },
+  {
+   "module": "Description",
+   "included": true,
+   "name": "Story (pushed)",
+   "ruleId": "2.2/weapons/story",
+   "qty": 1,
+   "min": 60,
+   "max": 60,
+   "locMin": 60,
+   "locMax": 60
   },
   {
    "module": "Properties",
@@ -77,17 +88,6 @@
    "max": 20,
    "locMin": 10,
    "locMax": 10
-  },
-  {
-   "module": "Description",
-   "included": true,
-   "name": "Story (pushed)",
-   "ruleId": "2.2/weapons/story",
-   "qty": 1,
-   "min": 60,
-   "max": 60,
-   "locMin": 60,
-   "locMax": 60
   }
  ],
  "totals": {

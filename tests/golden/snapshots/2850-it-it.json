@@ -2,6 +2,17 @@
  "entry": "2850-it-it",
  "rows": [
   {
+   "module": "Abstract",
+   "included": true,
+   "name": "Icon & Description / Attributes",
+   "ruleId": "2.2/character-archive+npc/icon-description+attributes",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
    "module": "Attributi",
    "included": true,
    "name": "Icon & Description / Attributes",
@@ -18,8 +29,8 @@
    "name": "Ascend",
    "ruleId": "2.2/character-archive/ascend",
    "qty": 1,
-   "min": 100,
-   "max": 100,
+   "min": 70,
+   "max": 70,
    "locMin": 70,
    "locMax": 70
   },
@@ -27,7 +38,7 @@
    "module": "Galleria",
    "included": true,
    "name": "Gallery",
-   "ruleId": "2.2/character-archive+npc/gallery",
+   "ruleId": "edit-gallery-10",
    "qty": 6,
    "min": 60,
    "max": 60,
@@ -66,6 +77,39 @@
    "max": 240,
    "locMin": 240,
    "locMax": 240
+  },
+  {
+   "module": "Descrizione",
+   "included": true,
+   "name": "Character Stories (pushed)",
+   "ruleId": "2.2/character-archive/character-stories",
+   "qty": 1,
+   "min": 100,
+   "max": 100,
+   "locMin": 100,
+   "locMax": 100
+  },
+  {
+   "module": "Battute",
+   "included": true,
+   "name": "Voice-Over",
+   "ruleId": "voice-over-full",
+   "qty": 1,
+   "min": 100,
+   "max": 100,
+   "locMin": 100,
+   "locMax": 100
+  },
+  {
+   "module": "Ulteriori informazioni",
+   "included": true,
+   "name": "Additional Information",
+   "ruleId": "base-edit",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
   },
   {
    "module": "Armi e manufatti consigliati",
@@ -154,56 +198,12 @@
    "max": 800,
    "locMin": 640,
    "locMax": 640
-  },
-  {
-   "module": "Abstract",
-   "included": true,
-   "name": "Icon & Description / Attributes",
-   "ruleId": "2.2/character-archive+npc/icon-description+attributes",
-   "qty": 1,
-   "min": 10,
-   "max": 10,
-   "locMin": 10,
-   "locMax": 10
-  },
-  {
-   "module": "Description",
-   "included": true,
-   "name": "Character Stories (pushed)",
-   "ruleId": "2.2/character-archive/character-stories",
-   "qty": 1,
-   "min": 100,
-   "max": 100,
-   "locMin": 100,
-   "locMax": 100
-  },
-  {
-   "module": "Voice-Over",
-   "included": true,
-   "name": "Voice-Over",
-   "ruleId": "voice-over-full",
-   "qty": 1,
-   "min": 100,
-   "max": 100,
-   "locMin": 100,
-   "locMax": 100
-  },
-  {
-   "module": "Additional Information",
-   "included": true,
-   "name": "Additional Information",
-   "ruleId": "base-edit",
-   "qty": 1,
-   "min": 10,
-   "max": 10,
-   "locMin": 10,
-   "locMax": 10
   }
  ],
  "totals": {
   "orig": {
-   "min": 4070,
-   "max": 4070
+   "min": 4040,
+   "max": 4040
   },
   "loc": {
    "min": 3040,

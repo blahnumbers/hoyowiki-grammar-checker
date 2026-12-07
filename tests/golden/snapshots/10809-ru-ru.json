@@ -2,6 +2,17 @@
  "entry": "10809-ru-ru",
  "rows": [
   {
+   "module": "Abstract",
+   "included": true,
+   "name": "Icon & Description / Attributes",
+   "ruleId": "2.2/character-archive+npc/icon-description+attributes",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
    "module": "Характеристики",
    "included": true,
    "name": "Icon & Description / Attributes",
@@ -16,7 +27,7 @@
    "module": "Галерея",
    "included": true,
    "name": "Gallery",
-   "ruleId": "2.2/character-archive+npc/gallery",
+   "ruleId": "edit-gallery-10",
    "qty": 3,
    "min": 30,
    "max": 30,
@@ -33,6 +44,17 @@
    "max": 10,
    "locMin": 10,
    "locMax": 10
+  },
+  {
+   "module": "Дополнительно",
+   "included": true,
+   "name": "Additional Information",
+   "ruleId": "2.2/npc/additional-information",
+   "qty": 4,
+   "min": 120,
+   "max": 120,
+   "locMin": 80,
+   "locMax": 80
   },
   {
    "module": "Подробности",
@@ -66,28 +88,6 @@
    "max": 20,
    "locMin": 10,
    "locMax": 10
-  },
-  {
-   "module": "Abstract",
-   "included": true,
-   "name": "Icon & Description / Attributes",
-   "ruleId": "2.2/character-archive+npc/icon-description+attributes",
-   "qty": 1,
-   "min": 10,
-   "max": 10,
-   "locMin": 10,
-   "locMax": 10
-  },
-  {
-   "module": "Additional Information",
-   "included": true,
-   "name": "Additional Information",
-   "ruleId": "2.2/npc/additional-information",
-   "qty": 4,
-   "min": 120,
-   "max": 120,
-   "locMin": 80,
-   "locMax": 80
   }
  ],
  "totals": {

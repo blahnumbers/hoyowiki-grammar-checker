@@ -38,7 +38,7 @@
    "module": "Gallery",
    "included": true,
    "name": "Gallery",
-   "ruleId": "2.2/genius-invokation-tcg-group/gallery",
+   "ruleId": "edit-gallery-10",
    "qty": 4,
    "min": 40,
    "max": 40,
