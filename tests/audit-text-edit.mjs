@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import os from "node:os";
 import path from "node:path";
-import { launchExtension } from "./helpers/extension.mjs";
+import { launchExtension, openRewardPanel } from "./helpers/extension.mjs";
 
 const textAuditId = "audittext1";
 const rowAuditId = "auditrow1";
@@ -159,16 +159,7 @@ async function openAudit(auditId) {
     waitUntil: "domcontentloaded",
     timeout: 60000
   });
-  await tab.waitForTimeout(1400);
-  await tab.evaluate(() => {
-    const root = document.querySelector("#hwgc-root")?.shadowRoot;
-    root?.querySelector("[data-action='open-floating']")?.click();
-  });
-  await tab.waitForTimeout(300);
-  await tab.evaluate(() => {
-    const root = document.querySelector("#hwgc-root")?.shadowRoot;
-    root?.querySelector("[data-action='view-reward']")?.click();
-  });
+  await openRewardPanel(tab);
   await tab.waitForFunction(
     () => document.querySelector("#hwgc-root")?.shadowRoot?.querySelector(".hwgc-rw-mod.audit"),
     { timeout: 30000 }

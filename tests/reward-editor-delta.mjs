@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { launchExtension } from "./helpers/extension.mjs";
+import { launchExtension, openRewardPanel } from "./helpers/extension.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -105,18 +105,7 @@ await page.goto("https://wiki.hoyolab.com/pc/genshin/editor/13837", {
 });
 
 // Let the editor page settle and capture the baseline before opening the panel.
-await page.waitForTimeout(1800);
-
-await page.evaluate(() => {
-  const root = document.querySelector("#hwgc-root")?.shadowRoot;
-  root?.querySelector("[data-action='open-floating']")?.click();
-});
-await page.waitForTimeout(300);
-await page.evaluate(() => {
-  const root = document.querySelector("#hwgc-root")?.shadowRoot;
-  root?.querySelector("[data-action='view-reward']")?.click();
-});
-await page.waitForTimeout(900);
+await openRewardPanel(page);
 
 const read = () =>
   page.evaluate(() => {
@@ -182,17 +171,7 @@ assert.ok(after.rows.some((row) => row.name.includes("Related")), "новый р
 // the added content after the reload; the delta should still be non-zero.
 updated = true;
 await page.reload({ waitUntil: "domcontentloaded", timeout: 60000 });
-await page.waitForTimeout(1800);
-await page.evaluate(() => {
-  const root = document.querySelector("#hwgc-root")?.shadowRoot;
-  root?.querySelector("[data-action='open-floating']")?.click();
-});
-await page.waitForTimeout(300);
-await page.evaluate(() => {
-  const root = document.querySelector("#hwgc-root")?.shadowRoot;
-  root?.querySelector("[data-action='view-reward']")?.click();
-});
-await page.waitForTimeout(1200);
+await openRewardPanel(page);
 const persisted = await read();
 assert.ok(
   totalNumber(persisted.total) > 0,

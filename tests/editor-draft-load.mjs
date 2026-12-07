@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import os from "node:os";
-import { launchExtension } from "./helpers/extension.mjs";
+import { launchExtension, openRewardPanel } from "./helpers/extension.mjs";
 
 const entryId = "900703";
 
@@ -74,17 +74,7 @@ await page.goto(`https://wiki.hoyolab.com/pc/genshin/editor/${entryId}`, {
   timeout: 60000
 });
 await page.waitForFunction(() => Boolean(document.querySelector(".ed-module")), { timeout: 30000 });
-await page.waitForTimeout(2600);
-await page.evaluate(() => {
-  const root = document.querySelector("#hwgc-root")?.shadowRoot;
-  root?.querySelector("[data-action='open-floating']")?.click();
-});
-await page.waitForTimeout(250);
-await page.evaluate(() => {
-  const root = document.querySelector("#hwgc-root")?.shadowRoot;
-  root?.querySelector("[data-action='view-reward']")?.click();
-});
-await page.waitForTimeout(1800);
+await openRewardPanel(page);
 
 // The Text module already has content: changing it pays the base edit
 // reward, 10, never its 60 again (owner, 2026-12-06).

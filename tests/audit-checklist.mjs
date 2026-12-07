@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { launchExtension } from "./helpers/extension.mjs";
+import { launchExtension, openRewardPanel } from "./helpers/extension.mjs";
 
 const emptyCustom = JSON.stringify({ data: "" });
 const table = (title, extra = "") =>
@@ -161,16 +161,7 @@ async function readAudit(audit) {
     `https://wiki.hoyolab.com/pc/genshin/audit/${audit.auditId}?audit_lang=ru-ru`,
     { waitUntil: "domcontentloaded", timeout: 60000 }
   );
-  await page.waitForTimeout(900);
-  await page.evaluate(() => {
-    const root = document.querySelector("#hwgc-root")?.shadowRoot;
-    root?.querySelector("[data-action='open-floating']")?.click();
-  });
-  await page.waitForTimeout(300);
-  await page.evaluate(() => {
-    const root = document.querySelector("#hwgc-root")?.shadowRoot;
-    root?.querySelector("[data-action='view-reward']")?.click();
-  });
+  await openRewardPanel(page);
   await page.waitForFunction(
     () => document.querySelector("#hwgc-root")?.shadowRoot?.querySelector(".hwgc-rw-mod.audit"),
     { timeout: 30000 }

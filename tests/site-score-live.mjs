@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import os from "node:os";
 import path from "node:path";
-import { launchExtension } from "./helpers/extension.mjs";
+import { launchExtension, openRewardPanel } from "./helpers/extension.mjs";
 
 const entryId = "900907";
 const auditId = "sitescore1";
@@ -156,17 +156,7 @@ async function openPanel(url) {
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto(url, { waitUntil: "domcontentloaded", timeout: 60000 });
-  await page.waitForTimeout(2200);
-  await page.evaluate(() => {
-    const root = document.querySelector("#hwgc-root")?.shadowRoot;
-    root?.querySelector("[data-action='open-floating']")?.click();
-  });
-  await page.waitForTimeout(300);
-  await page.evaluate(() => {
-    const root = document.querySelector("#hwgc-root")?.shadowRoot;
-    root?.querySelector("[data-action='view-reward']")?.click();
-  });
-  await page.waitForTimeout(2600);
+  await openRewardPanel(page);
   return { page, errors };
 }
 

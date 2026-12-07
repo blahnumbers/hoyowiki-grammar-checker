@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import os from "node:os";
 import path from "node:path";
-import { launchExtension } from "./helpers/extension.mjs";
+import { launchExtension, openRewardPanel } from "./helpers/extension.mjs";
 
 const entryId = "901102";
 const auditId = "tcgaudit123456";
@@ -93,17 +93,7 @@ await pageTab.goto(`https://wiki.hoyolab.com/pc/genshin/audit/${auditId}?audit_l
   waitUntil: "domcontentloaded",
   timeout: 60000
 });
-await pageTab.waitForTimeout(1600);
-await pageTab.evaluate(() => {
-  const root = document.querySelector("#hwgc-root")?.shadowRoot;
-  root?.querySelector("[data-action='open-floating']")?.click();
-});
-await pageTab.waitForTimeout(300);
-await pageTab.evaluate(() => {
-  const root = document.querySelector("#hwgc-root")?.shadowRoot;
-  root?.querySelector("[data-action='view-reward']")?.click();
-});
-await pageTab.waitForTimeout(4000);
+await openRewardPanel(pageTab);
 
 const result = await pageTab.evaluate(() => {
   const root = document.querySelector("#hwgc-root")?.shadowRoot;

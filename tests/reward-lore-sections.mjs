@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import os from "node:os";
 import path from "node:path";
-import { launchExtension } from "./helpers/extension.mjs";
+import { launchExtension, openRewardPanel } from "./helpers/extension.mjs";
 
 const scenarios = {
   // Moon-Prayer Night: Events is a lore section, the sheet reward is 2100.
@@ -159,17 +159,7 @@ async function openReward(id) {
     waitUntil: "domcontentloaded",
     timeout: 60000
   });
-  await page.waitForTimeout(2400);
-  await page.evaluate(() => {
-    const root = document.querySelector("#hwgc-root")?.shadowRoot;
-    root?.querySelector("[data-action='open-floating']")?.click();
-  });
-  await page.waitForTimeout(300);
-  await page.evaluate(() => {
-    const root = document.querySelector("#hwgc-root")?.shadowRoot;
-    root?.querySelector("[data-action='view-reward']")?.click();
-  });
-  await page.waitForTimeout(1800);
+  await openRewardPanel(page);
 }
 
 async function read() {

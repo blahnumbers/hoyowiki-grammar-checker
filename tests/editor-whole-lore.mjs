@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import os from "node:os";
 import path from "node:path";
-import { launchExtension } from "./helpers/extension.mjs";
+import { launchExtension, openRewardPanel } from "./helpers/extension.mjs";
 
 const entryId = "909997";
 
@@ -91,17 +91,7 @@ await page.goto(`https://wiki.hoyolab.com/pc/genshin/editor/${entryId}`, {
 await page.waitForFunction(() => document.querySelectorAll(".ed-module").length >= 3, {
   timeout: 30000
 });
-await page.waitForTimeout(2400);
-await page.evaluate(() => {
-  const root = document.querySelector("#hwgc-root")?.shadowRoot;
-  root?.querySelector("[data-action='open-floating']")?.click();
-});
-await page.waitForTimeout(250);
-await page.evaluate(() => {
-  const root = document.querySelector("#hwgc-root")?.shadowRoot;
-  root?.querySelector("[data-action='view-reward']")?.click();
-});
-await page.waitForTimeout(1500);
+await openRewardPanel(page);
 await page.waitForFunction(
   () =>
     Boolean(

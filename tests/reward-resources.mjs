@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import os from "node:os";
 import path from "node:path";
-import { launchExtension } from "./helpers/extension.mjs";
+import { launchExtension, openRewardPanel } from "./helpers/extension.mjs";
 
 const simpleTable = (rows = 1, cells = 2) =>
   `<table><tbody>${Array.from({ length: rows }, (_, index) =>
@@ -201,17 +201,7 @@ async function readReward(id) {
     waitUntil: "domcontentloaded",
     timeout: 60000
   });
-  await page.waitForTimeout(1800);
-  await page.evaluate(() => {
-    const root = document.querySelector("#hwgc-root")?.shadowRoot;
-    root?.querySelector("[data-action='open-floating']")?.click();
-  });
-  await page.waitForTimeout(400);
-  await page.evaluate(() => {
-    const root = document.querySelector("#hwgc-root")?.shadowRoot;
-    root?.querySelector("[data-action='view-reward']")?.click();
-  });
-  await page.waitForTimeout(3000);
+  await openRewardPanel(page);
   const result = await page.evaluate(() => {
     const root = document.querySelector("#hwgc-root")?.shadowRoot;
     const number = (value) => Number(value) || 0;

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import os from "node:os";
-import { launchExtension } from "./helpers/extension.mjs";
+import { launchExtension, openRewardPanel } from "./helpers/extension.mjs";
 
 const entryId = "900704";
 
@@ -93,17 +93,7 @@ await page.goto(`https://wiki.hoyolab.com/pc/genshin/editor/${entryId}`, {
   timeout: 60000
 });
 await page.waitForFunction(() => Boolean(document.querySelector(".ed-module")), { timeout: 30000 });
-await page.waitForTimeout(2600);
-await page.evaluate(() => {
-  const root = document.querySelector("#hwgc-root")?.shadowRoot;
-  root?.querySelector("[data-action='open-floating']")?.click();
-});
-await page.waitForTimeout(250);
-await page.evaluate(() => {
-  const root = document.querySelector("#hwgc-root")?.shadowRoot;
-  root?.querySelector("[data-action='view-reward']")?.click();
-});
-await page.waitForTimeout(1800);
+await openRewardPanel(page);
 
 const read = () =>
   page.evaluate(() => {
@@ -130,17 +120,7 @@ assert.equal(number(declined.total), 0, `отказ от импорта не д�
 // Reload so the rejected dialog is shown again, then press «Использовать».
 await page.reload({ waitUntil: "domcontentloaded" });
 await page.waitForFunction(() => Boolean(document.querySelector(".ed-module")), { timeout: 30000 });
-await page.waitForTimeout(2600);
-await page.evaluate(() => {
-  const root = document.querySelector("#hwgc-root")?.shadowRoot;
-  root?.querySelector("[data-action='open-floating']")?.click();
-});
-await page.waitForTimeout(250);
-await page.evaluate(() => {
-  const root = document.querySelector("#hwgc-root")?.shadowRoot;
-  root?.querySelector("[data-action='view-reward']")?.click();
-});
-await page.waitForTimeout(1800);
+await openRewardPanel(page);
 
 await page.evaluate(() => document.getElementById("accept").click());
 await page.waitForTimeout(2000);
