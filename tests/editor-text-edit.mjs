@@ -11,13 +11,15 @@ const ROWS = [
   ["Связь 1", "Описание связи 1"],
   ["Связь 2", "Описание связи 2"]
 ];
-const articlePage = (rows) => ({
+const ODD = "<p>Заметки, которые не относятся ни к одному разделу.</p>";
+const articlePage = (rows, odd = ODD) => ({
   name: "Тестовая статья",
   menu_name: "NPC Archive",
   desc: "",
   version: "1",
-  modules: [customModule("10180", "Подробности", sectionHtml(rows))]
+  modules: [customModule("10180", "Подробности", sectionHtml(rows)), customModule("10190", "Странный модуль", odd)]
 });
+const UNRECOGNISED = /не распознан и не оценён/;
 
 const { context } = await launchExtension({
   name: "editor-text-edit",
@@ -44,6 +46,8 @@ async function openEditor(entryId) {
   console.log("TEXT EDIT", JSON.stringify(textEdit.rows));
   assert.equal(textEdit.original, 10, `текст в существующей строке должен стоить 10: ${textEdit.original}`);
   assert.ok(textEdit.localization <= textEdit.original, `локализация больше оригинала: ${JSON.stringify(textEdit)}`);
+  // A recognised section, only reworded: no "unrecognised" warning.
+  assert.doesNotMatch(textEdit.text, UNRECOGNISED, `ложное предупреждение: ${textEdit.text}`);
   assert.deepEqual(errors, [], `ошибки страницы: ${errors.join("; ")}`);
   await page.close();
 }
@@ -56,6 +60,18 @@ async function openEditor(entryId) {
   console.log("NEW ROW", JSON.stringify(newRow.rows));
   assert.equal(newRow.original, 30, `новая строка должна стоить 30: ${newRow.original}`);
   assert.equal(newRow.localization, 20, `локализация новой строки должна быть 20: ${newRow.localization}`);
+  assert.deepEqual(errors, [], `ошибки страницы: ${errors.join("; ")}`);
+  await page.close();
+}
+
+// A module no rule knows, changed: the base edit reward and a warning.
+{
+  const { page, errors } = await openEditor("900906");
+  await setDraft(page, articlePage(ROWS, "<p>Заметки, которые не относятся ни к одному разделу. И ещё одна.</p>"));
+  const odd = await readReward(page);
+  console.log("UNRECOGNISED", JSON.stringify(odd.rows));
+  assert.equal(odd.original, 10, `правка неизвестного модуля = 10: ${JSON.stringify(odd.rows)}`);
+  assert.match(odd.text, /не распознан и не оценён: Странный модуль/, `нет предупреждения: ${odd.text}`);
   assert.deepEqual(errors, [], `ошибки страницы: ${errors.join("; ")}`);
   await page.close();
 }

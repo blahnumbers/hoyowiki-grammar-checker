@@ -3647,15 +3647,24 @@
       if (!item.held) sumItemRows(item);
       items.push(item);
 
-      const fallbackOnly = item.rows.every((row) => row.rule && row.rule.id === "base-edit");
+      // Unrecognised: a changed module paid only the base edit reward whose
+      // content no rule claims either.  A recognised section that was only
+      // reworded pays the base edit too (owner, 2026-12-06) and is no
+      // warning.
+      const isBaseEdit = (row) => row.rule && row.rule.id === "base-edit";
+      const unrecognised = () =>
+        scoreModuleEdit({ module, base: emptyScoringBase(), menu, modules, candidates, domainType }).rows.every(
+          isBaseEdit
+        );
       if (
         item.changed &&
-        fallbackOnly &&
+        item.rows.every(isBaseEdit) &&
         !module.virtual &&
         !module.abstract &&
         !isAttributesModule(module) &&
         !isGalleryModule(module) &&
-        !(loreMode && moduleLoreKind({ module }, menu))
+        !(loreMode && moduleLoreKind({ module }, menu)) &&
+        unrecognised()
       ) {
         warnings.push(
           `${t("warn.unrecognized", "Раздел не распознан и не оценён")}: ${
