@@ -50,8 +50,6 @@ const writeJson = (file, value) => {
 const entries = corpus.entries.filter((entry) => !ONLY || entryKey(entry) === ONLY);
 if (!entries.length) throw new Error(`No corpus entry matches ${ONLY}`);
 
-const { context, worker } = await launchExtension({ name: "golden" });
-
 // ------------------------------------------------------------ offline replay
 const fixtures = new Map();
 const apiFixtures = new Map();
@@ -68,7 +66,13 @@ if (!CAPTURE) {
       apiFixtures.set(`${fixture.id}|${lang}`, payload);
     }
   }
+}
 
+// One browser per parallel worker: the article language is a browser-wide
+// cookie, so two articles cannot share a browser at the same time.
+async function launchReplay(index) {
+  const { context, worker } = await launchExtension({ name: `golden-${index}` });
+  if (CAPTURE) return context;
   const cors = {
     "access-control-allow-origin": "https://wiki.hoyolab.com",
     "access-control-allow-credentials": "true"
@@ -132,6 +136,7 @@ if (!CAPTURE) {
   if (fs.existsSync(checklist)) {
     await worker.evaluate((data) => chrome.storage.local.set(data), readJson(checklist));
   }
+  return context;
 }
 
 // ------------------------------------------------------------------ capture
@@ -209,7 +214,7 @@ function diffSnapshots(expected, actual) {
 }
 
 const failures = [];
-for (const entry of entries) {
+async function runEntry(context, entry) {
   await context.addCookies([
     { name: "mi18nLang", value: entry.lang, domain: ".hoyolab.com", path: "/" }
   ]);
@@ -248,11 +253,11 @@ for (const entry of entries) {
   if (UPDATE) {
     writeJson(snapshotPath(entry), actual);
     console.log(`updated ${entryKey(entry)} (${actual.rows.length} rows)`);
-    continue;
+    return;
   }
   if (!fs.existsSync(snapshotPath(entry))) {
     failures.push(`${entryKey(entry)}: no snapshot; run with --update and review the result`);
-    continue;
+    return;
   }
   const expected = readJson(snapshotPath(entry));
   const diff = diffSnapshots(expected, actual);
@@ -263,7 +268,20 @@ for (const entry of entries) {
   }
 }
 
-await context.close();
+// HWGC_GOLDEN_JOBS sets the number of browsers (default 3; capture: 1).
+const jobs = CAPTURE ? 1 : Math.max(1, Number(process.env.HWGC_GOLDEN_JOBS) || 3);
+const queue = [...entries];
+await Promise.all(
+  Array.from({ length: Math.min(jobs, queue.length) }, async (_, index) => {
+    const context = await launchReplay(index);
+    try {
+      while (queue.length) await runEntry(context, queue.shift());
+    } finally {
+      await context.close();
+    }
+  })
+);
+failures.sort();
 
 if (failures.length) {
   console.error(`\n${failures.length} golden entr${failures.length === 1 ? "y" : "ies"} failed:\n`);

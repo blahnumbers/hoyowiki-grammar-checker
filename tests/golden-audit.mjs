@@ -46,7 +46,10 @@ const entries = corpus.entries.filter(
 );
 if (!entries.length) throw new Error(`No unified corpus entry matches ${ONLY || "(all)"}`);
 
-const { context, worker } = await launchExtension({ name: "golden-audit" });
+// One browser per parallel worker: the article language is a browser-wide
+// cookie, and the routes serve the article that browser is auditing.
+async function launchAudit(index) {
+const { context, worker } = await launchExtension({ name: `golden-audit-${index}` });
 // The same frozen check list as tests/golden-corpus.mjs (lore and dialogue
 // rows), so both modes read the same sheet values.
 const checklistFile = path.join(goldenDir, "fixtures", "checklist.json");
@@ -54,7 +57,7 @@ if (fs.existsSync(checklistFile)) {
   await worker.evaluate((data) => chrome.storage.local.set(data), readJson(checklistFile));
 }
 
-let current = null;
+const slot = { current: null };
 await context.route("**/*", (route) => {
   const url = route.request().url();
   if (/^(chrome-extension|data|blob):/.test(url)) return route.continue();
@@ -64,7 +67,7 @@ await context.route("https://wiki.hoyolab.com/pc/genshin/audit/**", (route) =>
   route.fulfill({
     status: 200,
     contentType: "text/html; charset=utf-8",
-    body: `<!doctype html><html><body><main><h1>Audit</h1><iframe id="auditContentIframe" src="/pc/genshin/entry/${current.entry.id}?audit_lang=${current.entry.lang}"></iframe></main></body></html>`
+    body: `<!doctype html><html><body><main><h1>Audit</h1><iframe id="auditContentIframe" src="/pc/genshin/entry/${slot.current.entry.id}?audit_lang=${slot.current.entry.lang}"></iframe></main></body></html>`
   })
 );
 await context.route("https://wiki.hoyolab.com/pc/genshin/entry/**", (route) =>
@@ -94,14 +97,14 @@ await context.route("https://sg-act-public-api.hoyolab.com/**", (route) => {
     });
   }
   const url = new URL(request.url());
-  const lang = url.searchParams.get("lang") || current.entry.lang;
+  const lang = url.searchParams.get("lang") || slot.current.entry.lang;
   let data = null;
   if (url.pathname.endsWith("/get_audit_content")) {
-    data = { page: current.page, audit_scores: {} };
+    data = { page: slot.current.page, audit_scores: {} };
   } else if (url.pathname.endsWith("/entry_page_v2")) {
     // The published revision in the audit language is empty (first fill);
     // the English reference is the real English page.
-    data = lang === current.entry.lang ? { page: current.emptyPage } : current.fixture.apis[lang]?.data || null;
+    data = lang === slot.current.entry.lang ? { page: slot.current.emptyPage } : slot.current.fixture.apis[lang]?.data || null;
   } else if (url.pathname.endsWith("/score/default_module_score")) {
     // The real endpoint lists Abstract (module 0), which is not a page
     // module; limits are irrelevant (rewards ignore HoYoWiki caps).
@@ -114,6 +117,8 @@ await context.route("https://sg-act-public-api.hoyolab.com/**", (route) => {
     body: JSON.stringify(data ? { retcode: 0, message: "OK", data } : { retcode: -1, message: "no fixture", data: null })
   });
 });
+return { context, slot };
+}
 
 async function readAudit(page) {
   return page.evaluate(() => {
@@ -142,11 +147,11 @@ async function readAudit(page) {
 }
 
 const failures = [];
-for (const entry of entries) {
+async function runEntry(context, slot, entry) {
   const fixture = readJson(path.join(goldenDir, "fixtures", `${key(entry)}.json`));
   const snapshot = readJson(path.join(goldenDir, "snapshots", `${key(entry)}.json`));
   const pageJson = fixture.apis[entry.lang].data.page;
-  current = {
+  slot.current = {
     entry,
     fixture,
     page: pageJson,
@@ -209,7 +214,7 @@ for (const entry of entries) {
     console.log(`${lines.length ? "DIFF" : "same"} ${key(entry)} (${entry.category}): ${totals}`);
     if (lines.length) console.log(lines.join("\n"));
     if (errors.length) console.log(`    page errors: ${errors.join("; ")}`);
-    continue;
+    return;
   }
   // The audit suggests one number per module: the lower end of a sheet
   // range (the moderator may raise it), so the lower ends are compared.
@@ -234,7 +239,20 @@ for (const entry of entries) {
   }
 }
 
-await context.close();
+// HWGC_GOLDEN_JOBS sets the number of browsers (default 3).
+const jobs = Math.max(1, Number(process.env.HWGC_GOLDEN_JOBS) || 3);
+const queue = [...entries];
+await Promise.all(
+  Array.from({ length: Math.min(jobs, queue.length) }, async (_, index) => {
+    const { context, slot } = await launchAudit(index);
+    try {
+      while (queue.length) await runEntry(context, slot, queue.shift());
+    } finally {
+      await context.close();
+    }
+  })
+);
+failures.sort();
 if (failures.length) {
   console.error(`\n${failures.length} entr${failures.length === 1 ? "y" : "ies"} differ between audit and article view:\n`);
   console.error(failures.join("\n\n"));

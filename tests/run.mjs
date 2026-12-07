@@ -4,7 +4,7 @@
 //
 //   node tests/run.mjs                 all tests
 //   node tests/run.mjs domain audit-   only files whose name contains a pattern
-//   node tests/run.mjs --jobs 2        limit parallel browsers (default: 4)
+//   node tests/run.mjs --jobs 2        limit parallel browsers (default: cores - 2, at most 8)
 //   node tests/run.mjs unit            only the fast unit tests (tests/unit)
 //   node tests/run.mjs --list          print the selected files and exit
 //
@@ -20,9 +20,11 @@ import { fileURLToPath } from "node:url";
 const testsDir = path.dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
 const jobsIndex = args.indexOf("--jobs");
+// Most of a test's time is waiting for the page, not CPU: run several.
 const jobs = Math.max(
   1,
-  Number(jobsIndex >= 0 ? args[jobsIndex + 1] : 0) || Math.min(4, os.availableParallelism?.() || 4)
+  Number(jobsIndex >= 0 ? args[jobsIndex + 1] : 0) ||
+    Math.min(8, Math.max(2, (os.availableParallelism?.() || 4) - 2))
 );
 const listOnly = args.includes("--list");
 const patterns = args.filter(
@@ -48,6 +50,15 @@ if (!files.length) {
   console.error(`No test files match: ${patterns.join(", ")}`);
   process.exit(1);
 }
+// Longest tests first (times from the previous run), so the run does not
+// end with one long file running alone.  Unknown files count as long.
+const timesFile = path.join(path.dirname(testsDir), ".tmp", "test-times.json");
+let previousTimes = {};
+try {
+  previousTimes = JSON.parse(fs.readFileSync(timesFile, "utf8"));
+} catch {}
+files.sort((a, b) => (previousTimes[b] ?? 1e9) - (previousTimes[a] ?? 1e9));
+
 if (listOnly) {
   console.log(files.join("\n"));
   process.exit(0);
@@ -90,6 +101,13 @@ await Promise.all(
     }
   })
 );
+
+try {
+  const times = { ...previousTimes };
+  for (const result of results) times[result.name] = result.seconds;
+  fs.mkdirSync(path.dirname(timesFile), { recursive: true });
+  fs.writeFileSync(timesFile, JSON.stringify(times, null, 1));
+} catch {}
 
 const failed = results.filter((result) => result.code !== 0);
 for (const result of failed) {

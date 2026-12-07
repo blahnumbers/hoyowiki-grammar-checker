@@ -189,6 +189,55 @@ export async function waitForStablePanel(page, { interval = 250, stableFor = 4, 
   throw new Error("reward panel did not settle");
 }
 
+/**
+ * Open the floating panel on its reward view, then wait until the reward
+ * panel has a total and stops changing.  Use this instead of fixed sleeps:
+ * it returns as soon as the panel is ready (and waits longer when the
+ * machine is busy).
+ */
+export async function openRewardPanel(page, { timeout = 30000 } = {}) {
+  const inRoot = (selector) =>
+    page.waitForFunction(
+      (value) => document.querySelector("#hwgc-root")?.shadowRoot?.querySelector(value),
+      selector,
+      { timeout }
+    );
+  await inRoot("[data-action='open-floating'], [data-action='open']");
+  await clickPanelAction(page, "open-floating", "open");
+  await inRoot("[data-action='view-reward']");
+  await clickPanelAction(page, "view-reward");
+  return waitForPanelIdle(page, { timeout });
+}
+
+/**
+ * Wait until the reward panel shows a total and its summary and module list
+ * have not changed for `stableFor` checks in a row.
+ */
+export async function waitForPanelIdle(page, { interval = 200, stableFor = 3, timeout = 30000 } = {}) {
+  const deadline = Date.now() + timeout;
+  let last = "";
+  let stable = 0;
+  while (Date.now() < deadline) {
+    const signature = await page
+      .evaluate(() => {
+        const root = document.querySelector("#hwgc-root")?.shadowRoot;
+        const summary = root?.querySelector("[data-rw='summary']");
+        if (!summary || !summary.querySelector(".hwgc-rw-total")) return "";
+        return summary.innerHTML + (root.querySelector("[data-rw='list']")?.innerHTML || "");
+      })
+      .catch(() => "");
+    if (signature && signature === last) {
+      stable += 1;
+      if (stable >= stableFor) return;
+    } else {
+      stable = 0;
+      last = signature;
+    }
+    await page.waitForTimeout(interval);
+  }
+  throw new Error("reward panel did not settle");
+}
+
 /** Click a toolbar action inside the extension's shadow root. */
 export async function clickPanelAction(page, ...actions) {
   await page.evaluate((names) => {
