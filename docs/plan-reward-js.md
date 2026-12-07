@@ -1,0 +1,97 @@
+# Plan: thin reward.js, one orchestrator, scoring core without the page
+
+Working plan for the refactor the user asked for on 2026-12-07. Keep it
+current: tick steps, record decisions and open questions. Read this first
+after a context compaction.
+
+Branch `single-scorer`, worktree `/Volumes/T500/Work/hwgc-domain`.
+
+## Why
+
+The single-scorer work unified only the per-module function
+(`scoreModuleEdit`). Around it, the article view, the editor and the audit
+each kept their own orchestration (≈1,140 lines in total): their own module
+loop, their own copies of the check-list steps (Game Mechanics, quest
+dialogue, lore), their own totals and three different result shapes. Most
+reading of the content is also written twice, once for the live page (DOM)
+and once for the API's HTML. reward.js went 13,328 → 14,529 → 13,073 lines:
+no net gain. The user expected this to be done already; don't repeat the
+mistake of unifying one layer and calling it finished.
+
+## Map of reward.js at cbd25ef (13,073 lines)
+
+| Lines | Area |
+|---|---|
+| 4,052 | per-type rules (rows), incl. `articleModuleRows` 585 |
+| 2,406 | panel UI, events, lifecycle |
+| 2,070 | reading the live page (DOM) |
+| 1,123 | rule lookup, API fetch, API content + diff |
+| 862 | section names, check list, lore, helpers |
+| 631 | data tables |
+| 487 | editor baseline + sessions |
+| 472 + 328 + 344 | article / editor / audit orchestration |
+| 236 | audit rendering |
+| 63 | `scoreModuleEdit` |
+
+## Steps
+
+0. [x] Dead code (ESLint no-unused-vars, repeated): −248 lines, cbd25ef.
+1. [ ] **One orchestrator.** `scoreArticle(input)` does: module loop over
+   `{module, base}` entries → `scoreModuleEdit` → check-list steps (one
+   implementation each: Game Mechanics, quest dialogue, lore) → totals
+   (original, localization, mixed by translation toggles). One result shape.
+   The three modes become adapters that only build entries (article: empty
+   base; editor: session/baseline base, frozen/cached rewards; audit: old
+   revision) and map the result to their UI. One helper builds a check-list
+   row (was hand-built six times). Target ≈450 lines instead of ≈1,140.
+   Rules that are about scoring move into the scorer, not into an adapter
+   (e.g. editor's "top section already filled pays 10").
+2. [ ] **One content reader.** Feed the editor's module HTML through the API
+   reader (`extractContent` / markup path) and delete the DOM twins
+   (`mediaEntriesInElement`/`InDoc`, `countMentionRowsInElement`/`InDoc`,
+   `tableColumnWarnings`/`htmlTableColumnWarnings`, word counters, …).
+   Verify first that the editor DOM serialises to what the API returns.
+3. [ ] **Per-type rules (4,052 lines):** look for duplicates once 1–2 are done.
+4. [ ] **Split the files:** scoring core (no `document`, `chrome`, `window`)
+   in its own file loaded before reward.js; reward.js keeps UI, page
+   reading, editor sessions, fetching.
+5. [ ] **Tests on Node:** golden corpus + golden audit + rule tests load the
+   core directly (an HTML parser such as linkedom as a dev dependency if the
+   core parses markup). Keep ~15–25 browser tests for UI and wiring.
+
+Goal: reward.js + core well under 10,000 lines; scoring tests in seconds.
+
+Each step: small commits, full suite (`node tests/run.mjs`) after each,
+report to the user at each commit.
+
+## Step 1 notes: where the three modes disagree today
+
+Unifying forces one answer. Keep today's totals where the tests pin them;
+anything that changes a number goes to the owner.
+
+- Quest dialogue: the article view never pays a quest's Dialogue module by
+  rate (skips it, pays only the check-list amount); the editor and the audit
+  pay it by rate when the check list has no dialogue amount.
+- Quest dialogue amount: the article view shows it as a virtual
+  "Dialogue (check list)" module; the editor/audit put it on the changed
+  dialogue module(s). Weights: article/editor by module max, audit by
+  suggested.
+- Game Mechanics whole-article amount: article view always, audit only on a
+  first fill, editor never.
+- Lore: the article view adds a virtual "Lore (check list)" row when no lore
+  module was found, and a "large text block may be lore" warning; the editor
+  and audit don't.
+- Top section (Abstract/Attributes) already filled → 10: editor only. The
+  audit has its own Abstract rule (author's declared score, at least 10).
+- Ascend "reuse another language" pays localization as original: article
+  view only.
+- Unrecognised-section warning, duplicate-row and localization-above-
+  original warnings: article view only.
+
+## Decisions
+
+- (none yet)
+
+## Open questions for the owner
+
+- (fill in as found)
