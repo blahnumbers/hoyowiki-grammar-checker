@@ -998,14 +998,6 @@
     return false;
   }
 
-  function debounce(fn, delay) {
-    let timer = null;
-    return (...args) => {
-      clearTimeout(timer);
-      timer = setTimeout(() => fn(...args), delay);
-    };
-  }
-
   // Content-script callbacks must never throw: an uncaught exception is shown
   // in chrome://extensions as an extension error.
   function guard(label, fn) {
@@ -1288,16 +1280,6 @@
 
   function loreRowsForKind(rows, kind) {
     return (rows || []).filter((row) => loreRowMatchesKind(row, kind));
-  }
-
-  function loreSheetTotal(rows, kind, allowFallback = true) {
-    if (!rows || !rows.length) return 0;
-    let chosen = kind ? loreRowsForKind(rows, kind) : rows;
-    if (!chosen.length) chosen = allowFallback ? rows : [];
-    return chosen.reduce(
-      (sum, row) => sum + (Number(row.reward) || 0) + (Number(row.additional) || 0),
-      0
-    );
   }
 
   // ------------------------------------------------------------------ //
@@ -5231,12 +5213,6 @@
     );
   }
 
-  function isLinkModuleTitle(module) {
-    return /mentions?|related items|links?|упоминан|связанные предметы|ссылки/i.test(
-      String((module && (module.titleEn || module.title)) || "").trim()
-    );
-  }
-
   function sectionKey(section) {
     return `${normalise(section.titleEn || section.title)}#${section.occurrence || 0}`;
   }
@@ -5649,7 +5625,6 @@
       rawMenu;
     const candidates = candidatesFor(menu);
     const domainType = menu === "Domain" ? domainTypeForPage(newPage, oldPage) : "";
-    const table = sectionTableFor(menu);
     const oldModules = new Map((oldPage.modules || []).map((module) => [String(module.id), module]));
     const newModules = new Map((newPage.modules || []).map((module) => [String(module.id), module]));
 
@@ -5931,45 +5906,6 @@
     };
   }
 
-  function updateAuditTotal() {
-    const computed = computeAuditRows();
-    if (!computed || !state.host) return computed;
-    const total = state.host.querySelector("[data-rw='summary'] .hwgc-rw-total");
-    if (total) {
-      total.innerHTML = `${fmt(computed.total)}<small>${escapeHtml(
-        t("audit.points", "баллов")
-      )}</small>`;
-    }
-    const count = state.host.querySelector("[data-rw='summary'] [data-rw='audit-changed']");
-    if (count) count.textContent = String(computed.rows.filter((row) => row.score > 0 || row.type !== "Non").length);
-    const locTotal = state.host.querySelector("[data-rw='summary'] .hwgc-rw-total.loc");
-    if (locTotal) {
-      locTotal.innerHTML = `${fmt(auditLocalizationTotal(computed))}<small>${escapeHtml(t("res.localization", "локализация"))}</small>`;
-    }
-    const banner = state.host.querySelector("[data-rw='banner']");
-    if (banner) {
-      const warnings = [...computed.warnings];
-      const suggestedTotal = computed.rows.reduce((sum, row) => sum + (row.suggested || 0), 0);
-      state.siteExpected = suggestedTotal || Number(computed.total) || 0;
-      if (suggestedTotal > 0 && computed.total > suggestedTotal * 1.1 + 0.001) {
-        warnings.push(
-          t(
-            "warn.above",
-            "Вы уверены, что хотите выбрать награду выше ожидаемой? Выбранная награда более чем на 10% превышает оригинальную."
-          )
-        );
-      }
-      fillBanner(banner, warnings, computed);
-      updateSiteWarning();
-    }
-    for (const row of computed.rows) {
-      const card = state.host.querySelector(`[data-rw-audit="${CSS.escape(row.id)}"]`);
-      const points = card && card.querySelector(".hwgc-rw-points");
-      if (points) points.textContent = fmt(row.score);
-    }
-    return computed;
-  }
-
   function auditDeltaText(delta) {
     const parts = [];
     const pair = (label, oldValue, newValue, added) => {
@@ -6027,8 +5963,6 @@
 
   function auditRowCard(row) {
     const config = row.config;
-    const typeConfig = moduleScoreConfig(config, row.type);
-    const bounds = typeConfig || { min: 0, max: 0 };
     const status = AUDIT_TYPES[row.type] || row.type;
     const samples = auditSampleList(row.delta);
     return `
@@ -6674,23 +6608,6 @@
 
     // No caps: the team counts the actual content, not the observed maximum.
     return Math.max(0, quantity);
-  }
-
-  function isLoreModuleTitle(module) {
-    return /^(lore|лор|области|areas|событие|event)$/i.test(
-      String(module.titleEn || module.title || "").trim()
-    );
-  }
-
-  function loreModuleFromEnglish(modules) {
-    const page = state.entryEnglish && state.entryEnglish.page;
-    if (!page) return null;
-    const english = (page.modules || []).find((module) =>
-      /^(lore|лор)$/i.test(translateModule(module.name || ""))
-    );
-    if (!english) return null;
-    const id = String(english.id || "");
-    return (modules || []).find((module) => id && String(module.id) === id) || null;
   }
 
   function collectAuthorIds(value, ids, depth = 0) {
@@ -10961,9 +10878,6 @@
   function ruleRow(module, rule, computed) {
     const key = `${module.key}|${rule.id}`;
     const quantity = computed.quantity;
-    const payload = rule.reward;
-    const tiers = (payload && payload.tiers) || [];
-    const hasThresholds = ((payload && payload.thresholds) || []).length > 0;
     const translated = state.translation[module && module.key] === true;
     // A module marked as a translation is paid by its localization value
     // automatically; the writer never edits the reward by hand.
@@ -12274,164 +12188,6 @@
     }
   }
 
-  async function copyAuditReport() {
-    const computed = computeAuditRows();
-    if (!computed) return;
-    const lines = [];
-    lines.push("HoYoWiki — аудит и оценка награды");
-    lines.push(`Статья: ${computed.entryName || "?"} (entry ${computed.entryId})`);
-    lines.push(`Язык аудита: ${state.audit ? state.audit.lang : ""}`);
-    lines.push(`Версии: ${computed.oldPage.version || "0"} → ${computed.newPage.version || "?"}`);
-    lines.push(`URL: ${location.href}`);
-    lines.push(`Дата: ${new Date().toLocaleString("ru-RU")}`);
-    lines.push("");
-    lines.push(`Итого предложено: ${fmt(computed.total)} баллов`);
-    lines.push("");
-    for (const row of computed.rows) {
-      if (row.type === "Non" && !row.score) continue;
-      const bounds = moduleScoreConfig(row.config, row.type);
-      lines.push(
-        `${row.name || `Модуль ${row.id}`} (#${row.id}): ${AUDIT_TYPES[row.type] || row.type} — ${fmt(row.score)}${bounds ? ` (лимит ${bounds.min}–${bounds.max})` : ""}`
-      );
-      lines.push(`  ${auditDeltaText(row.delta)}`);
-      const samples = auditSampleList(row.delta);
-      for (const sample of samples.slice(0, 3)) lines.push(`  + ${sample}`);
-    }
-    if (computed.warnings.length) {
-      lines.push("");
-      lines.push("Предупреждения:");
-      for (const warning of computed.warnings) lines.push(`  • ${warning}`);
-    }
-    lines.push("");
-    lines.push("Оценка предложена расширением по разнице версий; итог утверждает модератор.");
-    try {
-      await navigator.clipboard.writeText(lines.join("\n"));
-      const button = state.host.querySelector("[data-rw-action='copy']");
-      if (button) {
-        const original = button.textContent;
-        button.textContent = t("btn.copied", "Скопировано");
-        setTimeout(() => {
-          button.textContent = original;
-        }, 1400);
-      }
-    } catch (_) {
-      /* clipboard may be blocked */
-    }
-  }
-
-  async function copyEditorDeltaReport() {
-    const computed = computeEditorDelta();
-    if (!computed) return;
-    const lines = [];
-    lines.push("HoYoWiki — награда за текущую правку");
-    lines.push(`Статья: ${computed.analysis.title || "?"} (entry ${computed.analysis.entryId})`);
-    lines.push(`Категория: ${computed.analysis.menu || "не определена"}`);
-    lines.push(`База: ${new Date(computed.baselineAt).toLocaleString("ru-RU")}`);
-    lines.push(`URL: ${location.href}`);
-    lines.push("");
-    lines.push(`Итого за правку: ${fmtRange(computed.totalMin, computed.totalMax)} баллов`);
-    const localizedModules = computed.modules
-      .filter((moduleComputed) => state.translation[moduleComputed.module.key] === true)
-      .map((moduleComputed) => moduleComputed.module.title);
-    if (localizedModules.length) {
-      lines.push(`Отмечено как локализация: ${localizedModules.join(", ")}`);
-    }
-    lines.push("");
-    for (const moduleComputed of computed.modules) {
-      lines.push(`${moduleComputed.module.title}: ${fmtRange(moduleComputed.min, moduleComputed.max)}`);
-      lines.push(`  ${editorDeltaSummary(moduleComputed.delta, moduleComputed.module)}`);
-      for (const row of moduleComputed.rows) {
-        lines.push(
-          `  ${row.subsection ? `${row.subsection.title} / ` : ""}${(row.rule.sections || []).join(" / ")}: ${fmt(row.quantity)} × ${rateLabel(row.rule, row.key)} = ${fmtRange(row.reward.min, row.reward.max)}`
-        );
-      }
-    }
-    if (computed.warnings.length) {
-      lines.push("");
-      lines.push("Предупреждения:");
-      for (const warning of computed.warnings) lines.push(`  • ${warning}`);
-    }
-    try {
-      await navigator.clipboard.writeText(lines.join("\n"));
-      const button = state.host.querySelector("[data-rw-action='copy']");
-      if (button) {
-        const original = button.textContent;
-        button.textContent = t("btn.copied", "Скопировано");
-        setTimeout(() => {
-          button.textContent = original;
-        }, 1400);
-      }
-    } catch (_) {
-      /* clipboard may be blocked */
-    }
-  }
-
-  async function copyReport() {
-    if (state.audit) {
-      await copyAuditReport();
-      return;
-    }
-    if (isEditorPage() && state.editorView === "delta") {
-      await copyEditorDeltaReport();
-      return;
-    }
-    const computed = computeAnalysis();
-    if (!computed) return;
-    const { analysis } = computed;
-    const lines = [];
-    lines.push("HoYoWiki — оценка награды");
-    lines.push(`Статья: ${analysis.title || "?"}${analysis.entryId ? ` (entry ${analysis.entryId})` : ""}`);
-    lines.push(`Категория: ${analysis.menu || "не определена"}`);
-    lines.push(`Режим: ${MODES[state.mode].label}`);
-    lines.push(`URL: ${analysis.url}`);
-    lines.push(`Дата: ${new Date().toLocaleString("ru-RU")}`);
-    lines.push("");
-    if (computed.checklistOnly) {
-      lines.push(`Локализация (полная награда из чек-листа): ${fmtRange(computed.localizationMin, computed.localizationMax)}`);
-    } else {
-      lines.push(`Оригинал: ${fmtRange(computed.originalMin, computed.originalMax)}`);
-      lines.push(`Локализация: ${fmtRange(computed.localizationMin, computed.localizationMax)}`);
-      lines.push("Оригинал и локализация — взаимоисключающие варианты, не сумма.");
-    }
-    const localizedModules = computed.modules
-      .filter((moduleComputed) => state.translation[moduleComputed.module.key] === true)
-      .map((moduleComputed) => moduleComputed.module.title);
-    if (localizedModules.length) {
-      lines.push(`Отмечено как локализация: ${localizedModules.join(", ")}`);
-    }
-    lines.push("");
-    for (const moduleComputed of computed.modules) {
-      if (!moduleComputed.included) continue;
-      lines.push(`${moduleComputed.module.title}${moduleComputed.module.id ? ` (модуль ${moduleComputed.module.id})` : ""}: ${fmtRange(moduleComputed.min, moduleComputed.max)}`);
-      for (const row of moduleComputed.rows) {
-        lines.push(
-          `  ${(row.rule.sections || []).join(" / ")}: ${fmt(row.quantity)} × ${rateLabel(row.rule, row.key)} = ${fmtRange(row.reward.min, row.reward.max)} (loc ${fmtRange(row.localization.min, row.localization.max)})`
-        );
-      }
-      if (!moduleComputed.rows.length && moduleComputed.manual) {
-        lines.push(`  вручную: ${fmt(moduleComputed.manual)}`);
-      }
-    }
-    if (computed.warnings.length) {
-      lines.push("");
-      lines.push("Предупреждения:");
-      for (const warning of computed.warnings) lines.push(`  • ${warning}`);
-    }
-    try {
-      await navigator.clipboard.writeText(lines.join("\n"));
-      const button = state.host.querySelector("[data-rw-action='copy']");
-      if (button) {
-        const original = button.textContent;
-        button.textContent = t("btn.copied", "Скопировано");
-        setTimeout(() => {
-          button.textContent = original;
-        }, 1400);
-      }
-    } catch (_) {
-      /* clipboard may be blocked */
-    }
-  }
-
   // ------------------------------------------------------------------ //
   // Mount / lifecycle
   // ------------------------------------------------------------------ //
@@ -12557,8 +12313,6 @@
   // words for "notification" and "load" instead of Russian only.
   const NOTIFICATION_PANEL_TEXT =
     /уведомлен|notification|benachrichtigung|notificaci|notifica|通知|お知らせ|알림|notificação|การแจ้งเตือน|thông báo|bildirim|ilmoitus/i;
-  const LOAD_ACTION_LABEL =
-    /^(загрузить|load|charger|laden|cargar|carica|caricare|加载|載入|불러오기|โหลด|tải|yükle|завантажити|indir)(\s|$)/i;
 
   function notificationPanelOpen(button) {
     let node = button;
