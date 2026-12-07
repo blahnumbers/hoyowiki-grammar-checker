@@ -3064,6 +3064,27 @@
     }
   }
 
+  // HoYoWiki's own limit for a module (reward_caps.json: per article, else
+  // per category and module name), shown as a note on its card.  Returns
+  // the matching row.
+  function setModuleCap(module, capsEntry, menuCaps) {
+    const entryRow =
+      capsEntry && capsEntry.modules
+        ? capsEntry.modules.find((row) => String(row[0]) === String(module.id))
+        : null;
+    const menuRow =
+      !entryRow && menuCaps.length
+        ? menuCaps.find((row) => normalise(row[1]) === normalise(module.title))
+        : null;
+    const [first, add, error, unpublished] = entryRow
+      ? entryRow.slice(2, 6)
+      : menuRow
+        ? menuRow.slice(3, 7)
+        : [];
+    module.cap = entryRow || menuRow ? { first, add, error, unpublished } : null;
+    return entryRow || menuRow || null;
+  }
+
   function analysePageUnsafe() {
     const entryId = entryIdFromUrl();
     // The panel can be refreshed before the rule files finish loading (slow
@@ -3098,6 +3119,8 @@
         : null;
     if (page) {
       const english = state.entryEnglish && state.entryEnglishKey === entryId ? state.entryEnglish : null;
+      const modules = apiPageModules(page, english);
+      for (const module of modules) setModuleCap(module, capsEntry, menuCaps);
       return {
         entryId,
         title: page.name || (capsEntry && capsEntry.name) || document.title.replace(/\s*[-|].*$/, "") || "",
@@ -3105,7 +3128,7 @@
         detectedMenu,
         edit,
         fallback: false,
-        modules: setMenu(apiPageModules(page, english)),
+        modules: setMenu(modules),
         capsEntry,
         url: location.href
       };
@@ -3148,20 +3171,7 @@
           module.title = module.title || "Статья";
           module.fallback = true;
         }
-      const entryCapRow =
-        capsEntry && capsEntry.modules
-          ? capsEntry.modules.find((row) => String(row[0]) === String(module.id))
-          : null;
-      const menuCapRow =
-        !entryCapRow && menuCaps.length
-          ? menuCaps.find((row) => normalise(row[1]) === normalise(module.title))
-          : null;
-      const capRow = entryCapRow || menuCapRow || null;
-      module.cap = entryCapRow
-        ? { first: entryCapRow[2], add: entryCapRow[3], error: entryCapRow[4], unpublished: entryCapRow[5] }
-        : menuCapRow
-          ? { first: menuCapRow[3], add: menuCapRow[4], error: menuCapRow[5], unpublished: menuCapRow[6] }
-          : null;
+      const capRow = setModuleCap(module, capsEntry, menuCaps);
       if ((!module.title || /^Модуль \d+$/.test(module.title)) && capRow && capRow[1]) {
         module.title = String(capRow[1]);
       }

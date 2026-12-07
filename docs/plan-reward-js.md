@@ -47,7 +47,19 @@ mistake of unifying one layer and calling it finished.
    row (was hand-built six times). Target ≈450 lines instead of ≈1,140.
    Rules that are about scoring move into the scorer, not into an adapter
    (e.g. editor's "top section already filled pays 10").
-2. [ ] **One content reader.** Feed the editor's module HTML through the API
+2. [ ] **One content reader.** Article view done (d207234): modules from
+   the API page (apiPageModules); loadEntryData's digest and the DOM merge
+   are gone; the rendered page is read only in the editor (or if the API
+   page fails). Editor next: the editor's structured modules are forms, so
+   converting their DOM to API JSON per component is not practical. Asked
+   the user (2026-12-07) to run a console snippet in the real editor to
+   find the draft as API-shaped JSON in Nuxt/Vue state (and whether it
+   updates live, on Confirm or only on submit). If it exists, read it with
+   a MAIN-world content script (manifest "world": "MAIN") and score the
+   editor with apiPageModules too; then delete the DOM readers. Note: the
+   inline-script network import observer is blocked by the wiki's CSP on
+   the live site (it never ran there).
+   Original idea: Feed the editor's module HTML through the API
    reader (`extractContent` / markup path) and delete the DOM twins
    (`mediaEntriesInElement`/`InDoc`, `countMentionRowsInElement`/`InDoc`,
    `tableColumnWarnings`/`htmlTableColumnWarnings`, word counters, …).
