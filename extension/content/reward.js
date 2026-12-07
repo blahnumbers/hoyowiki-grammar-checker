@@ -1907,7 +1907,6 @@
     return recommendationKeys(new DOMParser().parseFromString(html, "text/html").body);
   }
 
-
   // Module names and the menu from the English version of the same entry.
   // Rule sheets are English, so this makes the matching independent of the
   // language the article is displayed in.
@@ -2806,202 +2805,6 @@
     return result;
   }
 
-  // Abstract in the editor keeps the filter/tags outside the description
-  // editor, so a tag-only change is invisible to the text diff.  Capture the
-  // module markup (buttons/chrome stripped) so any change there counts.
-  // Filters and tags are interactive controls.  Their state often lives in
-  // properties (`checked`, `selectedIndex`) rather than attributes, so a clone
-  // of the markup does not see the change.  Read the live values instead.
-  function editorFilterSignature(element) {
-    if (!element) return "";
-    const parts = [];
-    const selector =
-      "input, select, textarea, [aria-pressed], [aria-selected], [class*='filter'], [class*='tag'], [class*='chip']";
-    let nodes = [...element.querySelectorAll(selector)];
-    if (!nodes.length && element.parentElement) {
-      // Some editor layouts keep the filter bar next to the module instead of
-      // inside it.
-      nodes = [...element.parentElement.querySelectorAll(selector)].filter(
-        (node) => !node.closest(".ed-module") || node.closest(".ed-module") === element
-      );
-    }
-    for (const node of nodes) {
-      if (node.closest(".ed-module-btn, button")) continue;
-      const bits = [node.tagName, String(node.className || "").replace(/\s+/g, " ").slice(0, 120)];
-      if ("type" in node) bits.push(String(node.type));
-      if ("checked" in node) bits.push(node.checked ? "1" : "0");
-      if ("value" in node && typeof node.value === "string" && node.value.length <= 80) {
-        bits.push(node.value);
-      }
-      if ("selectedIndex" in node) bits.push(String(node.selectedIndex));
-      for (const attr of ["aria-pressed", "aria-selected", "aria-checked", "data-value", "data-selected"]) {
-        const value = node.getAttribute(attr);
-        if (value != null) bits.push(`${attr}=${value}`);
-      }
-      const text = (node.innerText || "").replace(/\s+/g, " ").trim().slice(0, 80);
-      if (text) bits.push(text);
-      parts.push(bits.join("~"));
-    }
-    return parts.join("|");
-  }
-
-  function editorModuleSignature(element) {
-    if (!element) return "";
-    const clone = element.cloneNode(true);
-    for (const node of clone.querySelectorAll(
-      ".ed-module-btn, button, svg, script, style"
-    )) {
-      node.remove();
-    }
-    let html = clone.innerHTML || "";
-    html = html.replace(/<!--[\s\S]*?-->/g, " ");
-    html = html.replace(
-      /ProseMirror-(focused|selectednode|hideselection|trailingBreak)/g,
-      ""
-    );
-    html = html.replace(/\s+\d+\s*\/\s*\d+\s*/g, " ");
-    html = html.replace(/\sstyle="[^"]*"/g, "");
-    html = html.replace(/\s+/g, " ").trim();
-    return html;
-  }
-
-  function analyseModule(element, index) {
-    try {
-      return analyseModuleUnsafe(element, index);
-    } catch (error) {
-      console.debug("HWGC module", error);
-      return null;
-    }
-  }
-
-  function publishedModuleName(moduleId) {
-    const page = state.entryData && state.entryData.page;
-    if (!moduleId || !page || state.entryDataKey !== `${entryIdFromUrl()}|${pageLang()}`) return "";
-    const module = (page.modules || []).find((item) => String(item.id) === String(moduleId));
-    return (module && module.name) || "";
-  }
-
-  function analyseModuleUnsafe(element, index) {
-    if (
-      !element ||
-      element.nodeType !== 1 ||
-      typeof element.querySelector !== "function"
-    ) {
-      return null;
-    }
-    const idMatch = (element.id || "").match(/^(\d+)_(.*)$/);
-    const moduleId = idMatch ? idMatch[1] : "";
-    const component = idMatch ? idMatch[2] : "";
-    const titleElement =
-      element.querySelector(".entry-common-module-title") ||
-      element.querySelector(".ed-module-title") ||
-      element.querySelector("[class*='module-title']");
-    const headings = [...element.querySelectorAll("h1, h2, h3, h4")].filter(
-      (heading) => !heading.closest(".entry-common-module-title")
-    );
-    const firstHeading = headings[0];
-    // While a module is open for editing its title is a <textarea
-    // class="ed-title-input"> (its value is not in innerText, which is then a
-    // single space).  If it is still
-    // empty, the published name of the same module id comes before the first
-    // heading, which is a section ("Обзор талантов"), not the module.
-    const titleInput =
-      titleElement && titleElement.querySelector("textarea.ed-title-input:not(.hidden), input");
-    const title = (
-      (titleElement && titleElement.innerText.trim()) ||
-      (titleInput && titleInput.value.trim()) ||
-      publishedModuleName(moduleId) ||
-      (firstHeading && firstHeading.innerText) ||
-      ""
-    ).trim().replace(/\s+/g, " ");
-
-    let contentRoot =
-      element.querySelector(".ed-module-content") ||
-      element.querySelector(".et-custom-editor");
-    // Some editor modules (for example an empty Timeline) have no content
-    // container at all.  Falling back to the whole .ed-module would count the
-    // title and the Edit/Confirm buttons as text and pay the module as if it
-    // had content.  Strip that chrome before measuring instead.
-    if (!contentRoot && element.classList.contains("ed-module")) {
-      const clone = element.cloneNode(true);
-      for (const chrome of clone.querySelectorAll(
-        ".ed-module-top, .ed-module-title, .ed-module-btn, .ed-module-btn-edit, .ed-module-actions, [class*='module-title']"
-      )) {
-        chrome.remove();
-      }
-      contentRoot = clone;
-    }
-    if (!contentRoot) contentRoot = element;
-    const counts = measureElement(contentRoot);
-    const moduleKey = moduleId || `module-${index}`;
-    const englishReference =
-      state.entryEnglish && state.entryEnglishKey === entryIdFromUrl()
-        ? state.entryEnglish
-        : null;
-    const englishName = englishReference
-      ? englishReferenceForModule({ id: moduleId, title }, englishReference).name
-      : "";
-    const titleEn = moduleEnglishTitle(title, component, englishName);
-    // ID 0 and the English title are language-independent; the first module
-    // of the editor is also the Abstract when a translated title is unknown.
-    const isAbstractModule =
-      moduleId === "0" ||
-      /icons?\s*(&|and)\s*description|^abstract$/i.test(titleEn) ||
-      index === 0;
-
-    const content = extractDomContent(contentRoot);
-    let placeholderOnly = false;
-    if (
-      element.classList.contains("ed-module") &&
-      isEditorPlaceholderText(content.text) &&
-      !counts.images &&
-      !counts.videos &&
-      !counts.tables &&
-      !counts.dataRows &&
-      !counts.skills &&
-      !content.entries.length &&
-      !content.images.length &&
-      !content.videos.length
-    ) {
-      placeholderOnly = true;
-      counts.textLength = 0;
-      counts.sections = 0;
-      counts.headingCount = 0;
-      counts.headings = [];
-      content.text = "";
-      content.textLen = 0;
-      content.blocks = [];
-      content.rawLength = 0;
-    }
-    const isAdditional =
-      /^additional information$/i.test(String(titleEn || "").trim()) ||
-      /^дополнительно$/i.test(String(title || "").trim()) ||
-      moduleId === "25" ||
-      moduleId === "27";
-    if (isAdditional) {
-      const records = countAdditionalRecords(contentRoot);
-      if (records) content.additionalEntries = records;
-    }
-
-    return {
-      key: moduleKey,
-      id: moduleId,
-      index,
-      element,
-      title: title || `Модуль ${moduleId || index + 1}`,
-      titleEn,
-      content,
-      mediaRich: mediaEntriesInElement(contentRoot).rich,
-      mediaLink: mediaEntriesInElement(contentRoot).link,
-      signature: isAbstractModule
-        ? `${editorModuleSignature(element)}##${editorFilterSignature(element)}`
-        : "",
-      emptyEditor: placeholderOnly,
-      ...counts,
-      subsections: buildSubsections(contentRoot, moduleKey)
-    };
-  }
-
   function analysePage() {
     try {
       return analysePageUnsafe();
@@ -3013,7 +2816,6 @@
         menu: "",
         edit: false,
         modules: [],
-        fallback: true,
         error: true
       };
     }
@@ -3072,219 +2874,24 @@
     };
 
     // The page is read from the API, as the audit reads a revision: in the
-    // editor the draft in the editor's store, else the published page.  The
-    // rendered page is read only when the API page could not be loaded.
+    // editor the draft in the editor's store, else the published page.
+    // Without it there is nothing to score: the rendered page is not read.
     const page = store
       ? store.page
       : !isEditorPage() && state.entryData && state.entryDataKey === `${entryId}|${pageLang()}`
         ? state.entryData.page
         : null;
-    if (isEditorPage() && !page) {
-      // The editor's store has not reported yet.
-      return { entryId, title: "", menu, detectedMenu, edit, fallback: false, modules: [], capsEntry, url: location.href };
-    }
-    if (page) {
-      const english = state.entryEnglish && state.entryEnglishKey === entryId ? state.entryEnglish : null;
-      const modules = apiPageModules(page, english);
-      for (const module of modules) setModuleCap(module, capsEntry, menuCaps);
-      return {
-        entryId,
-        title: page.name || (capsEntry && capsEntry.name) || document.title.replace(/\s*[-|].*$/, "") || "",
-        menu,
-        detectedMenu,
-        edit,
-        fallback: false,
-        modules: setMenu(modules),
-        capsEntry,
-        url: location.href
-      };
-    }
-
-    let moduleElements = uniqueElements([
-      ...document.querySelectorAll(".genshin-entry-child-page-module"),
-      ...document.querySelectorAll(".ed-module"),
-      ...document.querySelectorAll("[class*='anchor_entry_module_']")
-    ]);
-
-    let fallback = false;
-    if (!moduleElements.length && entryId) {
-      const editorRoots = uniqueElements([
-        ...document.querySelectorAll(".et-custom-editor"),
-        ...document.querySelectorAll(".ProseMirror")
-      ]).filter((element) => (element.innerText || "").trim().length > 20);
-      if (editorRoots.length) {
-        moduleElements = editorRoots;
-        fallback = true;
-      } else {
-        const root = document.querySelector(".genshin-entry-page, main, article") || document.body;
-        moduleElements = [root];
-        fallback = true;
-      }
-    }
-
-    const modules = moduleElements
-      .map((element, index) => {
-        try {
-          return analyseModule(element, index);
-        } catch (error) {
-          console.debug("HWGC: module skipped", error);
-          return null;
-        }
-      })
-      .filter(Boolean)
-      .map((module) => {
-        if (fallback) {
-          module.title = module.title || "Статья";
-          module.fallback = true;
-        }
-      const capRow = setModuleCap(module, capsEntry, menuCaps);
-      if ((!module.title || /^Модуль \d+$/.test(module.title)) && capRow && capRow[1]) {
-        module.title = String(capRow[1]);
-      }
-      return module;
-    });
-
-    // The editor keeps Description / Additional Information / Voice-Over as
-    // child blocks inside the Abstract module.  They have their own caps and
-    // rules, so promote each child block to a module-like row.
-    if (moduleElements.some((element) => element.classList.contains("ed-module"))) {
-      const children = [...document.querySelectorAll(".ed-module-header-child")];
-      for (const child of children) {
-        const title = (child.querySelector(".ed-module-header-child-title")?.innerText || "").trim();
-        if (!title) continue;
-        const translated = englishSectionName(title);
-        const capRow =
-          capsEntry && capsEntry.modules
-            ? capsEntry.modules.find(
-                (row) =>
-                  normalise(row[1]) === normalise(translated) ||
-                  normalise(row[1]) === normalise(title)
-              )
-            : null;
-        const id = capRow ? String(capRow[0]) : "";
-        if (id && modules.some((module) => String(module.id) === id)) continue;
-        const empty = Boolean(child.querySelector(".ed-module-header-child-empty"));
-        // The child's own content, without its title bar and buttons (their
-        // text made an empty child look filled).
-        const body = child.cloneNode(true);
-        for (const chrome of body.querySelectorAll(
-          ".ed-module-header-child-top, .ed-module-header-child-title, .ed-module-header-child-btn, .et-button"
-        )) {
-          chrome.remove();
-        }
-        const counts = empty
-          ? {
-              textLength: 0,
-              sections: 0,
-              headingCount: 0,
-              headings: [],
-              images: 0,
-              galleryItems: 0,
-              videos: 0,
-              tables: 0,
-              rows: 0,
-              listItems: 0,
-              gifs: 0,
-              links: 0,
-              skills: 0
-            }
-          : measureElement(body);
-        const childContent = empty ? emptyContent() : extractDomContent(body);
-        if (
-          !empty &&
-          (/^additional information$/i.test(String(translated || "").trim()) ||
-            /^дополнительно$/i.test(String(title || "").trim()))
-        ) {
-          const records = countAdditionalRecords(body);
-          if (records) childContent.additionalEntries = records;
-        }
-        let childKey = id ? `child-${id}` : `child-${slug(title)}`;
-        if (modules.some((module) => module.key === childKey)) {
-          let suffix = 2;
-          while (modules.some((module) => module.key === `${childKey}-${suffix}`)) {
-            suffix += 1;
-          }
-          childKey = `${childKey}-${suffix}`;
-        }
-        modules.push({
-          key: childKey,
-          id,
-          index: modules.length,
-          element: child,
-          title,
-          titleEn: translated,
-          content: childContent,
-          ...counts,
-          ...(childContent.additionalEntries
-            ? { additionalEntries: childContent.additionalEntries }
-            : {}),
-          subsections: [],
-          emptyEditor: empty,
-          cap: capRow
-            ? { first: capRow[2], add: capRow[3], error: capRow[4], unpublished: capRow[5] }
-            : null
-        });
-      }
-    }
-
-    // Modules known from the wiki database but not rendered in the current
-    // view (tabs, child pages, lazy sections).  They still count for error
-    // correction and remind the moderator that the article has more sections.
-    if (capsEntry && capsEntry.modules) {
-      const realIds = new Set(modules.map((module) => String(module.id || "")).filter(Boolean));
-      for (const row of capsEntry.modules) {
-        const id = String(row[0] || "");
-        const name = String(row[1] || "").trim();
-        if (!id || !name || realIds.has(id)) continue;
-        modules.push({
-          key: `virtual-${id}`,
-          id,
-          virtual: true,
-          index: modules.length,
-          element: null,
-          title: name,
-          titleEn: id === "0" ? "Icons & Description" : translateModule(name),
-          content: emptyContent(),
-          textLength: 0,
-          sections: 0,
-          headingCount: 0,
-          headings: [],
-          images: 0,
-          galleryItems: 0,
-          videos: 0,
-          tables: 0,
-          rows: 0,
-          gifs: 0,
-          links: 0,
-          skills: 0,
-          cap: { first: row[2], add: row[3], error: row[4], unpublished: row[5] }
-        });
-      }
-    }
-
-    // The editor can show the placeholder "Blank" for a module the API names
-    // ("Медиа"): take the API name, so the module is classified and titled
-    // correctly.
-    const published = state.entryData && state.entryData.page;
-    for (const module of published ? modules : []) {
-      const remote = (published.modules || []).find((item) => String(item.id) === String(module.id));
-      const rawTitle = String(module.title || "").trim();
-      if (!remote || !remote.name || (rawTitle && !/^(blank|модуль \d+|module \d+)$/i.test(rawTitle))) continue;
-      module.title = remote.name;
-      const english = state.entryEnglish && state.entryEnglish.names && state.entryEnglish.names[String(module.id)];
-      // A known name is translated; the English module of the same id can be
-      // another module (11163: id 34 is "Media" in English).
-      const known = translateModule(remote.name) !== remote.name;
-      module.titleEn = englishSectionName(known ? remote.name : english || remote.name);
-    }
-
+    const english = state.entryEnglish && state.entryEnglishKey === entryId ? state.entryEnglish : null;
+    const modules = page ? apiPageModules(page, english) : [];
+    for (const module of modules) setModuleCap(module, capsEntry, menuCaps);
     return {
       entryId,
-      title: (capsEntry && capsEntry.name) || document.title.replace(/\s*[-|].*$/, "") || "",
+      title: (page && page.name) || (capsEntry && capsEntry.name) || document.title.replace(/\s*[-|].*$/, "") || "",
       menu,
       detectedMenu,
       edit,
-      fallback,
+      // The article view asked the API and got no page.
+      unavailable: !page && !isEditorPage() && Boolean(entryId) && state.entryDataKey === `${entryId}|${pageLang()}`,
       modules: setMenu(modules),
       capsEntry,
       url: location.href
@@ -3368,17 +2975,6 @@
   function publishedPageFor(entryId) {
     if (!entryId || state.entryDataKey !== `${entryId}|${pageLang()}`) return null;
     return (state.entryData && state.entryData.page) || { id: entryId, desc: "", modules: [], version: "0" };
-  }
-
-  // Editor placeholders are not article text.  The wiki shows "Empty"/"Пусто"
-  // inside an unfilled module, and counting it made an empty Timeline look like
-  // a finished section worth 100 points.
-  function isEditorPlaceholderText(text) {
-    const value = String(text || "").trim().toLowerCase().replace(/\s+/g, " ");
-    if (!value) return true;
-    return /^(empty|no data|no content|enter content|add content|enter text|пусто|нет данных|нет содержимого|добавить контент|добавить|введите текст)$/i.test(
-      value
-    );
   }
 
   function contentHasData(content) {
@@ -3465,7 +3061,6 @@
     return Math.max(0, count(module.content) - count(base && base.content));
   }
 
-
   // Rows for one module changed from `base` to `module.content`: what the
   // editor pays for an edit, and what the moderator audit pays for the same
   // change (owner: the audit scores exactly like the editor).
@@ -3529,11 +3124,8 @@
       } else if (isAttributesModule(module)) {
         row = flatRow(module, "edit-attributes", "Attributes", 1, ATTRIBUTES_RATE.reward, ATTRIBUTES_RATE.localization);
       } else if (
-        // Not for a gallery (paid per added image; new URLs from lazy loading
-        // are no edit), lore (paid by words or the check list once the writer
-        // picks the mode) or the whole-page fallback of an article without
-        // modules.
-        !module.fallback &&
+        // Not for a gallery (paid per added image) or lore (paid by words or
+        // the check list once the writer picks the mode).
         !isGalleryModule(module) &&
         !moduleLoreKind({ module }, menu) &&
         contentHasData(current)
@@ -3904,7 +3496,6 @@
     };
   }
 
-
   function candidatesFor(menu) {
     const menus = (state.data && state.data.menus) || {};
     const list = menus[translateMenu(menu)] || [];
@@ -4195,26 +3786,6 @@
       rawLength: 0,
       recommendations: null
     };
-  }
-
-  // Additional Information is a list of records.  The editor renders each
-  // record as an ".ed-story-item" (the same preview component used by the
-  // Body/Story modules), so count the current records from the DOM instead of
-  // trusting the published API count.  The API can already contain the
-  // rejected version, which would make new records look old.
-  function countAdditionalRecords(root) {
-    if (!root || typeof root.querySelectorAll !== "function") return 0;
-    const selectors = [
-      ".ed-story-item",
-      "[class*='additional-item']",
-      "[class*='additional-record']",
-      "[data-additional-record]"
-    ];
-    for (const selector of selectors) {
-      const count = root.querySelectorAll(selector).length;
-      if (count) return count;
-    }
-    return 0;
   }
 
   function moduleKind(module) {
@@ -6348,20 +5919,12 @@
 
   // Modules that are only known from the wiki database (or a leftover
   // placeholder) must not be displayed as if they exist in the article.
-  // A module is present when it has real content or a paid row; an empty
-  // fallback container that only repeats the article title is not.
+  // A module is present when it has real content or a paid row.
   function moduleIsPresent(module, rows, min) {
     if (!module) return false;
     if (rows && rows.length) return true;
     if (Number(min) > 0) return true;
-    if (!moduleHasContent(module)) return false;
-    if (module.fallback) {
-      const title = normalise(String(module.title || ""));
-      if (!rows.length && /^(модуль|module)\s+\d+$/.test(title)) return false;
-      const text = normalise(String((module.content && module.content.text) || ""));
-      if (text && title && text === title) return false;
-    }
-    return true;
+    return moduleHasContent(module);
   }
 
   function checklistOnlyTotal(checklist) {
@@ -8677,7 +8240,6 @@
     return rows;
   }
 
-
   function isOverviewModule(module, menu) {
     if (!isOverviewMenu(menu)) return false;
     if (moduleLooksLikeRelationships(module, menu)) return false;
@@ -9407,7 +8969,6 @@
         }
       }
 
-
       if (
         cardShopRow &&
         !rows.some((row) => row && ruleHasSection(row.rule, "Shop"))
@@ -9569,13 +9130,11 @@
     const warnings = [];
     const tableWarnings = currentTableColumnWarnings();
     if (tableWarnings.length) warnings.push(tableColumnsWarningText(tableWarnings));
+    // The Abstract is one of the modules.
     const quoteWarning = typographicQuoteWarning(
-      [
-        ...(analysis.modules || []).map((module) =>
-          module.content && module.content.text ? module.content.text : ""
-        ),
-        (document.querySelector(".detail-header-common-describe") || {}).innerText || ""
-      ].join("\n")
+      (analysis.modules || [])
+        .map((module) => (module.content && module.content.text ? module.content.text : ""))
+        .join("\n")
     );
     if (quoteWarning) warnings.push(quoteWarning);
 
@@ -10390,14 +9949,6 @@
         )
       );
     }
-    if (computed.analysis.fallback) {
-      warnings.push(
-        t(
-          "warn.fallback",
-          "Стандартная структура модулей не найдена — показана общая оценка по странице."
-        )
-      );
-    }
     if (computed.analysis.edit) {
       warnings.push(
         t(
@@ -10472,12 +10023,20 @@
     fillBanner(banner, warnings, computed);
     updateSiteWarning();
 
+    // The API page did not arrive: ask again a few times (scheduleLateRetry
+    // stops after five) before saying so.
+    if (state.analysis && state.analysis.unavailable && !state.lateRetryTimer) scheduleLateRetry();
     const loadingModules =
       (!state.analysis || !(state.analysis.modules || []).length) &&
       state.lateRetryCount < 5;
     const emptyText = loadingModules
       ? t("reward.loading", "Загружаю правила 2.2, чек-лист и данные статьи…")
-      : t(
+      : state.analysis && state.analysis.unavailable
+        ? `${t("error.loadData", "Не удалось загрузить данные")}. ${t(
+            "reward.noModules",
+            "Модули статьи не найдены. Откройте статью HoYoWiki (entry/…) и нажмите «Обновить»."
+          )}`
+        : t(
           "reward.noModules",
           "Модули статьи не найдены. Откройте статью HoYoWiki (entry/…) и нажмите «Обновить»."
         );
@@ -11058,43 +10617,6 @@
   // Mount / lifecycle
   // ------------------------------------------------------------------ //
 
-  // Large articles mount their modules in several batches.  Wait until the
-  // module count and text length stop changing so the first reward panel is
-  // not rendered from a half-loaded page.
-  async function waitForArticleSettled() {
-    if (isEditorPage()) return;
-    // The wiki shows a full-page account loader while it boots.  Large
-    // articles keep mounting modules after that overlay disappears, so give
-    // them a longer window, but never make a normal page wait 20 s.
-    const booting = () =>
-      Boolean(
-        document.querySelector(
-          ".user-model-loading:not(.hidden), #miHoYoUserModelLoading"
-        )
-      );
-    const started = Date.now();
-    let last = "";
-    let stable = 0;
-    while (Date.now() - started < (booting() ? 20000 : 8000)) {
-      const count = document.querySelectorAll(
-        ".genshin-entry-child-page-module"
-      ).length;
-      const textLength = (
-        (document.querySelector(".genshin-entry-page") || document.body)
-          .innerText || ""
-      ).length;
-      const signature = `${count}:${textLength}`;
-      if (signature === last) {
-        stable += 1;
-        if (stable >= 3) return;
-      } else {
-        stable = 0;
-        last = signature;
-      }
-      await new Promise((resolve) => setTimeout(resolve, 400));
-    }
-  }
-
   function scheduleRefresh() {
     clearTimeout(state.refreshTimer);
     state.refreshTimer = setTimeout(guard("refresh", async () => {
@@ -11106,7 +10628,6 @@
       // the page while it is open can count its text as an edit and produce a
       // phantom reward, so let the dedicated live check handle it.
       if (siteDialogIsOpen()) return;
-      if (!state.analysis) await waitForArticleSettled();
       await loadEntryData(entryIdFromUrl());
       await loadAuthorIds();
       state.analysis = analysePage();
@@ -11135,10 +10656,13 @@
     if (state.lateRetryTimer) return;
     state.lateRetryCount = (state.lateRetryCount || 0) + 1;
     if (state.lateRetryCount > 5) return;
-    state.lateRetryTimer = setTimeout(guard("late-retry", () => {
+    // The API page may have failed once: ask again (a failure is not cached).
+    state.lateRetryTimer = setTimeout(guard("late-retry", async () => {
       state.lateRetryTimer = null;
       if (!state.active || !state.mounted || state.audit) return;
       if (siteDialogIsOpen()) return;
+      await loadEntryData(entryIdFromUrl());
+      if (!state.active || state.audit) return;
       state.analysis = analysePage();
       render();
       state.rewardRevision += 1;

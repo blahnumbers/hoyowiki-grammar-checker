@@ -37,13 +37,40 @@ await context.route("https://wiki.hoyolab.com/pc/genshin/entry/9042**", (route) 
 await context.route("https://wiki.hoyolab.com/pc/genshin/entry/9043**", (route) =>
   route.fulfill({ status: 200, contentType: "text/html; charset=utf-8", body: russianHtml })
 );
-await context.route("https://sg-act-public-api.hoyolab.com/**", (route) =>
-  route.fulfill({
+// The reward panel reads the article from the API, as published.
+const apiPages = {
+  9042: {
+    id: "9042",
+    name: "Quote test",
+    menu_name: "Books",
+    version: "1",
+    desc: "<p>It’s a “quoted” sentence with a recieve typo in the middle.</p>",
+    modules: [
+      {
+        id: "67",
+        name: "Media",
+        components: [{ component_id: "customize", data: JSON.stringify({ data: "<p>It’s a “quoted” media description.</p>" }) }]
+      }
+    ]
+  },
+  9043: {
+    id: "9043",
+    name: "Проверка кавычек",
+    menu_name: "Книги",
+    version: "1",
+    desc: "<p>Это текст с «кавычками», апострофом ’ и ашибкой в середине.</p>",
+    modules: []
+  }
+};
+await context.route("https://sg-act-public-api.hoyolab.com/**", (route) => {
+  const url = new URL(route.request().url());
+  const page = url.pathname.endsWith("/entry_page_v2") ? apiPages[url.searchParams.get("entry_page_id")] : null;
+  return route.fulfill({
     status: 200,
     contentType: "application/json",
-    body: JSON.stringify({ retcode: 0, message: "OK", data: {} })
-  })
-);
+    body: JSON.stringify({ retcode: 0, message: "OK", data: page ? { page } : {} })
+  });
+});
 await context.route("https://bbs-api-os.hoyolab.com/**", (route) =>
   route.fulfill({
     status: 200,

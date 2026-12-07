@@ -47,7 +47,7 @@ mistake of unifying one layer and calling it finished.
    row (was hand-built six times). Target ≈450 lines instead of ≈1,140.
    Rules that are about scoring move into the scorer, not into an adapter
    (e.g. editor's "top section already filled pays 10").
-2. [ ] **One content reader.** Article view done (d207234): modules from
+2. [x] **One content reader.** Article view done (d207234): modules from
    the API page (apiPageModules); loadEntryData's digest and the DOM merge
    are gone; the rendered page is read only in the editor (or if the API
    page fails). Editor next: the editor's structured modules are forms, so
@@ -80,9 +80,13 @@ mistake of unifying one layer and calling it finished.
    Still to verify on the real editor: Abstract description and voice-over
    edits reach the draft; filter_values shape in headerModuleData equals
    the API's; moduleIdsUsedPGCContent shape.
-   Next in step 2: the DOM readers are now used only by the article view's
-   fallback (API page not loaded) — decide: delete them and show "page
-   data unavailable" instead.
+   Then (2026-12-07): the article view's rendered-page fallback deleted
+   (analyseModule and its helpers, the settle wait); without the API page
+   the panel retries the request and then says the data could not be
+   loaded.  The HTML readers (measureElement, extractDomContent,
+   buildSubsections, moduleAtState) stay: they read the API's HTML.  The
+   live page is still read for column widths, author ids and the site's
+   score dialog.  STEP 2 DONE.
    Original idea: Feed the editor's module HTML through the API
    reader (`extractContent` / markup path) and delete the DOM twins
    (`mediaEntriesInElement`/`InDoc`, `countMentionRowsInElement`/`InDoc`,
