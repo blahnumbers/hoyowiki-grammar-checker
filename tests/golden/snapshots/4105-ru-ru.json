@@ -1,0 +1,59 @@
+{
+ "entry": "4105-ru-ru",
+ "rows": [
+  {
+   "module": "Abstract",
+   "included": true,
+   "name": "Icons & Description / Attributes",
+   "ruleId": "2.2/wildlife+enemies-monsters/icons-description+attributes",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Характеристики",
+   "included": true,
+   "name": "Icons & Description / Attributes",
+   "ruleId": "2.2/wildlife+enemies-monsters/icons-description+attributes",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Галерея",
+   "included": true,
+   "name": "Gallery",
+   "ruleId": "edit-gallery-10",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Рыбалка",
+   "included": true,
+   "name": "Teyvat Interactive Map",
+   "ruleId": "wildlife-map",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  }
+ ],
+ "totals": {
+  "orig": {
+   "min": 40,
+   "max": 40
+  },
+  "loc": {
+   "min": 40,
+   "max": 40
+  }
+ }
+}

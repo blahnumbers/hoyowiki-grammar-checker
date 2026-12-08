@@ -1,0 +1,92 @@
+{
+ "entry": "11804-vi-vn",
+ "rows": [
+  {
+   "module": "Abstract",
+   "included": true,
+   "name": "Icons & Description",
+   "ruleId": "abstract-change",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Thuộc Tính",
+   "included": true,
+   "name": "Attributes",
+   "ruleId": "edit-attributes",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Thư Viện Ảnh",
+   "included": true,
+   "name": "Gallery",
+   "ruleId": "edit-gallery-10",
+   "qty": 3,
+   "min": 30,
+   "max": 30,
+   "locMin": 30,
+   "locMax": 30
+  },
+  {
+   "module": "Tổng Hợp Video",
+   "included": true,
+   "name": "Videos",
+   "ruleId": "2.2/quests/videos",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Odette - Ăn Uống Không Phải Chuyện Nhỏ",
+   "included": true,
+   "name": "Odette - Ăn Uống Không Phải Chuyện Nhỏ",
+   "ruleId": "base-edit",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Odette - Đi Nhờ",
+   "included": true,
+   "name": "Odette - Đi Nhờ",
+   "ruleId": "base-edit",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Odette - Ngày Luyện Tập",
+   "included": true,
+   "name": "Odette - Ngày Luyện Tập",
+   "ruleId": "base-edit",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  }
+ ],
+ "totals": {
+  "orig": {
+   "min": 90,
+   "max": 90
+  },
+  "loc": {
+   "min": 90,
+   "max": 90
+  }
+ }
+}

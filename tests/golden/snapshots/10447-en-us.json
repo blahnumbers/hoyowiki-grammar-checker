@@ -1,0 +1,70 @@
+{
+ "entry": "10447-en-us",
+ "rows": [
+  {
+   "module": "Abstract",
+   "included": true,
+   "name": "Icons & Description / Attributes",
+   "ruleId": "2.2/card-box/icons-description+attributes",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Attributes",
+   "included": true,
+   "name": "Icons & Description / Attributes",
+   "ruleId": "2.2/card-box/icons-description+attributes",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Gallery",
+   "included": true,
+   "name": "Gallery",
+   "ruleId": "edit-gallery-10",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Properties",
+   "included": true,
+   "name": "Shop",
+   "ruleId": "cb-shop",
+   "qty": 1,
+   "min": 20,
+   "max": 20,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Properties",
+   "included": true,
+   "name": "Soundtrack",
+   "ruleId": "cb-soundtrack",
+   "qty": 1,
+   "min": 20,
+   "max": 20,
+   "locMin": 10,
+   "locMax": 10
+  }
+ ],
+ "totals": {
+  "orig": {
+   "min": 70,
+   "max": 70
+  },
+  "loc": {
+   "min": 50,
+   "max": 50
+  }
+ }
+}

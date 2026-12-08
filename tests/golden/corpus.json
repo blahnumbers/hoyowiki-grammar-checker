@@ -780,6 +780,285 @@
     "status": "partial",
     "notes": "Walkthrough 50 / 40 per step (table row); Quest objectives 10 per objective (<ol> items), capped at 50 (owner, 2026-12-08)."
    }
+  },
+  {
+   "id": "10021",
+   "lang": "ru-ru",
+   "category": "Travelers' Tales",
+   "review": {
+    "status": "unreviewed",
+    "notes": "Owner's example for a code-only rate (docs/code-only-rates.md D), 2026-12-08: Travelers' Tales."
+   }
+  },
+  {
+   "id": "11804",
+   "lang": "ru-ru",
+   "category": "Travelers' Tales",
+   "review": {
+    "status": "unreviewed",
+    "notes": "Owner's example for a code-only rate (docs/code-only-rates.md D), 2026-12-08: Travelers' Tales."
+   }
+  },
+  {
+   "id": "11804",
+   "lang": "vi-vn",
+   "category": "Travelers' Tales",
+   "review": {
+    "status": "unreviewed",
+    "notes": "Owner's example for a code-only rate (docs/code-only-rates.md D), 2026-12-08: Travelers' Tales."
+   }
+  },
+  {
+   "id": "7742",
+   "lang": "en-us",
+   "category": "Travelers' Tales",
+   "review": {
+    "status": "unreviewed",
+    "notes": "Owner's example for a code-only rate (docs/code-only-rates.md D), 2026-12-08: Travelers' Tales."
+   }
+  },
+  {
+   "id": "7742",
+   "lang": "it-it",
+   "category": "Travelers' Tales",
+   "review": {
+    "status": "unreviewed",
+    "notes": "Owner's example for a code-only rate (docs/code-only-rates.md D), 2026-12-08: Travelers' Tales."
+   }
+  },
+  {
+   "id": "7742",
+   "lang": "vi-vn",
+   "category": "Travelers' Tales",
+   "review": {
+    "status": "unreviewed",
+    "notes": "Owner's example for a code-only rate (docs/code-only-rates.md D), 2026-12-08: Travelers' Tales."
+   }
+  },
+  {
+   "id": "10447",
+   "lang": "en-us",
+   "category": "Card Box",
+   "review": {
+    "status": "unreviewed",
+    "notes": "Owner's example for a code-only rate (docs/code-only-rates.md D), 2026-12-08: Card Box."
+   }
+  },
+  {
+   "id": "10447",
+   "lang": "ru-ru",
+   "category": "Card Box",
+   "review": {
+    "status": "unreviewed",
+    "notes": "Owner's example for a code-only rate (docs/code-only-rates.md D), 2026-12-08: Card Box."
+   }
+  },
+  {
+   "id": "10448",
+   "lang": "en-us",
+   "category": "Card Box",
+   "review": {
+    "status": "unreviewed",
+    "notes": "Owner's example for a code-only rate (docs/code-only-rates.md D), 2026-12-08: Card Box."
+   }
+  },
+  {
+   "id": "10448",
+   "lang": "ru-ru",
+   "category": "Card Box",
+   "review": {
+    "status": "unreviewed",
+    "notes": "Owner's example for a code-only rate (docs/code-only-rates.md D), 2026-12-08: Card Box."
+   }
+  },
+  {
+   "id": "11224",
+   "lang": "ru-ru",
+   "category": "Character Cards",
+   "review": {
+    "status": "unreviewed",
+    "notes": "Owner's example for a code-only rate (docs/code-only-rates.md D), 2026-12-08: Character Cards."
+   }
+  },
+  {
+   "id": "11224",
+   "lang": "en-us",
+   "category": "Character Cards",
+   "review": {
+    "status": "unreviewed",
+    "notes": "Owner's example for a code-only rate (docs/code-only-rates.md D), 2026-12-08: Character Cards."
+   }
+  },
+  {
+   "id": "11224",
+   "lang": "vi-vn",
+   "category": "Character Cards",
+   "review": {
+    "status": "unreviewed",
+    "notes": "Owner's example for a code-only rate (docs/code-only-rates.md D), 2026-12-08: Character Cards."
+   }
+  },
+  {
+   "id": "11224",
+   "lang": "es-es",
+   "category": "Character Cards",
+   "review": {
+    "status": "unreviewed",
+    "notes": "Owner's example for a code-only rate (docs/code-only-rates.md D), 2026-12-08: Character Cards."
+   }
+  },
+  {
+   "id": "11224",
+   "lang": "it-it",
+   "category": "Character Cards",
+   "review": {
+    "status": "unreviewed",
+    "notes": "Owner's example for a code-only rate (docs/code-only-rates.md D), 2026-12-08: Character Cards."
+   }
+  },
+  {
+   "id": "11214",
+   "lang": "en-us",
+   "category": "Weapons",
+   "review": {
+    "status": "unreviewed",
+    "notes": "Owner's example for a code-only rate (docs/code-only-rates.md D), 2026-12-08: Weapons."
+   }
+  },
+  {
+   "id": "11214",
+   "lang": "it-it",
+   "category": "Weapons",
+   "review": {
+    "status": "unreviewed",
+    "notes": "Owner's example for a code-only rate (docs/code-only-rates.md D), 2026-12-08: Weapons."
+   }
+  },
+  {
+   "id": "11214",
+   "lang": "fr-fr",
+   "category": "Weapons",
+   "review": {
+    "status": "unreviewed",
+    "notes": "Owner's example for a code-only rate (docs/code-only-rates.md D), 2026-12-08: Weapons."
+   }
+  },
+  {
+   "id": "11214",
+   "lang": "pt-pt",
+   "category": "Weapons",
+   "review": {
+    "status": "unreviewed",
+    "notes": "Owner's example for a code-only rate (docs/code-only-rates.md D), 2026-12-08: Weapons."
+   }
+  },
+  {
+   "id": "13740",
+   "lang": "ru-ru",
+   "category": "Offering System",
+   "review": {
+    "status": "unreviewed",
+    "notes": "Owner's example for a code-only rate (docs/code-only-rates.md D), 2026-12-08: Offering System."
+   }
+  },
+  {
+   "id": "7020",
+   "lang": "ru-ru",
+   "category": "Offering System",
+   "review": {
+    "status": "unreviewed",
+    "notes": "Owner's example for a code-only rate (docs/code-only-rates.md D), 2026-12-08: Offering System."
+   }
+  },
+  {
+   "id": "8830",
+   "lang": "ru-ru",
+   "category": "Offering System",
+   "review": {
+    "status": "unreviewed",
+    "notes": "Owner's example for a code-only rate (docs/code-only-rates.md D), 2026-12-08: Offering System."
+   }
+  },
+  {
+   "id": "4105",
+   "lang": "ru-ru",
+   "category": "Wildlife",
+   "review": {
+    "status": "unreviewed",
+    "notes": "Owner's example for a code-only rate (docs/code-only-rates.md D), 2026-12-08: Wildlife."
+   }
+  },
+  {
+   "id": "4384",
+   "lang": "ru-ru",
+   "category": "Wildlife",
+   "review": {
+    "status": "unreviewed",
+    "notes": "Owner's example for a code-only rate (docs/code-only-rates.md D), 2026-12-08: Wildlife."
+   }
+  },
+  {
+   "id": "13747",
+   "lang": "ru-ru",
+   "category": "Enemies, Wildlife",
+   "review": {
+    "status": "unreviewed",
+    "notes": "Owner's example for a code-only rate (docs/code-only-rates.md D), 2026-12-08: Enemies, Wildlife."
+   }
+  },
+  {
+   "id": "13730",
+   "lang": "ru-ru",
+   "category": "Enemies, Wildlife",
+   "review": {
+    "status": "unreviewed",
+    "notes": "Owner's example for a code-only rate (docs/code-only-rates.md D), 2026-12-08: Enemies, Wildlife."
+   }
+  },
+  {
+   "id": "2975",
+   "lang": "ru-ru",
+   "category": "Enemies and Monsters",
+   "review": {
+    "status": "unreviewed",
+    "notes": "Owner's example for a code-only rate (docs/code-only-rates.md D), 2026-12-08: Enemies and Monsters."
+   }
+  },
+  {
+   "id": "6277",
+   "lang": "ru-ru",
+   "category": "Wind Gliders",
+   "review": {
+    "status": "unreviewed",
+    "notes": "Owner's example for a code-only rate (docs/code-only-rates.md D), 2026-12-08: Wind Gliders."
+   }
+  },
+  {
+   "id": "8701",
+   "lang": "ru-ru",
+   "category": "Wind Gliders",
+   "review": {
+    "status": "unreviewed",
+    "notes": "Owner's example for a code-only rate (docs/code-only-rates.md D), 2026-12-08: Wind Gliders."
+   }
+  },
+  {
+   "id": "7085",
+   "lang": "en-us",
+   "category": "Affiliations",
+   "review": {
+    "status": "unreviewed",
+    "notes": "Example for a code-only rate (docs/code-only-rates.md D), 2026-12-08: the only EN Affiliations article with a Mentions section (EN dump)."
+   }
+  },
+  {
+   "id": "7021",
+   "lang": "en-us",
+   "category": "Offering System",
+   "review": {
+    "status": "unreviewed",
+    "notes": "Example for a code-only rate (docs/code-only-rates.md D), 2026-12-08: Additional Capabilities (EN dump)."
+   }
   }
  ]
 }

@@ -1,0 +1,103 @@
+{
+ "entry": "2975-ru-ru",
+ "rows": [
+  {
+   "module": "Abstract",
+   "included": true,
+   "name": "Icons & Description / Attributes",
+   "ruleId": "2.2/wildlife+enemies-monsters/icons-description+attributes",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Характеристики",
+   "included": true,
+   "name": "Icons & Description / Attributes",
+   "ruleId": "2.2/wildlife+enemies-monsters/icons-description+attributes",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Трофеи",
+   "included": true,
+   "name": "Loot",
+   "ruleId": "2.2/enemies-monsters/loot",
+   "qty": 1,
+   "min": 20,
+   "max": 20,
+   "locMin": 20,
+   "locMax": 20
+  },
+  {
+   "module": "Дополнительно",
+   "included": true,
+   "name": "Additional Information",
+   "ruleId": "enemy-additional",
+   "qty": 1,
+   "min": 20,
+   "max": 20,
+   "locMin": 20,
+   "locMax": 20
+  },
+  {
+   "module": "Галерея",
+   "included": true,
+   "name": "Gallery",
+   "ruleId": "edit-gallery-10",
+   "qty": 2,
+   "min": 20,
+   "max": 20,
+   "locMin": 20,
+   "locMax": 20
+  },
+  {
+   "module": "Подробнее",
+   "included": true,
+   "name": "Media",
+   "ruleId": "enemy-media",
+   "qty": 1,
+   "min": 50,
+   "max": 50,
+   "locMin": 40,
+   "locMax": 40
+  },
+  {
+   "module": "Подробнее",
+   "included": true,
+   "name": "Location",
+   "ruleId": "enemy-location",
+   "qty": 1,
+   "min": 20,
+   "max": 20,
+   "locMin": 20,
+   "locMax": 20
+  },
+  {
+   "module": "Подробнее",
+   "included": true,
+   "name": "Achievements",
+   "ruleId": "enemy-achievements",
+   "qty": 1,
+   "min": 20,
+   "max": 20,
+   "locMin": 10,
+   "locMax": 10
+  }
+ ],
+ "totals": {
+  "orig": {
+   "min": 170,
+   "max": 170
+  },
+  "loc": {
+   "min": 150,
+   "max": 150
+  }
+ }
+}

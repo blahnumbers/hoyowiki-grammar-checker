@@ -1,0 +1,81 @@
+{
+ "entry": "7085-en-us",
+ "rows": [
+  {
+   "module": "Abstract",
+   "included": true,
+   "name": "Icons & Description / Attributes",
+   "ruleId": "2.2/nation+affiliation/icons-description+attributes",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Attributes",
+   "included": true,
+   "name": "Icons & Description / Attributes",
+   "ruleId": "2.2/nation+affiliation/icons-description+attributes",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Properties",
+   "included": true,
+   "name": "Relationships",
+   "ruleId": "geography-relationships-2",
+   "qty": 4,
+   "min": 120,
+   "max": 120,
+   "locMin": 80,
+   "locMax": 80
+  },
+  {
+   "module": "Properties",
+   "included": true,
+   "name": "Relationships",
+   "ruleId": "geography-relationships-3",
+   "qty": 5,
+   "min": 150,
+   "max": 150,
+   "locMin": 100,
+   "locMax": 100
+  },
+  {
+   "module": "Properties",
+   "included": true,
+   "name": "Related Books",
+   "ruleId": "geography-rows-4",
+   "qty": 1,
+   "min": 20,
+   "max": 20,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Mentions",
+   "included": true,
+   "name": "Mentions",
+   "ruleId": "affiliation-mentions",
+   "qty": 3,
+   "min": 120,
+   "max": 120,
+   "locMin": 90,
+   "locMax": 90
+  }
+ ],
+ "totals": {
+  "orig": {
+   "min": 430,
+   "max": 430
+  },
+  "loc": {
+   "min": 300,
+   "max": 300
+  }
+ }
+}

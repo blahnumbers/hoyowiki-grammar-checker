@@ -1,0 +1,59 @@
+{
+ "entry": "7742-vi-vn",
+ "rows": [
+  {
+   "module": "Thuộc Tính",
+   "included": true,
+   "name": "Attributes",
+   "ruleId": "edit-attributes",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Kaedehara Kazuha: Kiếm Và Rượu",
+   "included": true,
+   "name": "Kaedehara Kazuha: Kiếm Và Rượu",
+   "ruleId": "base-edit",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Kaedehara Kazuha: Cảm Hứng Hành Trình",
+   "included": true,
+   "name": "Kaedehara Kazuha: Cảm Hứng Hành Trình",
+   "ruleId": "base-edit",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Kaedehara Kazuha: Ngắm Nhìn Thế Gian",
+   "included": true,
+   "name": "Kaedehara Kazuha: Ngắm Nhìn Thế Gian",
+   "ruleId": "base-edit",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  }
+ ],
+ "totals": {
+  "orig": {
+   "min": 40,
+   "max": 40
+  },
+  "loc": {
+   "min": 40,
+   "max": 40
+  }
+ }
+}

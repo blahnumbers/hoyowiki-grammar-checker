@@ -1,0 +1,114 @@
+{
+ "entry": "11224-es-es",
+ "rows": [
+  {
+   "module": "Atributos",
+   "included": true,
+   "name": "Icons & Description / Attributes",
+   "ruleId": "2.2/character-cards+action-cards+enemy-cards/icons-description+attributes",
+   "qty": 1,
+   "min": 20,
+   "max": 20,
+   "locMin": 20,
+   "locMax": 20
+  },
+  {
+   "module": "Habilidades",
+   "included": true,
+   "name": "Skills",
+   "ruleId": "2.2/character-cards+enemy-cards/skills",
+   "qty": 7,
+   "min": 110,
+   "max": 110,
+   "locMin": 110,
+   "locMax": 110
+  },
+  {
+   "module": "Galería",
+   "included": true,
+   "name": "Gallery",
+   "ruleId": "edit-gallery-10",
+   "qty": 2,
+   "min": 20,
+   "max": 20,
+   "locMin": 20,
+   "locMax": 20
+  },
+  {
+   "module": "Historia",
+   "included": true,
+   "name": "Description",
+   "ruleId": "base-edit",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Propiedades",
+   "included": true,
+   "name": "Friendly Fracas + Serious Showdown",
+   "ruleId": "cc-challenges",
+   "qty": 1,
+   "min": 150,
+   "max": 150,
+   "locMin": 100,
+   "locMax": 100
+  },
+  {
+   "module": "Propiedades",
+   "included": true,
+   "name": "Properties-Guest Challenge",
+   "ruleId": "2.2/character-cards/properties-guest-challenge",
+   "qty": 1,
+   "min": 80,
+   "max": 80,
+   "locMin": 50,
+   "locMax": 50
+  },
+  {
+   "module": "Propiedades",
+   "included": true,
+   "name": "Properties-Dynamic Skin",
+   "ruleId": "cc-dynamic-skin",
+   "qty": 1,
+   "min": 30,
+   "max": 30,
+   "locMin": 20,
+   "locMax": 20
+  },
+  {
+   "module": "Propiedades",
+   "included": true,
+   "name": "Shop",
+   "ruleId": "base-edit",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Propiedades",
+   "included": true,
+   "name": "Duelo por invitación: Duelo serio",
+   "ruleId": "base-edit",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  }
+ ],
+ "totals": {
+  "orig": {
+   "min": 440,
+   "max": 440
+  },
+  "loc": {
+   "min": 350,
+   "max": 350
+  }
+ }
+}

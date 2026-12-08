@@ -1,0 +1,81 @@
+{
+ "entry": "11214-pt-pt",
+ "rows": [
+  {
+   "module": "Abstract",
+   "included": true,
+   "name": "Icon & Description / Attributes",
+   "ruleId": "2.2/weapons+artifacts/icon-description+attributes",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Atributos",
+   "included": true,
+   "name": "Icon & Description / Attributes",
+   "ruleId": "2.2/weapons+artifacts/icon-description+attributes",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Ascender",
+   "included": true,
+   "name": "Ascend",
+   "ruleId": "2.2/weapons/ascend",
+   "qty": 1,
+   "min": 70,
+   "max": 70,
+   "locMin": 70,
+   "locMax": 70
+  },
+  {
+   "module": "Galeria",
+   "included": true,
+   "name": "Gallery",
+   "ruleId": "edit-gallery-10",
+   "qty": 3,
+   "min": 30,
+   "max": 30,
+   "locMin": 30,
+   "locMax": 30
+  },
+  {
+   "module": "História",
+   "included": true,
+   "name": "Story (pushed)",
+   "ruleId": "2.2/weapons/story",
+   "qty": 1,
+   "min": 60,
+   "max": 60,
+   "locMin": 60,
+   "locMax": 60
+  },
+  {
+   "module": "Propriedades",
+   "included": true,
+   "name": "Properties",
+   "ruleId": "base-edit",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  }
+ ],
+ "totals": {
+  "orig": {
+   "min": 190,
+   "max": 190
+  },
+  "loc": {
+   "min": 190,
+   "max": 190
+  }
+ }
+}

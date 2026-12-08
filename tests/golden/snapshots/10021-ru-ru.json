@@ -1,0 +1,136 @@
+{
+ "entry": "10021-ru-ru",
+ "rows": [
+  {
+   "module": "Характеристики",
+   "included": true,
+   "name": "Attributes",
+   "ruleId": "edit-attributes",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Галерея",
+   "included": true,
+   "name": "Gallery",
+   "ruleId": "edit-gallery-10",
+   "qty": 12,
+   "min": 120,
+   "max": 120,
+   "locMin": 120,
+   "locMax": 120
+  },
+  {
+   "module": "Подробности",
+   "included": true,
+   "name": "Quest Information",
+   "ruleId": "tt-info-0",
+   "qty": 1,
+   "min": 50,
+   "max": 50,
+   "locMin": 30,
+   "locMax": 30
+  },
+  {
+   "module": "Подробности",
+   "included": true,
+   "name": "Location",
+   "ruleId": "tt-location-0",
+   "qty": 1,
+   "min": 20,
+   "max": 20,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Подробности",
+   "included": true,
+   "name": "Dialogue",
+   "ruleId": "tt-dialogue-0",
+   "qty": 1,
+   "min": 5,
+   "max": 5,
+   "locMin": 5,
+   "locMax": 5
+  },
+  {
+   "module": "Подробности",
+   "included": true,
+   "name": "Chronicle Log",
+   "ruleId": "tt-chronicle-0",
+   "qty": 1,
+   "min": 20,
+   "max": 20,
+   "locMin": 20,
+   "locMax": 20
+  },
+  {
+   "module": "Подробности",
+   "included": true,
+   "name": "Quest Information",
+   "ruleId": "tt-info-1",
+   "qty": 1,
+   "min": 50,
+   "max": 50,
+   "locMin": 30,
+   "locMax": 30
+  },
+  {
+   "module": "Подробности",
+   "included": true,
+   "name": "Location",
+   "ruleId": "tt-location-1",
+   "qty": 1,
+   "min": 20,
+   "max": 20,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Подробности",
+   "included": true,
+   "name": "Dialogue",
+   "ruleId": "tt-dialogue-1",
+   "qty": 1,
+   "min": 5,
+   "max": 5,
+   "locMin": 5,
+   "locMax": 5
+  },
+  {
+   "module": "Подробности",
+   "included": true,
+   "name": "Chronicle Log",
+   "ruleId": "tt-chronicle-1",
+   "qty": 1,
+   "min": 20,
+   "max": 20,
+   "locMin": 20,
+   "locMax": 20
+  },
+  {
+   "module": "Диалоги",
+   "included": true,
+   "name": "Dialogues (including additional)",
+   "ruleId": "2.2/quests/dialogues",
+   "qty": 76,
+   "min": 380,
+   "max": 380,
+   "locMin": 266,
+   "locMax": 266
+  }
+ ],
+ "totals": {
+  "orig": {
+   "min": 700,
+   "max": 700
+  },
+  "loc": {
+   "min": 530,
+   "max": 530
+  }
+ }
+}

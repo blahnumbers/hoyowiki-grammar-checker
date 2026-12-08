@@ -1,0 +1,158 @@
+{
+ "entry": "7742-en-us",
+ "rows": [
+  {
+   "module": "Attributes",
+   "included": true,
+   "name": "Attributes",
+   "ruleId": "edit-attributes",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Anthology Chapter",
+   "included": true,
+   "name": "Quest Information",
+   "ruleId": "tt-info-0",
+   "qty": 1,
+   "min": 50,
+   "max": 50,
+   "locMin": 30,
+   "locMax": 30
+  },
+  {
+   "module": "Anthology Chapter",
+   "included": true,
+   "name": "Location",
+   "ruleId": "tt-location-0",
+   "qty": 1,
+   "min": 20,
+   "max": 20,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Anthology Chapter",
+   "included": true,
+   "name": "Dialogue",
+   "ruleId": "tt-dialogue-0",
+   "qty": 1,
+   "min": 5,
+   "max": 5,
+   "locMin": 5,
+   "locMax": 5
+  },
+  {
+   "module": "Anthology Chapter",
+   "included": true,
+   "name": "Chronicle Log",
+   "ruleId": "tt-chronicle-0",
+   "qty": 1,
+   "min": 20,
+   "max": 20,
+   "locMin": 20,
+   "locMax": 20
+  },
+  {
+   "module": "Anthology Chapter",
+   "included": true,
+   "name": "Quest Information",
+   "ruleId": "tt-info-1",
+   "qty": 1,
+   "min": 50,
+   "max": 50,
+   "locMin": 30,
+   "locMax": 30
+  },
+  {
+   "module": "Anthology Chapter",
+   "included": true,
+   "name": "Location",
+   "ruleId": "tt-location-1",
+   "qty": 1,
+   "min": 20,
+   "max": 20,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Anthology Chapter",
+   "included": true,
+   "name": "Dialogue",
+   "ruleId": "tt-dialogue-1",
+   "qty": 1,
+   "min": 5,
+   "max": 5,
+   "locMin": 5,
+   "locMax": 5
+  },
+  {
+   "module": "Anthology Chapter",
+   "included": true,
+   "name": "Chronicle Log",
+   "ruleId": "tt-chronicle-1",
+   "qty": 1,
+   "min": 20,
+   "max": 20,
+   "locMin": 20,
+   "locMax": 20
+  },
+  {
+   "module": "Anthology Chapter",
+   "included": true,
+   "name": "Quest Information",
+   "ruleId": "tt-info-2",
+   "qty": 1,
+   "min": 50,
+   "max": 50,
+   "locMin": 30,
+   "locMax": 30
+  },
+  {
+   "module": "Anthology Chapter",
+   "included": true,
+   "name": "Location",
+   "ruleId": "tt-location-2",
+   "qty": 1,
+   "min": 20,
+   "max": 20,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Anthology Chapter",
+   "included": true,
+   "name": "Dialogue",
+   "ruleId": "tt-dialogue-2",
+   "qty": 1,
+   "min": 5,
+   "max": 5,
+   "locMin": 5,
+   "locMax": 5
+  },
+  {
+   "module": "Anthology Chapter",
+   "included": true,
+   "name": "Chronicle Log",
+   "ruleId": "tt-chronicle-2",
+   "qty": 1,
+   "min": 20,
+   "max": 20,
+   "locMin": 20,
+   "locMax": 20
+  }
+ ],
+ "totals": {
+  "orig": {
+   "min": 300,
+   "max": 300
+  },
+  "loc": {
+   "min": 210,
+   "max": 210
+  }
+ }
+}

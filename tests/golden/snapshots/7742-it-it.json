@@ -1,0 +1,48 @@
+{
+ "entry": "7742-it-it",
+ "rows": [
+  {
+   "module": "Attributi",
+   "included": true,
+   "name": "Attributes",
+   "ruleId": "edit-attributes",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Galleria",
+   "included": true,
+   "name": "Gallery",
+   "ruleId": "edit-gallery-10",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Registri di viaggio",
+   "included": true,
+   "name": "Anthology Chapter",
+   "ruleId": "base-edit",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  }
+ ],
+ "totals": {
+  "orig": {
+   "min": 30,
+   "max": 30
+  },
+  "loc": {
+   "min": 30,
+   "max": 30
+  }
+ }
+}

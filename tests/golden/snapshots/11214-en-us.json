@@ -1,0 +1,103 @@
+{
+ "entry": "11214-en-us",
+ "rows": [
+  {
+   "module": "Abstract",
+   "included": true,
+   "name": "Icon & Description / Attributes",
+   "ruleId": "2.2/weapons+artifacts/icon-description+attributes",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Attributes",
+   "included": true,
+   "name": "Icon & Description / Attributes",
+   "ruleId": "2.2/weapons+artifacts/icon-description+attributes",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Ascend",
+   "included": true,
+   "name": "Ascend",
+   "ruleId": "2.2/weapons/ascend",
+   "qty": 1,
+   "min": 100,
+   "max": 100,
+   "locMin": 70,
+   "locMax": 70
+  },
+  {
+   "module": "Gallery",
+   "included": true,
+   "name": "Gallery",
+   "ruleId": "edit-gallery-10",
+   "qty": 3,
+   "min": 30,
+   "max": 30,
+   "locMin": 30,
+   "locMax": 30
+  },
+  {
+   "module": "Description",
+   "included": true,
+   "name": "Story (pushed)",
+   "ruleId": "2.2/weapons/story",
+   "qty": 1,
+   "min": 60,
+   "max": 60,
+   "locMin": 60,
+   "locMax": 60
+  },
+  {
+   "module": "Properties",
+   "included": true,
+   "name": "Source",
+   "ruleId": "weapon-source-0",
+   "qty": 1,
+   "min": 20,
+   "max": 20,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Properties",
+   "included": true,
+   "name": "Forging",
+   "ruleId": "weapon-forging-1",
+   "qty": 1,
+   "min": 50,
+   "max": 50,
+   "locMin": 40,
+   "locMax": 40
+  },
+  {
+   "module": "Properties",
+   "included": true,
+   "name": "Related Weapons",
+   "ruleId": "weapon-related-2",
+   "qty": 1,
+   "min": 20,
+   "max": 20,
+   "locMin": 10,
+   "locMax": 10
+  }
+ ],
+ "totals": {
+  "orig": {
+   "min": 300,
+   "max": 300
+  },
+  "loc": {
+   "min": 240,
+   "max": 240
+  }
+ }
+}

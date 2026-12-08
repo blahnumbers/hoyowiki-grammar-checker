@@ -1,0 +1,70 @@
+{
+ "entry": "8830-ru-ru",
+ "rows": [
+  {
+   "module": "Abstract",
+   "included": true,
+   "name": "Icons & Description / Attributes",
+   "ruleId": "2.2/tutorial+offering/icons-description+attributes",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Характеристики",
+   "included": true,
+   "name": "Icons & Description / Attributes",
+   "ruleId": "2.2/tutorial+offering/icons-description+attributes",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Галерея",
+   "included": true,
+   "name": "Gallery",
+   "ruleId": "edit-gallery-10",
+   "qty": 7,
+   "min": 70,
+   "max": 70,
+   "locMin": 70,
+   "locMax": 70
+  },
+  {
+   "module": "Подробности",
+   "included": true,
+   "name": "Offering",
+   "ruleId": "offering-10074::подношение",
+   "qty": 1,
+   "min": 100,
+   "max": 100,
+   "locMin": 70,
+   "locMax": 70
+  },
+  {
+   "module": "Подробности",
+   "included": true,
+   "name": "Chronicles",
+   "ruleId": "chronicles-10074::подлунные-хроники",
+   "qty": 1,
+   "min": 20,
+   "max": 20,
+   "locMin": 10,
+   "locMax": 10
+  }
+ ],
+ "totals": {
+  "orig": {
+   "min": 210,
+   "max": 210
+  },
+  "loc": {
+   "min": 170,
+   "max": 170
+  }
+ }
+}

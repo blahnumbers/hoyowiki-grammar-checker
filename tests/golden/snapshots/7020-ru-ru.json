@@ -1,0 +1,70 @@
+{
+ "entry": "7020-ru-ru",
+ "rows": [
+  {
+   "module": "Abstract",
+   "included": true,
+   "name": "Icons & Description / Attributes",
+   "ruleId": "2.2/tutorial+offering/icons-description+attributes",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Характеристики",
+   "included": true,
+   "name": "Icons & Description / Attributes",
+   "ruleId": "2.2/tutorial+offering/icons-description+attributes",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Галерея",
+   "included": true,
+   "name": "Gallery",
+   "ruleId": "edit-gallery-10",
+   "qty": 3,
+   "min": 30,
+   "max": 30,
+   "locMin": 30,
+   "locMax": 30
+  },
+  {
+   "module": "Подробности",
+   "included": true,
+   "name": "Offering",
+   "ruleId": "offering-10074::подношение-священной-сакуре",
+   "qty": 1,
+   "min": 200,
+   "max": 200,
+   "locMin": 140,
+   "locMax": 140
+  },
+  {
+   "module": "Электрогранум",
+   "included": true,
+   "name": "Electrograna",
+   "ruleId": "offering-electrograna",
+   "qty": 1,
+   "min": 20,
+   "max": 20,
+   "locMin": 10,
+   "locMax": 10
+  }
+ ],
+ "totals": {
+  "orig": {
+   "min": 270,
+   "max": 270
+  },
+  "loc": {
+   "min": 200,
+   "max": 200
+  }
+ }
+}
