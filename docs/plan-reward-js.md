@@ -152,6 +152,15 @@ unchanged module whose type the moderator picks, the author's Abstract
 self-score, manual audit scores/types; article view's include toggle,
 error-correction mode (flat 10), Ascend reuse toggle.
 
+## After the plan
+
+- AGENTS.md; fetch other languages (module-id mismatch); extend the
+  heading picker.
+- UI debloat pass (user, 2026-12-08): reward names are hard to tell apart
+  where they appear all over the panel ("Teammate Recommendations" vs
+  "Team Recommendations"); unused i18n keys (import.*, mode.rejected,
+  mode.notification, warn.fallback, …).
+
 ## Open questions for the owner
 
 - (none yet)

@@ -65,11 +65,14 @@ await context.route("https://wiki.hoyolab.com/pc/genshin/entry/**", (route) =>
     body: `<!doctype html><html><body><main><h1>Тестовое событие</h1></main></body></html>`
   })
 );
+// The submission record as get_audit_content returns it (author_uid: the
+// writer, auditor_uid: the moderator).
+const submission = { author: "237301566", auditor: "0" };
 await context.route("https://sg-act-public-api.hoyolab.com/hoyowiki/genshin/wapi/**", (route) => {
   const pathname = new URL(route.request().url()).pathname;
   let payload;
   if (pathname.endsWith("/get_audit_content")) {
-    payload = { retcode: 0, message: "OK", data: { page: newPage, author_uid: "237301566", audit_scores: {} } };
+    payload = { retcode: 0, message: "OK", data: { page: newPage, author_uid: submission.author, auditor_uid: submission.auditor, audit_scores: {} } };
   } else if (pathname.endsWith("/entry_page_v2")) {
     payload = { retcode: 0, message: "OK", data: { page: oldPage } };
   } else if (pathname.endsWith("/score/default_module_score")) {
@@ -125,6 +128,31 @@ assert.ok(
   result.modules.some((row) => row.score === 80),
   `Events must be scored as lore: ${JSON.stringify(result.modules)}`
 );
+
+// Another writer: 237301566 only moderates and uploaded the icon.  Not lore
+// by words (owner, 2026-12-08).
+submission.author = "111111111";
+submission.auditor = "237301566";
+const other = await context.newPage();
+other.on("pageerror", (error) => errors.push(error.message));
+await other.goto(`https://wiki.hoyolab.com/pc/genshin/audit/${auditId}?audit_lang=ru-ru`, {
+  waitUntil: "domcontentloaded",
+  timeout: 60000
+});
+await openRewardPanel(other);
+await other.waitForFunction(
+  () => document.querySelector("#hwgc-root")?.shadowRoot?.querySelector(".hwgc-rw-mod.audit"),
+  { timeout: 30000 }
+);
+await other.waitForTimeout(800);
+const otherLore = await other.evaluate(() => ({
+  total: Number(document.querySelector("#hwgc-root").shadowRoot.querySelector(".hwgc-rw-total")?.getAttribute("data-rw-min")) || 0,
+  ticked: Boolean(document.querySelector("#hwgc-root").shadowRoot.querySelector("[data-rw-kind='special-lore']")?.checked)
+}));
+console.log("OTHER WRITER", JSON.stringify(otherLore));
+assert.equal(otherLore.ticked, false, "лор по словам включился для другого автора");
+assert.notEqual(otherLore.total, 80, `другой автор оплачен по словам: ${JSON.stringify(otherLore)}`);
+
 assert.deepEqual(errors, [], `page errors: ${errors.join("; ")}`);
 
 await context.close();

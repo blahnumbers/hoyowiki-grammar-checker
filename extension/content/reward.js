@@ -5545,31 +5545,6 @@
     return Math.max(0, quantity);
   }
 
-  // The author fields of an audit record (the submission), not of the
-  // pages inside it: an uploaded icon or a linked card names whoever
-  // uploaded it, not the writer (owner, 2026-12-08: 237301566 uploaded the
-  // icons of a quarter of the articles).
-  function collectAuthorIds(value, ids, depth = 0) {
-    if (!value || depth > 4) return;
-    if (Array.isArray(value)) {
-      for (const item of value) collectAuthorIds(item, ids, depth + 1);
-      return;
-    }
-    if (typeof value !== "object") return;
-    for (const [key, item] of Object.entries(value)) {
-      if (/^(page|modules|entry_page|old_page|new_page)$/i.test(key)) continue;
-      if (
-        /^(uid|user_?id|author|author_?uid|creator|creator_?uid|created_?by|editor|editor_?uid)$/i.test(key) &&
-        (typeof item === "string" || typeof item === "number") &&
-        /^\d{5,}$/.test(String(item))
-      ) {
-        ids.add(String(item));
-      } else {
-        collectAuthorIds(item, ids, depth + 1);
-      }
-    }
-  }
-
   // Lore by words is paid to one writer, 237301566, who writes lore before
   // the check list has it.  On only when the writer is known (owner,
   // 2026-12-08): in the editor the signed-in account, in the audit the
@@ -5592,11 +5567,14 @@
         /* not signed in or endpoint unavailable */
       }
     }
-    const submitters = new Set();
-    if (state.audit) collectAuthorIds(state.auditData && state.auditData.audit, submitters);
+    // The submission's author: get_audit_content's author_uid (auditor_uid
+    // is the moderator).  Never an id inside the pages: an uploaded icon
+    // names its uploader (237301566 uploaded a quarter of the icons).
+    const record = state.audit && state.auditData && state.auditData.audit;
+    const submitter = record && record.author_uid != null ? String(record.author_uid) : "";
     state.specialLoreAuto = isEditorPage()
       ? state.currentUid === SPECIAL_LORE_AUTHOR
-      : submitters.has(SPECIAL_LORE_AUTHOR);
+      : submitter === SPECIAL_LORE_AUTHOR;
   }
 
   function isSpecialLoreAuthor() {
