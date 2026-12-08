@@ -753,6 +753,24 @@
     "status": "partial",
     "notes": "Wanderer's Trail: in the check list with dialogue 60, but the article has no Dialogue section, so no dialogue reward (owner, 2026-12-07)."
    }
+  },
+  {
+   "id": "11661",
+   "lang": "ru-ru",
+   "category": "Character Archive",
+   "review": {
+    "status": "partial",
+    "notes": "Both team kinds: the fixed Teammate Recommendations and per-team examples; they add up (owner, 2026-12-08)."
+   }
+  },
+  {
+   "id": "11609",
+   "lang": "ru-ru",
+   "category": "Character Archive",
+   "review": {
+    "status": "partial",
+    "notes": "Several fixed Teammate Recommendations blocks (one per role): paid once; per-team examples still add up (owner, 2026-12-08)."
+   }
   }
  ]
 }
