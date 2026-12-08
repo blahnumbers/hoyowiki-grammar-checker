@@ -9559,7 +9559,10 @@
     }
 
     const manual = "";
-    const cap = capFor(module, state.mode);
+    // Not for free-form sections: the bundled HoYoWiki limits (a stale
+    // snapshot) hold 50 for their first fill, which any real section passes
+    // (owner, 2026-12-08: false warnings, 9355).
+    const cap = isFreeFormModule(module) ? null : capFor(module, state.mode);
     const overflow = cap && moduleComputed.min > cap ? moduleComputed.min - cap : 0;
     const capNote = overflow
       ? `<div class="hwgc-rw-cap">${escapeHtml(

@@ -411,3 +411,11 @@ the page JSON (menu_id, filter value ids) over names.
 - Icons and pictures in structured lists are never content (owner,
   2026-12-07): they are wiki-managed article cards, a writer cannot edit
   only an icon.  Only the items' other fields count as a change.
+- "Site limit" note (owner, 2026-12-08): never on free-form sections.  The
+  bundled HoYoWiki limits (data/rewards/max_scores.json, 2026-11-27) hold
+  50 for a free-form section's first fill, so long Properties / Lore
+  sections were always flagged (9355 ru).  Structured sections keep it.
+- Team recommendations (owner, 2026-12-08, confirms 2026-12-05): the fixed
+  Teammate Recommendations (100 / 70) is paid once per article even when
+  the article has a teammates block per role (11609); every team example
+  adds 20 / 10 on top (11661: 100 + 5 x 20).
