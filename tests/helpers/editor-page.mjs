@@ -43,7 +43,8 @@ export function editorHtml(draft, { lang = "ru", staffModules = [], extraHtml = 
 // Serve the editor for every entry id, with the published page from
 // published(entryId, lang) (null: never published) and the draft from
 // draft(entryId).
-export async function routeEditor(context, { draft, published, lang = "ru", staffModules, extraHtml = "" } = {}) {
+// uid: the signed-in account (the writer, in the editor).
+export async function routeEditor(context, { draft, published, lang = "ru", staffModules, extraHtml = "", uid = "" } = {}) {
   await context.route("https://wiki.hoyolab.com/pc/genshin/editor/**", (route) => {
     const entryId = new URL(route.request().url()).pathname.match(/editor\/(\d+)/)[1];
     const page = { id: entryId, ...draft(entryId) };
@@ -69,7 +70,7 @@ export async function routeEditor(context, { draft, published, lang = "ru", staf
     route.fulfill({
       status: 200,
       contentType: "application/json",
-      body: JSON.stringify({ retcode: 0, message: "OK", data: { user_info: { uid: "" } } })
+      body: JSON.stringify({ retcode: 0, message: "OK", data: { user_info: { uid } } })
     })
   );
 }

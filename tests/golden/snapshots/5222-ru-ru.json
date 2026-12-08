@@ -59,19 +59,19 @@
   {
    "module": "Лор",
    "included": true,
-   "name": "Лор (по словам, ID 237301566)",
-   "ruleId": "special-lore-words",
+   "name": "Лор (чек-лист)",
+   "ruleId": "checklist-lore-lore",
    "qty": 1,
-   "min": 1310,
-   "max": 1310,
+   "min": 1100,
+   "max": 1100,
    "locMin": 920,
    "locMax": 920
   }
  ],
  "totals": {
   "orig": {
-   "min": 1800,
-   "max": 1800
+   "min": 1590,
+   "max": 1590
   },
   "loc": {
    "min": 1260,

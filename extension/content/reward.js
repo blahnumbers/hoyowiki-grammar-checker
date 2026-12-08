@@ -791,7 +791,6 @@
     specialLore: null,
     specialLoreAuto: null,
     currentUid: "",
-    articleAuthor: "",
     observer: null,
     tableObserver: null,
     siteObserver: null,
@@ -5546,27 +5545,21 @@
     return Math.max(0, quantity);
   }
 
+  // The author fields of an audit record (the submission), not of the
+  // pages inside it: an uploaded icon or a linked card names whoever
+  // uploaded it, not the writer (owner, 2026-12-08: 237301566 uploaded the
+  // icons of a quarter of the articles).
   function collectAuthorIds(value, ids, depth = 0) {
-    if (!value || depth > 8) return;
+    if (!value || depth > 4) return;
     if (Array.isArray(value)) {
       for (const item of value) collectAuthorIds(item, ids, depth + 1);
       return;
     }
     if (typeof value !== "object") return;
     for (const [key, item] of Object.entries(value)) {
+      if (/^(page|modules|entry_page|old_page|new_page)$/i.test(key)) continue;
       if (
-        /^(icon_url|header_img_url|avatar|avatar_url)$/i.test(key) &&
-        typeof item === "string"
-      ) {
-        const match = item.match(
-          /\/(?:hoyolab-wiki|event-ugc-hoyowiki)\/\d{4}\/\d{2}\/\d{2}\/(\d{5,})\//
-        );
-        if (match) ids.add(match[1]);
-      }
-      if (
-        /^(uid|user_?id|author|author_?uid|creator|creator_?uid|created_?by|editor|editor_?uid)$/i.test(
-          key
-        ) &&
+        /^(uid|user_?id|author|author_?uid|creator|creator_?uid|created_?by|editor|editor_?uid)$/i.test(key) &&
         (typeof item === "string" || typeof item === "number") &&
         /^\d{5,}$/.test(String(item))
       ) {
@@ -5577,9 +5570,14 @@
     }
   }
 
+  // Lore by words is paid to one writer, 237301566, who writes lore before
+  // the check list has it.  On only when the writer is known (owner,
+  // 2026-12-08): in the editor the signed-in account, in the audit the
+  // submission's author.  The article view has no author: off, the lore
+  // card's switch turns it on by hand.
   async function loadAuthorIds() {
     // Asked once per page: the editor refreshes on every confirmed module.
-    if (!state.currentUid && !state.currentUidAsked) {
+    if (isEditorPage() && !state.currentUid && !state.currentUidAsked) {
       state.currentUidAsked = true;
       try {
         const response = await fetch(
@@ -5594,26 +5592,11 @@
         /* not signed in or endpoint unavailable */
       }
     }
-    const ids = new Set();
-    const audit = state.auditData || {};
-    collectAuthorIds(audit.newPage, ids);
-    collectAuthorIds(audit.oldPage, ids);
-    collectAuthorIds(audit.audit, ids);
-    collectAuthorIds(state.entryData && state.entryData.page, ids);
-    const store = isEditorPage() ? editorStoreFor(entryIdFromUrl()) : null;
-    collectAuthorIds(store && store.page, ids);
-    collectAuthorIds(state.entryEnglish && state.entryEnglish.page, ids);
-    for (const element of document.querySelectorAll(
-      "[data-uid], [data-author-id], [data-user-id]"
-    )) {
-      for (const attribute of ["data-uid", "data-author-id", "data-user-id"]) {
-        const value = element.getAttribute(attribute);
-        if (value) ids.add(String(value));
-      }
-    }
-    state.articleAuthor = [...ids][0] || "";
-    state.specialLoreAuto =
-      state.currentUid === SPECIAL_LORE_AUTHOR || ids.has(SPECIAL_LORE_AUTHOR);
+    const submitters = new Set();
+    if (state.audit) collectAuthorIds(state.auditData && state.auditData.audit, submitters);
+    state.specialLoreAuto = isEditorPage()
+      ? state.currentUid === SPECIAL_LORE_AUTHOR
+      : submitters.has(SPECIAL_LORE_AUTHOR);
   }
 
   function isSpecialLoreAuthor() {

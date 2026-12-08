@@ -106,6 +106,25 @@ const readReward = () =>
     };
   });
 
+// The article view has no author: an icon uploaded by 237301566 does not
+// make the lore theirs (owner, 2026-12-08).  The lore card's switch does.
+const tickLore = async () => {
+  await page.evaluate(() => {
+    const box = document.querySelector("#hwgc-root").shadowRoot.querySelector("[data-rw-kind='special-lore']");
+    box.checked = true;
+    box.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  await page.waitForTimeout(800);
+};
+const before = await readReward();
+console.log("LORE NOT AUTO", JSON.stringify(before));
+assert.ok(!before.rows.some((row) => /ID 237301566/.test(row.name)), `лор по словам включился сам: ${JSON.stringify(before.rows)}`);
+assert.equal(
+  await page.evaluate(() => document.querySelector("#hwgc-root").shadowRoot.querySelector("[data-rw-kind='special-lore']").checked),
+  false,
+  "переключатель лора по словам отмечен сам"
+);
+await tickLore();
 const result = await readReward();
 
 console.log("LORE WORDS RU", JSON.stringify(result));
@@ -126,6 +145,7 @@ await page.goto(`https://wiki.hoyolab.com/pc/genshin/entry/${entryId}?lang=en-us
   timeout: 60000
 });
 await openRewardPanel(page);
+await tickLore();
 const english = await readReward();
 console.log("LORE WORDS EN", JSON.stringify(english));
 // Rewards are rounded up to a full ten (owner, 2026-12-05).

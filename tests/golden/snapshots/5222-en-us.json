@@ -59,23 +59,23 @@
   {
    "module": "Lore",
    "included": true,
-   "name": "Lore (by words, ID 237301566)",
-   "ruleId": "special-lore-words",
+   "name": "Lore (check list)",
+   "ruleId": "checklist-lore-lore",
    "qty": 1,
-   "min": 1280,
-   "max": 1280,
-   "locMin": 900,
-   "locMax": 900
+   "min": 1100,
+   "max": 1100,
+   "locMin": 1100,
+   "locMax": 1100
   }
  ],
  "totals": {
   "orig": {
-   "min": 1780,
-   "max": 1780
+   "min": 1600,
+   "max": 1600
   },
   "loc": {
-   "min": 1250,
-   "max": 1250
+   "min": 1450,
+   "max": 1450
   }
  }
 }

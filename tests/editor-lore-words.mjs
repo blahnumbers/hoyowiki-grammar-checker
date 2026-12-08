@@ -40,7 +40,7 @@ await context.addCookies([
   { name: "mi18nLang", value: "ru-ru", domain: ".hoyolab.com", path: "/" }
 ]);
 
-await routeEditor(context, { draft: () => apiPage, published: () => apiPage });
+await routeEditor(context, { draft: () => apiPage, published: () => apiPage, uid: "237301566" });
 const { page, errors } = await openEditor(context, entryId);
 
 const words = (count, prefix) =>

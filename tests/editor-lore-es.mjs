@@ -24,7 +24,7 @@ const { context, worker } = await launchExtension({
 });
 await context.addCookies([{ name: "mi18nLang", value: "es-es", domain: ".hoyolab.com", path: "/" }]);
 
-await routeEditor(context, { draft: () => apiPage, published: () => apiPage });
+await routeEditor(context, { draft: () => apiPage, published: () => apiPage, uid: "237301566" });
 const { page, errors } = await openEditor(context, entryId);
 await setModuleHtml(page, "95", `<p>${words}</p>`);
 

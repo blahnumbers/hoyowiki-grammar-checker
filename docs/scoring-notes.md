@@ -419,3 +419,8 @@ the page JSON (menu_id, filter value ids) over names.
   Teammate Recommendations (100 / 70) is paid once per article even when
   the article has a teammates block per role (11609); every team example
   adds 20 / 10 on top (11661: 100 + 5 x 20).
+- Lore by words (author 237301566), who it applies to (owner, 2026-12-08):
+  only the writer.  Editor: the signed-in account; audit: the
+  submission's author field; article view: off (the lore card's switch).
+  The uploader id in an icon path is never the author: 237301566 uploaded
+  the icons of 23 of 85 corpus articles, which all got lore by words.

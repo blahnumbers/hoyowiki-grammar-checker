@@ -70,13 +70,13 @@
   {
    "module": "Лор",
    "included": true,
-   "name": "Лор (по словам, ID 237301566)",
-   "ruleId": "special-lore-words",
+   "name": "Лор (чек-лист)",
+   "ruleId": "checklist-lore-lore",
    "qty": 1,
-   "min": 1900,
-   "max": 1900,
-   "locMin": 1330,
-   "locMax": 1330
+   "min": 3150,
+   "max": 3150,
+   "locMin": 1710,
+   "locMax": 1710
   },
   {
    "module": "Члены ордена",
@@ -103,12 +103,12 @@
  ],
  "totals": {
   "orig": {
-   "min": 2940,
-   "max": 2940
+   "min": 4190,
+   "max": 4190
   },
   "loc": {
-   "min": 2050,
-   "max": 2050
+   "min": 2430,
+   "max": 2430
   }
  }
 }

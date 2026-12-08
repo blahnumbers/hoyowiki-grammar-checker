@@ -68,7 +68,7 @@ await context.route("https://sg-act-public-api.hoyolab.com/hoyowiki/genshin/wapi
   const pathname = new URL(route.request().url()).pathname;
   let payload;
   if (pathname.endsWith("/get_audit_content")) {
-    payload = { retcode: 0, message: "OK", data: { page: newPage, audit_scores: {} } };
+    payload = { retcode: 0, message: "OK", data: { page: newPage, author_uid: "237301566", audit_scores: {} } };
   } else if (pathname.endsWith("/entry_page_v2")) {
     payload = { retcode: 0, message: "OK", data: { page: oldPage } };
   } else if (pathname.endsWith("/score/default_module_score")) {

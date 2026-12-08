@@ -143,8 +143,11 @@ their first row are not checked.
   to both original and localization.
   - Exception: author ID **237301566** writes lore before it appears in the
     sheet. For that author lore is paid by words: `words × 0.8` (original) and
-    `words × 0.8 × 0.7` (localization). A toggle is available in the Lore module
-    card.
+    `words × 0.8 × 0.7` (localization). It is switched on by itself only when
+    the writer is known: in the editor when the signed-in account is
+    237301566, in the moderator audit when the submission's author is.  The
+    article view has no author; the toggle in the Lore module card switches
+    it on by hand everywhere.
 - **Game Mechanics** — the sum of check-list rows for the whole article; the
   value is copied to both totals.
 - **Quests** — only the **Dialogue** section comes from the check list and is

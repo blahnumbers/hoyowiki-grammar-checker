@@ -332,17 +332,6 @@
    "locMax": 10
   },
   {
-   "module": "Задания Архонтов",
-   "included": true,
-   "name": "Лор (по словам, ID 237301566)",
-   "ruleId": "special-lore-words",
-   "qty": 1,
-   "min": 1700,
-   "max": 1700,
-   "locMin": 1190,
-   "locMax": 1190
-  },
-  {
    "module": "Медиа",
    "included": true,
    "name": "Media",
@@ -356,12 +345,12 @@
  ],
  "totals": {
   "orig": {
-   "min": 4200,
-   "max": 4200
+   "min": 2500,
+   "max": 2500
   },
   "loc": {
-   "min": 3250,
-   "max": 3250
+   "min": 2060,
+   "max": 2060
   }
  }
 }

@@ -39,7 +39,7 @@ const draft = {
     { id: "10082", name: "Timeline", components: [] }
   ]
 };
-await routeEditor(context, { draft: () => draft, published: () => apiPage });
+await routeEditor(context, { draft: () => draft, published: () => apiPage, uid: "237301566" });
 const { page, errors } = await openEditor(context, entryId);
 await page.waitForFunction(
   () =>
