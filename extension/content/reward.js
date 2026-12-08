@@ -5801,7 +5801,7 @@
         text
       )
     ) {
-      rows.push(flatRow(module, "cb-shop", "Shop", 1, 20, 10));
+      rows.push(sheetFlatRow(module, "2.2/card-box/shop", "cb-shop", "Shop", 1));
     }
     if (
       /soundtracks?|саундтрек|音轨|原声|banda sonora|bande originale|colonna sonora|trilha sonora|サウンドトラック|사운드트랙|ซาวด์แทร็ก|nhạc nền|müzik|filmmusik/i.test(
@@ -5836,7 +5836,7 @@
     ) {
       return null;
     }
-    return flatRow(module, "ac-shop", "Shop", 1, 20, 10);
+    return sheetFlatRow(module, "2.2/card-box/shop", "ac-shop", "Shop", 1);
   }
 
   function actionCardRelatedCount(module) {
@@ -6019,6 +6019,32 @@
     };
   }
 
+  // A sheet rate (Rewards 2.2) for a row the rules build themselves: the
+  // amounts of the sheet row `sheetId` (its first variant; an empty
+  // localization column means localization = original).  Every number a
+  // rule pays comes from the sheet or from a decision in
+  // docs/scoring-notes.md (docs/code-only-rates.md lists the latter).
+  function sheetRate(sheetId) {
+    const rule = ((state.data && state.data.rules) || []).find((item) => item.id === sheetId);
+    const first = (payload) => {
+      const variant = payload && (payload.variants || [])[0];
+      return variant && Number.isFinite(Number(variant.min)) ? Number(variant.min) : null;
+    };
+    const reward = rule ? first(rule.reward) : null;
+    if (reward == null) return null;
+    const localization = first(rule.localization);
+    return { reward, localization: localization == null ? reward : localization };
+  }
+
+  function sheetFlatRow(module, sheetId, id, label, quantity, unit = "flat") {
+    const rate = sheetRate(sheetId);
+    if (!rate) {
+      console.debug("HWGC: no sheet row", sheetId);
+      return null;
+    }
+    return flatRow(module, id, label, quantity, rate.reward, rate.localization, unit);
+  }
+
   // ------------------------------------------------------------------ //
   // Nations, Affiliations, Definitions: the Properties module, scored from
   // its markup in every mode (owner, 2026-12-06).
@@ -6164,15 +6190,14 @@
     const lore = characterLoreCounts(markup, module.title);
     const rows = [];
     // Rewards 2.2: 40 per relationship, localization 20.
-    const relationship = flatRow(module, "char-relationship", "Relationship", lore.relationships, 40, 20);
+    const relationship = sheetFlatRow(module, "2.2/character-archive/relationship", "char-relationship", "Relationship", lore.relationships);
     if (relationship) rows.push(relationship);
-    const questDescription = flatRow(
+    const questDescription = sheetFlatRow(
       module,
+      "2.2/character-archive/quest-description",
       "char-quest-description",
       "Quest Description",
-      lore.questDescriptions,
-      80,
-      60
+      lore.questDescriptions
     );
     if (questDescription) rows.push(questDescription);
     return rows;
@@ -6199,7 +6224,7 @@
         moduleHasContent(other)
     );
     if (hasBody) return null;
-    return [flatRow(module, "book-contents", "Text", 1, 60, 60)];
+    return [sheetFlatRow(module, "2.2/books/text", "book-contents", "Text", 1)];
   }
 
   function weaponsRows(module, candidates, allModules) {
@@ -6519,7 +6544,7 @@
       const rows = questRows(module, menu, candidates, allModules) || [];
       if (!rows.length) {
         rows.push(
-          flatRow(module, "quest-info-legacy", "Properties", 1, 50, 30)
+          sheetFlatRow(module, "2.2/quests/properties", "quest-info-legacy", "Properties", 1)
         );
       }
       return rows;
@@ -6540,31 +6565,29 @@
         continue;
       }
       if (/information.*quest|quest info|информаци.*задани/.test(title) || /информаци.*задани/.test(raw)) {
-        row = flatRow(module, `quest-properties-${subsection.key}`, "Properties", 1, 50, 30);
+        row = sheetFlatRow(module, "2.2/quests/properties", `quest-properties-${subsection.key}`, "Properties", 1);
       } else if (/starting location|начальная точка/.test(title) || /начальная точка/.test(raw)) {
-        row = flatRow(module, `quest-start-${subsection.key}`, "Starting Location", 1, 20, 10);
+        row = sheetFlatRow(module, "2.2/quests/starting-location+additional-location", `quest-start-${subsection.key}`, "Starting Location", 1);
       } else if (/quest objectives|цели задания/.test(title) || /цели задания/.test(raw)) {
         row = flatRow(module, `quest-objectives-${subsection.key}`, "Quest objectives", 1, 50, 50);
       } else if (/reward/.test(title) || /награ/.test(raw)) {
         const quantity = subsection.dataRows || 0;
-        row = flatRow(
+        row = sheetFlatRow(
           module,
+          "2.2/quests/rewards",
           `quest-rewards-${subsection.key}`,
           "Rewards (for quest chapters)",
           quantity,
-          10,
-          5,
           "quest"
         );
       } else if (/achievement|достижени/.test(title) || /достижени/.test(raw)) {
         const quantity = subsection.dataRows || 0;
-        row = flatRow(
+        row = sheetFlatRow(
           module,
+          "2.2/quests/achievements",
           `quest-achievements-${subsection.key}`,
           "Achievements",
           quantity,
-          10,
-          5,
           "achievement"
         );
       } else if (/(related|связанн)/.test(title) || /связанн/.test(raw)) {
@@ -6857,7 +6880,7 @@
           rows.push(flatRow(module, "wildlife-loot", "Loot", 1, 20, 10));
         }
         if (stats.has("guide")) {
-          rows.push(flatRow(module, "enemy-guide", "Guide", 1, 100, 70));
+          rows.push(sheetFlatRow(module, "2.2/enemies-monsters/guide", "enemy-guide", "Guide", 1));
         }
         const tutorial = stats.get("tutorial");
         if (tutorial) {
@@ -6938,7 +6961,7 @@
         : null;
     }
     if (/^(guide|гайд)$/i.test(title)) {
-      return [flatRow(module, "enemy-guide", "Guide", 1, 100, 70)];
+      return [sheetFlatRow(module, "2.2/enemies-monsters/guide", "enemy-guide", "Guide", 1)];
     }
     if (/^(animations?|анимаци[яи]?)$/i.test(title)) {
       const gifs = Number(module.gifs) || 0;
@@ -7008,13 +7031,12 @@
           isDressingShopTitle(title) &&
           (tables || textLength)
         ) {
-          const row = flatRow(
+          const row = sheetFlatRow(
             module,
+            "2.2/dressing-group/shop",
             `dressing-shop-${subsection.key}`,
             "Shop",
-            1,
-            20,
-            10
+            1
           );
           if (row) rows.push(row);
         }
@@ -7033,13 +7055,12 @@
           );
           if (row) rows.push(row);
         } else if (isCostumeShopTitle(title)) {
-          const row = flatRow(
+          const row = sheetFlatRow(
             module,
+            "2.2/dressing-group/shop",
             `costume-shop-${subsection.key}`,
             "Shop",
             tables,
-            20,
-            10,
             "table"
           );
           if (row) rows.push(row);
@@ -7049,13 +7070,13 @@
       if (isCostumeMenu(menu)) {
         const tables = countTables(moduleRoot(module) || module.content);
         if (tables) {
-          return [flatRow(module, "costume-shop", "Shop", tables, 20, 10, "table")].filter(Boolean);
+          return [sheetFlatRow(module, "2.2/dressing-group/shop", "costume-shop", "Shop", tables, "table")].filter(Boolean);
         }
       }
       if (/^thespian tricks?$/i.test(String(menu || "").trim())) {
         const tables = countTables(moduleRoot(module) || module.content);
         if (tables) {
-          return [flatRow(module, "thespian-shop", "Shop", 1, 20, 10)];
+          return [sheetFlatRow(module, "2.2/dressing-group/shop", "thespian-shop", "Shop", 1)];
         }
       }
       // Any other Wardrobe Details module with a table is a shop/obtaining
@@ -7063,7 +7084,7 @@
       const tables = countTables(moduleRoot(module) || module.content);
       const textLength = Number(module.textLength) || 0;
       if (tables || textLength) {
-        return [flatRow(module, "dressing-details", "Shop", 1, 20, 10)];
+        return [sheetFlatRow(module, "2.2/dressing-group/shop", "dressing-details", "Shop", 1)];
       }
     }
     return null;
@@ -7071,7 +7092,7 @@
 
   function echoRows(module) {
     if (!isPropertiesModule(module)) return null;
-    return [flatRow(module, "echo-challenge", "Challenge Information", 1, 50, 50)];
+    return [sheetFlatRow(module, "2.2/echoes/challenge-information", "echo-challenge", "Challenge Information", 1)];
   }
 
   function recommendedCharactersRows(module) {
@@ -7081,13 +7102,12 @@
     const quantity = module.dataRows || entries.length || module.listItems || 0;
     return quantity
       ? [
-          flatRow(
+          sheetFlatRow(
             module,
+            module.analysisMenu === "Artifacts" ? "2.2/artifacts/recommended-characters" : "2.2/weapons/recommended-characters",
             "recommended-characters",
             "Recommended Characters",
             quantity,
-            50,
-            40,
             "character"
           )
         ]
@@ -7448,13 +7468,12 @@
       if (festive && !eventSeen) {
         eventSeen = true;
         rows.push(
-          flatRow(
+          sheetFlatRow(
             module,
+            "2.2/teyvats-resources/events",
             `resource-event-shop-event-${section.index}`,
             "Events",
-            quantity,
-            100,
-            70
+            quantity
           )
         );
       } else {
@@ -7850,13 +7869,13 @@
     if (/^(event rewards?|награды события)$/i.test(moduleTitle)) {
       const count = resourceEventCount(allTables);
       return count
-        ? [flatRow(module, "resource-event-rewards", "Events", count, 100, 70)]
+        ? [sheetFlatRow(module, "2.2/teyvats-resources/events", "resource-event-rewards", "Events", count)]
         : null;
     }
     if (/^event rewards?\s*&\s*shop$|^награды события и магазин$/i.test(moduleTitle)) {
       const count = resourceEventCount(allTables) || 1;
       return [
-        flatRow(module, "resource-event-rewards-shop", "Events", count, 100, 70)
+        sheetFlatRow(module, "2.2/teyvats-resources/events", "resource-event-rewards-shop", "Events", count)
       ];
     }
     if (/^prime ice construct archive$|^архив .*льда$/i.test(moduleTitle)) {
@@ -7927,7 +7946,7 @@
       if (eventKind === "exp" && allTables.length) {
         const count = resourceEventCount(allTables);
         return count
-          ? [flatRow(module, "resource-event-body", "Events", count, 100, 70)]
+          ? [sheetFlatRow(module, "2.2/teyvats-resources/events", "resource-event-body", "Events", count)]
           : null;
       }
       return null;
@@ -8167,13 +8186,12 @@
             const count = resourceEventCount(section.tables);
             if (count) {
               push(
-                flatRow(
+                sheetFlatRow(
                   module,
+                  "2.2/teyvats-resources/events",
                   `resource-event-${section.index}`,
                   choiceLabel(section, "Events"),
-                  count,
-                  100,
-                  70
+                  count
                 )
               );
             }
@@ -8224,7 +8242,7 @@
     // to 20 per functional table row (10 localization).  Keep one row per
     // functional row; do not fall back to the size-based amount.
     const rows = Math.max(1, overviewPlateCount(module));
-    return flatRow(module, "overview", "Overview", rows, 20, 10, "tableRow");
+    return sheetFlatRow(module, module.analysisMenu === "Definitions" ? "2.2/definitions/overview" : "2.2/nations/overview", "overview", "Overview", rows, "tableRow");
   }
 
   // Teyvat Dictionary → Definitions → Locations (filter "Название места"):
@@ -8480,7 +8498,7 @@
 
   function locationOverviewRow(module) {
     const plates = Math.max(1, overviewPlateCount(module));
-    return flatRow(module, "overview", "Overview", plates, 20, 10, "tableRow");
+    return sheetFlatRow(module, module.analysisMenu === "Definitions" ? "2.2/definitions/overview" : "2.2/nations/overview", "overview", "Overview", plates, "tableRow");
   }
 
   function overviewRowFor(module, menu) {
@@ -8665,13 +8683,12 @@
           /known|известные/i.test(subsection.titleEn || subsection.title || "")
         ) {
           const quantity = subsection.dataRows || subsection.rows || 0;
-          const row = flatRow(
+          const row = sheetFlatRow(
             module,
+            "2.2/nations+affiliation/relationships",
             `affiliation-members-${subsection.key}`,
             "Relationships",
             quantity,
-            30,
-            20,
             "relationship"
           );
           if (row) {
@@ -8712,13 +8729,12 @@
             subsection.titleEn || subsection.title || ""
           );
           if (/related books|связанные книги/i.test(subTitle)) {
-            const row = flatRow(
+            const row = sheetFlatRow(
               module,
+              "2.2/npc/related-items-related-quests",
               `npc-related-books-${subsection.key}`,
               "Related Items",
-              1,
-              20,
-              10
+              1
             );
             if (row) {
               moduleMin += row.reward.min;
@@ -8732,13 +8748,12 @@
           if (/visited worlds|посещённые миры|посещенные миры/i.test(subTitle)) {
             const quantity =
               subsection.dataRows || subsection.rows || 1;
-            const row = flatRow(
+            const row = sheetFlatRow(
               module,
+              "2.2/npc/relationships",
               `npc-visited-worlds-${subsection.key}`,
               "Relationships",
               quantity,
-              30,
-              20,
               "relationship"
             );
             if (row) {
