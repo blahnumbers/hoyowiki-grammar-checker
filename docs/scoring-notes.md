@@ -419,6 +419,12 @@ the page JSON (menu_id, filter value ids) over names.
   Teammate Recommendations (100 / 70) is paid once per article even when
   the article has a teammates block per role (11609); every team example
   adds 20 / 10 on top (11661: 100 + 5 x 20).
+- Quests, Wildlife, Enemies (owner, 2026-12-08), read from the sheet:
+  Walkthrough 50 / 40 per step (a row of the steps table, header row and
+  tables under other headings such as Achievements not counted; 8854 has
+  50); Quest objectives 10 / 10 per objective (list item, else table row),
+  at most 50; Loot 20 / 20 (Wildlife too); Animations 10 / 10 per GIF.
+  Pictures inserted as `<custom-image>` count as pictures and GIFs.
 - Lore by words (author 237301566), who it applies to (owner, 2026-12-08):
   only the writer.  Editor: the signed-in account; audit: the
   submission's author field; article view: off (the lore card's switch).

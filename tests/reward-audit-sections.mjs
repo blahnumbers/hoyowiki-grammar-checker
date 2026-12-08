@@ -589,8 +589,9 @@ assert.equal(rowsFor(offeringExtras, "Miscellaneous")[0]?.points, 40);
 
 const questExtras = await readReward("903317");
 console.log("AUDIT QUEST EXTRAS", JSON.stringify(questExtras.rows));
-assert.equal(rowsFor(questExtras, "Walkthrough")[0]?.points, 50);
-assert.equal(rowsFor(questExtras, "Walkthrough")[0]?.loc, 40);
+// Walkthrough: 50 / 40 per step, a step per table row (owner, 2026-12-08).
+assert.equal(rowsFor(questExtras, "Walkthrough")[0]?.points, 100);
+assert.equal(rowsFor(questExtras, "Walkthrough")[0]?.loc, 80);
 assert.equal(rowsFor(questExtras, "Additional Information")[0]?.points, 20);
 assert.equal(rowsFor(questExtras, "Additional Information")[0]?.loc, 20);
 

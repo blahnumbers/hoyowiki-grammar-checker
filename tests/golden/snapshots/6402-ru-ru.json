@@ -50,7 +50,7 @@
    "included": true,
    "name": "Quest objectives",
    "ruleId": "quest-objectives-110::цели-задания",
-   "qty": 1,
+   "qty": 5,
    "min": 50,
    "max": 50,
    "locMin": 50,

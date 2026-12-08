@@ -48,25 +48,48 @@ Kept as they are, moved into one table of decisions in the code.
 | Error-correction mode | 10 / 10 | the base edit reward |
 | Gallery, 10 per added image (any category) | 10 / 10 | the gallery fallback; the sheet's gallery rows say 10/image |
 
-## C. Different from the sheet: owner's choice
+## C. Different from the sheet: decided (owner, 2026-12-08)
 
-| Rows | Code pays | Sheet says |
+| Rows | Was | Now |
 |---|---|---|
-| Loot, Enemies & Monsters | 20 / 10 | 20/Section, loc — (= 20 / 20; domains' Loot is 20 / 20) |
-| Animations, Wildlife and Enemies | 10 / 5 per GIF | 10/GIF, loc — (= 10 / 10) |
-| Walkthrough, Quests | 50 / 40 once per module | 50 per step |
-| Quest objectives | 50 / 50 once | 10–50 for all objectives (a range) |
+| Loot (Wildlife; Enemies & Monsters) | 20 / 10 | 20 / 20, the sheet row |
+| Animations (Wildlife, Enemies) | 10 / 5 per GIF | 10 / 10 per GIF, the sheet row |
+| Walkthrough (Quests) | 50 / 40 once | 50 / 40 per step: a row of the steps table, not of a table under another heading (8854: 50 steps) |
+| Quest objectives | 50 / 50 once | 10 / 10 per objective (list item, else table row), at most 50 |
+
+Found on the way: pictures inserted as `<custom-image>` (the API's markup)
+were not counted in free-form sections, so a section of GIFs only was
+"empty" and Animations paid nothing in the article view and the audit.
 
 ## D. Not in the sheet, no recorded decision: owner confirms or corrects
 
-| Category | Rows (code pays) |
-|---|---|
-| Travelers' Tales | Quest Information 50 / 30; Location 20 / 10; Dialogue 5 / 5 per story; Chronicle Log 20 / 20; Diary entry 10 / 10 |
-| Card Box | Soundtrack 20 / 10; Source 20 / 10 (Action Cards' Source is 30/20, loc 10) |
-| Weapons | Source 20 / 10; Related Weapons 20 / 10 |
-| Nations / Affiliations | Mentions 40 / 30 (NPC's rate) |
-| Offering | Additional Capabilities 50 / 50; Electrograna 20 / 10; Miscellaneous 20 / 10; World Quests 10 / 5 per quest; Chronicles 20 / 10 |
-| Enemies & Monsters, Wildlife | Teyvat Interactive Map 10 / 10; Tutorials 20 / 10 (Teyvat's Resources: 10 / 10 per tutorial); Location 20 / 20; Achievements 20 / 10 (Quests: 10 / 5 each); Music 20 / 10; Additional Information 20 / 20 |
-| Dressing | Event 20 / 10; Related Items 20 / 10 (Nations' rate) |
-| Teyvat's Resources | Exchange (event shop) 20 / 10 |
-| Character Cards | Card Shop in Properties 20 / 10 (Card Box's Shop rate; no Character Cards row) |
+Headings as the code recognises them (Russian / English; most also other
+languages).
+
+| Category | Section (heading) | Code pays |
+|---|---|---|
+| Travelers' Tales | each story: «Информация о задании» / Quest Information | 50 / 30 |
+| Travelers' Tales | «Начальная точка» / Starting Location, Location | 20 / 10 |
+| Travelers' Tales | each story's dialogue (lines "Имя: …" or a Dialogue heading) | 5 / 5 per story |
+| Travelers' Tales | «Запись в путевом дневнике» / Chronicle, Diary | 20 / 20 |
+| Travelers' Tales | Diary entry (in Quest Properties) | 10 / 10 |
+| Card Box | Details: «Саундтрек» / Soundtrack | 20 / 10 |
+| Card Box | Details: «Источник» / Source | 20 / 10 (Action Cards' Source: 30 / 20, loc 10) |
+| Character Cards | Properties: «Карточный магазин» / Card Shop | 20 / 10 (Card Box's Shop) |
+| Weapons | «Источник», «Получение» / Source | 20 / 10 |
+| Weapons | «Связанное оружие» / Related Weapons | 20 / 10 |
+| Affiliations | module «Упоминания» / Mentions | 40 / 30 per mention (NPC's rate) |
+| Offering System | «Дополнительные возможности» / Additional Capabilities | 50 / 50 |
+| Offering System | «Электрогранум» / Electrograna | 20 / 10 |
+| Offering System | «Разное», «Прочее» / Miscellaneous | 20 / 10 |
+| Offering System | «Задания мира» / World Quests | 10 / 5 per quest |
+| Offering System | «Хроники» / Chronicles | 20 / 10 |
+| Wildlife | «Интерактивная карта Тейвата» / Teyvat Interactive Map | 10 / 10 |
+| Enemies, Wildlife | «Обучение» / Tutorial | 20 / 10 per row (Teyvat's Resources: 10 / 10) |
+| Enemies, Wildlife | «Местоположение» / Location | 20 / 20 |
+| Enemies, Wildlife | «Достижения», «Хроники доблести» / Achievements | 20 / 10 (Quests: 10 / 5 each) |
+| Enemies, Wildlife | «Музыка» / Music | 20 / 10 |
+| Enemies, Wildlife | «Дополнительно» / Additional Information | 20 / 20 |
+| Dressing (outfits, gliders) | an event section («Событие», Popularity gift…) | 20 / 10 |
+| Dressing | «Связанные предметы» / Related Items | 20 / 10 (Nations' rate) |
+| Teyvat's Resources (event items) | «Праздничные покупки» / exchange shop | 20 / 10 |

@@ -222,8 +222,8 @@ assert.equal(
 );
 assert.equal(
   row("Animations")?.loc,
-  10,
-  `2 gifs × 5 localization: ${JSON.stringify(result.rows)}`
+  20,
+  `2 gifs × 10 localization (owner, 2026-12-08): ${JSON.stringify(result.rows)}`
 );
 
 const mediaRows = result.rows.filter((item) => item.name === "Media");

@@ -61,21 +61,21 @@
    "included": true,
    "name": "Walkthrough",
    "ruleId": "quest-walkthrough",
-   "qty": 1,
-   "min": 50,
-   "max": 50,
-   "locMin": 40,
-   "locMax": 40
+   "qty": 9,
+   "min": 450,
+   "max": 450,
+   "locMin": 360,
+   "locMax": 360
   }
  ],
  "totals": {
   "orig": {
-   "min": 150,
-   "max": 190
+   "min": 550,
+   "max": 590
   },
   "loc": {
-   "min": 110,
-   "max": 150
+   "min": 430,
+   "max": 470
   }
  }
 }

@@ -1,0 +1,147 @@
+{
+ "entry": "8854-ru-ru",
+ "rows": [
+  {
+   "module": "Abstract",
+   "included": true,
+   "name": "Icons & Description",
+   "ruleId": "abstract-change",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Характеристики",
+   "included": true,
+   "name": "Attributes",
+   "ruleId": "edit-attributes",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Галерея",
+   "included": true,
+   "name": "Gallery",
+   "ruleId": "edit-gallery-10",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Подробности",
+   "included": true,
+   "name": "Properties",
+   "ruleId": "quest-properties-131::информация-о-задании",
+   "qty": 1,
+   "min": 50,
+   "max": 50,
+   "locMin": 30,
+   "locMax": 30
+  },
+  {
+   "module": "Подробности",
+   "included": true,
+   "name": "Starting Location",
+   "ruleId": "quest-start-131::начальная-точка",
+   "qty": 1,
+   "min": 20,
+   "max": 20,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Подробности",
+   "included": true,
+   "name": "Quest objectives",
+   "ruleId": "quest-objectives-131::цели-задания",
+   "qty": 5,
+   "min": 50,
+   "max": 50,
+   "locMin": 50,
+   "locMax": 50
+  },
+  {
+   "module": "Подробности",
+   "included": true,
+   "name": "Связанные области",
+   "ruleId": "quest-related-131::связанные-области",
+   "qty": 1,
+   "min": 20,
+   "max": 20,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Подробности",
+   "included": true,
+   "name": "Связанные персонажи",
+   "ruleId": "quest-related-131::связанные-персонажи",
+   "qty": 1,
+   "min": 20,
+   "max": 20,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Подробности",
+   "included": true,
+   "name": "Связанные враги",
+   "ruleId": "quest-related-131::связанные-враги",
+   "qty": 1,
+   "min": 20,
+   "max": 20,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Подробности",
+   "included": true,
+   "name": "Related Items",
+   "ruleId": "quest-related-131::связанные-предметы",
+   "qty": 1,
+   "min": 20,
+   "max": 20,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Прохождение",
+   "included": true,
+   "name": "Walkthrough",
+   "ruleId": "quest-walkthrough",
+   "qty": 50,
+   "min": 2500,
+   "max": 2500,
+   "locMin": 2000,
+   "locMax": 2000
+  },
+  {
+   "module": "Диалоги",
+   "included": true,
+   "name": "Диалоги (чек-лист)",
+   "ruleId": "checklist-dialogue",
+   "qty": 1,
+   "min": 1550,
+   "max": 1550,
+   "locMin": 1550,
+   "locMax": 1550
+  }
+ ],
+ "totals": {
+  "orig": {
+   "min": 4280,
+   "max": 4280
+  },
+  "loc": {
+   "min": 3710,
+   "max": 3710
+  }
+ }
+}

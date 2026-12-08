@@ -771,6 +771,15 @@
     "status": "partial",
     "notes": "Several fixed Teammate Recommendations blocks (one per role): paid once; per-team examples still add up (owner, 2026-12-08)."
    }
+  },
+  {
+   "id": "8854",
+   "lang": "ru-ru",
+   "category": "Quests",
+   "review": {
+    "status": "partial",
+    "notes": "Walkthrough 50 / 40 per step (table row); Quest objectives 10 per objective (<ol> items), capped at 50 (owner, 2026-12-08)."
+   }
   }
  ]
 }

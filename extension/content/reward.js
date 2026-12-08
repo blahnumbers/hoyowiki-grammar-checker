@@ -2573,7 +2573,7 @@
 
   function measureElement(root) {
     const wrappers = uniqueElements([
-      ...root.querySelectorAll(".custom-image-wrapper, .custom-image, .et-image")
+      ...root.querySelectorAll(".custom-image-wrapper, .custom-image, .et-image, custom-image")
     ]);
     const rawImages = [...root.querySelectorAll("img")];
     const contentImages = rawImages.filter((image) => !isDecorativeImage(image));
@@ -2587,7 +2587,8 @@
     const tables = tableElements(root).length;
     const rows = [...root.querySelectorAll("table tbody tr")].length;
     const listItems = [...root.querySelectorAll("li")].length;
-    const gifs = rawImages.filter((image) => /\.gif(\?|$)/i.test(image.src || "")).length;
+    // The API's markup has <custom-image url>, the rendered page <img src>.
+    const gifs = [...root.querySelectorAll("img, custom-image")].filter(isGifElement).length;
     const links = uniqueElements([...root.querySelectorAll("a[href]")]).filter((link) => {
       const href = link.getAttribute("href") || "";
       return href && !href.startsWith("#") && !/^javascript:/i.test(href);
@@ -2632,7 +2633,7 @@
   function imageUnitCount(root) {
     if (!root) return 0;
     const wrappers = uniqueElements([
-      ...root.querySelectorAll(".custom-image-wrapper, .custom-image, .et-image")
+      ...root.querySelectorAll(".custom-image-wrapper, .custom-image, .et-image, custom-image")
     ]);
     const gallerySlots = uniqueElements([
       ...root.querySelectorAll(
@@ -3694,8 +3695,9 @@
       mediaRich: media.rich,
       mediaLink: media.link,
       blocks,
-      images: [...doc.querySelectorAll("img")]
-        .map((image) => image.getAttribute("src"))
+      // Pictures: <custom-image url> in the API's markup, <img src> elsewhere.
+      images: [...doc.querySelectorAll("img, custom-image")]
+        .map((image) => image.getAttribute("src") || image.getAttribute("url"))
         .filter(Boolean),
       entries: [...doc.querySelectorAll("custom-entry")].map((entry) => ({
         name: entry.getAttribute("name") || "",
@@ -4501,6 +4503,8 @@
       rows: moduleContent.rows || 0,
       textLength: (moduleContent.text || "").length,
       images: (moduleContent.images || []).length,
+      // Animations are paid per GIF (Wildlife, Enemies).
+      gifs: (moduleContent.images || []).filter((url) => /\.gif(?:[?#]|$)/i.test(String((url && (url.url || url.src)) || url || ""))).length,
       galleryItems: (moduleContent.items || []).length,
       mediaRich: moduleContent.mediaRich || 0,
       mediaLink: moduleContent.mediaLink || 0,
@@ -6491,18 +6495,41 @@
     return rows;
   }
 
+  // Walkthrough steps (owner, 2026-12-08: 50 / 40 per step, Rewards 2.2): the
+  // rows of its tables without a header row (8854: "Шаги | Прохождение"
+  // then one row per step), not of a table under another heading
+  // (8854's "Достижения"); a walkthrough without a table is one step.
+  function walkthroughSteps(module) {
+    const sections = module.subsections || [];
+    const other = (section) =>
+      /achievement|достижени/i.test(String(section.titleEn || section.title || ""));
+    const rows = sections.length
+      ? sections.filter((section) => !other(section)).reduce((sum, section) => sum + (Number(section.dataRows) || 0), 0)
+      : Number(module.dataRows) || 0;
+    return Math.max(1, rows);
+  }
+
+  // Quest objectives (owner, 2026-12-08): 10 per objective, at most 50.  An
+  // objective is a list item (8854: a numbered list in a table cell), else a
+  // table row; text alone is one.
+  const QUEST_OBJECTIVES_CAP = 5;
+  function questObjectives(subsection) {
+    const count = Number(subsection.listItems) || Number(subsection.dataRows) || 1;
+    return Math.min(count, QUEST_OBJECTIVES_CAP);
+  }
+
   function questModuleRows(module, menu, candidates, allModules) {
     const title = String(
       module.titleEn || sectionEnglish(module.title) || ""
     ).trim();
     if (String(module.id || "") === "133") {
       return [
-        flatRow(module, "quest-walkthrough", "Walkthrough", 1, 50, 40)
+        sheetFlatRow(module, "2.2/quests/walkthrough", "quest-walkthrough", "Walkthrough", walkthroughSteps(module), "step")
       ];
     }
     if (/^(quest guide|walkthrough|прохождение)$/i.test(title)) {
       return [
-        flatRow(module, "quest-walkthrough", "Walkthrough", 1, 50, 40)
+        sheetFlatRow(module, "2.2/quests/walkthrough", "quest-walkthrough", "Walkthrough", walkthroughSteps(module), "step")
       ];
     }
     if (
@@ -6569,7 +6596,14 @@
       } else if (/starting location|начальная точка/.test(title) || /начальная точка/.test(raw)) {
         row = sheetFlatRow(module, "2.2/quests/starting-location+additional-location", `quest-start-${subsection.key}`, "Starting Location", 1);
       } else if (/quest objectives|цели задания/.test(title) || /цели задания/.test(raw)) {
-        row = flatRow(module, `quest-objectives-${subsection.key}`, "Quest objectives", 1, 50, 50);
+        row = sheetFlatRow(
+          module,
+          "2.2/quests/quest-objectives",
+          `quest-objectives-${subsection.key}`,
+          "Quest objectives",
+          questObjectives(subsection),
+          "objective"
+        );
       } else if (/reward/.test(title) || /награ/.test(raw)) {
         const quantity = subsection.dataRows || 0;
         row = sheetFlatRow(
@@ -6831,7 +6865,8 @@
       /^(loot|трофеи|получаемые ресурсы)$/i.test(title) &&
       moduleHasContent(module)
     ) {
-      return [flatRow(module, "wildlife-loot", "Loot", 1, 20, 10)];
+      // Loot 20 / 20 (owner, 2026-12-08: the sheet's Loot row, Wildlife too).
+      return [sheetFlatRow(module, "2.2/enemies-monsters/loot", "wildlife-loot", "Loot", 1)];
     }
     if (
       menu === "Wildlife" &&
@@ -6877,7 +6912,7 @@
           );
         }
         if (menu === "Wildlife" && stats.has("loot")) {
-          rows.push(flatRow(module, "wildlife-loot", "Loot", 1, 20, 10));
+          rows.push(sheetFlatRow(module, "2.2/enemies-monsters/loot", "wildlife-loot", "Loot", 1));
         }
         if (stats.has("guide")) {
           rows.push(sheetFlatRow(module, "2.2/enemies-monsters/guide", "enemy-guide", "Guide", 1));
@@ -6928,13 +6963,12 @@
         const animations = stats.get("animations");
         if (animations && animations.gifs) {
           rows.push(
-            flatRow(
+            sheetFlatRow(
               module,
+              "2.2/wildlife+enemies-monsters/animations",
               "enemy-animations",
               "Animations",
               animations.gifs,
-              10,
-              5,
               "gif"
             )
           );
@@ -6966,7 +7000,7 @@
     if (/^(animations?|анимаци[яи]?)$/i.test(title)) {
       const gifs = Number(module.gifs) || 0;
       return gifs
-        ? [flatRow(module, "enemy-animations", "Animations", gifs, 10, 5, "gif")]
+        ? [sheetFlatRow(module, "2.2/wildlife+enemies-monsters/animations", "enemy-animations", "Animations", gifs, "gif")]
         : null;
     }
     return null;
