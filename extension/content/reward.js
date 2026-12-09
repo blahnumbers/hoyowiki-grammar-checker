@@ -6099,11 +6099,8 @@
     // event section per table.
     "dressing.relatedItems": { reward: 20, localization: 10 },
     "dressing.event": { reward: 20, localization: 10 },
-    // Dressing Description: NOT CONFIRMED (in the code since 1.11.36, in no
-    // sheet row and no decision): 60 for Wind Gliders and Outfits, 100 for
-    // the other Dressing categories.
-    "dressing.descriptionGliderOutfit": { reward: 60, localization: 60 },
-    "dressing.description": { reward: 100, localization: 100 },
+    // Dressing Description, every Dressing category (owner, 2026-12-09).
+    "dressing.description": { reward: 60, localization: 60 },
 
     // Teyvat's Resources (owner, 2026-12-05).
     "resources.propertiesTable": { reward: 20, localization: 10 },
@@ -7070,13 +7067,8 @@
   }
 
   function dressingRows(module, menu, candidates, allModules) {
-    // Wind Gliders and Outfits pay 60 for the Description; other Dressing
-    // categories keep their 100 rate.
-    const descriptionRate = /^(wind gliders?|costumes?|character outfits?|outfits?)$/i.test(
-      String(menu || "").trim()
-    )
-      ? "dressing.descriptionGliderOutfit"
-      : "dressing.description";
+    // The Description: 60 / 60 in every Dressing category.
+    const descriptionRate = "dressing.description";
     if (module.isDescription) {
       return [
 decidedRow(module, descriptionRate, "dressing-description", "Description", 1)

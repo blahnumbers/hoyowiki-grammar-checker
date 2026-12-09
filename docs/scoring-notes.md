@@ -426,6 +426,8 @@ the page JSON (menu_id, filter value ids) over names.
   entry's stories, to the Dialogue module or else the stories' module.  vi
   articles without headings are not parsed (their format is to be fixed).
   Chronicle Log 20 / 20 per story confirmed (owner, 2026-12-09).
+- Dressing Description (owner, 2026-12-09): 60 / 60 in every Dressing
+  category (was 100 / 100 outside Wind Gliders and Outfits).
 - Sections (2026-12-09): every reader cuts a module the same way
   (`splitAtHeadings`).  A title in a one-cell layout table (EN Card Box
   "Source", Character Cards "Dynamic Skin") is a section everywhere, also

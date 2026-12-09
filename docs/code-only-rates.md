@@ -118,8 +118,8 @@ languages).
 | Dressing | «Связанные предметы» / Related Items | 20 / 10 (Nations' rate) |
 | Teyvat's Resources (event items) | «Праздничные покупки» / exchange shop | 20 / 10 |
 
-## E. In the code, no decision found: owner confirms or corrects
+## E. Found later, decided (owner, 2026-12-09)
 
-| Rows | Code pays | Note |
+| Rows | Was | Now |
 |---|---|---|
-| Dressing Description | 60 / 60 for Wind Gliders and Outfits, 100 / 100 for other Dressing | in the code since 1.11.36; no sheet row, no recorded decision |
+| Dressing Description | 60 / 60 for Wind Gliders and Outfits, 100 / 100 for other Dressing (in the code since 1.11.36) | 60 / 60 in every Dressing category |
