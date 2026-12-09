@@ -2,9 +2,45 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { launchExtension } from "./helpers/extension.mjs";
+import { routeLanguageTool } from "./helpers/languagetool.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const screenshotPath = path.resolve(__dirname, "e2e-panel.png");
+
+// The grammar check end to end: extraction, LanguageTool and Hunspell
+// cards, the dash and ellipsis filters, jumping to an issue, the personal
+// dictionary.  Offline: the articles are fixtures below and LanguageTool is
+// a stand-in (helpers/languagetool.mjs).
+
+// Entry 7: an article shell; the RU and EN checks add their own text.
+const shellPage = (lang, heading) => `<!doctype html><html lang="${lang}"><head><title>Entry 7</title></head>
+<body>
+  <main class="genshin-entry-page">
+    <h1>${lang === "ru" ? "Тестовая статья" : "Test article"}</h1>
+    <h2>${heading}</h2>
+    <p>${lang === "ru" ? "Короткое описание без ошибок." : "A short description without errors."}</p>
+  </main>
+</body></html>`;
+
+// Entry 9037 (Царь ибисов): the names from this article that Hunspell once
+// took for typos, in sentences, plus one grammar error so the check has a
+// card to show.
+const ibisPage = `<!doctype html><html lang="ru"><head><title>Царь ибисов</title></head>
+<body>
+  <main class="genshin-entry-page">
+    <h1>Царь ибисов</h1>
+    <p>Тот, которого в пустыне звали аль-Ахмар, правил своим народом мудро.</p>
+    <p>Его советником был Гударз, а Махайра хранила ворота храма.</p>
+    <p>Учёный Зандик собирал записи о Тоту, которые сохранили для сумерцев древние жрецы.</p>
+    <p>Говорят, что под песками в течении многих веков спала древняя драконица.</p>
+  </main>
+</body></html>`;
+
+const pages = {
+  "7:ru-ru": shellPage("ru", "Характеристики"),
+  "7:en-us": shellPage("en", "Attributes"),
+  "9037:ru-ru": ibisPage
+};
 
 function fail(message) {
   throw new Error(message);
@@ -97,6 +133,30 @@ async function loadArticle(page, url, waitText) {
 }
 
 const { context, worker } = await launch();
+await context.route("https://wiki.hoyolab.com/pc/genshin/entry/**", (route) => {
+  const url = new URL(route.request().url());
+  const id = (url.pathname.match(/\/entry\/(\d+)/) || [])[1];
+  const body = pages[`${id}:${url.searchParams.get("lang")}`];
+  return body
+    ? route.fulfill({ status: 200, contentType: "text/html; charset=utf-8", body })
+    : route.fulfill({ status: 404, body: "" });
+});
+// The article API: nothing (the reward panel is not part of this test).
+await context.route("https://sg-act-public-api.hoyolab.com/**", (route) =>
+  route.fulfill({
+    status: 200,
+    contentType: "application/json",
+    body: JSON.stringify({ retcode: 0, message: "OK", data: {} })
+  })
+);
+await context.route("https://bbs-api-os.hoyolab.com/**", (route) =>
+  route.fulfill({
+    status: 200,
+    contentType: "application/json",
+    body: JSON.stringify({ retcode: 0, message: "OK", data: { user_info: { uid: "" } } })
+  })
+);
+const languageToolTexts = await routeLanguageTool(context);
 const page = await context.newPage();
 page.on("pageerror", (error) => console.log("PAGE ERROR", error.message));
 
@@ -341,6 +401,7 @@ try {
   }
   console.log("Article 9037 checks passed:", cards9037.length, "issues");
 
+  assert(languageToolTexts.length > 0, "LanguageTool не вызывался");
   console.log("E2E OK");
 } finally {
   await context.close();

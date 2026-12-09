@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { launchExtension } from "./helpers/extension.mjs";
+import { routeLanguageTool } from "./helpers/languagetool.mjs";
 
 const entryHtml = `<!doctype html><html lang="en"><head><title>Audit entry</title></head>
 <body>
@@ -30,6 +31,8 @@ const { context, worker } = await launchExtension({
     language: "auto"
   }
 });
+// LanguageTool: the offline stand-in.
+await routeLanguageTool(context);
 
 await context.route("https://wiki.hoyolab.com/pc/genshin/audit/**", (route) =>
   route.fulfill({ status: 200, contentType: "text/html; charset=utf-8", body: auditHtml })

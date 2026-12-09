@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { launchExtension } from "./helpers/extension.mjs";
+import { routeLanguageTool } from "./helpers/languagetool.mjs";
 
 const articleHtml = `<!doctype html><html lang="ru"><head><title>Line break test</title></head>
 <body><main class="genshin-entry-page">
@@ -22,6 +23,8 @@ const { context, worker } = await launchExtension({
     includeTables: true
   }
 });
+// LanguageTool: the offline stand-in.
+await routeLanguageTool(context);
 
 await context.route("https://wiki.hoyolab.com/pc/genshin/entry/**", (route) =>
   route.fulfill({ status: 200, contentType: "text/html; charset=utf-8", body: articleHtml })

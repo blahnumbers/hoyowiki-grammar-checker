@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { launchExtension } from "./helpers/extension.mjs";
+import { routeLanguageTool } from "./helpers/languagetool.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -43,6 +44,8 @@ const { context, worker } = await launchExtension({
   },
   viewport: { width: 1200, height: 900 }
 });
+// LanguageTool: the offline stand-in.
+await routeLanguageTool(context);
 
 const page = await context.newPage();
 page.on("pageerror", (error) => console.log("PAGE ERROR", error.message));

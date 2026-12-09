@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import os from "node:os";
 import path from "node:path";
 import { launchExtension } from "./helpers/extension.mjs";
+import { routeLanguageTool } from "./helpers/languagetool.mjs";
 
 const entryHtml = `<!doctype html><html lang="ru"><head><title>Test</title></head>
 <body><main class="genshin-entry-page">
@@ -23,6 +24,8 @@ const { context, worker } = await launchExtension({
     onlyAuthorText: false
   }
 });
+// LanguageTool: the offline stand-in.
+await routeLanguageTool(context);
 await context.addCookies([{ name: "mi18nLang", value: "ru-ru", domain: ".hoyolab.com", path: "/" }]);
 await context.route("https://wiki.hoyolab.com/pc/genshin/entry/9045**", (route) =>
   route.fulfill({ status: 200, contentType: "text/html; charset=utf-8", body: entryHtml })
