@@ -426,6 +426,9 @@ the page JSON (menu_id, filter value ids) over names.
   entry's stories, to the Dialogue module or else the stories' module.  vi
   articles without headings are not parsed (their format is to be fixed).
   Chronicle Log 20 / 20 per story confirmed (owner, 2026-12-09).
+- Code-only amounts (owner, 2026-12-09): every row of section D in
+  code-only-rates.md confirmed as the code pays it, except Enemies /
+  Wildlife Location: 20 / 10 (was 20 / 20).
 - Ascend from another language (owner, 2026-12-09): no guessing.  The
   card's toggle, ticked by the writer, is the only thing that pays Ascend
   at its localization amount.  The guess from material names (1.11.36:

@@ -6937,7 +6937,8 @@
           }
         }
         if (stats.has("location")) {
-          rows.push(flatRow(module, "enemy-location", "Location", 1, 20, 20));
+          // 20 / 10 (owner, 2026-12-09).
+          rows.push(flatRow(module, "enemy-location", "Location", 1, 20, 10));
         }
         if (stats.has("achievements")) {
           rows.push(

@@ -146,7 +146,7 @@ assert.equal(row("Loot")?.points, 20, `Loot costs 20: ${JSON.stringify(result.ro
 // Loot 20 / 20, Animations 10 / 10 per GIF (owner, 2026-12-08).
 assert.equal(row("Loot")?.loc, 20, `Loot localization is 20: ${JSON.stringify(result.rows)}`);
 assert.equal(row("Location")?.points, 20, `Location costs 20: ${JSON.stringify(result.rows)}`);
-assert.equal(row("Location")?.loc, 20, `Location localization is 20: ${JSON.stringify(result.rows)}`);
+assert.equal(row("Location")?.loc, 10, `Location localization is 10: ${JSON.stringify(result.rows)}`);
 assert.equal(row("Animations")?.qty, "3", `three gifs: ${JSON.stringify(result.rows)}`);
 assert.equal(row("Animations")?.points, 30, `3 gifs × 10: ${JSON.stringify(result.rows)}`);
 assert.equal(row("Animations")?.loc, 30, `3 gifs × 10 localization: ${JSON.stringify(result.rows)}`);

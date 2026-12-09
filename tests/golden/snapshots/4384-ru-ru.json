@@ -53,8 +53,8 @@
    "qty": 1,
    "min": 20,
    "max": 20,
-   "locMin": 20,
-   "locMax": 20
+   "locMin": 10,
+   "locMax": 10
   }
  ],
  "totals": {
@@ -63,8 +63,8 @@
    "max": 70
   },
   "loc": {
-   "min": 70,
-   "max": 70
+   "min": 60,
+   "max": 60
   }
  }
 }

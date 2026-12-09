@@ -61,9 +61,11 @@ Found on the way: pictures inserted as `<custom-image>` (the API's markup)
 were not counted in free-form sections, so a section of GIFs only was
 "empty" and Animations paid nothing in the article view and the audit.
 
-## D. Not in the sheet, no recorded decision: owner confirms or corrects
+## D. Not in the sheet: decided (owner, 2026-12-09)
 
-Examples for each are in the golden corpus (owner's articles, 2026-12-08).
+All amounts below were confirmed by the owner on 2026-12-09; the one
+correction was Enemies / Wildlife Location, 20 / 20 → 20 / 10.  Examples
+for each are in the golden corpus (owner's articles, 2026-12-08).
 
 Headings as the code recognises them (Russian / English; most also other
 languages).
@@ -88,7 +90,7 @@ languages).
 | Offering System | «Хроники» / Chronicles | 20 / 10 |
 | Wildlife | «Интерактивная карта Тейвата», «Рыбалка» / Teyvat Interactive Map | 10 / 10 |
 | Enemies, Wildlife | «Обучение» / Tutorial | 20 / 10 per row (Teyvat's Resources: 10 / 10) |
-| Enemies, Wildlife | «Местоположение» / Location | 20 / 20 |
+| Enemies, Wildlife | «Местоположение» / Location | 20 / 10 (was 20 / 20) |
 | Enemies, Wildlife | «Достижения», «Хроники доблести» / Achievements | 20 / 10 (Quests: 10 / 5 each) |
 | Enemies, Wildlife | «Музыка» / Music | 20 / 10 |
 | Enemies, Wildlife | «Дополнительно» / Additional Information | 20 / 20 |
