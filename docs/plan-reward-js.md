@@ -99,7 +99,8 @@ mistake of unifying one layer and calling it finished.
      `buildSubsections` and `htmlSections` all cut through it (74fbdcd and
      the next commit).  `resourceSections` stays a layer on
      `headingSections`; `genericSubsectionRows` scores, it does not split.
-   - [ ] Section B decisions in one named table.
+   - [x] Decided amounts in one named table (`DECIDED_RATES`, `rateFor`,
+     `decidedRow`); sheet amounts read from the sheet, Offering tiers too.
    - [ ] Place-name filter DOM checks.
 4. [ ] **Split the files:** scoring core (no `document`, `chrome`, `window`)
    in its own file loaded before reward.js; reward.js keeps UI, page

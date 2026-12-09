@@ -3157,7 +3157,7 @@
     const context = { menu, candidates, modules: modules || [module], domainType };
     if (isGalleryModule(module)) {
       const added = editorGalleryAdded(module, base);
-      const row = added ? flatRow(module, "edit-gallery-10", "Gallery", added, 10, 10, "image") : null;
+      const row = added ? decidedRow(module, "gallery.image", "edit-gallery-10", "Gallery", added, "image") : null;
       if (row) rows.push(row);
     } else {
       const gained =
@@ -3173,9 +3173,8 @@
     const topSectionFilled =
       contentHasData(base.content) || Boolean(base.signature && module.signature);
     if ((isAbstract || attributes) && topSectionFilled && changed) {
-      const rate = attributes ? ATTRIBUTES_RATE : ABSTRACT_RATE;
       const label = attributes ? "Attributes" : "Icons & Description";
-      const row = flatRow(module, "edit-top-section-10", label, 1, rate.reward, rate.localization);
+      const row = decidedRow(module, attributes ? "base.attributes" : "base.abstract", "edit-top-section-10", label, 1);
       rows.length = 0;
       rows.push({ ...row, key: `edit|${module.key}|top-section-10` });
     }
@@ -3183,10 +3182,10 @@
     if (!rows.length && changed) {
       let row = null;
       if (isAbstract) {
-        row = flatRow(module, "abstract-change", "Icons & Description", 1, ABSTRACT_RATE.reward, ABSTRACT_RATE.localization);
+        row = decidedRow(module, "base.abstract", "abstract-change", "Icons & Description", 1);
         if (row) row = { ...row, key: "edit|abstract" };
       } else if (isAttributesModule(module)) {
-        row = flatRow(module, "edit-attributes", "Attributes", 1, ATTRIBUTES_RATE.reward, ATTRIBUTES_RATE.localization);
+        row = decidedRow(module, "base.attributes", "edit-attributes", "Attributes", 1);
       } else if (
         // Not for a gallery (paid per added image) or lore (paid by words or
         // the check list once the writer picks the mode).
@@ -4833,7 +4832,7 @@
         hold:
           id === "0" && !changed && selfAbstractScore > 0
             ? setItemRows({ delta }, [
-                flatRow(module, "abstract-change", "Icons & Description", 1, ABSTRACT_RATE.reward, ABSTRACT_RATE.localization)
+                decidedRow(module, "base.abstract", "abstract-change", "Icons & Description", 1)
               ])
             : null
       });
@@ -5298,7 +5297,7 @@
           stories.related,
           "story"
         ),
-      stories.chronicle && flatRow(module, "tt-chronicle", "Chronicle Log", stories.chronicle, 20, 20, "story")
+      stories.chronicle && decidedRow(module, "travelersTales.chronicleLog", "tt-chronicle", "Chronicle Log", stories.chronicle, "story")
     ].filter(Boolean);
     return rows.length ? rows : null;
   }
@@ -5423,6 +5422,19 @@
     return rows.length ? rows : false;
   }
 
+  // Media: per entry with an image, per link only.
+  function mediaTotals(rich, link) {
+    const entry = rateFor("media.entry");
+    const linkOnly = rateFor("media.link");
+    const reward = rich * entry.reward + link * linkOnly.reward;
+    const localization = rich * entry.localization + link * linkOnly.localization;
+    return {
+      quantity: rich + link,
+      reward: { min: reward, max: reward },
+      localization: { min: localization, max: localization }
+    };
+  }
+
   function mediaAmounts(module) {
     let rich = Number(module.mediaRich) || 0;
     let link = Number(module.mediaLink) || 0;
@@ -5432,11 +5444,7 @@
       link = detected.link;
     }
     if (!rich && !link) return null;
-    return {
-      quantity: rich + link,
-      reward: { min: rich * 50 + link * 20, max: rich * 50 + link * 20 },
-      localization: { min: rich * 40 + link * 10, max: rich * 40 + link * 10 }
-    };
+    return mediaTotals(rich, link);
   }
 
   // A module named "Media" is paid as media even if its entries are not
@@ -5817,7 +5825,7 @@
         text
       )
     ) {
-      rows.push(flatRow(module, "cb-soundtrack", "Soundtrack", 1, 20, 10));
+      rows.push(decidedRow(module, "cardBox.soundtrack", "cb-soundtrack", "Soundtrack", 1));
     }
     // Source pays nothing of its own: the Card Shop under it is the paid
     // block (owner, 2026-12-09).
@@ -6001,6 +6009,115 @@
     );
   }
 
+  // ------------------------------------------------------------------ //
+  // Amounts that are not in the Rewards 2.2 sheet: the owner's decisions,
+  // in one place (docs/code-only-rates.md lists them with their source;
+  // docs/scoring-notes.md records each decision).  { reward, localization }
+  // per unit; the unit is the row's (flat, table, row, …).  Every other
+  // amount comes from the sheet (sheetRate).  rateFor() takes either: a key
+  // of this table, or a sheet row id ("2.2/…").
+  const DECIDED_RATES = Object.freeze({
+    // Every mode (owner, 2026-12-05): a change no specific rate pays.
+    "base.edit": { reward: 10, localization: 10 },
+    // An edit to filled Abstract / Attributes (owner, 2026-12-05).
+    "base.abstract": { reward: 10, localization: 10 },
+    "base.attributes": { reward: 10, localization: 10 },
+    // Error-correction mode: the base edit reward.
+    "base.errorMode": { reward: 10, localization: 10 },
+    // Gallery, per added image, any category (the sheet's gallery rows).
+    "gallery.image": { reward: 10, localization: 10 },
+    // Media: per entry with an image, per link only (the Media rule).
+    "media.entry": { reward: 50, localization: 40 },
+    "media.link": { reward: 20, localization: 10 },
+
+    // Character Archive: Voice-Over (Rewards 2.2; 300 was the old limit).
+    "characterArchive.voiceOver": { reward: 100, localization: 100 },
+    // Quests: Timeline (owner, 2026-12-04); Additional Information and
+    // post-quest interactions, 20 per section; Related Quests 20 / 10.
+    "quests.timeline": { reward: 100, localization: 100 },
+    "quests.additionalInformation": { reward: 20, localization: 20 },
+    "quests.relatedQuests": { reward: 20, localization: 10 },
+    // Travelers' Tales: Chronicle Log per story (owner, 2026-12-09).
+    "travelersTales.chronicleLog": { reward: 20, localization: 20 },
+
+    // Nations, Affiliations, Definitions Properties (owner, 2026-12-06):
+    // 20 / 10 per table row (the Overview rate), Related Items per section.
+    "geography.row": { reward: 20, localization: 10 },
+    "geography.relatedItems": { reward: 20, localization: 10 },
+    // Affiliations: per mention (the NPC rate; owner, 2026-12-09).
+    "affiliations.mention": { reward: 40, localization: 30 },
+
+    // Card Box / Character Cards (owner, 2026-12-09).
+    "cardBox.soundtrack": { reward: 20, localization: 10 },
+    "characterCards.cardShop": { reward: 20, localization: 10 },
+    // Weapons (owner, 2026-12-09; Forging: the Crafting / Forging tables).
+    "weapons.source": { reward: 20, localization: 10 },
+    "weapons.forging": { reward: 50, localization: 40 },
+    "weapons.relatedWeapons": { reward: 20, localization: 10 },
+
+    // Offering System (owner, 2026-12-09).
+    "offering.additionalCapabilities": { reward: 50, localization: 50 },
+    "offering.electrograna": { reward: 20, localization: 10 },
+    "offering.miscellaneous": { reward: 20, localization: 10 },
+
+    // Enemies and Wildlife (owner, 2026-12-09; Location corrected to 20 / 10).
+    "wildlife.interactiveMap": { reward: 10, localization: 10 },
+    "enemies.tutorialRow": { reward: 20, localization: 10 },
+    "enemies.location": { reward: 20, localization: 10 },
+    "enemies.achievements": { reward: 20, localization: 10 },
+    "enemies.music": { reward: 20, localization: 10 },
+    "enemies.additionalInformation": { reward: 20, localization: 20 },
+    "enemies.media": { reward: 50, localization: 40 },
+
+    // Dressing (owner, 2026-12-09): Related Items (the Nations rate), an
+    // event section per table.
+    "dressing.relatedItems": { reward: 20, localization: 10 },
+    "dressing.event": { reward: 20, localization: 10 },
+    // Dressing Description: NOT CONFIRMED (in the code since 1.11.36, in no
+    // sheet row and no decision): 60 for Wind Gliders and Outfits, 100 for
+    // the other Dressing categories.
+    "dressing.descriptionGliderOutfit": { reward: 60, localization: 60 },
+    "dressing.description": { reward: 100, localization: 100 },
+
+    // Teyvat's Resources (owner, 2026-12-05).
+    "resources.propertiesTable": { reward: 20, localization: 10 },
+    "resources.crafting": { reward: 50, localization: 40 },
+    "resources.craftingMany": { reward: 20, localization: 10 },
+    "resources.eventTable": { reward: 50, localization: 40 },
+    "resources.exchange": { reward: 20, localization: 10 },
+    "resources.location": { reward: 20, localization: 10 },
+    "resources.locationNoPicture": { reward: 10, localization: 10 },
+    "resources.purchasesOne": { reward: 20, localization: 10 },
+    "resources.purchasesRow": { reward: 10, localization: 5 },
+    "resources.transmutationOne": { reward: 20, localization: 10 },
+    "resources.transmutationRow": { reward: 10, localization: 5 },
+    "resources.waysToObtainRow": { reward: 20, localization: 10 },
+    "resources.waysToObtainCell": { reward: 10, localization: 10 },
+    "resources.otherWaysCell": { reward: 10, localization: 10 },
+    "resources.explorationPotential": { reward: 50, localization: 40 },
+    "resources.explorationAbility": { reward: 20, localization: 10 },
+    "resources.primeIce": { reward: 20, localization: 10 },
+    "resources.tutorialRow": { reward: 10, localization: 10 },
+    "resources.currency": { reward: 10, localization: 10 }
+  });
+
+  function rateFor(key) {
+    if (String(key).startsWith("2.2/")) return sheetRate(key);
+    const rate = DECIDED_RATES[key];
+    if (!rate) throw new Error(`HWGC: no decided rate ${key}`);
+    return rate;
+  }
+
+  // A row at a decided rate (or a sheet row id, see rateFor).
+  function decidedRow(module, rateKey, id, label, quantity, unit = "flat") {
+    const rate = rateFor(rateKey);
+    if (!rate) {
+      console.debug("HWGC: no rate", rateKey);
+      return null;
+    }
+    return flatRow(module, id, label, quantity, rate.reward, rate.localization, unit);
+  }
+
   function flatRow(module, id, label, quantity, origRate, locRate, unit = "flat") {
     if (!quantity) return null;
     const safeLocRate = Math.min(Number(locRate) || 0, Number(origRate) || 0);
@@ -6036,6 +6153,20 @@
     return { reward, localization: localization == null ? reward : localization };
   }
 
+  // Tier `index` of a tiered sheet row (Offering Properties: 100 / 150 /
+  // 200 by size).
+  function sheetTier(sheetId, index) {
+    const rule = ((state.data && state.data.rules) || []).find((item) => item.id === sheetId);
+    const tier = (payload) => {
+      const value = payload && (payload.tiers || [])[index];
+      return Number.isFinite(Number(value)) ? Number(value) : null;
+    };
+    const reward = rule ? tier(rule.reward) : null;
+    if (reward == null) return null;
+    const localization = tier(rule.localization);
+    return { reward, localization: localization == null ? reward : localization };
+  }
+
   function sheetFlatRow(module, sheetId, id, label, quantity, unit = "flat") {
     const rate = sheetRate(sheetId);
     if (!rate) {
@@ -6053,18 +6184,13 @@
   //   - Related Items (Related Books and Items, Related Quests): 20 / 10 per
   //     section;
   //   - a two-column relationships table (names, then text): 30 / 20 per
-  //     row (GEOGRAPHY_RELATIONSHIP_RATE);
+  //     row (the sheet's nations+affiliation/relationships);
   //   - any other table: 20 / 10 per row (the Overview rate), whatever the
   //     heading says ("Области", "Area", "Задания Архонтов" too: cards are
   //     never lore words here);
   //   - a section with text and no table: the base edit reward.
   // ------------------------------------------------------------------ //
   const GEOGRAPHY_MENUS = new Set(["Nations", "Affiliations", "Definitions"]);
-  const GEOGRAPHY_ROW_RATE = Object.freeze({ reward: 20, localization: 10 });
-  // Sheet rate, confirmed by the owner: 30 / 20 per row of "Связи" and
-  // "Известные члены" (6998).
-  const GEOGRAPHY_RELATIONSHIP_RATE = Object.freeze({ reward: 30, localization: 20 });
-  const GEOGRAPHY_RELATED_ITEMS_RATE = Object.freeze({ reward: 20, localization: 10 });
 
   function isGeographyProperties(menu, module) {
     return GEOGRAPHY_MENUS.has(menu) && isPropertiesModule(module);
@@ -6127,20 +6253,19 @@
           holder.append(...section.tables.map((table) => table.cloneNode(true)));
           const { rich, link } = mediaEntriesInElement(holder);
           if (rich + link) {
-            const reward = rich * 50 + link * 20;
-            const localization = rich * 40 + link * 10;
+            const totals = mediaTotals(rich, link);
             push({
               rule: { ...mediaModuleRule(), id: id("media") },
               key: `${module.key}|${id("media")}`,
-              quantity: rich + link,
-              reward: { min: reward, max: reward },
-              localization: { min: localization, max: localization }
+              quantity: totals.quantity,
+              reward: totals.reward,
+              localization: totals.localization
             });
           }
           continue;
         }
         if (/^related items$/i.test(english)) {
-          push(flatRow(module, id("related-items"), "Related Items", 1, GEOGRAPHY_RELATED_ITEMS_RATE.reward, GEOGRAPHY_RELATED_ITEMS_RATE.localization));
+          push(decidedRow(module, "geography.relatedItems", id("related-items"), "Related Items", 1));
           continue;
         }
         let relationships = 0;
@@ -6154,10 +6279,10 @@
           if (tableLooksLikeRelationships(table, 1)) relationships += contentRowCount(table);
           else other += [...table.querySelectorAll("tr")].filter((row) => row.closest("table") === table && rowHasLink(row)).length;
         }
-        push(flatRow(module, id("relationships"), "Relationships", relationships, GEOGRAPHY_RELATIONSHIP_RATE.reward, GEOGRAPHY_RELATIONSHIP_RATE.localization, "row"));
-        push(flatRow(module, id("rows"), label, other, GEOGRAPHY_ROW_RATE.reward, GEOGRAPHY_ROW_RATE.localization, "row"));
+        push(decidedRow(module, "2.2/nations+affiliation/relationships", id("relationships"), "Relationships", relationships, "row"));
+        push(decidedRow(module, "geography.row", id("rows"), label, other, "row"));
       } else if (countWordsInText(section.text)) {
-        push(flatRow(module, id("text"), label, 1, BASE_EDIT_RATE.reward, BASE_EDIT_RATE.localization));
+        push(decidedRow(module, "base.edit", id("text"), label, 1));
       }
     }
     return rows.filter(Boolean);
@@ -6246,25 +6371,11 @@
     for (const section of sections) {
       const title = String(section.title || "").trim();
       if (SOURCE.test(title)) {
-        const row = flatRow(
-          module,
-          `weapon-source-${section.index}`,
-          "Source",
-          1,
-          20,
-          10
-        );
+        const row = decidedRow(module, "weapons.source", `weapon-source-${section.index}`, "Source", 1);
         if (row) rows.push(row);
       } else if (FORGING.test(title)) {
         // Forging tables are paid like Cooking/Alchemy/Forging: 50 / 40 each.
-        const row = flatRow(
-          module,
-          `weapon-forging-${section.index}`,
-          "Forging",
-          1,
-          50,
-          40
-        );
+        const row = decidedRow(module, "weapons.forging", `weapon-forging-${section.index}`, "Forging", 1);
         if (row) rows.push(row);
       } else if (RECOMMENDED.test(title)) {
         const cards = section.tables.reduce((sum, table) => sum + table.querySelectorAll("custom-entry").length, 0);
@@ -6281,14 +6392,7 @@
           );
         if (row) rows.push(row);
       } else if (RELATED.test(title)) {
-        const row = flatRow(
-          module,
-          `weapon-related-${section.index}`,
-          "Related Weapons",
-          1,
-          20,
-          10
-        );
+        const row = decidedRow(module, "weapons.relatedWeapons", `weapon-related-${section.index}`, "Related Weapons", 1);
         if (row) rows.push(row);
       }
     }
@@ -6308,15 +6412,7 @@
     );
     return count
       ? [
-          flatRow(
-            module,
-            "affiliation-mentions",
-            "Mentions",
-            count,
-            40,
-            30,
-            "mention"
-          )
+          decidedRow(module, "affiliations.mention", "affiliation-mentions", "Mentions", count, "mention")
         ]
       : null;
   }
@@ -6458,17 +6554,6 @@
     return rows.length ? rows : false;
   }
 
-  // Base edit reward (owner, 2026-12-05): any change that no specific rate
-  // pays earns this, in every mode and for new content too.  Once per changed
-  // module; inside a container module (Properties/Details) once per changed
-  // section.  Specific rates (the sheet, the decisions in
-  // docs/scoring-notes.md) are the cases that pay more.
-  const BASE_EDIT_RATE = Object.freeze({ reward: 10, localization: 10 });
-  // Abstract and Attributes have their own amounts so they can change
-  // independently of the base edit reward.
-  const ABSTRACT_RATE = Object.freeze({ reward: 10, localization: 10 });
-  const ATTRIBUTES_RATE = Object.freeze({ reward: 10, localization: 10 });
-
   const CONTAINER_TITLE = /^(properties|details|подробности|свойства)$/i;
   function isContainerModule(module) {
     return [module && module.titleEn, module && module.title].some((title) =>
@@ -6476,21 +6561,14 @@
     );
   }
 
-  // A row paying the base edit reward for `owner` (a module or a section).
+  // A row paying the base edit reward for `owner` (a module or a section):
+  // any change that no specific rate pays, in every mode and for new content
+  // too.  Once per changed module; inside a container module (Properties /
+  // Details) once per changed section (owner, 2026-12-05).
   function baseEditRow(owner, label) {
-    return flatRow(
-      owner,
-      "base-edit",
-      label || owner.titleEn || owner.title || "Edit",
-      1,
-      BASE_EDIT_RATE.reward,
-      BASE_EDIT_RATE.localization
-    );
+    return decidedRow(owner, "base.edit", "base-edit", label || owner.titleEn || owner.title || "Edit", 1);
   }
 
-  // Timeline (quests): not in the sheet; the team pays 100 / 100 in every
-  // mode (owner, 2026-12-04).
-  const TIMELINE_RATE = { reward: { min: 100, max: 100 }, localization: { min: 100, max: 100 } };
   // Fallback for a subsection that has no dedicated handler: use the 2.2
   // rules exactly as the generic module loop does.
   function genericSubsectionRows(subsection, candidates, allModules) {
@@ -6557,14 +6635,7 @@
       /^(post quest interactions|взаимодействия после задания)$/i.test(title)
     ) {
       return [
-        flatRow(
-          module,
-          "quest-post-interactions",
-          "Additional Information",
-          1,
-          20,
-          20
-        )
+        decidedRow(module, "quests.additionalInformation", "quest-post-interactions", "Additional Information", 1)
       ];
     }
     // Additional Information (Quick start, Character Invitation, Limited
@@ -6646,16 +6717,9 @@
           "achievement"
         );
       } else if (/(related|связанн)/.test(title) || /связанн/.test(raw)) {
-        row = flatRow(
-          module,
-          `quest-related-${subsection.key}`,
-          subsection.titleEn || "Related",
-          1,
-          20,
-          10
-        );
+        row = decidedRow(module, "quests.relatedQuests", `quest-related-${subsection.key}`, subsection.titleEn || "Related", 1);
       } else if (menu === "Travelers' Tales" && /diary|дневник/.test(title)) {
-        row = flatRow(module, `diary-${subsection.key}`, "Diary entry", 1, 10, 10);
+        row = decidedRow(module, "travelersTales.chronicleLog", `diary-${subsection.key}`, "Diary entry", 1);
       }
       if (row) {
         rows.push(row);
@@ -6673,23 +6737,15 @@
         moduleTitle
       )
     ) {
-      return [flatRow(module, "offering-additional", "Additional Capabilities", 1, 50, 50)];
+      return [decidedRow(module, "offering.additionalCapabilities", "offering-additional", "Additional Capabilities", 1)];
     }
     if (/^(electrograna|электрогранум)$/i.test(moduleTitle)) {
-      return [flatRow(module, "offering-electrograna", "Electrograna", 1, 20, 10)];
+      return [decidedRow(module, "offering.electrograna", "offering-electrograna", "Electrograna", 1)];
     }
     if (/^(miscellaneous|разное|прочее)$/i.test(moduleTitle)) {
       const tables = tableElements(moduleRoot(module) || module.content).length;
       return [
-        flatRow(
-          module,
-          "offering-miscellaneous",
-          "Miscellaneous",
-          Math.max(1, tables),
-          20,
-          10,
-          "table"
-        )
+        decidedRow(module, "offering.miscellaneous", "offering-miscellaneous", "Miscellaneous", Math.max(1, tables), "table")
       ];
     }
     if (!isPropertiesModule(module)) return null;
@@ -6701,31 +6757,17 @@
       const raw = normalise(sectionEnglish(subsection.title || ""));
       let row = null;
       if (/offering|подношени/.test(title) || /подношени/.test(raw)) {
+        // The sheet's three tiers (100 / 70, 150 / 100, 200 / 140), by size.
         const dataRows = subsection.dataRows || 0;
         const columns = subsection.maxColumns || 0;
-        let orig = 100;
-        let loc = 70;
-        if (dataRows > 15 || (columns > 3 && dataRows > 10)) {
-          orig = 200;
-          loc = 140;
-        } else if (dataRows >= 10) {
-          orig = 150;
-          loc = 100;
-        }
-        row = flatRow(module, `offering-${subsection.key}`, "Offering", 1, orig, loc);
+        const tier = dataRows > 15 || (columns > 3 && dataRows > 10) ? 2 : dataRows >= 10 ? 1 : 0;
+        const rate = sheetTier("2.2/offering/properties", tier);
+        row = rate ? flatRow(module, `offering-${subsection.key}`, "Offering", 1, rate.reward, rate.localization) : null;
       } else if (/world quest|задания мира/.test(title) || /задания мира/.test(raw)) {
         const quantity = subsection.dataRows || 0;
-        row = flatRow(
-          module,
-          `world-quests-${subsection.key}`,
-          "World Quests",
-          quantity,
-          10,
-          5,
-          "quest"
-        );
+        row = decidedRow(module, "2.2/offering/meeting-points", `world-quests-${subsection.key}`, "World Quests", quantity, "quest");
       } else if (/chronicle|хроник/.test(title) || /хроник/.test(raw)) {
-        row = flatRow(module, `chronicles-${subsection.key}`, "Chronicles", 1, 20, 10);
+        row = decidedRow(module, "2.2/offering/meeting-points-chronicles", `chronicles-${subsection.key}`, "Chronicles", 1);
       }
       if (row) {
         rows.push(row);
@@ -6898,7 +6940,7 @@
       /^teyvat interactive map$|^интерактивная карта тейвата$|^рыбалка$/i.test(title)
     ) {
       return [
-        flatRow(module, "wildlife-map", "Teyvat Interactive Map", 1, 10, 10)
+        decidedRow(module, "wildlife.interactiveMap", "wildlife-map", "Teyvat Interactive Map", 1)
       ];
     }
     if (
@@ -6907,14 +6949,7 @@
     ) {
       return moduleHasContent(module)
         ? [
-            flatRow(
-              module,
-              "enemy-additional",
-              "Additional Information",
-              1,
-              20,
-              20
-            )
+            decidedRow(module, "enemies.additionalInformation", "enemy-additional", "Additional Information", 1)
           ].filter(Boolean)
         : null;
     }
@@ -6925,15 +6960,7 @@
         const media = stats.get("media");
         if (media) {
           rows.push(
-            flatRow(
-              module,
-              "enemy-media",
-              "Media",
-              media.tables || 1,
-              50,
-              40,
-              "table"
-            )
+            decidedRow(module, "enemies.media", "enemy-media", "Media", media.tables || 1, "table")
           );
         }
         if (menu === "Wildlife" && stats.has("loot")) {
@@ -6948,43 +6975,27 @@
           // Media (50 / 40), not as a text tutorial.
           if (tutorial.hasPost && tutorial.rows <= 1) {
             rows.push(
-              flatRow(
-                module,
-                "enemy-tutorial-media",
-                "Media",
-                tutorial.tables || 1,
-                50,
-                40,
-                "table"
-              )
+              decidedRow(module, "enemies.media", "enemy-tutorial-media", "Media", tutorial.tables || 1, "table")
             );
           } else if (tutorial.rows > 0) {
             // A Tutorial is always paid as a Tutorial: the extension cannot
             // tell a writer-made Guide from in-game data (owner, 2026-12-04).
             rows.push(
-              flatRow(
-                module,
-                "enemy-tutorial",
-                "Tutorials",
-                tutorial.rows,
-                20,
-                10,
-                "row"
-              )
+              decidedRow(module, "enemies.tutorialRow", "enemy-tutorial", "Tutorials", tutorial.rows, "row")
             );
           }
         }
         if (stats.has("location")) {
           // 20 / 10 (owner, 2026-12-09).
-          rows.push(flatRow(module, "enemy-location", "Location", 1, 20, 10));
+          rows.push(decidedRow(module, "enemies.location", "enemy-location", "Location", 1));
         }
         if (stats.has("achievements")) {
           rows.push(
-            flatRow(module, "enemy-achievements", "Achievements", 1, 20, 10)
+            decidedRow(module, "enemies.achievements", "enemy-achievements", "Achievements", 1)
           );
         }
         if (stats.has("music")) {
-          rows.push(flatRow(module, "enemy-music", "Music", 1, 20, 10));
+          rows.push(decidedRow(module, "enemies.music", "enemy-music", "Music", 1));
         }
         const animations = stats.get("animations");
         if (animations && animations.gifs) {
@@ -7013,11 +7024,11 @@
       const gifs = Number(module.gifs) || 0;
       const images = Number(module.images) || 0;
       if (hasPost && (Number(module.dataRows) || 0) <= 1 && (gifs || images)) {
-        return [flatRow(module, "enemy-tutorial-media", "Media", 1, 50, 40)];
+        return [decidedRow(module, "enemies.media", "enemy-tutorial-media", "Media", 1)];
       }
       const rows = Number(module.dataRows) || 0;
       return rows
-        ? [flatRow(module, "enemy-tutorial", "Tutorials", rows, 20, 10, "row")]
+        ? [decidedRow(module, "enemies.tutorialRow", "enemy-tutorial", "Tutorials", rows, "row")]
         : null;
     }
     if (/^(guide|гайд)$/i.test(title)) {
@@ -7035,34 +7046,19 @@
   function dressingRows(module, menu, candidates, allModules) {
     // Wind Gliders and Outfits pay 60 for the Description; other Dressing
     // categories keep their 100 rate.
-    const descriptionRate =
-      /^(wind gliders?|costumes?|character outfits?|outfits?)$/i.test(
-        String(menu || "").trim()
-      )
-        ? 60
-        : 100;
+    const descriptionRate = /^(wind gliders?|costumes?|character outfits?|outfits?)$/i.test(
+      String(menu || "").trim()
+    )
+      ? "dressing.descriptionGliderOutfit"
+      : "dressing.description";
     if (module.isDescription) {
       return [
-        flatRow(
-          module,
-          "dressing-description",
-          "Description",
-          1,
-          descriptionRate,
-          descriptionRate
-        )
+decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
       ].filter(Boolean);
     }
     if (isDescriptionModule(module)) {
       return [
-        flatRow(
-          module,
-          "dressing-description",
-          "Description",
-          1,
-          descriptionRate,
-          descriptionRate
-        )
+decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
       ];
     }
     if (isPropertiesModule(module)) {
@@ -7074,14 +7070,7 @@
         // Namecards and other Dressing items may have a "Related Items"
         // section: one block costs 20 / 10.
         if (isRelatedItemsTitle(title) && (tables || textLength)) {
-          const row = flatRow(
-            module,
-            `dressing-related-items-${subsection.key}`,
-            "Related Items",
-            1,
-            20,
-            10
-          );
+          const row = decidedRow(module, "dressing.relatedItems", `dressing-related-items-${subsection.key}`, "Related Items", 1);
           if (row) rows.push(row);
         }
         // Music Scores and other Dressing categories pay a shop/purchase
@@ -7104,15 +7093,7 @@
         // Outfit Properties usually contain two independent tables: the event
         // objective and the shop.  Each is paid 20 / 10 per table.
         if (isCostumeEventTitle(title)) {
-          const row = flatRow(
-            module,
-            `costume-event-${subsection.key}`,
-            "Event",
-            tables,
-            20,
-            10,
-            "table"
-          );
+          const row = decidedRow(module, "dressing.event", `costume-event-${subsection.key}`, "Event", tables, "table");
           if (row) rows.push(row);
         } else if (isCostumeShopTitle(title)) {
           const row = sheetFlatRow(
@@ -7501,14 +7482,7 @@
         );
       } else {
         rows.push(
-          flatRow(
-            module,
-            `resource-event-shop-${section.index}`,
-            "Exchange",
-            quantity,
-            20,
-            10
-          )
+          decidedRow(module, "resources.exchange", `resource-event-shop-${section.index}`, "Exchange", quantity)
         );
       }
     }
@@ -7516,14 +7490,7 @@
     const tables = tableElements(moduleRoot(module) || module.content);
     return tables.length
       ? [
-          flatRow(
-            module,
-            "resource-event-shop",
-            "Exchange",
-            tables.length,
-            20,
-            10
-          )
+          decidedRow(module, "resources.exchange", "resource-event-shop", "Exchange", tables.length)
         ]
       : null;
   }
@@ -7908,14 +7875,7 @@
     }
     if (/^prime ice construct archive$|^архив .*льда$/i.test(moduleTitle)) {
       return [
-        flatRow(
-          module,
-          "resource-prime-ice",
-          "Prime Ice Construct Archive",
-          1,
-          20,
-          10
-        )
+        decidedRow(module, "resources.primeIce", "resource-prime-ice", "Prime Ice Construct Archive", 1)
       ];
     }
     if (!isPropertiesModule(module)) {
@@ -7923,7 +7883,7 @@
         return resourceEventShopRows(module, headingSections(module) || []);
       }
       if (/^(location|местоположение)$/i.test(moduleTitle)) {
-        return [flatRow(module, "resource-location-module", "Location", 1, 20, 10)];
+        return [decidedRow(module, "resources.location", "resource-location-module", "Location", 1)];
       }
       if (
         /^(crafting|forging|ковка|создание|firearm customization|сборка оружия)$/i.test(
@@ -7931,14 +7891,7 @@
         )
       ) {
         return [
-          flatRow(
-            module,
-            "resource-crafting-module",
-            "Forging",
-            Math.max(1, allTables.length),
-            50,
-            40
-          )
+          decidedRow(module, "resources.crafting", "resource-crafting-module", "Forging", Math.max(1, allTables.length))
         ];
       }
       return null;
@@ -7955,15 +7908,15 @@
       const rows = currencySections
         .map((section) =>
           resourceSectionKind(section.title) === "other"
-            ? flatRow(module, `resource-currency-${section.index}`, section.title, section.cells, 10, 10)
-            : flatRow(module, `resource-currency-${section.index}`, section.title || "Rewards", section.dataRows, 10, 10, "row")
+            ? decidedRow(module, "resources.currency", `resource-currency-${section.index}`, section.title, section.cells)
+            : decidedRow(module, "resources.currency", `resource-currency-${section.index}`, section.title || "Rewards", section.dataRows, "row")
         )
         .filter(Boolean);
       const counted = currencySections.reduce((sum, section) => sum + section.dataRows, 0);
       const all = allTables
         .filter((table) => table.tagName === "TABLE" && !resourceTableIsHeadingOnly(table))
         .reduce((sum, table) => sum + resourceDataRowCount(table), 0);
-      const loose = flatRow(module, "resource-currency-rows", "Rewards", all - counted, 10, 10, "row");
+      const loose = decidedRow(module, "resources.currency", "resource-currency-rows", "Rewards", all - counted, "row");
       if (loose) rows.unshift(loose);
       return rows.length ? rows : null;
     }
@@ -7988,9 +7941,9 @@
       sectionChoice(RESOURCE_FAMILY, section.title)
         ? `${label} · ${t("section.manual", "выбрано вручную")}`
         : label;
-    const tableRow = (section, id, label, quantity, orig, loc, unit = "table") => {
+    const tableRow = (section, id, label, quantity, rateKey, unit = "table") => {
       if (!quantity) return;
-      push(flatRow(module, `${id}-${section.index}`, choiceLabel(section, label), quantity, orig, loc, unit));
+      push(decidedRow(module, rateKey, `${id}-${section.index}`, choiceLabel(section, label), quantity, unit));
     };
     const eventShopArticle =
       /^(event shop|магазин события)$/i.test(moduleTitle) ||
@@ -8036,15 +7989,15 @@
         case "merchant": {
           const count = section.dataRows;
           if (count === 1) {
-            tableRow(section, "resource-merchant", "Purchases", 1, 20, 10);
+            tableRow(section, "resource-merchant", "Purchases", 1, "resources.purchasesOne");
           } else if (count > 1) {
-            tableRow(section, "resource-merchant", "Purchases", count, 10, 5, "row");
+            tableRow(section, "resource-merchant", "Purchases", count, "resources.purchasesRow", "row");
           }
           break;
         }
         case "other": {
           if (section.cells) {
-            tableRow(section, "resource-other", "Other Ways", section.cells, 10, 10);
+            tableRow(section, "resource-other", "Other Ways", section.cells, "resources.otherWaysCell");
           }
           break;
         }
@@ -8054,29 +8007,14 @@
               const count = resourceDataRowCount(table);
               if (count) {
                 push(
-                  flatRow(
-                    module,
-                    `resource-methods-${section.index}-${rows.length}`,
-                    choiceLabel(section, "Ways to Obtain"),
-                    count,
-                    20,
-                    10,
-                    "row"
-                  )
+                  decidedRow(module, "resources.waysToObtainRow", `resource-methods-${section.index}-${rows.length}`, choiceLabel(section, "Ways to Obtain"), count, "row")
                 );
               }
             } else {
               const count = resourceContentCellCount(table);
               if (count) {
                 push(
-                  flatRow(
-                    module,
-                    `resource-methods-${section.index}-${rows.length}`,
-                    choiceLabel(section, "Ways to Obtain"),
-                    count,
-                    10,
-                    10
-                  )
+                  decidedRow(module, "resources.waysToObtainCell", `resource-methods-${section.index}-${rows.length}`, choiceLabel(section, "Ways to Obtain"), count)
                 );
               }
             }
@@ -8084,60 +8022,53 @@
           break;
         }
         case "source":
-          tableRow(section, "resource-source", "Obtaining", section.tables.length, 20, 10);
+          tableRow(section, "resource-source", "Obtaining", section.tables.length, "resources.propertiesTable");
           break;
         case "usage":
-          tableRow(section, "resource-usage", "Usage", section.tables.length, 20, 10);
+          tableRow(section, "resource-usage", "Usage", section.tables.length, "resources.propertiesTable");
           break;
         case "related":
-          tableRow(section, "resource-related", "Related Items", section.tables.length, 20, 10);
+          tableRow(section, "resource-related", "Related Items", section.tables.length, "resources.propertiesTable");
           break;
         case "weaponAsc":
-          tableRow(section, "resource-weapon-asc", "Weapon Ascension", section.tables.length, 20, 10);
+          tableRow(section, "resource-weapon-asc", "Weapon Ascension", section.tables.length, "resources.propertiesTable");
           break;
         case "charAsc":
-          tableRow(section, "resource-char-asc", "Character Ascension", section.tables.length, 20, 10);
+          tableRow(section, "resource-char-asc", "Character Ascension", section.tables.length, "resources.propertiesTable");
           break;
         case "talentAsc":
-          tableRow(section, "resource-talent-asc", "Talent Ascension", section.tables.length, 20, 10);
+          tableRow(section, "resource-talent-asc", "Talent Ascension", section.tables.length, "resources.propertiesTable");
           break;
         case "decor":
-          tableRow(section, "resource-decor", "Furnishing Crafting", section.tables.length, 20, 10);
+          tableRow(section, "resource-decor", "Furnishing Crafting", section.tables.length, "resources.propertiesTable");
           break;
         case "conversion":
-          tableRow(section, "resource-conversion", "Conversion", section.tables.length, 20, 10);
+          tableRow(section, "resource-conversion", "Conversion", section.tables.length, "resources.propertiesTable");
           break;
         case "stardust":
-          tableRow(section, "resource-stardust", "Stardust Exchange", section.tables.length, 20, 10);
+          tableRow(section, "resource-stardust", "Stardust Exchange", section.tables.length, "resources.propertiesTable");
           break;
         case "starglitter":
-          tableRow(section, "resource-starglitter", "Starglitter Exchange", section.tables.length, 20, 10);
+          tableRow(section, "resource-starglitter", "Starglitter Exchange", section.tables.length, "resources.propertiesTable");
           break;
         case "genesis":
-          tableRow(section, "resource-genesis", "Genesis Crystal Exchange", section.tables.length, 20, 10);
+          tableRow(section, "resource-genesis", "Genesis Crystal Exchange", section.tables.length, "resources.propertiesTable");
           break;
         case "exchange":
-          tableRow(section, "resource-exchange", "Exchange", section.tables.length, 20, 10);
+          tableRow(section, "resource-exchange", "Exchange", section.tables.length, "resources.exchange");
           break;
         case "available":
-          tableRow(section, "resource-available", "Available Items", section.tables.length, 20, 10);
+          tableRow(section, "resource-available", "Available Items", section.tables.length, "resources.propertiesTable");
           break;
         case "tutorial":
           // "10/Tutorial": one tutorial per table row (owner, 2026-12-05).
-          tableRow(section, "resource-tutorial", "Tutorials", section.dataRows, 10, 10, "row");
+          tableRow(section, "resource-tutorial", "Tutorials", section.dataRows, "resources.tutorialRow", "row");
           break;
         case "exploration":
-          tableRow(section, "resource-exploration", "Exploration Potential", section.tables.length, 50, 40);
+          tableRow(section, "resource-exploration", "Exploration Potential", section.tables.length, "resources.explorationPotential");
           break;
         case "explorationAbility":
-          tableRow(
-            section,
-            "resource-exploration-ability",
-            "Exploration Ability",
-            section.tables.length || 1,
-            20,
-            10
-          );
+          tableRow(section, "resource-exploration-ability", "Exploration Ability", section.tables.length || 1, "resources.explorationAbility");
           break;
         case "forging":
         case "cooking":
@@ -8170,44 +8101,28 @@
           // 50 / 40 per table; 20 / 10 per table when the article has more
           // than three tables of this kind (owner, 2026-12-05).
           const total = craftingTotals[kind] || count;
-          const orig = total > 3 ? 20 : 50;
-          const loc = total > 3 ? 10 : 40;
-          tableRow(section, `resource-${kind}`, label, count, orig, loc);
+          tableRow(section, `resource-${kind}`, label, count, total > 3 ? "resources.craftingMany" : "resources.crafting");
           break;
         }
         case "transmute": {
           const count = section.dataRows;
           if (count === 1) {
-            tableRow(section, "resource-transmute", "Transmutation", 1, 20, 10);
+            tableRow(section, "resource-transmute", "Transmutation", 1, "resources.transmutationOne");
           } else if (count > 1) {
-            tableRow(section, "resource-transmute", "Transmutation", count, 10, 5, "row");
+            tableRow(section, "resource-transmute", "Transmutation", count, "resources.transmutationRow", "row");
           }
           break;
         }
         case "location":
           if (section.tables.length) {
             const withImage = section.images > 0;
-            tableRow(
-              section,
-              "resource-location",
-              "Location",
-              section.tables.length,
-              withImage ? 20 : 10,
-              10
-            );
+            tableRow(section, "resource-location", "Location", section.tables.length, withImage ? "resources.location" : "resources.locationNoPicture");
           } else if (section.images) {
-            tableRow(section, "resource-location", "Location", 1, 20, 10);
+            tableRow(section, "resource-location", "Location", 1, "resources.location");
           }
           break;
         case "eventReward":
-          tableRow(
-            section,
-            "resource-event-reward",
-            "Events",
-            section.tables.length,
-            100,
-            70
-          );
+          tableRow(section, "resource-event-reward", "Events", section.tables.length, "2.2/teyvats-resources/events");
           break;
         case "event": {
           if (eventKind === "exp") {
@@ -8224,16 +8139,16 @@
               );
             }
           } else if (eventKind === "awaken") {
-            tableRow(section, "resource-event", "Events", section.tables.length, 50, 40);
+            tableRow(section, "resource-event", "Events", section.tables.length, "resources.eventTable");
           } else if (eventKind === "item") {
-            tableRow(section, "resource-event", "Exchange", section.tables.length, 20, 10);
+            tableRow(section, "resource-event", "Exchange", section.tables.length, "resources.exchange");
           } else {
-            tableRow(section, "resource-event", "Events", section.tables.length, 50, 40);
+            tableRow(section, "resource-event", "Events", section.tables.length, "resources.eventTable");
           }
           break;
         }
         case "rewards":
-          tableRow(section, "resource-rewards", "Rewards", section.tables.length, 20, 10);
+          tableRow(section, "resource-rewards", "Rewards", section.tables.length, "resources.propertiesTable");
           break;
         default:
           // Content under a heading no rule knows (and no recognised section
@@ -8592,15 +8507,7 @@
         /^gallery$/i.test(String(module.titleEn || module.title || "").trim())
       ) {
         special = [
-          flatRow(
-            module,
-            "quest-gallery",
-            "Gallery",
-            module.galleryItems || 1,
-            10,
-            10,
-            "image"
-          )
+          decidedRow(module, "gallery.image", "quest-gallery", "Gallery", module.galleryItems || 1, "image")
         ];
       }
     } else if (
@@ -8634,7 +8541,7 @@
       special = dressingRows(module, analysis.menu, candidates, analysis.modules);
     } else if (isTimelineModule(module)) {
       special = [
-        flatRow(module, "timeline", "Timeline", 1, TIMELINE_RATE.reward.min, TIMELINE_RATE.localization.min)
+        decidedRow(module, "quests.timeline", "timeline", "Timeline", 1)
       ].filter(Boolean);
     } else if (
       analysis.menu === "Character Archive" &&
@@ -8652,7 +8559,7 @@
       /^voice-over$/i.test(String(module.titleEn || "").trim())
     ) {
       // Rewards 2.2: 100.  300 is the old 2.1 / HoYoWiki limit, never paid.
-      special = [flatRow(module, "voice-over-full", "Voice-Over", 1, 100, 100)];
+      special = [decidedRow(module, "characterArchive.voiceOver", "voice-over-full", "Voice-Over", 1)];
     } else if (
       isOverviewModule(module, analysis.menu) ||
       isOverviewLikeModule(module, analysis.menu)
@@ -8737,14 +8644,7 @@
             String(subsection.titleEn || subsection.title || "")
           )
         ) {
-          const row = flatRow(
-            module,
-            `cc-shop-${subsection.key}`,
-            "Shop",
-            1,
-            20,
-            10
-          );
+          const row = decidedRow(module, "characterCards.cardShop", `cc-shop-${subsection.key}`, "Shop", 1);
           if (row) {
             // Covers its section, without making the module scored by section.
             cardShopRow = { ...row, coveredSections: [subsection.key] };
@@ -8807,14 +8707,16 @@
             }
             challengeAdded = true;
             const key = `${module.key}|cc-challenges`;
+            // The sheet row (150 / 100), paid once for both challenges.
+            const challengeRate = rateFor("2.2/character-cards/character-invitation-challenge");
             const combo = {
               id: "cc-challenges",
               sections: ["Friendly Fracas + Serious Showdown"],
-              reward: { variants: [{ unit: "flat", min: 150, max: 150 }] },
-              localization: { variants: [{ unit: "flat", min: 100, max: 100 }] }
+              reward: { variants: [{ unit: "flat", min: challengeRate.reward, max: challengeRate.reward }] },
+              localization: { variants: [{ unit: "flat", min: challengeRate.localization, max: challengeRate.localization }] }
             };
-            const reward = { min: 150, max: 150 };
-            const localization = { min: 100, max: 100 };
+            const reward = { min: challengeRate.reward, max: challengeRate.reward };
+            const localization = { min: challengeRate.localization, max: challengeRate.localization };
             moduleMin += reward.min;
             moduleMax += reward.max;
             moduleLocMin += localization.min;
@@ -8937,14 +8839,16 @@
             if (challengeAdded) continue;
             challengeAdded = true;
             const key = `${module.key}|cc-challenges`;
+            // The sheet row (150 / 100), paid once for both challenges.
+            const challengeRate = rateFor("2.2/character-cards/character-invitation-challenge");
             const combo = {
               id: "cc-challenges",
               sections: ["Friendly Fracas + Serious Showdown"],
-              reward: { variants: [{ unit: "flat", min: 150, max: 150 }] },
-              localization: { variants: [{ unit: "flat", min: 100, max: 100 }] }
+              reward: { variants: [{ unit: "flat", min: challengeRate.reward, max: challengeRate.reward }] },
+              localization: { variants: [{ unit: "flat", min: challengeRate.localization, max: challengeRate.localization }] }
             };
-            const reward = { min: 150, max: 150 };
-            const localization = { min: 100, max: 100 };
+            const reward = { min: challengeRate.reward, max: challengeRate.reward };
+            const localization = { min: challengeRate.localization, max: challengeRate.localization };
             moduleMin += reward.min;
             moduleMax += reward.max;
             moduleLocMin += localization.min;
@@ -9078,23 +8982,15 @@
         !rows.some((row) => ruleHasSection(row.rule, "Dynamic Skin")) &&
         moduleHasDynamicSkin(module)
       ) {
-        const rule = {
-          id: "cc-dynamic-skin",
-          sections: ["Properties-Dynamic Skin"],
-          reward: { variants: [{ unit: "flat", min: 30, max: 30 }] },
-          localization: { variants: [{ unit: "flat", min: 20, max: 20 }] }
-        };
-        moduleMin += 30;
-        moduleMax += 30;
-        moduleLocMin += 20;
-        moduleLocMax += 20;
-        rows.push({
-          rule,
-          key: `${module.key}|cc-dynamic-skin`,
-          quantity: 1,
-          reward: { min: 30, max: 30 },
-          localization: { min: 20, max: 20 }
-        });
+        // The sheet row Properties-Dynamic Skin (30 / 20).
+        const row = decidedRow(module, "2.2/character-cards/properties-dynamic-skin", "cc-dynamic-skin", "Properties-Dynamic Skin", 1);
+        if (row) {
+          moduleMin += row.reward.min;
+          moduleMax += row.reward.max;
+          moduleLocMin += row.localization.min;
+          moduleLocMax += row.localization.max;
+          rows.push(row);
+        }
       }
 
       // Inside a container module scored section by section, every
@@ -9161,7 +9057,7 @@
         base: emptyScoringBase(),
         unpaid: !paid,
         // The error-correction mode pays every module a flat 10.
-        hold: paid && !mode.useRules ? setItemRows({ delta: null }, [flatRow(module, "mode-fixed", mode.label, 1, 10, 10)]) : null
+        hold: paid && !mode.useRules ? setItemRows({ delta: null }, [decidedRow(module, "base.errorMode", "mode-fixed", mode.label, 1)]) : null
       };
     });
     const result = scoreArticle({

@@ -6,6 +6,14 @@ say every number must come from the sheet or a recorded decision.  Each one,
 checked against the sheet row of the same category and the notes
 (2026-12-08).  "loc —" in the sheet means localization = original.
 
+**In the code (2026-12-09):** every amount that is not read from the sheet
+is in one table, `DECIDED_RATES` in reward.js, with its decision; rows use
+`decidedRow(module, key, …)`, and `rateFor(key)` reads either that table or
+a sheet row id (`2.2/…`).  Domain and Firearm keep their own tables in
+`scoring/domain.js` and `scoring/firearm.js`.  Two amounts stay formulas:
+Cooking Ingredient articles (10 × tables / 2, / 3) and the Offering size
+tiers (read from the sheet's tiers).
+
 ## A. Same as the sheet: read from the sheet
 
 No amount changes; the number now comes from the sheet row named
@@ -29,6 +37,12 @@ No amount changes; the number now comes from the sheet row named
 | Overview | Nations, Definitions | 20 / 10 | nations, definitions/overview |
 | Relationships (NPC visited worlds; Affiliation known members) | NPC, Affiliations | 30 / 20 | npc/relationships, nations+affiliation/relationships |
 | Related Items (NPC related books) | NPC | 20 / 10 | npc/related-items-related-quests |
+| Relationships (Nations, Affiliations, Definitions Properties) | Geography | 30 / 20 per row | nations+affiliation/relationships |
+| Friendly Fracas + Serious Showdown | Character Cards | 150 / 100 once | character-cards/character-invitation-challenge |
+| Dynamic Skin (module fallback) | Character Cards | 30 / 20 | character-cards/properties-dynamic-skin |
+| World Quests, Chronicles | Offering System | 10 / 5 per quest, 20 / 10 | offering/meeting-points, offering/meeting-points-chronicles (were listed in D) |
+| Offering (by size) | Offering System | 100 / 70, 150 / 100, 200 / 140 | offering/properties tiers |
+| Event EXP events | Teyvat's Resources | 100 / 70 per event | teyvats-resources/events |
 
 ## B. Not in the sheet, confirmed in docs/scoring-notes.md
 
@@ -40,6 +54,14 @@ Kept as they are, moved into one table of decisions in the code.
 | Teyvat's Resources Location | 20 / 10 | "rates that exist only in code, confirmed" |
 | Prime Ice Construct Archive | 20 / 10 | same |
 | Ways to Obtain | 20 / 10 per row, else 10 / 10 per cell | same |
+| Teyvat's Resources Properties sections (Obtaining, Usage, Related Items, Ascension, Furnishing, Conversion, Stardust / Starglitter / Genesis exchange, Available Items, Rewards) | 20 / 10 per table | Teyvat's Resources (owner, 2026-12-05) |
+| Teyvat's Resources Purchases, Transmutation | 20 / 10 for one row, 10 / 5 per row for more | same |
+| Teyvat's Resources Other Ways | 10 / 10 per cell | same |
+| Teyvat's Resources Tutorials | 10 / 10 per row | same |
+| Teyvat's Resources Exploration Potential / Ability | 50 / 40 per table / 20 / 10 | same |
+| Teyvat's Resources Location without a picture | 10 / 10 | same |
+| Teyvat's Resources Events (ordinary resources) | 50 / 40 per table | same |
+| Forging / Alchemy / Cooking, more than three tables | 20 / 10 per table | same |
 | Special Currency rows | 10 / 10 per row | Teyvat's Resources (owner, 2026-12-05) |
 | Forging / Alchemy / Cooking (resources, weapons) | 50 / 40 per table | Crafting / Forging tables |
 | Quest Additional Information, Post quest interactions | 20 / 20 | 20 per section (sheet 20/Section, loc —) |
@@ -86,8 +108,6 @@ languages).
 | Offering System | «Дополнительные возможности» / Additional Capabilities | 50 / 50 |
 | Offering System | «Электрогранум» / Electrograna | 20 / 10 |
 | Offering System | «Разное», «Прочее» / Miscellaneous | 20 / 10 |
-| Offering System | «Задания мира» / World Quests | 10 / 5 per quest |
-| Offering System | «Хроники» / Chronicles | 20 / 10 |
 | Wildlife | «Интерактивная карта Тейвата», «Рыбалка» / Teyvat Interactive Map | 10 / 10 |
 | Enemies, Wildlife | «Обучение» / Tutorial | 20 / 10 per row (Teyvat's Resources: 10 / 10) |
 | Enemies, Wildlife | «Местоположение» / Location | 20 / 10 (was 20 / 20) |
@@ -97,3 +117,9 @@ languages).
 | Dressing (outfits, gliders) | an event section («Событие», Popularity gift…) | 20 / 10; no article has one (event gliders keep it in Media): kept as is |
 | Dressing | «Связанные предметы» / Related Items | 20 / 10 (Nations' rate) |
 | Teyvat's Resources (event items) | «Праздничные покупки» / exchange shop | 20 / 10 |
+
+## E. In the code, no decision found: owner confirms or corrects
+
+| Rows | Code pays | Note |
+|---|---|---|
+| Dressing Description | 60 / 60 for Wind Gliders and Outfits, 100 / 100 for other Dressing | in the code since 1.11.36; no sheet row, no recorded decision |
