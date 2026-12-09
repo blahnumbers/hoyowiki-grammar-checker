@@ -25,26 +25,18 @@
     RESOURCE_FAMILY,
     SECTION_CHOICE_MERGE,
     addedLoreWords,
-    apiPageModules,
     articleAnalysis,
     articleView,
     ascendReuseEnabled,
     auditLocalizationTotal,
     auditView,
-    cachedDiffUnits,
     candidatesFor,
     checklistScope,
-    collectSectionFlags,
-    contentHasData,
     documentShowsPlaceNameFilter,
-    domainTypeForPage,
-    editorKind,
-    emptyContent,
-    emptyScoringBase,
+    editorView,
     englishReference,
     extractContent,
     filterIdsOf,
-    hasAnyDelta,
     isAscendModule,
     isFreeFormModule,
     menuFromBreadcrumb,
@@ -52,11 +44,10 @@
     normalise,
     parseComponentData,
     placeNameState,
+    publishedPageHasContent,
     rowFigures,
     ruleMatchesMenu,
     rulesData,
-    scoreArticle,
-    scoringBaseFromApi,
     sectionTableFor,
     tierIndexFor,
   } = HWGC_CORE;
@@ -862,15 +853,6 @@
     return (state.entryData && state.entryData.page) || { id: entryId, desc: "", modules: [], version: "0" };
   }
 
-  function publishedPageHasContent(page) {
-    if (!page) return false;
-    if (String(page.desc || "").replace(/<[^>]*>/g, "").trim()) return true;
-    for (const module of page.modules || []) {
-      if (contentHasData(extractContent(module))) return true;
-    }
-    return false;
-  }
-
   async function ensureEditorBaseline() {
     const entryId = entryIdFromUrl();
     if (!isEditorPage() || !entryId) return;
@@ -953,73 +935,39 @@
   // The result carries `sectionFlags`: headings this revision has that the
   // rules did not recognise (see flagUnrecognizedSection).
   function computeEditorDelta() {
-    return collectSectionFlags(computeEditorDeltaScored);
-  }
-
-  // The editor: the draft in the editor's store over the published page (or
-  // the «База» snapshot), scored exactly as the moderator audit scores a
-  // revision.  The store changes only when a module is confirmed, so a
-  // module open for editing keeps its last confirmed state.
-  function computeEditorDeltaScored() {
     const analysis = state.analysis;
     const entryId = analysis && analysis.entryId;
     const store = editorStoreFor(entryId);
     const baseline = state.editorBaseline && state.editorBaseline.entryId === entryId ? state.editorBaseline : null;
     const basePage = baseline && baseline.page ? baseline.page : publishedPageFor(entryId);
     if (!store || !baseline || !basePage) return null;
-    const english = state.entryEnglish && state.entryEnglishKey === entryId ? state.entryEnglish : null;
-    const byKey = (page) => new Map(apiPageModules(page, english).map((module) => [module.key, module]));
-    const baseModules = byKey(basePage);
-    const staff = baseline.staff || {};
-    const staffModules = byKey({
-      desc: staff[0] ? staff[0].desc : "",
-      modules: Object.entries(staff).filter(([id]) => id !== "0").map(([, module]) => module)
-    });
-    const firstFill = !publishedPageHasContent(basePage);
-    const entries = analysis.modules.map((module) => {
-      const old = staffModules.get(module.key) || baseModules.get(module.key);
-      const base = old ? scoringBaseFromApi(old, module) : emptyScoringBase();
-      const changed =
-        hasAnyDelta(cachedDiffUnits(base.content, module.content || emptyContent(), editorKind(module))) ||
-        Boolean(module.signature && module.signature !== base.signature);
-      return { module, base, unpaid: !changed && !firstFill };
-    });
-    const result = scoreArticle({
+    const view = editorView({
       env: pageScoringEnv(),
-      menu: analysis.menu,
-      modules: analysis.modules,
-      entries,
-      checklist: checklistScope(checklistFor(entryId)),
-      specialLore: isSpecialLoreAuthor(),
-      firstFill,
-      domainType:
-        analysis.menu === "Domain"
-          ? domainTypeForPage(store.page, basePage, english && english.page)
-          : ""
-    });
-    // Cards for what this edit pays; a changed lore module without a score
-    // yet keeps its card for the "paid by words" toggle.
-    const modules = result.modules.filter(
-      (item) =>
-        item.rows.length ||
-        item.min ||
-        (item.changed && hasAnyDelta(item.delta) && moduleLoreKind({ module: item.module }, analysis.menu))
-    );
-    return {
-      ...result,
       analysis,
-      modules,
+      draftPage: store.page,
+      basePage,
+      staff: baseline.staff || {},
+      english: state.entryEnglish && state.entryEnglishKey === entryId ? state.entryEnglish : null,
+      checklist: checklistScope(checklistFor(entryId)),
+      specialLore: isSpecialLoreAuthor()
+    });
+    return {
+      ...view,
       // Column widths from the editor itself: the warning shows while a
       // column is dragged, before the module is confirmed.
       warnings: [
         ...tableWarningsNow(),
         ...revisionWarnings(basePage, store.page, { tables: false }),
-        ...result.warnings
+        ...view.warnings
       ],
       baselineAt: baseline.page ? baseline.at : 0
     };
   }
 
+  // The editor: the draft in the editor's store over the published page (or
+  // the «База» snapshot), scored exactly as the moderator audit scores a
+  // revision.  The store changes only when a module is confirmed, so a
+  // module open for editing keeps its last confirmed state.
   // English section names offered as a read-only hint when a module was not
   // recognised.  Selecting one never changes the score.
   function hintSectionsFor(menu) {
