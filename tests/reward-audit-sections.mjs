@@ -537,7 +537,9 @@ assert.equal(rowsFor(affiliation, "Mentions")[0]?.loc, 60);
 
 const cardBox = await readReward("903311");
 console.log("AUDIT CARD BOX", JSON.stringify(cardBox.rows));
-assert.equal(rowsFor(cardBox, "Source")[0]?.points, 20);
+// Source has no rate of its own (owner, 2026-12-09); a changed Source
+// section only gets the base edit, like any section no rate covers.
+assert.equal(rowsFor(cardBox, "Source")[0]?.points, 10);
 assert.equal(rowsFor(cardBox, "Shop")[0]?.points, 20);
 assert.equal(rowsFor(cardBox, "Soundtrack")[0]?.points, 20);
 

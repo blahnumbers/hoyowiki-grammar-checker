@@ -5804,17 +5804,8 @@
     ) {
       rows.push(flatRow(module, "cb-soundtrack", "Soundtrack", 1, 20, 10));
     }
-    // A real Source section (a table of its own) is a separate 20 / 10
-    // block.  A heading-only "Source" table that merely wraps Card Shop is
-    // not functional and must not add a second row.
-    const source = (headingSections(module) || []).find(
-      (section) =>
-        /^source$|^источник$/i.test(String(section.title || "").trim()) &&
-        (section.tables.length || section.images)
-    );
-    if (source) {
-      rows.push(flatRow(module, "cb-source", "Source", 1, 20, 10));
-    }
+    // Source pays nothing of its own: the Card Shop under it is the paid
+    // block (owner, 2026-12-09).
     return rows.filter(Boolean);
   }
 
@@ -6886,7 +6877,8 @@
     }
     if (
       menu === "Wildlife" &&
-      /^teyvat interactive map$|^интерактивная карта тейвата$/i.test(title)
+      // «Рыбалка» is the ru name of this module (owner, 2026-12-09; 4105).
+      /^teyvat interactive map$|^интерактивная карта тейвата$|^рыбалка$/i.test(title)
     ) {
       return [
         flatRow(module, "wildlife-map", "Teyvat Interactive Map", 1, 10, 10)
