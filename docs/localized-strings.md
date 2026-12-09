@@ -65,6 +65,12 @@ pattern itself.
 | `resourceSectionKind` | Teyvat's Resources section kinds | ru, en (on top of the table translation; picker fallback) |
 | `isRecommendedCharactersModule`, dynamic skin and source patterns | TCG / character card modules | most |
 | `scoring/domain.js`, `scoring/firearm.js` (`match`) | Domain and Firearm sections | English name + ru |
+| `TT_STORY_HEADING`, `TT_STORY_TEXT` | Travelers' Tales: a story's first heading («Информация о (скрытом) задании», Quest Information); two make the module an anthology | ru, en |
+| `travelersTalesRows` child titles | Travelers' Tales per-story Location («Начальная точка», Starting Location), Related Characters («Связанные персонажи», «Связанный персонаж»), Chronicle Log («Запись в путевом дневнике», Chronicle, Diary) | ru, en |
+| `TT_DIALOGUE_LABEL` | Travelers' Tales: the «Dialogue» heading or bold label inside the stories' module; only its change pays the Anecdotes dialogue | ru, en, it, es, pt, de, vi, ja, ko, zh, th |
+| `CARD_SHOP_TITLE` | Character Cards / Card Box: the Card Shop section (Shop 20 / 10) | ru, en, es, id, vi, it, fr, pt, zh, ja, ko, th |
+| `weaponsRows` `SOURCE`, `FORGING`, `RELATED`, `RECOMMENDED`; `isPropertiesModule` | Weapons sections, also inside Properties | ru, en, it, fr, pt, es, de, id, vi |
+| Wildlife map pattern | «Рыбалка» is the Teyvat Interactive Map | ru, en |
 
 ## 3. Module checks on the English name, with a Russian fallback
 

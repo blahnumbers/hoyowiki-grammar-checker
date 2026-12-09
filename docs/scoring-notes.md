@@ -425,6 +425,14 @@ the page JSON (menu_id, filter value ids) over names.
   stories.  Dialogue: the check list's Anecdotes sheet, the sum of the
   entry's stories, to the Dialogue module or else the stories' module.  vi
   articles without headings are not parsed (their format is to be fixed).
+  Chronicle Log 20 / 20 per story confirmed (owner, 2026-12-09).
+- Travelers' Tales in the editor (owner, 2026-12-09): a change to one part
+  pays that part only.  Repeated headings (every story has «Начальная
+  точка») now have their own section keys («…~2»), so one story is no
+  longer compared with another.  With no Dialogue module the dialogue
+  amount is paid only when the stories' module has a «Dialogue» label and
+  the text under it changed; no dialogue found (11804 ru, 7742 ru) or no
+  stories found (7742 it, no headings): no dialogue amount.
 - Card Box Source pays nothing of its own (owner, 2026-12-09).  Wildlife
   «Рыбалка» is the ru Teyvat Interactive Map.  Enemy tutorial tables under
   stage sub-headings («Этап I») belong to «Обучение».

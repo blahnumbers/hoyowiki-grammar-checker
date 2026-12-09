@@ -72,8 +72,8 @@ languages).
 |---|---|---|
 | Travelers' Tales | each story: «Информация о (скрытом) задании» / Quest Information | 50 / 30 per story (sheet: Quests Properties); one row × stories |
 | Travelers' Tales | «Начальная точка» / Starting Location, Location | 20 / 10 per story (sheet: Quests Starting Location) |
-| Travelers' Tales | dialogue | decided: the check list's Anecdotes sheet (sum of the entry's stories); the 5 / 5 is gone |
-| Travelers' Tales | «Запись в путевом дневнике» / Chronicle Log | 20 / 20 per story (amount still unconfirmed) |
+| Travelers' Tales | dialogue | decided: the check list's Anecdotes sheet (sum of the entry's stories), only when a dialogue is found and changed; the 5 / 5 is gone |
+| Travelers' Tales | «Запись в путевом дневнике» / Chronicle Log | decided: 20 / 20 per story (owner, 2026-12-09) |
 | Travelers' Tales | «Связанные персонажи» / Related Characters | 20 / 10 per story (sheet: Quests Related NPCs); the 10 / 10 Diary entry path is gone |
 | Card Box | Details: «Саундтрек» / Soundtrack | 20 / 10 |
 | Card Box | Details: «Источник» / Source | decided: nothing of its own; the Card Shop pays |
