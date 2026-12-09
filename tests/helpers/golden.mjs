@@ -34,3 +34,25 @@ export function diffSnapshots(expected, actual) {
   }
   return lines;
 }
+
+// The browser replays of the corpus check that the panel shows what the
+// core computes (tests/golden-node.mjs checks the scoring of every article
+// on Node): one article per category, and one per language not covered yet.
+export function browserSample(entries) {
+  const categories = new Set();
+  const langs = new Set();
+  const picked = [];
+  for (const entry of entries) {
+    const category = entry.category || "";
+    if (categories.has(category)) continue;
+    categories.add(category);
+    langs.add(entry.lang);
+    picked.push(entry);
+  }
+  for (const entry of entries) {
+    if (langs.has(entry.lang)) continue;
+    langs.add(entry.lang);
+    picked.push(entry);
+  }
+  return picked;
+}

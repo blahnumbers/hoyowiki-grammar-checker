@@ -143,6 +143,10 @@ mistake of unifying one layer and calling it finished.
      article as a first fill and checks it pays what the article view
      pays: 119 articles + audits in ≈25 s.  (jsdom holds Ranges by WeakRef,
      kept until the job ends: the test yields between articles.)
+   - [x] Browser golden runs (golden-corpus, golden-audit) replay a sample
+     by default (one article per category and language, 29); `--all` for
+     every article.  `golden-node.mjs --update` rewrites snapshots without
+     a browser.
    - [ ] 5d. Rule tests (reward-*, editor-*, audit-* that only check
      numbers) on Node; keep the browser tests for UI and wiring; replace
      the live-wiki e2e.mjs with fixtures.

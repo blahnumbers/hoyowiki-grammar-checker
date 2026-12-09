@@ -8,9 +8,10 @@
 //
 //   node tests/golden-node.mjs                compare against snapshots
 //   node tests/golden-node.mjs --only 7742-ru-ru
+//   node tests/golden-node.mjs --update       rewrite snapshots from the core
 //
-// Snapshots are written by the browser run (golden-corpus.mjs --update),
-// which also checks the panel shows the same thing.
+// The browser run (golden-corpus.mjs) checks the panel shows the same
+// thing, on a sample.
 
 import fs from "node:fs";
 import path from "node:path";
@@ -28,6 +29,7 @@ const checklist = fs.existsSync(checklistFile) ? readJson(checklistFile) : {};
 const argv = process.argv.slice(2);
 const onlyIndex = argv.indexOf("--only");
 const ONLY = onlyIndex >= 0 ? argv[onlyIndex + 1] : "";
+const UPDATE = argv.includes("--update");
 const entryKey = (entry) => `${entry.id}-${entry.lang}`;
 const entries = corpus.entries.filter((entry) => !ONLY || entryKey(entry) === ONLY);
 if (!entries.length) throw new Error(`No corpus entry matches ${ONLY}`);
@@ -41,12 +43,25 @@ for (const entry of entries) {
   await new Promise((resolve) => setImmediate(resolve));
   const key = entryKey(entry);
   const fixture = readJson(path.join(goldenDir, "fixtures", `${key}.json`));
-  const expected = readJson(path.join(goldenDir, "snapshots", `${key}.json`));
+  const snapshotFile = path.join(goldenDir, "snapshots", `${key}.json`);
+  const expected = fs.existsSync(snapshotFile) ? readJson(snapshotFile) : null;
   let actual;
   try {
     ({ snapshot: actual } = scoreArticleView({ ...fixture, checklist }));
   } catch (error) {
     failures.push(`${key}: ${error && error.stack ? error.stack : error}`);
+    continue;
+  }
+  if (UPDATE) {
+    const snapshot = { entry: key, ...actual };
+    if (JSON.stringify(snapshot) !== JSON.stringify(expected)) {
+      fs.writeFileSync(snapshotFile, `${JSON.stringify(snapshot, null, 1)}\n`, "utf8");
+      console.log(`updated ${key} (${actual.rows.length} rows)`);
+    }
+    continue;
+  }
+  if (!expected) {
+    failures.push(`${key}: no snapshot; run with --update and review the result`);
     continue;
   }
   const diff = diffSnapshots(expected, actual);
@@ -75,7 +90,10 @@ if (failures.length) {
   console.error(failures.join("\n\n"));
   process.exitCode = 1;
 } else {
+  const seconds = ((Date.now() - started) / 1000).toFixed(1);
   console.log(
-    `golden corpus on Node OK (${entries.length} entries, audit = article view, ${((Date.now() - started) / 1000).toFixed(1)} s)`
+    UPDATE
+      ? `golden snapshots updated on Node (${entries.length} entries, ${seconds} s)`
+      : `golden corpus on Node OK (${entries.length} entries, audit = article view, ${seconds} s)`
   );
 }

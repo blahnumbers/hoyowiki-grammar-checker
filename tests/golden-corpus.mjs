@@ -1,8 +1,12 @@
 // Golden corpus: real HoYoWiki articles replayed offline, compared against a
 // full snapshot of the reward panel (every row, every value, all totals).
 //
-//   node tests/golden-corpus.mjs            compare against snapshots (offline)
-//   node tests/golden-corpus.mjs --update   rewrite snapshots from current output
+//   node tests/golden-corpus.mjs            compare a sample against snapshots
+//                                           (one article per category and
+//                                           language; golden-node.mjs scores
+//                                           every article on Node)
+//   node tests/golden-corpus.mjs --all      compare every article
+//   node tests/golden-corpus.mjs --update   rewrite every snapshot from the panel
 //   node tests/golden-corpus.mjs --capture  re-download fixtures from the live wiki
 //   node tests/golden-corpus.mjs --only 7193-en-us   run one entry
 //
@@ -22,7 +26,7 @@ import {
   waitForStablePanel,
   repoRoot
 } from "./helpers/extension.mjs";
-import { diffSnapshots } from "./helpers/golden.mjs";
+import { browserSample, diffSnapshots } from "./helpers/golden.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const goldenDir = path.join(__dirname, "golden");
@@ -48,7 +52,9 @@ const writeJson = (file, value) => {
   fs.writeFileSync(file, `${JSON.stringify(value, null, 1)}\n`, "utf8");
 };
 
-const entries = corpus.entries.filter((entry) => !ONLY || entryKey(entry) === ONLY);
+const ALL = argv.includes("--all") || UPDATE || Boolean(ONLY);
+const matching = corpus.entries.filter((entry) => !ONLY || entryKey(entry) === ONLY);
+const entries = ALL ? matching : browserSample(matching);
 if (!entries.length) throw new Error(`No corpus entry matches ${ONLY}`);
 
 // ------------------------------------------------------------ offline replay

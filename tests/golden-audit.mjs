@@ -10,7 +10,11 @@
 // categories (that module's amounts must match).  Add to them when scoring
 // moves to shared code.
 //
-//   node tests/golden-audit.mjs                 all unified entries
+//   node tests/golden-audit.mjs                 a sample (one article per
+//                                               category and language;
+//                                               golden-node.mjs audits every
+//                                               article on Node)
+//   node tests/golden-audit.mjs --all           every article
 //   node tests/golden-audit.mjs --only 11990-ru-ru
 //   node tests/golden-audit.mjs --report        every entry, per-module
 //                                               differences, never fails
@@ -22,6 +26,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { launchExtension, clickPanelAction } from "./helpers/extension.mjs";
+import { browserSample } from "./helpers/golden.mjs";
 
 // Every category is scored by the same rules in every mode (2026-12-06):
 // all entries are checked.
@@ -39,11 +44,13 @@ const ROWS = argv.includes("--rows");
 const key = (entry) => `${entry.id}-${entry.lang}`;
 const readJson = (file) => JSON.parse(fs.readFileSync(file, "utf8"));
 
-const entries = corpus.entries.filter(
+const ALL = argv.includes("--all") || REPORT || Boolean(ONLY);
+const matching = corpus.entries.filter(
   (entry) =>
     (REPORT || ((UNIFIED.has(entry.category) || UNIFIED_MODULES[entry.category]))) &&
     (!ONLY || key(entry) === ONLY)
 );
+const entries = ALL ? matching : browserSample(matching);
 if (!entries.length) throw new Error(`No unified corpus entry matches ${ONLY || "(all)"}`);
 
 // One browser per parallel worker: the article language is a browser-wide
