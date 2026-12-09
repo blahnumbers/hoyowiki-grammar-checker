@@ -905,7 +905,7 @@
       // Friendly Fracas + Serious Showdown still combine into 150 / 100.
       if (
         target.includes("character invitation challenge") &&
-        /duelo por invitaci[oó]n|duelo amistoso|duelo serio|tantangan undangan karakter|invito del personaggio alla sfida|duello amichevole|duello serio|キャラクター招待|友好対戦|真剣勝負|เชิญตัวละคร|การดูเอลฉันมิตร|การต่อสู้อย่างจริงจัง|khiêu chiến đồng hành|đánh giải trí|đánh nghiêm túc|дружеская дуэль|серьёзная схватка|серьезная схватка/.test(
+        /friendly fracas|serious showdown|duelo por invitaci[oó]n|duelo amistoso|duelo serio|tantangan undangan karakter|invito del personaggio alla sfida|duello amichevole|duello serio|キャラクター招待|友好対戦|真剣勝負|เชิญตัวละคร|การดูเอลฉันมิตร|การต่อสู้อย่างจริงจัง|khiêu chiến đồng hành|đánh giải trí|đánh nghiêm túc|дружеская дуэль|серьёзная схватка|серьезная схватка/.test(
           rawValue
         )
       ) {
@@ -2773,9 +2773,11 @@
   // or sits in a table that is more than a layout wrapper around it.
   // tableHeadings: headings inside content tables count too (Travelers'
   // Tales, Teyvat's Resources).
-  // Each section: { index, level, title, occurrence, heading }; occurrence
-  // counts the same title (1, 2, …).  A node belongs to the last section
-  // whose heading comes before it (sectionIndexOf).
+  // Each section: { index, level, title, occurrence, heading, anchor };
+  // occurrence counts the same title (1, 2, …); anchor is the heading, or
+  // the layout table around it.  A node belongs to the last section whose
+  // heading comes before it (sectionIndexOf); sectionFragment copies a
+  // section's content, from its anchor to the next one.
   const SECTION_HEADING_BLOCKERS =
     ".entry-common-module-title, .ed-module-title, custom-post, figure, li, [class*='media'], [class*='video'], [class*='post']";
 
@@ -2796,9 +2798,25 @@
       const title = (heading.innerText || heading.textContent || "").replace(/\s+/g, " ").trim();
       const occurrence = (seen.get(slug(title)) || 0) + 1;
       seen.set(slug(title), occurrence);
-      sections.push({ index: sections.length, level: Number(heading.tagName.charAt(1)), title, occurrence, heading });
+      const table = heading.closest("table");
+      const anchor = table && root.contains(table) && resourceTableIsHeadingOnly(table) ? table : heading;
+      sections.push({ index: sections.length, level: Number(heading.tagName.charAt(1)), title, occurrence, heading, anchor });
     }
     return sections;
+  }
+
+  // A copy of section `index`'s content (its heading included) in a <div>
+  // of root's document.
+  function sectionFragment(root, sections, index) {
+    const doc = root.ownerDocument || document;
+    const range = doc.createRange();
+    range.setStartBefore(sections[index].anchor);
+    const next = sections[index + 1];
+    if (next) range.setEndBefore(next.anchor);
+    else range.setEnd(root, root.childNodes.length);
+    const holder = doc.createElement("div");
+    holder.appendChild(range.cloneContents());
+    return holder;
   }
 
   // The index of the section `node` belongs to, -1 before the first heading.
@@ -2818,39 +2836,25 @@
     return `${moduleKey}::${slug(title)}${occurrence > 1 ? `~${occurrence}` : ""}`;
   }
 
+  // A module's sections (splitAtHeadings) as scoring units: content,
+  // counts and key.  Sections without content are left out.
   function buildSubsections(contentRoot, moduleKey) {
-    const headings = [...contentRoot.querySelectorAll("h1, h2, h3, h4")].filter(
-      (heading) =>
-        !heading.closest(".entry-common-module-title") &&
-        // A title inside a media entry must not split the section.
-        !heading.closest(
-          "table, custom-post, figure, li, [class*='media'], [class*='video'], [class*='post']"
-        )
-    );
+    const split = splitAtHeadings(contentRoot);
     const result = [];
-    // A heading repeated in the module (each Travelers' Tales story has its
-    // own «Начальная точка») gets its own key: «…::slug», «…::slug~2», …,
-    // so one story is never compared with another.
-    const seen = new Map();
-    for (const heading of headings) {
-      const title = (heading.innerText || heading.textContent || "").trim();
+    for (const section of split) {
+      const title = section.title;
       if (!title) continue;
-      const occurrence = (seen.get(slug(title)) || 0) + 1;
-      seen.set(slug(title), occurrence);
-      const nodes = [];
-      let node = heading;
-      while (node) {
-        nodes.push(node);
-        node = node.nextSibling;
-        if (node && node.nodeType === 1 && /^H[1-4]$/.test(node.tagName)) break;
-      }
-      const holder = document.createElement("div");
-      for (const part of nodes) holder.appendChild(part.cloneNode(true));
+      const holder = sectionFragment(contentRoot, split, section.index);
+      // A title with nothing under it before the next heading groups the
+      // sections after it ("Genius Invokation TCG Stage"): not a section.
+      const body = holder.cloneNode(true);
+      if (body.firstChild) body.firstChild.remove();
+      const own = measureElement(body);
+      if (!own.textLength && !own.images && !own.tables) continue;
       const counts = measureElement(holder);
-      if (!counts.textLength && !counts.images && !counts.tables) continue;
       const content = extractDomContent(holder);
       result.push({
-        key: sectionKeyFor(moduleKey, title, occurrence),
+        key: sectionKeyFor(moduleKey, title, section.occurrence),
         title,
         titleEn: englishSectionName(title),
         headings: [title],
@@ -3808,36 +3812,19 @@
     };
   }
 
+  // The API markup's sections (splitAtHeadings) with their units, for the
+  // content diff (sectionKey: English title and occurrence).
   function htmlSections(html) {
     const doc = new DOMParser().parseFromString(html || "", "text/html");
-    const headings = [...doc.querySelectorAll("h1, h2, h3, h4")].filter(
-      (heading) =>
-        !heading.closest(
-          "table, custom-post, figure, li, [class*='media'], [class*='video'], [class*='post']"
-        )
-    );
+    const split = splitAtHeadings(doc.body);
     const sections = [];
-    const occurrences = new Map();
-    for (const heading of headings) {
-      const title = (heading.textContent || "").trim();
-      if (!title) continue;
-      const nodes = [];
-      let node = heading;
-      while (node) {
-        nodes.push(node);
-        node = node.nextSibling;
-        if (node && node.nodeType === 1 && /^H[1-4]$/.test(node.tagName)) break;
-      }
-      const holder = doc.createElement("div");
-      for (const part of nodes) holder.appendChild(part.cloneNode(true));
-      const units = htmlUnits(holder.innerHTML);
-      const titleNorm = normalise(title);
-      const occurrence = occurrences.get(titleNorm) || 0;
-      occurrences.set(titleNorm, occurrence + 1);
+    for (const section of split) {
+      if (!section.title) continue;
+      const units = htmlUnits(sectionFragment(doc.body, split, section.index).innerHTML);
       sections.push({
-        title,
-        titleEn: englishSectionName(title),
-        occurrence,
+        title: section.title,
+        titleEn: englishSectionName(section.title),
+        occurrence: section.occurrence,
         ...units,
         items: [],
         textLen: units.text.length

@@ -426,6 +426,17 @@ the page JSON (menu_id, filter value ids) over names.
   entry's stories, to the Dialogue module or else the stories' module.  vi
   articles without headings are not parsed (their format is to be fixed).
   Chronicle Log 20 / 20 per story confirmed (owner, 2026-12-09).
+- Sections (2026-12-09): every reader cuts a module the same way
+  (`splitAtHeadings`).  A title in a one-cell layout table (EN Card Box
+  "Source", Character Cards "Dynamic Skin") is a section everywhere, also
+  in the editor and the audit, where it used to run into the section
+  above.  A title with nothing under it before the next heading only
+  groups the sections after it ("Genius Invokation TCG Stage") and is not a
+  section.  A section runs to the next heading in document order.
+  Character Cards: English "Friendly Fracas" / "Serious Showdown" titles
+  ("Tavern Challenge: Friendly Fracas - …", 3197) are the Character
+  Invitation Challenge, 150 / 100; 3197 was paid a Guest Challenge it does
+  not have (80 / 50) by the module fallback.
 - Code-only amounts (owner, 2026-12-09): every row of section D in
   code-only-rates.md confirmed as the code pays it, except Enemies /
   Wildlife Location: 20 / 10 (was 20 / 20).

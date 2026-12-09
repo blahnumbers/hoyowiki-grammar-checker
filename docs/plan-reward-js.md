@@ -4,7 +4,8 @@ Working plan for the refactor the user asked for on 2026-12-07. Keep it
 current: tick steps, record decisions and open questions. Read this first
 after a context compaction.
 
-Branch `single-scorer`, worktree `/Volumes/T500/Work/hwgc-domain`.
+Worktree `/Volumes/T500/Work/hwgc-domain`. Steps 0–2 merged to `main`
+(2026-12-09); step 3 on branch `heading-sections`.
 
 ## Why
 
@@ -93,6 +94,13 @@ mistake of unifying one layer and calling it finished.
    `tableColumnWarnings`/`htmlTableColumnWarnings`, word counters, …).
    Verify first that the editor DOM serialises to what the API returns.
 3. [ ] **Per-type rules (4,052 lines):** look for duplicates once 1–2 are done.
+   - [x] One heading splitter (`splitAtHeadings`, `sectionKeyFor`,
+     `sectionFragment`): `headingSections`, `markupSections`,
+     `buildSubsections` and `htmlSections` all cut through it (74fbdcd and
+     the next commit).  `resourceSections` stays a layer on
+     `headingSections`; `genericSubsectionRows` scores, it does not split.
+   - [ ] Section B decisions in one named table.
+   - [ ] Place-name filter DOM checks.
 4. [ ] **Split the files:** scoring core (no `document`, `chrome`, `window`)
    in its own file loaded before reward.js; reward.js keeps UI, page
    reading, editor sessions, fetching.

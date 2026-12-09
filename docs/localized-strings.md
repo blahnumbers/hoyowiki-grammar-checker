@@ -68,6 +68,7 @@ pattern itself.
 | `TT_STORY_HEADING`, `TT_STORY_TEXT` | Travelers' Tales: a story's first heading («Информация о (скрытом) задании», Quest Information); two make the module an anthology | ru, en |
 | `travelersTalesRows` child titles | Travelers' Tales per-story Location («Начальная точка», Starting Location), Related Characters («Связанные персонажи», «Связанный персонаж»), Chronicle Log («Запись в путевом дневнике», Chronicle, Diary) | ru, en |
 | `TT_DIALOGUE_LABEL` | Travelers' Tales: the «Dialogue» heading or bold label inside the stories' module; only its change pays the Anecdotes dialogue | ru, en, it, es, pt, de, vi, ja, ko, zh, th |
+| `textMatchesSection` Character Invitation Challenge pattern | Character Cards: Friendly Fracas + Serious Showdown (150 / 100) | en (incl. "Tavern Challenge: Friendly Fracas"), es, id, it, ja, th, vi, ru |
 | `CARD_SHOP_TITLE` | Character Cards / Card Box: the Card Shop section (Shop 20 / 10) | ru, en, es, id, vi, it, fr, pt, zh, ja, ko, th |
 | `weaponsRows` `SOURCE`, `FORGING`, `RELATED`, `RECOMMENDED`; `isPropertiesModule` | Weapons sections, also inside Properties | ru, en, it, fr, pt, es, de, id, vi |
 | Wildlife map pattern | «Рыбалка» is the Teyvat Interactive Map | ru, en |
