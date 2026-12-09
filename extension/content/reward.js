@@ -22,7 +22,6 @@
   });
   const {
     CHARACTER_LORE_FAMILY,
-    DOMAIN,
     RESOURCE_FAMILY,
     SECTION_CHOICE_MERGE,
     addedLoreWords,
@@ -30,45 +29,36 @@
     articleAnalysis,
     articleView,
     ascendReuseEnabled,
+    auditLocalizationTotal,
+    auditView,
     cachedDiffUnits,
     candidatesFor,
     checklistScope,
     collectSectionFlags,
     contentHasData,
-    decidedRow,
-    descContent,
-    diffUnits,
     documentShowsPlaceNameFilter,
+    domainTypeForPage,
     editorKind,
     emptyContent,
     emptyScoringBase,
     englishReference,
-    englishReferenceForModule,
-    englishSectionName,
     extractContent,
     filterIdsOf,
     hasAnyDelta,
     isAscendModule,
-    isAttributesTitle,
     isFreeFormModule,
     menuFromBreadcrumb,
-    moduleEnglishTitle,
     moduleLoreKind,
     normalise,
-    pageSignature,
     parseComponentData,
     placeNameState,
-    roundReward,
     rowFigures,
-    rowSectionKey,
     ruleMatchesMenu,
     rulesData,
     scoreArticle,
-    scoringModuleFromApi,
+    scoringBaseFromApi,
     sectionTableFor,
-    setItemRows,
     tierIndexFor,
-    translateMenu,
   } = HWGC_CORE;
 
   // The lore author who writes lore before it is added to the check list.
@@ -1104,184 +1094,31 @@
     return state.auditData;
   }
 
-  function moduleKind(module) {
-    const ids = (module.components || []).map((component) => component.component_id);
-    if (ids.includes("gallery_character")) return "gallery";
-    if (ids.includes("baseInfo")) return "base";
-    if (ids.includes("timeline")) return "timeline";
-    if (ids.includes("customize")) return "custom";
-    if (ids.includes("voice") || ids.includes("story") || ids.includes("textual_research")) return "list";
-    return "list";
-  }
-
-  function sectionKey(section) {
-    return `${normalise(section.titleEn || section.title)}#${section.occurrence || 0}`;
-  }
-
-  function diffContent(oldContent, newContent, kind) {
-    const base = diffUnits(oldContent, newContent, kind);
-    const oldSections = oldContent.sections || [];
-    const newSections = newContent.sections || [];
-    const oldMap = new Map(oldSections.map((section) => [sectionKey(section), section]));
-    const sectionDiffs = [];
-    for (const section of newSections) {
-      const key = sectionKey(section);
-      const previous = oldMap.get(key) || null;
-      oldMap.delete(key);
-      const diff = diffUnits(previous || emptyContent(), section, "custom");
-      diff.title = section.title;
-      diff.titleEn = section.titleEn;
-      diff.oldSection = previous;
-      diff.newSection = section;
-      sectionDiffs.push(diff);
-    }
-    for (const section of oldMap.values()) {
-      const diff = diffUnits(section, emptyContent(), "custom");
-      diff.title = section.title;
-      diff.titleEn = section.titleEn;
-      diff.oldSection = section;
-      diff.newSection = null;
-      sectionDiffs.push(diff);
-    }
-    return { ...base, sections: sectionDiffs };
-  }
-
-  function moduleScoreConfig(config, type) {
-    const defaults = (config && config.default_scores) || [];
-    const item = defaults.find((score) => score.type === type);
-    if (!item) return null;
-    return {
-      min: Number(item.min_score) || 0,
-      max: Number(item.max_score) || 0,
-      score: Number(item.score) || 0
-    };
-  }
-
-  function chooseAuditType(delta, context) {
-    const firstFill = Boolean(context && context.firstFill);
-    if (delta.newEmpty) return "Non";
-    const addedSomething =
-      delta.volume > 0.01 ||
-      delta.addedTextChars > 0 ||
-      delta.addedRows > 0 ||
-      delta.addedTables > 0 ||
-      delta.addedVideos > 0 ||
-      (delta.images && delta.images.added.length) ||
-      (delta.entries && delta.entries.added.length) ||
-      (delta.items && delta.items.added.length) ||
-      (delta.headings && delta.headings.added.length) ||
-      (delta.blocks && delta.blocks.added.length);
-    if (addedSomething) {
-      // "First fill" only when the published article had no modules at all.
-      // Adding content to an existing article — including an existing blank
-      // module — is "content addition", not a first fill.
-      return firstFill ? "FirstTimeEditing" : "AddNewContent";
-    }
-    // A module can gain rows/items while its text volume stays 0 (Loot,
-    // Trophies).  Such changes are content additions, not "no changes".
-    if (delta.removedVolume > 0.01 || delta.changedText) return "ErrorCorrection";
-    if (delta.technicalOnly) return "Non";
-    return "Non";
-  }
-
-  function suggestAuditScore(type, delta, config) {
-    if (type === "Non") return 0;
-    const bounds = moduleScoreConfig(config, type) || { min: 10, max: type === "FirstTimeEditing" ? 50 : 10 };
-    if (!bounds || bounds.max <= 0) return 0;
-    const min = Math.max(0, bounds.min);
-    const max = Math.max(min, bounds.max);
-    if (type === "FirstTimeEditing") return max;
-    if (type === "ErrorCorrection") {
-      return Math.min(max, Math.max(min, Math.round(min + (delta.removedVolume + (delta.changedText ? 1 : 0)) * 2)));
-    }
-    if (type === "UnpublishedContent") {
-      const ratio = delta.volume > 0 ? Math.min(1, delta.volume / 10) : 0;
-      return Math.round(min + (max - min) * ratio);
-    }
-    const units = Math.max(1, Math.ceil(delta.volume));
-    return Math.max(min, Math.min(max, Math.round(min * units)));
-  }
-
-  function auditModuleName(module, config) {
-    return (
-      (module && module.name) ||
-      (config && config.module_name) ||
-      (module && module.id === "0"
-        ? "Abstract"
-        : t("audit.module", "Модуль"))
-    );
-  }
-
-  // The editor's base for `module`: the old revision, section by section.
-  function scoringBaseFromApi(oldModule, module) {
-    const byKey = new Map((oldModule.subsections || []).map((item) => [item.key, item]));
-    return {
-      content: oldModule.content,
-      subsections: Object.fromEntries(
-        (module.subsections || []).map((subsection) => {
-          const old = byKey.get(subsection.key);
-          return [
-            subsection.key,
-            {
-              content: (old && old.content) || emptyContent(),
-              mediaRich: (old && old.mediaRich) || 0,
-              mediaLink: (old && old.mediaLink) || 0
-            }
-          ];
-        })
-      ),
-      signature: oldModule.signature || "",
-      element: oldModule.element || null,
-      mediaRich: oldModule.mediaRich || 0,
-      mediaLink: oldModule.mediaLink || 0
-    };
-  }
-
   // The result carries `sectionFlags`: headings this revision has that the
   // rules did not recognise (see flagUnrecognizedSection).
   function computeAuditRows() {
-    return collectSectionFlags(computeAuditRowsScored);
-  }
-
-  // The audit card's breakdown: the rows the scorer paid, named after their
-  // section (or rule), with that section's change.
-  function auditBreakdown(editRows, delta, module) {
-    if (!editRows || !editRows.length) return [];
-    const sections = new Map((delta.sections || []).map((section) => [normalise(section.title || ""), section]));
-    const byKey = new Map(((module && module.subsections) || []).map((item) => [item.key, item]));
-    // A row's section: its own, or the one its key or gain group names.
-    const sectionOf = (row) => {
-      if (row.subsection) return row.subsection;
-      const key =
-        rowSectionKey(row) ||
-        String(row.group || "")
-          .split("|")
-          .find((part) => part.includes("::")) ||
-        "";
-      if (byKey.has(key)) return byKey.get(key);
-      // Last: a changed section whose English name is the rule's (a
-      // Teyvat's Resources "Обучение" section paid as Tutorials).
-      const singular = (value) => normalise(value || "").replace(/s$/, "");
-      const ruleName = singular((row.rule && row.rule.sections && row.rule.sections[0]) || "");
-      return (
-        (delta.sections || []).find(
-          (section) => ruleName && singular(section.titleEn || englishSectionName(section.title || "")) === ruleName
-        ) || null
-      );
-    };
-    return editRows.map((row) => {
-      const ruleName = (row.rule && row.rule.sections && row.rule.sections[0]) || "";
-      const subsection = sectionOf(row);
-      const sectionTitle = (subsection && subsection.title) || "";
-      const title = sectionTitle && normalise(sectionTitle) !== normalise(ruleName) ? `${sectionTitle} · ${ruleName}` : sectionTitle || ruleName;
-      const section = sectionTitle ? sections.get(normalise(sectionTitle)) : null;
-      return {
-        title,
-        delta: section || null,
-        score: row.reward.min,
-        localization: row.localization.min
-      };
+    const data = state.auditData;
+    if (!data) return null;
+    const view = auditView({
+      env: pageScoringEnv(),
+      data,
+      english: state.entryEnglish,
+      englishKey: state.entryEnglishKey,
+      checklist: checklistScope(checklistFor(data.entryId)),
+      specialLore: isSpecialLoreAuthor(),
+      auditTypes: state.auditTypes,
+      auditScores: state.auditScores
     });
+    const warnings = revisionWarnings(view.oldPage, view.newPage);
+    if (!view.newPage.modules || !view.newPage.modules.length) {
+      warnings.push(t("audit.newMissing", "Новая версия страницы не загрузилась или не содержит модулей."));
+    }
+    if (view.firstFill) {
+      warnings.push(
+        t("audit.oldMissing", "Опубликованная версия пуста: весь контент считается первичным заполнением.")
+      );
+    }
+    return { ...view, warnings: [...warnings, ...view.warnings.filter((warning) => !warnings.includes(warning))] };
   }
 
   // Warnings about a page revision: table columns changed, typographic
@@ -1300,186 +1137,6 @@
     );
     if (quoteWarning) warnings.push(quoteWarning);
     return warnings;
-  }
-
-  function computeAuditRowsScored() {
-    const data = state.auditData;
-    if (!data) return null;
-    const oldPage = data.oldPage || { modules: [], desc: "", version: "0" };
-    const newPage = data.newPage || { modules: [], desc: "", version: "0" };
-    const scoreConfig = data.scores || [];
-    const entryId = data.entryId || (newPage && newPage.id) || (oldPage && oldPage.id) || "";
-    const english =
-      state.entryEnglish && state.entryEnglishKey === entryId
-        ? state.entryEnglish
-        : null;
-    const rawMenu = newPage.menu_name || oldPage.menu_name || "";
-    const menu =
-      (english && english.menu && (translateMenu(english.menu) || english.menu)) ||
-      translateMenu(rawMenu) ||
-      rawMenu;
-    const oldModules = new Map((oldPage.modules || []).map((module) => [String(module.id), module]));
-    const newModules = new Map((newPage.modules || []).map((module) => [String(module.id), module]));
-    const ids = new Set([
-      ...newModules.keys(),
-      ...oldModules.keys(),
-      ...scoreConfig.map((item) => String(item.module_id))
-    ]);
-
-    const warnings = revisionWarnings(oldPage, newPage);
-    const firstFill = !oldPage.modules || !oldPage.modules.length || String(oldPage.version) === "0";
-    if (!newPage.modules || !newPage.modules.length) {
-      warnings.push(t("audit.newMissing", "Новая версия страницы не загрузилась или не содержит модулей."));
-    }
-    if (firstFill) {
-      warnings.push(
-        t("audit.oldMissing", "Опубликованная версия пуста: весь контент считается первичным заполнением.")
-      );
-    }
-    // The author's own Abstract score: the published entry may already hold
-    // an Abstract change, and then that score stands for it.
-    const selfScores =
-      (data.audit &&
-        data.audit.audit_scores &&
-        data.audit.audit_scores.self_score &&
-        data.audit.audit_scores.self_score.module_scores) ||
-      [];
-    const selfAbstract = selfScores.find((item) => String(item.module_id) === "0");
-    const selfAbstractScore = selfAbstract ? Number(selfAbstract.score && selfAbstract.score.score) || 0 : 0;
-
-    // The revision is scored as the editor scores an edit: the pending
-    // revision over the published one (owner: the audit scores exactly like
-    // the editor; HoYoWiki limits do not apply).
-    const cards = new Map();
-    const entries = [];
-    for (const id of ids) {
-      const oldModule = oldModules.get(id) || null;
-      const newModule = newModules.get(id) || null;
-      const config = scoreConfig.find((item) => String(item.module_id) === id) || null;
-      const kind = moduleKind(newModule || oldModule || { components: [] });
-      const oldContent = firstFill ? emptyContent() : id === "0" ? descContent(oldPage.desc) : extractContent(oldModule);
-      const newContent = id === "0" ? descContent(newPage.desc) : extractContent(newModule);
-      oldContent.textLen = oldContent.text.length;
-      newContent.textLen = newContent.text.length;
-      const delta = diffContent(oldContent, newContent, id === "0" ? "list" : kind);
-      const shown = newModule || oldModule;
-      const name = auditModuleName(shown, config);
-      const englishName = english
-        ? englishReferenceForModule({ id: String((shown && shown.id) || ""), title: name }, english).name
-        : "";
-      const component = (((shown && shown.components) || [])[0] || {}).component_id || "";
-      const names = { key: `audit-${id}`, id, title: name, titleEn: moduleEnglishTitle(name, component, englishName) };
-      const module = scoringModuleFromApi(newModule, { ...names, content: id === "0" ? newContent : null });
-      const old = scoringModuleFromApi(firstFill ? null : oldModule, {
-        ...names,
-        content: id === "0" || firstFill ? oldContent : null
-      });
-      // A filter or icon change of an existing Abstract; a first fill pays
-      // the Abstract for its description, as the article view does.
-      if (id === "0" && !firstFill) {
-        module.signature = pageSignature(newPage);
-        old.signature = pageSignature(oldPage);
-      }
-      const changed = hasAnyDelta(delta) || (id === "0" && !firstFill && module.signature !== old.signature);
-      entries.push({
-        module,
-        base: scoringBaseFromApi(old, module),
-        unpaid: !changed && !firstFill,
-        hold:
-          id === "0" && !changed && selfAbstractScore > 0
-            ? setItemRows({ delta }, [
-                decidedRow(module, "base.abstract", "abstract-change", "Icons & Description", 1)
-              ])
-            : null
-      });
-      cards.set(module.key, {
-        id,
-        name,
-        nameEn: names.titleEn,
-        components: ((shown || {}).components || []).map((item) => item.component_id),
-        config,
-        delta
-      });
-    }
-    const result = scoreArticle({
-      env: pageScoringEnv(),
-      menu,
-      // All modules of the new revision, for rule matching (a heading that
-      // is a module of its own elsewhere on the page is not matched).
-      modules: (newPage.modules || []).map((item) => {
-        const name = String(item.name || "").trim();
-        return { key: `audit-${item.id}`, title: name, titleEn: englishSectionName(name) };
-      }),
-      entries,
-      checklist: checklistScope(checklistFor(data.entryId)),
-      specialLore: isSpecialLoreAuthor(),
-      firstFill,
-      domainType: menu === "Domain" ? domainTypeForPage(newPage, oldPage) : ""
-    });
-
-    const special = isSpecialLoreAuthor();
-    const rows = result.modules.map((item) => {
-      if (item.module.virtual) {
-        // Game Mechanics: the check list's whole-article amount.
-        const id = "checklist-game-mechanics";
-        return {
-          id,
-          name: item.module.title,
-          nameEn: item.module.titleEn,
-          components: [],
-          config: null,
-          delta: diffContent(emptyContent(), emptyContent(), "custom"),
-          sectionRows: [],
-          type: "AddNewContent",
-          suggested: item.min,
-          localization: item.locMin,
-          specialLoreWords: 0,
-          checklist: true,
-          score: state.auditScores[id] != null ? Number(state.auditScores[id]) || 0 : item.min
-        };
-      }
-      const card = cards.get(item.module.key);
-      const id = card.id;
-      const scored = !item.entry.unpaid;
-      let type = state.auditTypes[id] || chooseAuditType(card.delta, { firstFill });
-      // A module the scorer did not look at (unchanged): the moderator's
-      // chosen type suggests HoYoWiki's amount for it.
-      const suggested = scored ? item.min : suggestAuditScore(type, card.delta, card.config);
-      // Any Abstract change (a new tag too) is an addition.
-      if (id === "0" && state.auditTypes[id] == null && (hasAnyDelta(card.delta) || selfAbstractScore > 0)) {
-        type = "AddNewContent";
-      }
-      if (scored && suggested > 0 && type === "Non") type = "AddNewContent";
-      const score = state.auditScores[id] != null ? Number(state.auditScores[id]) : suggested;
-      return {
-        ...card,
-        sectionRows: scored ? auditBreakdown(item.rows, card.delta || {}, item.module) : [],
-        editRows: scored ? item.rows : null,
-        scoringModule: scored ? item.module : null,
-        type,
-        suggested,
-        localization: suggested > 0 ? Math.min(scored ? item.locMin : 0, suggested) : 0,
-        specialLoreWords: special ? item.loreWords || 0 : 0,
-        score: Math.max(0, Number(score) || 0)
-      };
-    });
-    rows.sort((a, b) => {
-      const aNum = Number(a.id);
-      const bNum = Number(b.id);
-      if (Number.isFinite(aNum) && Number.isFinite(bNum)) return aNum - bNum;
-      return String(a.id).localeCompare(String(b.id));
-    });
-
-    return {
-      rows,
-      // Rounded up to a full ten, as in the article view and the editor.
-      total: roundReward(rows.reduce((sum, row) => sum + row.score, 0)),
-      warnings: [...warnings, ...result.warnings.filter((warning) => !warnings.includes(warning))],
-      oldPage,
-      newPage,
-      entryName: newPage.name || oldPage.name || "",
-      entryId: data.entryId
-    };
   }
 
   function auditDeltaText(delta) {
@@ -1600,10 +1257,6 @@
           }
         </div>
       </article>`;
-  }
-
-  function auditLocalizationTotal(computed) {
-    return roundReward(computed.rows.reduce((sum, row) => sum + (Number(row.localization) || 0), 0));
   }
 
   function renderAudit() {
@@ -1753,25 +1406,6 @@
   function isSpecialLoreAuthor() {
     if (state.specialLore != null) return state.specialLore;
     return state.specialLoreAuto === true;
-  }
-
-  // Domain type from the page JSON (the Type filter id is the same in every
-  // language); the Attributes text is only a fallback for an article that
-  // has no published page yet.  Unknown type: "" (Trials show a range).
-  function domainTypeForPage(...pages) {
-    for (const page of pages) {
-      const type = DOMAIN.typeFromPage(page);
-      if (type) return type;
-    }
-    for (const page of pages) {
-      const text = ((page && page.modules) || [])
-        .filter((module) => isAttributesTitle(module.name))
-        .map((module) => extractContent(module).text || "")
-        .join("\n");
-      const type = DOMAIN.typeFromText(text);
-      if (type) return type;
-    }
-    return "";
   }
 
   // The pages whose filters describe the article, newest first: the

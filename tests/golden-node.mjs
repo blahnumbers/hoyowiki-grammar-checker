@@ -2,6 +2,9 @@
 // tests/golden-corpus.mjs, scored by the core directly (no browser).  The
 // panel shows what articleView computes; this test runs articleView on the
 // fixtures' API pages and compares articleViewSnapshot with the snapshots.
+// Each article is also audited as a first fill (auditView), which must pay
+// what the article view pays, as tests/golden-audit.mjs checks in the
+// browser.
 //
 //   node tests/golden-node.mjs                compare against snapshots
 //   node tests/golden-node.mjs --only 7742-ru-ru
@@ -12,7 +15,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { scoreArticleView } from "./helpers/core-node.mjs";
+import { scoreArticleView, scoreAuditFirstFill } from "./helpers/core-node.mjs";
 import { diffSnapshots } from "./helpers/golden.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -32,6 +35,10 @@ if (!entries.length) throw new Error(`No corpus entry matches ${ONLY}`);
 const started = Date.now();
 const failures = [];
 for (const entry of entries) {
+  // jsdom holds Ranges by WeakRef, and a WeakRef keeps its target until the
+  // current job ends: yield after each article, or every article's markup
+  // stays in memory.
+  await new Promise((resolve) => setImmediate(resolve));
   const key = entryKey(entry);
   const fixture = readJson(path.join(goldenDir, "fixtures", `${key}.json`));
   const expected = readJson(path.join(goldenDir, "snapshots", `${key}.json`));
@@ -44,6 +51,23 @@ for (const entry of entries) {
   }
   const diff = diffSnapshots(expected, actual);
   if (diff.length) failures.push(`${key} (${entry.category || ""}) differs from snapshot:\n${diff.join("\n")}`);
+
+  // The audit suggests one number per module: the lower end of a sheet
+  // range, so the lower ends are compared.
+  let audit;
+  try {
+    audit = scoreAuditFirstFill({ ...fixture, checklist });
+  } catch (error) {
+    failures.push(`${key} audit: ${error && error.stack ? error.stack : error}`);
+    continue;
+  }
+  const article = { orig: expected.totals.orig.min, loc: expected.totals.loc.min };
+  if (JSON.stringify(audit.totals) !== JSON.stringify(article)) {
+    failures.push(
+      `${key} (${entry.category || ""}): audit ${JSON.stringify(audit.totals)} != article ${JSON.stringify(article)}\n` +
+        audit.view.rows.map((row) => `    ${row.name}: ${row.score} / ${row.localization}`).join("\n")
+    );
+  }
 }
 
 if (failures.length) {
@@ -51,5 +75,7 @@ if (failures.length) {
   console.error(failures.join("\n\n"));
   process.exitCode = 1;
 } else {
-  console.log(`golden corpus on Node OK (${entries.length} entries, ${((Date.now() - started) / 1000).toFixed(1)} s)`);
+  console.log(
+    `golden corpus on Node OK (${entries.length} entries, audit = article view, ${((Date.now() - started) / 1000).toFixed(1)} s)`
+  );
 }

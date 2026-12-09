@@ -137,7 +137,12 @@ mistake of unifying one layer and calling it finished.
      from Chrome).  The core's `innerText` reads fall back to
      `textContent`, which is what Chrome returns for the detached elements
      the core builds.
-   - [ ] 5c. Golden audit on Node.
+   - [x] 5c. Golden audit on Node: the audit's scoring (auditView, with
+     the moderator's types and scores passed in) moved to the core; the
+     panel keeps the revision warnings.  golden-node.mjs audits every
+     article as a first fill and checks it pays what the article view
+     pays: 119 articles + audits in ≈25 s.  (jsdom holds Ranges by WeakRef,
+     kept until the job ends: the test yields between articles.)
    - [ ] 5d. Rule tests (reward-*, editor-*, audit-* that only check
      numbers) on Node; keep the browser tests for UI and wiring; replace
      the live-wiki e2e.mjs with fixtures.
