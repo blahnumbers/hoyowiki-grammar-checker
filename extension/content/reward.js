@@ -5968,7 +5968,7 @@
       if (menu === "Offering System" && id === "10074") return true;
       if (isQuestMenu(menu) && id === "131") return true;
     }
-    return /^(properties|properites|propereties|details?|подробности|детали|свойства|détails|detalles|dettagli|detalhes|詳細|상세|รายละเอียด|chi tiết|ayrıntılar)$/i.test(
+    return /^(properties|properites|propereties|details?|подробности|детали|свойства|détails|detalles|dettagli|detalhes|propriétés|proprietà|propriedades|propiedades|eigenschaften|properti|đặc tính|詳細|상세|รายละเอียด|chi tiết|ayrıntılar)$/i.test(
       String(module.titleEn || module.title || "").trim()
     );
   }
@@ -6225,10 +6225,22 @@
     if (!isPropertiesModule(module)) return null;
     const rows = [];
     const sections = headingSections(module) || [];
-    const handled = /^(source|источник|получение|forging|ковка|related weapons|связанное оружие)$/i;
+    // Section names in the wiki's languages (11214: fr "Forge", it
+    // "Origine" / "Armi correlate", pt "Fonte" / "Fabricação").
+    const SOURCE = /^(source|источник|получение|origine|fonte|fuente|obtención|quelle|sumber|nguồn)$/i;
+    const FORGING = /^(forging|ковка|forge|forgiatura|fabricação|forja|schmieden|penempaan|rèn)$/i;
+    const RELATED =
+      /^(related weapons|связанное оружие|armes associées|armes liées|armi correlate|armas relacionadas|verwandte waffen|senjata terkait|vũ khí liên quan)$/i;
+    // fr / it keep Recommended Characters inside Properties (en: a module
+    // of its own): 50 / 40 per character card, several per rarity row.
+    const RECOMMENDED =
+      /^(recommended characters|рекомендуемые персонажи|рекомендации по персонажам|personnages conseillés|personnages recommandés|personaggi consigliati|personajes recomendados|personagens recomendados|empfohlene charaktere|nhân vật đề xuất)$/i;
+    const handled = {
+      test: (title) => SOURCE.test(title) || FORGING.test(title) || RELATED.test(title) || RECOMMENDED.test(title)
+    };
     for (const section of sections) {
       const title = String(section.title || "").trim();
-      if (/^source$|^источник$|^получение$/i.test(title)) {
+      if (SOURCE.test(title)) {
         const row = flatRow(
           module,
           `weapon-source-${section.index}`,
@@ -6238,7 +6250,7 @@
           10
         );
         if (row) rows.push(row);
-      } else if (/^forging$|^ковка$/i.test(title)) {
+      } else if (FORGING.test(title)) {
         // Forging tables are paid like Cooking/Alchemy/Forging: 50 / 40 each.
         const row = flatRow(
           module,
@@ -6249,7 +6261,21 @@
           40
         );
         if (row) rows.push(row);
-      } else if (/^related weapons$|^связанное оружие$/i.test(title)) {
+      } else if (RECOMMENDED.test(title)) {
+        const cards = section.tables.reduce((sum, table) => sum + table.querySelectorAll("custom-entry").length, 0);
+        const quantity = cards || Number(section.dataRows) || 0;
+        const row =
+          quantity &&
+          sheetFlatRow(
+            module,
+            "2.2/weapons/recommended-characters",
+            `weapon-recommended-${section.index}`,
+            "Recommended Characters",
+            quantity,
+            "character"
+          );
+        if (row) rows.push(row);
+      } else if (RELATED.test(title)) {
         const row = flatRow(
           module,
           `weapon-related-${section.index}`,

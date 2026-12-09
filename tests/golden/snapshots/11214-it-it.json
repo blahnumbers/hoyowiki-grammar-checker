@@ -59,23 +59,45 @@
   {
    "module": "Proprietà",
    "included": true,
-   "name": "properties",
-   "ruleId": "base-edit",
+   "name": "Source",
+   "ruleId": "weapon-source-0",
    "qty": 1,
-   "min": 10,
-   "max": 10,
+   "min": 20,
+   "max": 20,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Proprietà",
+   "included": true,
+   "name": "Recommended Characters",
+   "ruleId": "weapon-recommended-1",
+   "qty": 1,
+   "min": 50,
+   "max": 50,
+   "locMin": 40,
+   "locMax": 40
+  },
+  {
+   "module": "Proprietà",
+   "included": true,
+   "name": "Related Weapons",
+   "ruleId": "weapon-related-2",
+   "qty": 1,
+   "min": 20,
+   "max": 20,
    "locMin": 10,
    "locMax": 10
   }
  ],
  "totals": {
   "orig": {
-   "min": 210,
-   "max": 210
+   "min": 290,
+   "max": 290
   },
   "loc": {
-   "min": 180,
-   "max": 180
+   "min": 230,
+   "max": 230
   }
  }
 }
