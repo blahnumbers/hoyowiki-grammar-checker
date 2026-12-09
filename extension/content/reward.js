@@ -668,13 +668,13 @@
   }
 
   function sectionChoiceKey(family, title) {
-    return [String(pageLang() || "").toLowerCase(), family, sectionChoiceTitle(title)].join("|");
+    return [scoringEnv().lang, family, sectionChoiceTitle(title)].join("|");
   }
 
   /** The kind chosen for a heading of this category, or "". */
   function sectionChoice(family, title) {
     if (!title) return "";
-    const value = state.sectionChoices[sectionChoiceKey(family, title)];
+    const value = scoringEnv().sectionChoices[sectionChoiceKey(family, title)];
     return typeof value === "string" ? value : "";
   }
 
@@ -789,8 +789,8 @@
     tier: Object.create(null),
     include: Object.create(null),
     ascendReuse: Object.create(null),
-    // Page facts of the scoring run in progress (scoreArticle, pageFacts).
-    scoringFacts: null,
+    // The scoring run in progress (scoreArticle, pageScoringEnv).
+    scoringEnv: null,
     translation: Object.create(null),
     specialLore: null,
     specialLoreAuto: null,
@@ -3227,25 +3227,53 @@
   // An item: { module, entry, rows, delta, changed, min, max, locMin,
   // locMax, checklist, loreWords }.
   // ------------------------------------------------------------------ //
-  // Facts about the article only the page knows (its tags), read by the
-  // page layer once per scoring run and passed to scoreArticle (facts).
-  // The rules read them through scoringFacts(), never from the page; outside
-  // a run (a card drawn on its own) they are read from the page.
-  function pageFacts() {
-    return { placeName: placeNameFilterState(), filterIds: currentRewardFilterIds() };
+  // Everything the rules know besides the modules they score: the rate
+  // sheet, the English page, the page language, the article's tags, and the
+  // choices made in the panel (variants, tiers, translation and Ascend
+  // toggles, heading choices).  The page layer gathers it once per scoring
+  // run (pageScoringEnv) and passes it to scoreArticle (env); the rules read
+  // it through scoringEnv(), never from the page or the panel state.
+  // Outside a run (a card drawn on its own) scoringEnv() reads the live
+  // state, lazily.
+  function pageScoringEnv() {
+    return {
+      rules: state.data,
+      english: state.entryEnglish,
+      lang: String(pageLang() || "").toLowerCase(),
+      placeName: placeNameFilterState(),
+      filterIds: currentRewardFilterIds(),
+      variant: state.variant,
+      tier: state.tier,
+      translation: state.translation,
+      ascendReuse: state.ascendReuse,
+      sectionChoices: state.sectionChoices
+    };
   }
 
-  function scoringFacts() {
-    return state.scoringFacts || pageFacts();
+  const liveScoringEnv = {
+    get rules() { return state.data; },
+    get english() { return state.entryEnglish; },
+    get lang() { return String(pageLang() || "").toLowerCase(); },
+    get placeName() { return placeNameFilterState(); },
+    get filterIds() { return currentRewardFilterIds(); },
+    get variant() { return state.variant; },
+    get tier() { return state.tier; },
+    get translation() { return state.translation; },
+    get ascendReuse() { return state.ascendReuse; },
+    get sectionChoices() { return state.sectionChoices; }
+  };
+
+  function scoringEnv() {
+    return state.scoringEnv || liveScoringEnv;
   }
 
   function scoreArticle(args) {
-    const previous = state.scoringFacts;
-    state.scoringFacts = args.facts || previous || null;
+    const previous = state.scoringEnv;
+    state.scoringEnv = args.env || previous || null;
     try {
       return scoreArticleRun(args);
     } finally {
-      state.scoringFacts = previous;
+      state.scoringEnv = previous;
     }
   }
 
@@ -3512,7 +3540,7 @@
     let mixedMax = 0;
     let anyTranslation = false;
     for (const item of items) {
-      const translation = state.translation[item.module.key] === true;
+      const translation = scoringEnv().translation[item.module.key] === true;
       if (translation) anyTranslation = true;
       min += item.min;
       max += item.max;
@@ -3574,7 +3602,7 @@
       return { module, base, unpaid: !changed && !firstFill };
     });
     const result = scoreArticle({
-      facts: pageFacts(),
+      env: pageScoringEnv(),
       menu: analysis.menu,
       modules: analysis.modules,
       entries,
@@ -3610,7 +3638,7 @@
   }
 
   function candidatesFor(menu) {
-    const menus = (state.data && state.data.menus) || {};
+    const menus = (scoringEnv().rules && scoringEnv().rules.menus) || {};
     const list = menus[translateMenu(menu)] || [];
     return list.map(([category, subcategory]) => ({
       category: normalise(category),
@@ -3659,7 +3687,7 @@
     const moduleTitle = module.titleEn || module.title;
     const otherTitles = (allModules || []).filter((item) => item.key !== module.key);
 
-    const rules = (state.data && state.data.content) || [];
+    const rules = (scoringEnv().rules && scoringEnv().rules.content) || [];
     for (const rule of rules) {
       if (!ruleMatchesMenu(rule, candidates)) continue;
       if (textMatchesSection(moduleTitle, rule.sections)) {
@@ -4871,7 +4899,7 @@
       });
     }
     const result = scoreArticle({
-      facts: pageFacts(),
+      env: pageScoringEnv(),
       menu,
       // All modules of the new revision, for rule matching (a heading that
       // is a module of its own elsewhere on the page is not matched).
@@ -5367,7 +5395,7 @@
     if (rule.localization) {
       const payload = rule.localization;
       const variants = payload.variants || [];
-      const variant = variants[state.variant[key] || 0] || variants[0] || null;
+      const variant = variants[scoringEnv().variant[key] || 0] || variants[0] || null;
       // A flat localization rate is one amount for the block and must not be
       // multiplied by the number of rows/sections.
       if (variant && variant.unit === "flat" && !(payload.tiers || []).length) {
@@ -5408,7 +5436,7 @@
   // tiered rule (2+2) pays the step from the old total to the new one.
   function recommendationEditRows(candidates, oldKeys, newKeys, keyPrefix) {
     if (!newKeys) return [];
-    const rules = ((state.data && state.data.content) || []).filter((rule) =>
+    const rules = ((scoringEnv().rules && scoringEnv().rules.content) || []).filter((rule) =>
       ruleMatchesMenu(rule, candidates)
     );
     const rows = [];
@@ -5538,7 +5566,7 @@
   }
 
   function variantFor(rule, key) {
-    const index = state.variant[key] || 0;
+    const index = scoringEnv().variant[key] || 0;
     const variants = (rule.reward && rule.reward.variants) || [];
     return { variant: variants[index] || variants[0] || null, index };
   }
@@ -5547,7 +5575,7 @@
     const tiers = (rule.reward && rule.reward.tiers) || [];
     const thresholds = (rule.reward && rule.reward.thresholds) || [];
     if (!tiers.length) return -1;
-    if (!thresholds.length) return Math.min(state.tier[rule.id] || 0, tiers.length - 1);
+    if (!thresholds.length) return Math.min(scoringEnv().tier[rule.id] || 0, tiers.length - 1);
     for (let index = 0; index < thresholds.length; index += 1) {
       const threshold = thresholds[index];
       if (threshold.max == null || quantity <= threshold.max) return Math.min(index, tiers.length - 1);
@@ -5565,7 +5593,7 @@
       return { min: amount, max: amount, tier: index, variant: null };
     }
     const variants = payload.variants || [];
-    const index = state.variant[key] || 0;
+    const index = scoringEnv().variant[key] || 0;
     const variant = variants[index] || variants[0] || null;
     if (!variant) return { min: 0, max: 0, tier: -1, variant: null };
     let min = variant.min * quantity;
@@ -5701,7 +5729,7 @@
   }
 
   function isEnglishWikiPage() {
-    return /^en(?:-|$)/i.test(String(pageLang() || ""));
+    return /^en(?:-|$)/i.test(scoringEnv().lang);
   }
 
   function textScriptRatio(text) {
@@ -5761,7 +5789,7 @@
   }
 
   function englishLoreModuleFor(module) {
-    const page = state.entryEnglish && state.entryEnglish.page;
+    const page = scoringEnv().english && scoringEnv().english.page;
     if (!page) return null;
     const id = String((module && module.id) || "");
     const modules = page.modules || [];
@@ -5791,7 +5819,7 @@
   // card's toggle, off unless ticked; the extension does not guess it
   // (owner, 2026-12-09).
   function ascendReuseEnabled(module) {
-    return state.ascendReuse[module.key] === true;
+    return scoringEnv().ascendReuse[module.key] === true;
   }
 
   // Character Archive: the lore module, or a module that is all
@@ -5991,7 +6019,7 @@
 
   function isPropertiesModule(module) {
     const menu = translateMenu(
-      (state.entryEnglish && state.entryEnglish.menu) || ""
+      (scoringEnv().english && scoringEnv().english.menu) || ""
     );
     const id = String(module.id || "");
     if (id) {
@@ -6165,7 +6193,7 @@
   // rule pays comes from the sheet or from a decision in
   // docs/scoring-notes.md (docs/code-only-rates.md lists the latter).
   function sheetRate(sheetId) {
-    const rule = ((state.data && state.data.rules) || []).find((item) => item.id === sheetId);
+    const rule = ((scoringEnv().rules && scoringEnv().rules.rules) || []).find((item) => item.id === sheetId);
     const first = (payload) => {
       const variant = payload && (payload.variants || [])[0];
       return variant && Number.isFinite(Number(variant.min)) ? Number(variant.min) : null;
@@ -6179,7 +6207,7 @@
   // Tier `index` of a tiered sheet row (Offering Properties: 100 / 150 /
   // 200 by size).
   function sheetTier(sheetId, index) {
-    const rule = ((state.data && state.data.rules) || []).find((item) => item.id === sheetId);
+    const rule = ((scoringEnv().rules && scoringEnv().rules.rules) || []).find((item) => item.id === sheetId);
     const tier = (payload) => {
       const value = payload && (payload.tiers || [])[index];
       return Number.isFinite(Number(value)) ? Number(value) : null;
@@ -6352,7 +6380,7 @@
 
   function isBookContentsModule(module) {
     const menu = translateMenu(
-      (state.entryEnglish && state.entryEnglish.menu) || ""
+      (scoringEnv().english && scoringEnv().english.menu) || ""
     );
     if (menu === "Books" && String(module.id || "") === "42") return true;
     return /^(contents?|содержание|оглавление)$/i.test(
@@ -6665,7 +6693,7 @@
     // Event, Post quest info): the sheet pays 20 per section, and every
     // heading opens one, whatever its level (11530: four H3 sections = 80).
     if (/^(additional information|дополнительная информация|дополнительно)$/i.test(title)) {
-      const rule = ((state.data && state.data.content) || []).find(
+      const rule = ((scoringEnv().rules && scoringEnv().rules.content) || []).find(
         (item) => item.id === "2.2/quests/additional-information"
       );
       if (rule) {
@@ -7875,7 +7903,7 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
 
   function resourcesRows(module, candidates, allModules) {
     const moduleTitle = String(module.titleEn || module.title || "").trim();
-    const filterIds = scoringFacts().filterIds;
+    const filterIds = scoringEnv().filterIds;
     const eventKind = resourceEventKind(filterIds);
     const root = moduleRoot(module);
     const allTables = root ? tableElements(root) : [];
@@ -8211,7 +8239,7 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
   // and a place Overview is paid as one unit (no Related Items on top).
   // Every Overview pays 20 / 10 per functional row (the 100–200 size tiers
   // are cancelled).  Read from the page by placeNameFilterState(), once per
-  // scoring run (pageFacts).
+  // scoring run (pageScoringEnv).
   const PLACE_NAME_FILTERS = new Set([
     "название места",
     "place name",
@@ -8304,7 +8332,7 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
   }
 
   function isLocationDefinitionArticle() {
-    return scoringFacts().placeName === "yes";
+    return scoringEnv().placeName === "yes";
   }
 
   function isDefinitionsMenu(menu) {
@@ -8428,7 +8456,7 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
   function usesLocationOverviewRate(module, menu) {
     if (menu != null && !isOverviewMenu(menu)) return false;
     if (moduleLooksLikeRelationships(module, menu)) return false;
-    const filter = scoringFacts().placeName;
+    const filter = scoringEnv().placeName;
     if (filter === "no") return false;
     if (isTableBasedOverview(module)) return true;
     return filter === "yes" && overviewPlateCount(module) > 0;
@@ -9077,7 +9105,7 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
       };
     });
     const result = scoreArticle({
-      facts: pageFacts(),
+      env: pageScoringEnv(),
       menu: analysis.menu,
       modules: analysis.modules,
       entries,
