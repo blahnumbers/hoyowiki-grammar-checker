@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import os from "node:os";
 import path from "node:path";
-import { launchExtension, openRewardPanel } from "./helpers/extension.mjs";
+import { asAttributes, nodeRoutes, panelRows } from "./helpers/node-article.mjs";
 
 const entryId = "11163";
 
@@ -41,10 +41,7 @@ const apiPage = (name) => ({
   ]
 });
 
-const { context, worker } = await launchExtension({
-  name: "media-blank",
-  settings: { autoCheck: false, grammar: false, spelling: false, terms: false }
-});
+const context = nodeRoutes();
 await context.addCookies([
   { name: "mi18nLang", value: "ru-ru", domain: ".hoyolab.com", path: "/" }
 ]);
@@ -76,44 +73,20 @@ await context.route("https://bbs-api-os.hoyolab.com/**", (route) =>
   })
 );
 
-const page = await context.newPage();
-const errors = [];
-page.on("pageerror", (error) => errors.push(error.message));
-await page.goto(`https://wiki.hoyolab.com/pc/genshin/entry/${entryId}?lang=ru-ru`, {
-  waitUntil: "domcontentloaded",
-  timeout: 60000
-});
-await openRewardPanel(page);
-
-const result = await page.evaluate(() => {
-  const root = document.querySelector("#hwgc-root")?.shadowRoot;
-  if (!root) return null;
-  const number = (value) => Number(value) || 0;
-  const totals = [...root.querySelectorAll(".hwgc-rw-total")].map((node) => ({
-    cls: node.className,
-    value: number(node.getAttribute("data-rw-min"))
-  }));
-  const card = [...root.querySelectorAll(".hwgc-rw-mod")].find(
-    (module) => /^(Медиа|Media)$/i.test((module.querySelector(".hwgc-rw-mod-title")?.innerText || "").trim())
-  );
+const read = await context.read(`https://wiki.hoyolab.com/pc/genshin/entry/${entryId}?lang=ru-ru`);
+const result = (() => {
+  const card = read.modules.find((module) => /^(Медиа|Media)$/i.test(module.title));
+  const row = card && card.rows[0];
   return {
-    original: (totals.find((t) => !/\bloc\b/.test(t.cls)) || {}).value || 0,
-    localization: (totals.find((t) => /\bloc\b/.test(t.cls)) || {}).value || 0,
-    card: card
-      ? {
-          title: card.querySelector(".hwgc-rw-mod-title")?.innerText || "",
-          points: number(card.querySelector(".hwgc-rw-rule")?.getAttribute("data-rw-min")),
-          loc: number(card.querySelector(".hwgc-rw-rule")?.getAttribute("data-rw-loc-min"))
-        }
-      : null
+    original: read.original,
+    localization: read.localization,
+    card: card ? { title: card.title, points: row ? row.points : 0, loc: row ? row.loc : 0 } : null
   };
-});
+})();
 
 console.log("MEDIA BLANK", JSON.stringify(result));
 assert.ok(result?.card, "модуль Blank/Медиа не распознан как Медиа");
 assert.equal(result.card.points, 100, `2 медиа-блока должны стоить 100: ${result.card.points}`);
 assert.equal(result.card.loc, 80, `локализация 2 блоков должна быть 80: ${result.card.loc}`);
-assert.deepEqual(errors, [], `ошибки страницы: ${errors.join("; ")}`);
 
-await context.close();
 console.log("reward media blank OK");

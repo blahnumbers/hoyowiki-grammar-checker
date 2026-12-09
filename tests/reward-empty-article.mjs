@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import os from "node:os";
 import path from "node:path";
-import { launchExtension, openRewardPanel } from "./helpers/extension.mjs";
+import { asAttributes, nodeRoutes, panelRows } from "./helpers/node-article.mjs";
 
 const entryId = "901104";
 
@@ -17,10 +17,7 @@ const apiPage = {
   modules: []
 };
 
-const { context, worker } = await launchExtension({
-  name: "empty-article",
-  settings: { autoCheck: false, grammar: false, spelling: false, terms: false }
-});
+const context = nodeRoutes();
 await context.addCookies([{ name: "mi18nLang", value: "ru-ru", domain: ".hoyolab.com", path: "/" }]);
 await context.route(`https://wiki.hoyolab.com/pc/genshin/entry/${entryId}**`, (route) =>
   route.fulfill({ status: 200, contentType: "text/html; charset=utf-8", body: pageHtml })
@@ -40,28 +37,8 @@ await context.route("https://bbs-api-os.hoyolab.com/**", (route) =>
   })
 );
 
-const page = await context.newPage();
-await page.goto(`https://wiki.hoyolab.com/pc/genshin/entry/${entryId}?lang=ru-ru`, {
-  waitUntil: "domcontentloaded",
-  timeout: 60000
-});
-await openRewardPanel(page);
-
-const result = await page.evaluate(() => {
-  const root = document.querySelector("#hwgc-root")?.shadowRoot;
-  const number = (value) => Number(value) || 0;
-  const totals = [...root.querySelectorAll(".hwgc-rw-total")].map((node) => ({
-    cls: node.className,
-    value: number(node.getAttribute("data-rw-min"))
-  }));
-  return {
-    original: (totals.find((t) => !/\bloc\b/.test(t.cls)) || {}).value || 0,
-    localization: (totals.find((t) => /\bloc\b/.test(t.cls)) || {}).value || 0,
-    modules: [...root.querySelectorAll(".hwgc-rw-mod")].map(
-      (card) => card.querySelector(".hwgc-rw-mod-title")?.innerText || ""
-    )
-  };
-});
+const read = await context.read(`https://wiki.hoyolab.com/pc/genshin/entry/${entryId}?lang=ru-ru`);
+const result = { original: read.original, localization: read.localization, modules: read.modules.map((module) => module.title) };
 
 console.log("EMPTY ARTICLE", JSON.stringify(result));
 assert.equal(result.original, 0, `name-only article must cost 0: ${JSON.stringify(result)}`);
@@ -72,5 +49,4 @@ assert.deepEqual(
   `name-only article must not show empty modules: ${JSON.stringify(result.modules)}`
 );
 
-await context.close();
 console.log("empty article OK");

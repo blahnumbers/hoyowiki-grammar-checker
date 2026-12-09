@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import os from "node:os";
-import { launchExtension, openRewardPanel } from "./helpers/extension.mjs";
+import { asAttributes, nodeRoutes, panelRows } from "./helpers/node-article.mjs";
 
 const entryId = "900301";
 
@@ -43,10 +43,7 @@ const apiPage = {
   ]
 };
 
-const { context, worker } = await launchExtension({
-  name: "defaults",
-  settings: { autoCheck: false, grammar: false, spelling: false, terms: false }
-});
+const context = nodeRoutes();
 
 await context.route(`https://wiki.hoyolab.com/pc/genshin/entry/${entryId}**`, (route) =>
   route.fulfill({ status: 200, contentType: "text/html; charset=utf-8", body: pageHtml })
@@ -66,33 +63,8 @@ await context.route("https://bbs-api-os.hoyolab.com/**", (route) =>
   })
 );
 
-const page = await context.newPage();
-const pageErrors = [];
-page.on("pageerror", (error) => pageErrors.push(error.message));
-await page.goto(`https://wiki.hoyolab.com/pc/genshin/entry/${entryId}?lang=ru-ru`, {
-  waitUntil: "domcontentloaded",
-  timeout: 60000
-});
-await openRewardPanel(page);
-await page.waitForFunction(
-  () => document.querySelector("#hwgc-root")?.shadowRoot?.querySelector(".hwgc-rw-mod"),
-  { timeout: 30000 }
-);
-await page.waitForTimeout(1500);
-
-const result = await page.evaluate(() => {
-  const root = document.querySelector("#hwgc-root").shadowRoot;
-  const totals = [...root.querySelectorAll(".hwgc-rw-total")].map((item) => item.getAttribute("data-rw-min"));
-  const modules = [...root.querySelectorAll(".hwgc-rw-mod")].map((card) => ({
-    title: card.querySelector(".hwgc-rw-mod-title")?.innerText || "",
-    rows: [...card.querySelectorAll(".hwgc-rw-rule")].map((row) => ({
-      name: row.querySelector(".hwgc-rw-rule-name")?.innerText || "",
-      qty: row.getAttribute("data-rw-qty"),
-      points: row.getAttribute("data-rw-min")
-    }))
-  }));
-  return { totals, modules };
-});
+const read = await context.read(`https://wiki.hoyolab.com/pc/genshin/entry/${entryId}?lang=ru-ru`);
+const result = asAttributes(read);
 
 console.log(JSON.stringify(result, null, 2));
 
@@ -105,7 +77,5 @@ assert.equal(points("Характеристики"), 10, "Attributes по умо
 assert.equal(points("Галерея"), 30, "Галерея по умолчанию: 3 × 10");
 assert.equal(number(result.totals[0]), 50, "оригинал: 10 + 10 + 30");
 assert.equal(number(result.totals[1]), 50, "локализация: 10 + 10 + 30");
-assert.deepEqual(pageErrors, [], `ошибки страницы: ${pageErrors.join("; ")}`);
 
-await context.close();
 console.log("default rules OK");

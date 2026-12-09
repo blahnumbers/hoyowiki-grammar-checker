@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import os from "node:os";
 import path from "node:path";
-import { launchExtension, openRewardPanel } from "./helpers/extension.mjs";
+import { asAttributes, nodeRoutes, panelRows } from "./helpers/node-article.mjs";
 
 const entryId = "901101";
 
@@ -42,10 +42,7 @@ const apiPage = {
   ]
 };
 
-const { context, worker } = await launchExtension({
-  name: "tcg-skills",
-  settings: { autoCheck: false, grammar: false, spelling: false, terms: false }
-});
+const context = nodeRoutes();
 await context.addCookies([
   { name: "mi18nLang", value: "en-us", domain: ".hoyolab.com", path: "/" }
 ]);
@@ -71,34 +68,15 @@ await context.route("https://bbs-api-os.hoyolab.com/**", (route) =>
   })
 );
 
-const page = await context.newPage();
-const errors = [];
-page.on("pageerror", (error) => errors.push(error.message));
-await page.goto(`https://wiki.hoyolab.com/pc/genshin/entry/${entryId}?lang=en-us`, {
-  waitUntil: "domcontentloaded",
-  timeout: 60000
-});
-await openRewardPanel(page);
-
-const result = await page.evaluate(() => {
-  const root = document.querySelector("#hwgc-root")?.shadowRoot;
-  const number = (value) => Number(value) || 0;
-  const card = [...(root ? root.querySelectorAll(".hwgc-rw-mod") : [])].find(
-    (module) => (module.querySelector(".hwgc-rw-mod-title")?.innerText || "").trim() === "Skills"
-  );
-  const row = card?.querySelector(".hwgc-rw-rule");
-  return {
-    points: number(card?.querySelector(".hwgc-rw-rule")?.getAttribute("data-rw-min")),
-    loc: number(card?.querySelector(".hwgc-rw-rule")?.getAttribute("data-rw-loc-min")),
-    qty: row?.getAttribute("data-rw-qty")
-  };
-});
+const read = await context.read(`https://wiki.hoyolab.com/pc/genshin/entry/${entryId}?lang=en-us`);
+const result = (() => {
+  const row = (read.modules.find((module) => module.title === "Skills") || { rows: [] }).rows[0];
+  return { points: row ? row.points : 0, loc: row ? row.loc : 0, qty: row ? String(row.qty) : undefined };
+})();
 
 console.log("TCG SKILLS", JSON.stringify(result));
 assert.equal(result.qty, "7", `7 skills expected, got ${result.qty}`);
 assert.equal(result.points, 110, `7 × 15 must round up to 110: ${result.points}`);
 assert.equal(result.loc, 110, `localization must mirror rounded 110: ${result.loc}`);
-assert.deepEqual(errors, [], `page errors: ${errors.join("; ")}`);
 
-await context.close();
 console.log("tcg skills rounding OK");

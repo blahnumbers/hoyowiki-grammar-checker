@@ -162,8 +162,9 @@ export async function readReward(page) {
   const number = (value) => Number(value) || 0;
   const rows = [];
   const modules = [];
-  const lines = [...(view.warnings || [])];
-  const flags = (view.sectionFlags || []).map((flag) => ({ key: flag.key, title: flag.title, module: flag.module || "" }));
+  // The core's arrays belong to the jsdom window's realm: copy into Node's.
+  const lines = Array.from(view.warnings || [], String);
+  const flags = Array.from(view.sectionFlags || [], (flag) => ({ key: flag.key, title: flag.title, module: flag.module || "" }));
   for (const flag of flags) lines.push(`«${flag.title}»${flag.module ? ` (${flag.module})` : ""}`);
   for (const item of view.modules) {
     const title = String(item.module.title || "").trim();

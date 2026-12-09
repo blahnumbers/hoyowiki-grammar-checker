@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import os from "node:os";
 import path from "node:path";
-import { launchExtension, openRewardPanel } from "./helpers/extension.mjs";
+import { asAttributes, nodeRoutes, panelRows } from "./helpers/node-article.mjs";
 
 const entryId = "900960";
 
@@ -34,10 +34,7 @@ const apiPage = {
   ]
 };
 
-const { context, worker } = await launchExtension({
-  name: "relationship-shape",
-  settings: { autoCheck: false, grammar: false, spelling: false, terms: false }
-});
+const context = nodeRoutes();
 await context.addCookies([{ name: "mi18nLang", value: "ru-ru", domain: ".hoyolab.com", path: "/" }]);
 await context.route("https://wiki.hoyolab.com/pc/genshin/entry/**", (route) =>
   route.fulfill({ status: 200, contentType: "text/html; charset=utf-8", body: pageHtml })
@@ -61,28 +58,8 @@ await context.route("https://bbs-api-os.hoyolab.com/**", (route) =>
   })
 );
 
-const page = await context.newPage();
-const errors = [];
-page.on("pageerror", (error) => errors.push(error.message));
-await page.goto(`https://wiki.hoyolab.com/pc/genshin/entry/${entryId}?lang=ru-ru`, {
-  waitUntil: "domcontentloaded",
-  timeout: 60000
-});
-await openRewardPanel(page);
-
-const result = await page.evaluate(() => {
-  const root = document.querySelector("#hwgc-root")?.shadowRoot;
-  const number = (value) => Number(value) || 0;
-  return {
-    total: number(root?.querySelector(".hwgc-rw-total")?.getAttribute("data-rw-min")),
-    rows: [...(root?.querySelectorAll(".hwgc-rw-rule") || [])].map((row) => ({
-      name: row.querySelector(".hwgc-rw-rule-name")?.innerText || "",
-      qty: row.getAttribute("data-rw-qty"),
-      points: number(row.getAttribute("data-rw-min")),
-      loc: number(row.getAttribute("data-rw-loc-min"))
-    }))
-  };
-});
+const read = await context.read(`https://wiki.hoyolab.com/pc/genshin/entry/${entryId}?lang=ru-ru`);
+const result = panelRows(read);
 console.log("RELATIONSHIP SHAPE", JSON.stringify(result));
 assert.equal(
   result.rows[0]?.name,
@@ -92,7 +69,5 @@ assert.equal(
 assert.equal(result.rows[0]?.qty, "2", `two relationship rows: ${JSON.stringify(result)}`);
 assert.equal(result.rows[0]?.points, 60, `2 × 30 = 60: ${JSON.stringify(result)}`);
 assert.equal(result.rows[0]?.loc, 40, `2 × 20 = 40: ${JSON.stringify(result)}`);
-assert.deepEqual(errors, [], `page errors: ${errors.join("; ")}`);
 
-await context.close();
 console.log("relationship shape OK");

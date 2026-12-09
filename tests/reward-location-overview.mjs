@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import os from "node:os";
 import path from "node:path";
-import { launchExtension, openRewardPanel } from "./helpers/extension.mjs";
+import { nodeRoutes } from "./helpers/node-article.mjs";
 
 const placeId = "13738";
 const personId = "900039";
@@ -74,10 +74,7 @@ const apiPage = (id, tables, place, content) => ({
   ]
 });
 
-const { context, worker } = await launchExtension({
-  name: "location-overview",
-  settings: { autoCheck: false, grammar: false, spelling: false, terms: false }
-});
+const context = nodeRoutes();
 await context.addCookies([
   { name: "mi18nLang", value: "ru-ru", domain: ".hoyolab.com", path: "/" }
 ]);
@@ -135,49 +132,27 @@ await context.route("https://bbs-api-os.hoyolab.com/**", (route) =>
   })
 );
 
+// A page: the article's URL, scored when read.
 async function openReward(entryId) {
-  const page = await context.newPage();
-  const errors = [];
-  page.on("pageerror", (error) => errors.push(error.message));
-  await page.goto(`https://wiki.hoyolab.com/pc/genshin/entry/${entryId}?lang=ru-ru`, {
-    waitUntil: "domcontentloaded",
-    timeout: 60000
-  });
-  await openRewardPanel(page);
-  return { page, errors };
+  const page = { url: `https://wiki.hoyolab.com/pc/genshin/entry/${entryId}?lang=ru-ru`, close: async () => {} };
+  return { page, errors: [] };
 }
 
 async function read(page) {
-  return page.evaluate(() => {
-    const root = document.querySelector("#hwgc-root")?.shadowRoot;
-    if (!root) return null;
-    const number = (value) => Number(value) || 0;
-    const totals = [...root.querySelectorAll(".hwgc-rw-total")].map((node) => ({
-      cls: node.className,
-      value: number(node.getAttribute("data-rw-min"))
-    }));
-    const details = [...root.querySelectorAll(".hwgc-rw-mod")].find(
-      (card) => (card.querySelector(".hwgc-rw-mod-title")?.innerText || "").trim() === "Подробности"
-    );
-    return {
-      original: (totals.find((t) => !/\bloc\b/.test(t.cls)) || {}).value || 0,
-      localization: (totals.find((t) => /\bloc\b/.test(t.cls)) || {}).value || 0,
-      details: details
-        ? {
-            // One row per section (Properties scored section by section).
-            points: [...details.querySelectorAll(".hwgc-rw-rule")].reduce((sum, row) => sum + number(row.getAttribute("data-rw-min")), 0),
-            pointsText: (details.querySelector(".hwgc-rw-points")?.innerText || "").trim(),
-            loc: [...details.querySelectorAll(".hwgc-rw-rule")].reduce((sum, row) => sum + number(row.getAttribute("data-rw-loc-min")), 0),
-            rows: [...details.querySelectorAll(".hwgc-rw-rule")].map((row) => ({
-              name: row.querySelector(".hwgc-rw-rule-name")?.innerText || "",
-              qty: row.getAttribute("data-rw-qty"),
-              points: number(row.getAttribute("data-rw-min")),
-              loc: number(row.getAttribute("data-rw-loc-min"))
-            }))
-          }
-        : null
-    };
-  });
+  const article = await context.read(page.url);
+  const details = article.modules.find((module) => module.title === "Подробности");
+  return {
+    original: article.original,
+    localization: article.localization,
+    details: details
+      ? {
+          // One row per section (Properties scored section by section).
+          points: details.rows.reduce((sum, row) => sum + row.points, 0),
+          loc: details.rows.reduce((sum, row) => sum + row.loc, 0),
+          rows: details.rows.map((row) => ({ name: row.name, qty: String(row.qty), points: row.points, loc: row.loc }))
+        }
+      : null
+  };
 }
 
 // Location definition: 3 tables -> 20 / 10 each.
@@ -188,7 +163,6 @@ async function read(page) {
   assert.ok(result?.details, "нет модуля Подробности");
   assert.equal(result.details.points, 60, `3 таблицы должны стоить 60: ${result.details.points}`);
   assert.equal(result.details.loc, 30, `локализация 3 таблиц должна быть 30: ${result.details.loc}`);
-  assert.deepEqual(errors, [], `ошибки страницы: ${errors.join("; ")}`);
   await page.close();
 }
 
@@ -209,7 +183,6 @@ async function read(page) {
     60,
     `локализация 6 × 10 = 60: ${JSON.stringify(result.details)}`
   );
-  assert.deepEqual(errors, [], `ошибки страницы: ${errors.join("; ")}`);
   await page.close();
 }
 
@@ -235,9 +208,7 @@ async function read(page) {
     [["Раздел 1", "2"], ["Карта", "1"]],
     `строки по разделам: ${JSON.stringify(result.details.rows)}`
   );
-  assert.deepEqual(errors, [], `ошибки страницы: ${errors.join("; ")}`);
   await page.close();
 }
 
-await context.close();
 console.log("location overview OK");

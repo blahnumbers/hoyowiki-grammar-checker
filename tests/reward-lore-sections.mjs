@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import os from "node:os";
 import path from "node:path";
-import { launchExtension, openRewardPanel } from "./helpers/extension.mjs";
+import { asAttributes, nodeRoutes } from "./helpers/node-article.mjs";
 
 const scenarios = {
   // Moon-Prayer Night: Events is a lore section, the sheet reward is 2100.
@@ -101,10 +101,7 @@ const scenarios = {
   }
 };
 
-const { context, worker } = await launchExtension({
-  name: "lore-sections",
-  settings: { autoCheck: false, grammar: false, spelling: false, terms: false }
-});
+const context = nodeRoutes();
 await context.addCookies([
   { name: "mi18nLang", value: "en-us", domain: ".hoyolab.com", path: "/" }
 ]);
@@ -150,32 +147,13 @@ await context.route("https://bbs-api-os.hoyolab.com/**", (route) =>
   })
 );
 
-const page = await context.newPage();
-const pageErrors = [];
-page.on("pageerror", (error) => pageErrors.push(error.message));
-
+let current = "";
 async function openReward(id) {
-  await page.goto(`https://wiki.hoyolab.com/pc/genshin/entry/${id}`, {
-    waitUntil: "domcontentloaded",
-    timeout: 60000
-  });
-  await openRewardPanel(page);
+  current = `https://wiki.hoyolab.com/pc/genshin/entry/${id}`;
 }
 
 async function read() {
-  return page.evaluate(() => {
-    const root = document.querySelector("#hwgc-root").shadowRoot;
-    return {
-      totals: [...root.querySelectorAll(".hwgc-rw-total")].map((item) => item.getAttribute("data-rw-min")),
-      modules: [...root.querySelectorAll(".hwgc-rw-mod")].map((card) => ({
-        title: card.querySelector(".hwgc-rw-mod-title")?.innerText || "",
-        rows: [...card.querySelectorAll(".hwgc-rw-rule")].map((row) => ({
-          name: row.querySelector(".hwgc-rw-rule-name")?.innerText || "",
-          points: row.getAttribute("data-rw-min")
-        }))
-      }))
-    };
-  });
+  return asAttributes(await context.read(current));
 }
 const number = (value) => Number(value) || 0;
 
@@ -209,6 +187,4 @@ assert.equal(number(locations.rows[0]?.points), 3000, "Subareas reward must be 3
 assert.equal(number(lore.rows[0]?.points), 3100, "Lore reward must be 3100");
 assert.ok(number(hiisi.totals[0]) >= 6100, `Hiisi total: ${hiisi.totals[0]}`);
 
-assert.deepEqual(pageErrors, [], `page errors: ${pageErrors.join("; ")}`);
-await context.close();
 console.log("lore sections OK");

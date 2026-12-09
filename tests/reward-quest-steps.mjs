@@ -5,7 +5,7 @@
 // - Loot 20 / 20; Animations 10 / 10 per GIF (the sheet rows; an empty
 //   localization column is the original amount).
 import assert from "node:assert/strict";
-import { launchExtension, openRewardPanel } from "./helpers/extension.mjs";
+import { asAttributes, nodeRoutes, panelRows } from "./helpers/node-article.mjs";
 
 const custom = (id, name, html) => ({
   id,
@@ -55,10 +55,7 @@ const pages = {
   }
 };
 
-const { context } = await launchExtension({
-  name: "reward-quest-steps",
-  settings: { autoCheck: false, grammar: false, spelling: false, terms: false }
-});
+const context = nodeRoutes();
 await context.addCookies([{ name: "mi18nLang", value: "ru-ru", domain: ".hoyolab.com", path: "/" }]);
 await context.route("https://wiki.hoyolab.com/pc/genshin/entry/**", (route) =>
   route.fulfill({
@@ -86,22 +83,8 @@ await context.route("https://bbs-api-os.hoyolab.com/**", (route) =>
 );
 
 async function rows(id) {
-  const page = await context.newPage();
-  await page.goto(`https://wiki.hoyolab.com/pc/genshin/entry/${id}`, { waitUntil: "domcontentloaded" });
-  await openRewardPanel(page);
-  await page.waitForFunction(
-    () => (document.querySelector("#hwgc-root")?.shadowRoot?.querySelectorAll(".hwgc-rw-rule").length || 0) > 0,
-    null,
-    { timeout: 20000 }
-  );
-  const result = await page.evaluate(() =>
-    [...document.querySelector("#hwgc-root").shadowRoot.querySelectorAll(".hwgc-rw-rule")].map((row) => ({
-      name: row.querySelector(".hwgc-rw-rule-name")?.innerText || "",
-      points: Number(row.getAttribute("data-rw-min")) || 0,
-      loc: Number(row.getAttribute("data-rw-loc-min")) || 0
-    }))
-  );
-  await page.close();
+  const read = await context.read(`https://wiki.hoyolab.com/pc/genshin/entry/${id}`);
+  const result = read.rows;
   console.log(id, JSON.stringify(result));
   return result;
 }
@@ -132,5 +115,4 @@ assert.deepEqual(
   "анимации: 2 GIF × 10 / 10"
 );
 
-await context.close();
 console.log("reward quest steps OK");

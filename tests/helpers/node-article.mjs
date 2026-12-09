@@ -19,13 +19,19 @@ export function articleRead({ id, lang = "ru-ru", html = "", pageFor, checklist 
   }
   // A full document: keep its body only, as the browser would render it.
   const body = /<body[^>]*>([\s\S]*)<\/body>/i.exec(html);
-  const { view, snapshot } = scoreArticleView({
+  // The core runs in a jsdom window: its arrays and objects belong to the
+  // window's realm, which assert.deepStrictEqual tells apart from Node's.
+  // Everything returned is copied into Node's realm.
+  const { view, snapshot: windowSnapshot } = scoreArticleView({
     id: entryId,
     lang,
     html: body ? body[1] : html,
     apis,
     checklist: checklist ? storedChecklist : {}
   });
+  const snapshot = structuredClone(windowSnapshot);
+  const warnings = Array.from(view.warnings || [], String);
+  const flags = Array.from(view.sectionFlags || [], (flag) => ({ key: flag.key, title: flag.title, module: flag.module || "" }));
   const rows = snapshot.rows.map((row) => ({
     module: row.module,
     name: row.name,
@@ -37,14 +43,16 @@ export function articleRead({ id, lang = "ru-ru", html = "", pageFor, checklist 
     locMax: row.locMax,
     included: row.included
   }));
+  // One card per module the panel shows, with or without rows.
   const modules = [];
-  for (const row of rows) {
-    let card = modules[modules.length - 1];
-    if (!card || card.title !== row.module) modules.push((card = { title: row.module, rows: [] }));
-    card.rows.push(row);
+  let next = 0;
+  for (const item of view.modules) {
+    const cardRows = rows.slice(next, next + item.rows.length);
+    next += item.rows.length;
+    modules.push({ title: String(item.module.title || "").trim(), included: item.included !== false, rows: cardRows });
   }
   const original = snapshot.totals.sum ? snapshot.totals.sum.min : snapshot.totals.orig.min;
-  const lines = [...(view.warnings || []), ...(snapshot.unrecognized || []), ...rows.map((row) => `${row.module}\n${row.name}`)];
+  const lines = [...warnings, ...(snapshot.unrecognized || []), ...rows.map((row) => `${row.module}\n${row.name}`)];
   const totalsList = [snapshot.totals.sum, snapshot.totals.orig, snapshot.totals.loc].filter(Boolean).map((total) => total.min);
   return {
     totalsList,
@@ -55,8 +63,8 @@ export function articleRead({ id, lang = "ru-ru", html = "", pageFor, checklist 
     totals: snapshot.totals,
     rows,
     modules,
-    flags: view.sectionFlags || [],
-    warnings: view.warnings || [],
+    flags,
+    warnings,
     text: lines.join("\n")
   };
 }
