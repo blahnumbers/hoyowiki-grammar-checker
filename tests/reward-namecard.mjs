@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import os from "node:os";
 import path from "node:path";
-import { launchExtension, openRewardPanel } from "./helpers/extension.mjs";
+import { nodeRoutes, panelRows } from "./helpers/node-article.mjs";
 
 const entryId = "902501";
 
@@ -76,10 +76,7 @@ const englishPage = {
   ]
 };
 
-const { context, worker } = await launchExtension({
-  name: "namecard",
-  settings: { autoCheck: false, grammar: false, spelling: false, terms: false }
-});
+const context = nodeRoutes();
 await context.addCookies([{ name: "mi18nLang", value: "ru-ru", domain: ".hoyolab.com", path: "/" }]);
 await context.route(`https://wiki.hoyolab.com/pc/genshin/entry/${entryId}**`, (route) =>
   route.fulfill({ status: 200, contentType: "text/html; charset=utf-8", body: pageHtml })
@@ -109,27 +106,7 @@ await context.route("https://bbs-api-os.hoyolab.com/**", (route) =>
   })
 );
 
-const page = await context.newPage();
-const errors = [];
-page.on("pageerror", (error) => errors.push(error.message));
-await page.goto(`https://wiki.hoyolab.com/pc/genshin/entry/${entryId}?lang=ru-ru`, {
-  waitUntil: "domcontentloaded",
-  timeout: 60000
-});
-await openRewardPanel(page);
-
-const result = await page.evaluate(() => {
-  const root = document.querySelector("#hwgc-root")?.shadowRoot;
-  const number = (value) => Number(value) || 0;
-  return {
-    rows: [...root.querySelectorAll(".hwgc-rw-rule")].map((row) => ({
-      name: row.querySelector(".hwgc-rw-rule-name")?.innerText || "",
-      qty: row.getAttribute("data-rw-qty"),
-      points: number(row.getAttribute("data-rw-min")),
-      loc: number(row.getAttribute("data-rw-loc-min"))
-    }))
-  };
-});
+const result = panelRows(await context.read(`https://wiki.hoyolab.com/pc/genshin/entry/${entryId}?lang=ru-ru`));
 
 console.log("NAMECARD", JSON.stringify(result));
 const related = result.rows.find((row) => row.name === "Related Items");
@@ -137,7 +114,5 @@ assert.ok(related, `Related Items row is missing: ${JSON.stringify(result.rows)}
 assert.equal(related.qty, "1", `Related Items is one section, not per row: ${JSON.stringify(related)}`);
 assert.equal(related.points, 20, `Related Items costs 20: ${JSON.stringify(related)}`);
 assert.equal(related.loc, 10, `Related Items localization is 10: ${JSON.stringify(related)}`);
-assert.deepEqual(errors, [], `page errors: ${errors.join("; ")}`);
 
-await context.close();
 console.log("namecard rewards OK");

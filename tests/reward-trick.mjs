@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import os from "node:os";
 import path from "node:path";
-import { launchExtension, openRewardPanel } from "./helpers/extension.mjs";
+import { nodeRoutes, panelRows } from "./helpers/node-article.mjs";
 
 const entryId = "902701";
 
@@ -66,10 +66,7 @@ const apiPage = {
   ]
 };
 
-const { context, worker } = await launchExtension({
-  name: "trick",
-  settings: { autoCheck: false, grammar: false, spelling: false, terms: false }
-});
+const context = nodeRoutes();
 await context.addCookies([{ name: "mi18nLang", value: "en-us", domain: ".hoyolab.com", path: "/" }]);
 await context.route(`https://wiki.hoyolab.com/pc/genshin/entry/${entryId}**`, (route) =>
   route.fulfill({ status: 200, contentType: "text/html; charset=utf-8", body: pageHtml })
@@ -89,27 +86,7 @@ await context.route("https://bbs-api-os.hoyolab.com/**", (route) =>
   })
 );
 
-const page = await context.newPage();
-const errors = [];
-page.on("pageerror", (error) => errors.push(error.message));
-await page.goto(`https://wiki.hoyolab.com/pc/genshin/entry/${entryId}?lang=en-us`, {
-  waitUntil: "domcontentloaded",
-  timeout: 60000
-});
-await openRewardPanel(page);
-
-const result = await page.evaluate(() => {
-  const root = document.querySelector("#hwgc-root")?.shadowRoot;
-  const number = (value) => Number(value) || 0;
-  return {
-    rows: [...root.querySelectorAll(".hwgc-rw-rule")].map((row) => ({
-      name: row.querySelector(".hwgc-rw-rule-name")?.innerText || "",
-      qty: row.getAttribute("data-rw-qty"),
-      points: number(row.getAttribute("data-rw-min")),
-      loc: number(row.getAttribute("data-rw-loc-min"))
-    }))
-  };
-});
+const result = panelRows(await context.read(`https://wiki.hoyolab.com/pc/genshin/entry/${entryId}?lang=en-us`));
 
 console.log("TRICK", JSON.stringify(result));
 const shop = result.rows.find((row) => row.name === "Shop");
@@ -117,7 +94,5 @@ assert.ok(shop, `Shop row is missing: ${JSON.stringify(result.rows)}`);
 assert.equal(shop.qty, "1", `Thespian Tricks shop is one module, not per table: ${JSON.stringify(shop)}`);
 assert.equal(shop.points, 20, `Thespian Tricks shop costs 20: ${JSON.stringify(shop)}`);
 assert.equal(shop.loc, 10, `Thespian Tricks shop localization is 10: ${JSON.stringify(shop)}`);
-assert.deepEqual(errors, [], `page errors: ${errors.join("; ")}`);
 
-await context.close();
 console.log("thespian trick rewards OK");

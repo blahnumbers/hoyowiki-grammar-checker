@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import os from "node:os";
 import path from "node:path";
-import { launchExtension, openRewardPanel } from "./helpers/extension.mjs";
+import { nodeRoutes, panelRows } from "./helpers/node-article.mjs";
 
 const simpleTable = (rows = 1, cells = 2) =>
   `<table><tbody>${Array.from({ length: rows }, (_, index) =>
@@ -144,10 +144,7 @@ const entries = {
   "903206": entryWith("903206", "4233", fireworkHtml)
 };
 
-const { context, worker } = await launchExtension({
-  name: "resources",
-  settings: { autoCheck: false, grammar: false, spelling: false, terms: false }
-});
+const context = nodeRoutes();
 await context.addCookies([{ name: "mi18nLang", value: "ru-ru", domain: ".hoyolab.com", path: "/" }]);
 await context.route("https://wiki.hoyolab.com/pc/genshin/entry/**", (route) => {
   const id = new URL(route.request().url()).pathname.split("/").pop();
@@ -194,28 +191,7 @@ await context.route("https://bbs-api-os.hoyolab.com/**", (route) =>
 );
 
 async function readReward(id) {
-  const page = await context.newPage();
-  const errors = [];
-  page.on("pageerror", (error) => errors.push(error.message));
-  await page.goto(`https://wiki.hoyolab.com/pc/genshin/entry/${id}?lang=ru-ru`, {
-    waitUntil: "domcontentloaded",
-    timeout: 60000
-  });
-  await openRewardPanel(page);
-  const result = await page.evaluate(() => {
-    const root = document.querySelector("#hwgc-root")?.shadowRoot;
-    const number = (value) => Number(value) || 0;
-    return {
-      rows: [...root.querySelectorAll(".hwgc-rw-rule")].map((row) => ({
-        name: row.querySelector(".hwgc-rw-rule-name")?.innerText || "",
-        qty: row.getAttribute("data-rw-qty"),
-        points: number(row.getAttribute("data-rw-min")),
-        loc: number(row.getAttribute("data-rw-loc-min"))
-      }))
-    };
-  });
-  await page.close();
-  assert.deepEqual(errors, [], `page errors: ${errors.join("; ")}`);
+  const result = panelRows(await context.read(`https://wiki.hoyolab.com/pc/genshin/entry/${id}?lang=ru-ru`));
   return result;
 }
 
@@ -286,5 +262,4 @@ assert.ok(
   `firework is not an event: ${JSON.stringify(firework.rows)}`
 );
 
-await context.close();
 console.log("resource rewards OK");

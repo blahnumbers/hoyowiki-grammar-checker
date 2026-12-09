@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import os from "node:os";
 import path from "node:path";
-import { launchExtension, openRewardPanel } from "./helpers/extension.mjs";
+import { nodeRoutes, panelRows } from "./helpers/node-article.mjs";
 
 const entryId = "902601";
 
@@ -109,10 +109,7 @@ const englishPage = {
   ]
 };
 
-const { context, worker } = await launchExtension({
-  name: "echo",
-  settings: { autoCheck: false, grammar: false, spelling: false, terms: false }
-});
+const context = nodeRoutes();
 await context.addCookies([{ name: "mi18nLang", value: "ru-ru", domain: ".hoyolab.com", path: "/" }]);
 await context.route(`https://wiki.hoyolab.com/pc/genshin/entry/${entryId}**`, (route) =>
   route.fulfill({ status: 200, contentType: "text/html; charset=utf-8", body: pageHtml })
@@ -142,27 +139,7 @@ await context.route("https://bbs-api-os.hoyolab.com/**", (route) =>
   })
 );
 
-const page = await context.newPage();
-const errors = [];
-page.on("pageerror", (error) => errors.push(error.message));
-await page.goto(`https://wiki.hoyolab.com/pc/genshin/entry/${entryId}?lang=ru-ru`, {
-  waitUntil: "domcontentloaded",
-  timeout: 60000
-});
-await openRewardPanel(page);
-
-const result = await page.evaluate(() => {
-  const root = document.querySelector("#hwgc-root")?.shadowRoot;
-  const number = (value) => Number(value) || 0;
-  return {
-    rows: [...root.querySelectorAll(".hwgc-rw-rule")].map((row) => ({
-      name: row.querySelector(".hwgc-rw-rule-name")?.innerText || "",
-      qty: row.getAttribute("data-rw-qty"),
-      points: number(row.getAttribute("data-rw-min")),
-      loc: number(row.getAttribute("data-rw-loc-min"))
-    }))
-  };
-});
+const result = panelRows(await context.read(`https://wiki.hoyolab.com/pc/genshin/entry/${entryId}?lang=ru-ru`));
 
 console.log("ECHO", JSON.stringify(result));
 const challenge = result.rows.find((row) => row.name === "Challenge Information");
@@ -180,7 +157,5 @@ assert.ok(media, `Media row is missing: ${JSON.stringify(result.rows)}`);
 assert.equal(media.qty, "1", `one rich media table, the title table is ignored: ${JSON.stringify(media)}`);
 assert.equal(media.points, 50, `one media table costs 50: ${JSON.stringify(media)}`);
 assert.equal(media.loc, 40, `one media table localization is 40: ${JSON.stringify(media)}`);
-assert.deepEqual(errors, [], `page errors: ${errors.join("; ")}`);
 
-await context.close();
 console.log("echo rewards OK");

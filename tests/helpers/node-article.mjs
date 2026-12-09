@@ -83,3 +83,105 @@ export function asAttributes(read) {
     modules: read.modules.map((module) => ({ title: module.title, rows: module.rows.map(row) }))
   };
 }
+
+// Playwright's URL globs: "**" any characters, "*" any but "/".
+function globRegExp(glob) {
+  let out = "";
+  for (let i = 0; i < glob.length; i += 1) {
+    const c = glob[i];
+    if (c === "*" && glob[i + 1] === "*") {
+      out += ".*";
+      i += 1;
+    } else if (c === "*") out += "[^/]*";
+    else out += c.replace(/[.+?^${}()|[\]\\]/g, "\\$&");
+  }
+  return new RegExp(`^${out}$`);
+}
+
+/**
+ * A stand-in for a browser context in article-view tests: the test's own
+ * context.route() handlers serve the article and the API, as in the
+ * browser, and read(url) scores the article at that URL with articleRead.
+ */
+export function nodeRoutes() {
+  const routes = [];
+  let cookieLang = "";
+  const matches = (pattern, url) =>
+    typeof pattern === "function" ? pattern(new URL(url)) : pattern instanceof RegExp ? pattern.test(url) : globRegExp(pattern).test(url);
+  async function request(url) {
+    for (const { pattern, handler } of routes) {
+      if (!matches(pattern, url)) continue;
+      let answer = null;
+      let fallThrough = false;
+      const route = {
+        request: () => ({ url: () => url, method: () => "GET", headers: () => ({}) }),
+        fulfill: async (options = {}) => {
+          answer = { status: options.status || 200, body: options.json !== undefined ? JSON.stringify(options.json) : options.body || "" };
+        },
+        continue: async () => {
+          fallThrough = true;
+        },
+        fallback: async () => {
+          fallThrough = true;
+        },
+        abort: async () => {
+          answer = { status: 0, body: "" };
+        }
+      };
+      await handler(route, route.request());
+      if (answer) return answer;
+      if (!fallThrough) return null;
+    }
+    return null;
+  }
+  const context = {
+    // Later routes take precedence, as in Playwright.
+    async route(pattern, handler) {
+      routes.unshift({ pattern, handler });
+    },
+    async unrouteAll() {
+      routes.length = 0;
+    },
+    async addCookies(cookies) {
+      const cookie = cookies.find((item) => item.name === "mi18nLang");
+      if (cookie) cookieLang = cookie.value;
+    },
+    async close() {},
+    /** The article at url (/entry/<id>?lang=…), scored as the panel does. */
+    async read(url, { checklist = true } = {}) {
+      const address = new URL(url);
+      const id = (address.pathname.match(/\/entry\/(\d+)/) || [])[1] || "";
+      const lang = address.searchParams.get("lang") || cookieLang || "ru-ru";
+      const page = await request(url);
+      const html = page && page.status === 200 ? page.body : "";
+      const pages = {};
+      for (const code of new Set([lang, "en-us"])) {
+        const answer = await request(
+          `https://sg-act-public-api.hoyolab.com/hoyowiki/genshin/wapi/entry_page_v2?entry_page_id=${id}&lang=${code}`
+        );
+        let payload = null;
+        try {
+          payload = answer && answer.status === 200 ? JSON.parse(answer.body) : null;
+        } catch (_) {
+          payload = null;
+        }
+        pages[code] = payload && payload.retcode === 0 && payload.data && payload.data.page ? payload.data.page : null;
+      }
+      return articleRead({ id, lang, html, pageFor: (_, code) => pages[code] || null, checklist });
+    }
+  };
+  return context;
+}
+
+/**
+ * The read most browser tests make of the panel: the totals, and each row's
+ * name, quantity (the attribute string), points and localization.
+ */
+export function panelRows(read) {
+  return {
+    original: read.original,
+    localization: read.localization,
+    total: read.original,
+    rows: read.rows.map((row) => ({ name: row.name, qty: String(row.qty), points: row.points, loc: row.loc }))
+  };
+}

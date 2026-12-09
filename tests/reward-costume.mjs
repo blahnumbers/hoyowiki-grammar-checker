@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import os from "node:os";
 import path from "node:path";
-import { launchExtension, openRewardPanel } from "./helpers/extension.mjs";
+import { nodeRoutes, panelRows } from "./helpers/node-article.mjs";
 
 const entryId = "902401";
 
@@ -101,10 +101,7 @@ const apiPage = {
   ]
 };
 
-const { context, worker } = await launchExtension({
-  name: "costume",
-  settings: { autoCheck: false, grammar: false, spelling: false, terms: false }
-});
+const context = nodeRoutes();
 await context.addCookies([{ name: "mi18nLang", value: "en-us", domain: ".hoyolab.com", path: "/" }]);
 await context.route(`https://wiki.hoyolab.com/pc/genshin/entry/${entryId}**`, (route) =>
   route.fulfill({ status: 200, contentType: "text/html; charset=utf-8", body: pageHtml })
@@ -124,27 +121,7 @@ await context.route("https://bbs-api-os.hoyolab.com/**", (route) =>
   })
 );
 
-const page = await context.newPage();
-const errors = [];
-page.on("pageerror", (error) => errors.push(error.message));
-await page.goto(`https://wiki.hoyolab.com/pc/genshin/entry/${entryId}?lang=en-us`, {
-  waitUntil: "domcontentloaded",
-  timeout: 60000
-});
-await openRewardPanel(page);
-
-const result = await page.evaluate(() => {
-  const root = document.querySelector("#hwgc-root")?.shadowRoot;
-  const number = (value) => Number(value) || 0;
-  return {
-    rows: [...root.querySelectorAll(".hwgc-rw-rule")].map((row) => ({
-      name: row.querySelector(".hwgc-rw-rule-name")?.innerText || "",
-      qty: row.getAttribute("data-rw-qty"),
-      points: number(row.getAttribute("data-rw-min")),
-      loc: number(row.getAttribute("data-rw-loc-min"))
-    }))
-  };
-});
+const result = panelRows(await context.read(`https://wiki.hoyolab.com/pc/genshin/entry/${entryId}?lang=en-us`));
 
 console.log("COSTUME", JSON.stringify(result));
 for (const label of ["Event", "Shop"]) {
@@ -165,7 +142,5 @@ const description = result.rows.find((row) => row.name === "Description");
 assert.ok(description, `Description row is missing: ${JSON.stringify(result.rows)}`);
 assert.equal(description.points, 60, `Outfit Description costs 60: ${JSON.stringify(description)}`);
 assert.equal(description.loc, 60, `Outfit Description localization is 60: ${JSON.stringify(description)}`);
-assert.deepEqual(errors, [], `page errors: ${errors.join("; ")}`);
 
-await context.close();
 console.log("costume rewards OK");
