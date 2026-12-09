@@ -2776,9 +2776,15 @@
         )
     );
     const result = [];
+    // A heading repeated in the module (each Travelers' Tales story has its
+    // own «Начальная точка») gets its own key: «…::slug», «…::slug~2», …,
+    // so one story is never compared with another.
+    const seen = new Map();
     for (const heading of headings) {
       const title = (heading.innerText || heading.textContent || "").trim();
       if (!title) continue;
+      const occurrence = (seen.get(slug(title)) || 0) + 1;
+      seen.set(slug(title), occurrence);
       const nodes = [];
       let node = heading;
       while (node) {
@@ -2792,7 +2798,7 @@
       if (!counts.textLength && !counts.images && !counts.tables) continue;
       const content = extractDomContent(holder);
       result.push({
-        key: `${moduleKey}::${slug(title)}`,
+        key: `${moduleKey}::${slug(title)}${occurrence > 1 ? `~${occurrence}` : ""}`,
         title,
         titleEn: englishSectionName(title),
         headings: [title],
@@ -3255,8 +3261,9 @@
     // amount instead of its rows, split by their size when there are
     // several.  No dialogue module, no dialogue amount (owner, 2026-12-07).
     // Travelers' Tales: the same from the Anecdotes sheet (one row per
-    // story; owner, 2026-12-09); with no Dialogue module the dialogue is in
-    // the stories' module, which gets the amount next to its own rows.
+    // story; owner, 2026-12-09); with no Dialogue module, a stories' module
+    // whose «Dialogue» part changed gets the amount next to its own rows,
+    // and an article with no dialogue found gets none.
     const anecdote = Boolean(checklist && checklist.kind === "anecdote");
     const dialogueAmount =
       checklist && (checklist.kind === "quest" || anecdote)
@@ -3272,7 +3279,21 @@
         !dialogue.length &&
         !items.some((item) => isDialogueModule(item.module));
       if (besideStories) {
-        dialogue = items.filter((item) => payable(item) && isTravelersTalesAnthology(item.module)).slice(0, 1);
+        // Only a stories' module with a dialogue part, and only when that
+        // part changed: a change to Quest Information is not a dialogue.
+        // Stories not found (no headings, 7742 IT): no dialogue either
+        // (owner, 2026-12-09).
+        const dialogueChanged = (item) => {
+          if (!travelersTalesRows(item.module)) return false;
+          const now = anecdoteDialogueText(item.module.element);
+          if (!now) return false;
+          const base = item.entry.base || {};
+          if (base.element) return anecdoteDialogueText(base.element) !== now;
+          return !contentHasData(base.content);
+        };
+        dialogue = items
+          .filter((item) => payable(item) && isTravelersTalesAnthology(item.module) && dialogueChanged(item))
+          .slice(0, 1);
       }
       const weights = dialogue.map((item) => Math.max(1, item.max || 0));
       const weightSum = weights.reduce((sum, value) => sum + value, 0);
@@ -5139,6 +5160,36 @@
     }
     const text = String((module.content && module.content.text) || module.text || "");
     return (text.match(TT_STORY_TEXT) || []).length >= 2;
+  }
+
+  // A Travelers' Tales story's dialogue inside the stories' module: what
+  // follows a «Dialogue» heading or bold label (7742 EN), up to the next
+  // heading or label.  "" when the module has none: then no dialogue amount
+  // is paid there (owner, 2026-12-09).
+  const TT_DIALOGUE_LABEL =
+    /^(dialogues?|диалоги?|dialoghi|dialogo|diálogos?|dialoge?|dialog|hội thoại|thoại|対話|会話|대화|对话|對話|บทสนทนา)[:：]?$/i;
+
+  function isLabelParagraph(node) {
+    if (!node || node.nodeType !== 1) return false;
+    if (/^H[1-6]$/.test(node.tagName)) return true;
+    if (node.tagName !== "P") return false;
+    const text = String(node.textContent || "").trim();
+    const bold = node.querySelector("strong, b");
+    return Boolean(text && bold && String(bold.textContent || "").trim() === text && text.length <= 60);
+  }
+
+  function anecdoteDialogueText(element) {
+    if (!element) return "";
+    const root = moduleContentRoot(element) || element;
+    const parts = [];
+    for (const label of root.querySelectorAll("p, h1, h2, h3, h4, h5, h6")) {
+      if (label.closest("table") || !isLabelParagraph(label)) continue;
+      if (!TT_DIALOGUE_LABEL.test(String(label.textContent || "").trim())) continue;
+      for (let node = label.nextElementSibling; node && !isLabelParagraph(node); node = node.nextElementSibling) {
+        parts.push(String(node.textContent || "").replace(/\s+/g, " ").trim());
+      }
+    }
+    return parts.filter(Boolean).join("\n");
   }
 
   // Travelers' Tales: Quest Information, Location, Related Characters and

@@ -66,27 +66,16 @@
    "max": 60,
    "locMin": 60,
    "locMax": 60
-  },
-  {
-   "module": "Подробности",
-   "included": true,
-   "name": "Диалоги (чек-лист)",
-   "ruleId": "checklist-dialogue",
-   "qty": 1,
-   "min": 340,
-   "max": 340,
-   "locMin": 340,
-   "locMax": 340
   }
  ],
  "totals": {
   "orig": {
-   "min": 650,
-   "max": 650
+   "min": 310,
+   "max": 310
   },
   "loc": {
-   "min": 550,
-   "max": 550
+   "min": 210,
+   "max": 210
   }
  }
 }
