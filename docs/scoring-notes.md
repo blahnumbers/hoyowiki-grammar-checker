@@ -419,6 +419,15 @@ the page JSON (menu_id, filter value ids) over names.
   Teammate Recommendations (100 / 70) is paid once per article even when
   the article has a teammates block per role (11609); every team example
   adds 20 / 10 on top (11661: 100 + 5 x 20).
+- Travelers' Tales (owner, 2026-12-09): Quest Information, Location,
+  Related Characters and Chronicle Log per story, one row each with the
+  number of stories; hidden quests («Информация о скрытом задании») are
+  stories.  Dialogue: the check list's Anecdotes sheet, the sum of the
+  entry's stories, to the Dialogue module or else the stories' module.  vi
+  articles without headings are not parsed (their format is to be fixed).
+- Card Box Source pays nothing of its own (owner, 2026-12-09).  Wildlife
+  «Рыбалка» is the ru Teyvat Interactive Map.  Enemy tutorial tables under
+  stage sub-headings («Этап I») belong to «Обучение».
 - Quests, Wildlife, Enemies (owner, 2026-12-08), read from the sheet:
   Walkthrough 50 / 40 per step (a row of the steps table, header row and
   tables under other headings such as Achievements not counted; 8854 has

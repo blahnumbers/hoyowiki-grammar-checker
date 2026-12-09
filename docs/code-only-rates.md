@@ -63,18 +63,20 @@ were not counted in free-form sections, so a section of GIFs only was
 
 ## D. Not in the sheet, no recorded decision: owner confirms or corrects
 
+Examples for each are in the golden corpus (owner's articles, 2026-12-08).
+
 Headings as the code recognises them (Russian / English; most also other
 languages).
 
 | Category | Section (heading) | Code pays |
 |---|---|---|
-| Travelers' Tales | each story: «Информация о задании» / Quest Information | 50 / 30 |
-| Travelers' Tales | «Начальная точка» / Starting Location, Location | 20 / 10 |
-| Travelers' Tales | each story's dialogue (lines "Имя: …" or a Dialogue heading) | 5 / 5 per story |
-| Travelers' Tales | «Запись в путевом дневнике» / Chronicle, Diary | 20 / 20 |
-| Travelers' Tales | Diary entry (in Quest Properties) | 10 / 10 |
+| Travelers' Tales | each story: «Информация о (скрытом) задании» / Quest Information | 50 / 30 per story (sheet: Quests Properties); one row × stories |
+| Travelers' Tales | «Начальная точка» / Starting Location, Location | 20 / 10 per story (sheet: Quests Starting Location) |
+| Travelers' Tales | dialogue | decided: the check list's Anecdotes sheet (sum of the entry's stories); the 5 / 5 is gone |
+| Travelers' Tales | «Запись в путевом дневнике» / Chronicle Log | 20 / 20 per story (amount still unconfirmed) |
+| Travelers' Tales | «Связанные персонажи» / Related Characters | 20 / 10 per story (sheet: Quests Related NPCs); the 10 / 10 Diary entry path is gone |
 | Card Box | Details: «Саундтрек» / Soundtrack | 20 / 10 |
-| Card Box | Details: «Источник» / Source | 20 / 10 (Action Cards' Source: 30 / 20, loc 10) |
+| Card Box | Details: «Источник» / Source | decided: nothing of its own; the Card Shop pays |
 | Character Cards | Properties: «Карточный магазин» / Card Shop | 20 / 10 (Card Box's Shop) |
 | Weapons | «Источник», «Получение» / Source | 20 / 10 |
 | Weapons | «Связанное оружие» / Related Weapons | 20 / 10 |
@@ -84,12 +86,12 @@ languages).
 | Offering System | «Разное», «Прочее» / Miscellaneous | 20 / 10 |
 | Offering System | «Задания мира» / World Quests | 10 / 5 per quest |
 | Offering System | «Хроники» / Chronicles | 20 / 10 |
-| Wildlife | «Интерактивная карта Тейвата» / Teyvat Interactive Map | 10 / 10 |
+| Wildlife | «Интерактивная карта Тейвата», «Рыбалка» / Teyvat Interactive Map | 10 / 10 |
 | Enemies, Wildlife | «Обучение» / Tutorial | 20 / 10 per row (Teyvat's Resources: 10 / 10) |
 | Enemies, Wildlife | «Местоположение» / Location | 20 / 20 |
 | Enemies, Wildlife | «Достижения», «Хроники доблести» / Achievements | 20 / 10 (Quests: 10 / 5 each) |
 | Enemies, Wildlife | «Музыка» / Music | 20 / 10 |
 | Enemies, Wildlife | «Дополнительно» / Additional Information | 20 / 20 |
-| Dressing (outfits, gliders) | an event section («Событие», Popularity gift…) | 20 / 10 |
+| Dressing (outfits, gliders) | an event section («Событие», Popularity gift…) | 20 / 10; no article has one (event gliders keep it in Media): kept as is |
 | Dressing | «Связанные предметы» / Related Items | 20 / 10 (Nations' rate) |
 | Teyvat's Resources (event items) | «Праздничные покупки» / exchange shop | 20 / 10 |
