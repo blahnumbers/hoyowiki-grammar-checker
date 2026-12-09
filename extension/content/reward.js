@@ -27,35 +27,51 @@
     SECTION_CHOICE_MERGE,
     addedLoreWords,
     apiModuleElement,
+    apiPageModules,
+    articleAnalysis,
+    articleView,
     ascendReuseEnabled,
     buildSubsections,
     cachedDiffUnits,
     candidatesFor,
+    checklistScope,
     collectSectionFlags,
     contentHasData,
     countMentionRowsInElement,
     decidedRow,
+    descContent,
     diffUnits,
+    documentShowsPlaceNameFilter,
     editorKind,
     emptyContent,
     emptyScoringBase,
+    englishReferenceForModule,
     englishSectionName,
+    extractContent,
+    filterIdsOf,
     hasAnyDelta,
     isAscendModule,
+    isAttributesTitle,
     isFreeFormModule,
     linkedRowCount,
     linkedTableCount,
     mediaEntriesInElement,
-    moduleHasContent,
+    menuFromBreadcrumb,
+    moduleEnglishTitle,
     moduleLoreKind,
     normalise,
+    pageSignature,
     parseComponentData,
+    placeNameState,
     recommendationKeys,
     relationshipRowsInElement,
     roundReward,
+    rowFigures,
     rowSectionKey,
     ruleMatchesMenu,
+    rulesData,
     scoreArticle,
+    scoringModuleFromApi,
     sectionFragment,
     sectionTableFor,
     setItemRows,
@@ -182,9 +198,7 @@
     rewardMode: "view",
     scoreHistory: [],
     historyIndex: -1,
-    diffCache: new Map(),
     sectionChoices: Object.create(null),
-    sectionFlags: null,
     englishCache: new Map(),
     englishRetryTimer: null,
     englishRetryCount: 0,
@@ -260,14 +274,6 @@
     return `${fmt(low)}–${fmt(high)}`;
   }
 
-  function plainText(value) {
-    return String(value == null ? "" : value)
-      .replace(/<[^>]*>/g, " ")
-      .replace(/&nbsp;/gi, " ")
-      .replace(/\s+/g, " ")
-      .trim();
-  }
-
   // Content-script callbacks must never throw: an uncaught exception is shown
   // in chrome://extensions as an extension error.
   function guard(label, fn) {
@@ -283,44 +289,6 @@
         return undefined;
       }
     };
-  }
-
-  // "Story" titles: the Description module (a story component) in some
-  // languages, the free-form lore module in others (10920 vi: "Câu Chuyện"
-  // is both).
-  const STORY_TITLES = new Set(["câu chuyện", "histoire", "história", "historia", "kisah"]);
-
-  /**
-   * English name of a page module, the key of its rules.  The module's own
-   * title decides; the English page of the same entry names only titles the
-   * tables do not know (englishName, by module id).
-   */
-  function moduleEnglishTitle(title, component, englishName) {
-    const text = String(title || "").trim();
-    if (component === "customize" && STORY_TITLES.has(text.toLowerCase())) return "Lore";
-    const known = translateModule(text);
-    if (known && known !== text) return known;
-    return englishSectionName(englishName || text);
-  }
-
-  // The English page's name/markup for a localized module, by module id.
-  // Never by position: language teams fill different modules, so the n-th
-  // module of one language is another module in English (10920 vi: the
-  // recommendations at the position of English Voice-Over).  Compare the
-  // canonical titles so "Mentions" never borrows another module's name.
-  function englishReferenceForModule(module, reference) {
-    if (!reference || !module) return { name: "", markup: "" };
-    const id = String(module.id || "");
-    const name = (id && reference.names && reference.names[id]) || "";
-    const markup = (id && reference.html && reference.html[id]) || "";
-    const canonical = normalise(englishSectionName(module.titleEn || module.title || ""));
-    if (name && normalise(englishSectionName(name)) === canonical) return { name, markup };
-    // A title with a known translation that does not match the English
-    // module is another module: 11163 keeps "Media" under the id of its
-    // recommendations.  Only unknown titles borrow the English name.
-    const title = String(module.title || "").trim();
-    if (title && translateModule(title) !== title) return { name: "", markup: "" };
-    return { name, markup };
   }
 
   // ------------------------------------------------------------------ //
@@ -366,22 +334,7 @@
     }
     if (!checklist) checklist = { by_entry: {} };
 
-    state.data = {
-      version: rules.version,
-      menus: rules.menus || {},
-      rules: rules.rules || [],
-      // Domain rules participate in the same lookup as basic/featured rules,
-      // so view, audit and writer mode use one rule table.
-      content: (rules.rules || []).filter(
-        (rule) =>
-          rule.table === "basic" ||
-          rule.table === "featured" ||
-          rule.table === "domain"
-      ),
-      caps,
-      checklist: checklist.by_entry || {},
-      checklistMeta
-    };
+    state.data = rulesData(rules, caps, checklist, checklistMeta);
     await loadSectionChoices();
     return state.data;
   }
@@ -389,17 +342,6 @@
   function checklistFor(entryId) {
     if (!entryId || !state.data || !state.data.checklist) return null;
     return state.data.checklist[String(entryId)] || null;
-  }
-
-  function checklistScope(rows) {
-    if (!rows || !rows.length) return null;
-    const first = rows[0];
-    return {
-      kind: first.kind,
-      sheet: first.sheet,
-      scope: first.scope,
-      rows
-    };
   }
 
   // ------------------------------------------------------------------ //
@@ -494,19 +436,10 @@
     return "ru-ru";
   }
 
-  function countMentionRowsInDoc(doc) {
-    return countMentionRowsInElement(doc);
-  }
-
   const CHARACTER_LORE_OPTIONS = [
     ["relationships", "Relationships"],
     ["quests", "Quest descriptions"]
   ];
-
-  function recommendationKeysFromHtml(html) {
-    if (!html || !/custom-entry|<h[1-4]/i.test(html)) return null;
-    return recommendationKeys(new DOMParser().parseFromString(html, "text/html").body);
-  }
 
   // Module names and the menu from the English version of the same entry.
   // Rule sheets are English, so this makes the matching independent of the
@@ -611,29 +544,6 @@
       state.entryDataKey = key;
       return null;
     }
-  }
-
-  function menuFromBreadcrumb() {
-    // The editor exposes the category in the side menu, e.g.
-    // "Книги/Краткая история…".  Prefer it over page breadcrumbs.
-    const editorCategory = document.querySelector(
-      ".et-menu-type-value, [class*='menu-type-value']"
-    );
-    if (editorCategory) {
-      const value = (editorCategory.innerText || "").split("/")[0].trim();
-      if (value) {
-        const translated = translateMenu(value);
-        if (translated) return translated;
-      }
-    }
-    const crumb = document.querySelector("[class*='bread'], [class*='crumb']");
-    if (!crumb) return "";
-    const parts = (crumb.innerText || "")
-      .split("/")
-      .map((part) => part.trim())
-      .filter(Boolean)
-      .filter((part) => !/^home$/i.test(part));
-    return parts.length >= 2 ? translateMenu(parts[parts.length - 2]) : "";
   }
 
   function isEditorPage() {
@@ -879,58 +789,9 @@
     }
   }
 
-  // HoYoWiki's own limit for a module (reward_caps.json: per article, else
-  // per category and module name), shown as a note on its card.  Returns
-  // the matching row.
-  function setModuleCap(module, capsEntry, menuCaps) {
-    const entryRow =
-      capsEntry && capsEntry.modules
-        ? capsEntry.modules.find((row) => String(row[0]) === String(module.id))
-        : null;
-    const menuRow =
-      !entryRow && menuCaps.length
-        ? menuCaps.find((row) => normalise(row[1]) === normalise(module.title))
-        : null;
-    const [first, add, error, unpublished] = entryRow
-      ? entryRow.slice(2, 6)
-      : menuRow
-        ? menuRow.slice(3, 7)
-        : [];
-    module.cap = entryRow || menuRow ? { first, add, error, unpublished } : null;
-    return entryRow || menuRow || null;
-  }
-
   function analysePageUnsafe() {
     const entryId = entryIdFromUrl();
-    // The panel can be refreshed before the rule files finish loading (slow
-    // storage, an SPA switch, a retry after an error).  Treat missing data as
-    // empty instead of throwing a TypeError in the content script.
-    const caps = (state.data && state.data.caps) || {};
-    const capsEntry = entryId && caps.entries ? caps.entries[entryId] : null;
-    const englishRaw =
-      state.entryEnglish && state.entryEnglishKey === entryId
-        ? state.entryEnglish.menu
-        : "";
-    const englishMenu = englishRaw ? translateMenu(englishRaw) || englishRaw : "";
     const store = isEditorPage() ? editorStoreFor(entryId) : null;
-    const pageMenu = (store && store.page.menu_name) || "";
-    const detectedMenu =
-      (capsEntry && capsEntry.menu) ||
-      englishMenu ||
-      translateMenu(menuFromBreadcrumb()) ||
-      (pageMenu && (translateMenu(pageMenu) || pageMenu)) ||
-      "";
-    const menu = state.menuOverride || detectedMenu;
-    const menuCaps = (caps.menu_sections || []).filter((row) => row[0] === menu);
-    const edit = isEditMode();
-    const setMenu = (modules) => {
-      for (const module of modules) {
-        module.analysisMenu = menu;
-        for (const subsection of module.subsections || []) subsection.analysisMenu = menu;
-      }
-      return modules;
-    };
-
     // The page is read from the API, as the audit reads a revision: in the
     // editor the draft in the editor's store, else the published page.
     // Without it there is nothing to score: the rendered page is not read.
@@ -940,18 +801,23 @@
         ? state.entryData.page
         : null;
     const english = state.entryEnglish && state.entryEnglishKey === entryId ? state.entryEnglish : null;
-    const modules = page ? apiPageModules(page, english) : [];
-    for (const module of modules) setModuleCap(module, capsEntry, menuCaps);
-    return {
+    // The panel can be refreshed before the rule files finish loading (slow
+    // storage, an SPA switch, a retry after an error): no caps then.
+    const analysis = articleAnalysis({
       entryId,
-      title: (page && page.name) || (capsEntry && capsEntry.name) || document.title.replace(/\s*[-|].*$/, "") || "",
-      menu,
-      detectedMenu,
-      edit,
+      page,
+      english,
+      caps: state.data && state.data.caps,
+      pageMenu: (store && store.page.menu_name) || "",
+      breadcrumbMenu: () => menuFromBreadcrumb(document),
+      menuOverride: state.menuOverride
+    });
+    return {
+      ...analysis,
+      title: analysis.title || document.title.replace(/\s*[-|].*$/, "") || "",
+      edit: isEditMode(),
       // The article view asked the API and got no page.
       unavailable: !page && !isEditorPage() && Boolean(entryId) && state.entryDataKey === `${entryId}|${pageLang()}`,
-      modules: setMenu(modules),
-      capsEntry,
       url: location.href
     };
   }
@@ -1123,13 +989,6 @@
     get sectionChoices() { return state.sectionChoices; }
   };
 
-  // An article's description (Abstract, module 0) as module content.
-  function descContent(desc) {
-    const html = String(desc || "");
-    const text = html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
-    return { ...emptyContent(), text, rawLength: html.length, textLen: text.length };
-  }
-
   // The result carries `sectionFlags`: headings this revision has that the
   // rules did not recognise (see flagUnrecognizedSection).
   function computeEditorDelta() {
@@ -1274,67 +1133,6 @@
     return state.auditData;
   }
 
-  function htmlUnits(html) {
-    const doc = new DOMParser().parseFromString(html || "", "text/html");
-    const blocks = [...doc.querySelectorAll("p, h1, h2, h3, h4, li, td, th, div")]
-      .filter((element) => !element.querySelector("p, h1, h2, h3, h4, li, td, th, div"))
-      .map((element) => (element.textContent || "").replace(/\s+/g, " ").trim())
-      .filter(Boolean);
-    const media = mediaEntriesInElement(doc);
-    return {
-      text: (doc.body.textContent || "").replace(/\s+/g, " ").trim(),
-      mediaRich: media.rich,
-      mediaLink: media.link,
-      blocks,
-      // Pictures: <custom-image url> in the API's markup, <img src> elsewhere.
-      images: [...doc.querySelectorAll("img, custom-image")]
-        .map((image) => image.getAttribute("src") || image.getAttribute("url"))
-        .filter(Boolean),
-      entries: [...doc.querySelectorAll("custom-entry")].map((entry) => ({
-        name: entry.getAttribute("name") || "",
-        amount: entry.getAttribute("amount") || "",
-        epid: entry.getAttribute("epid") || ""
-      })),
-      headings: [...doc.querySelectorAll("h1,h2,h3,h4")]
-        .map((heading) => (heading.textContent || "").trim())
-        .filter(Boolean),
-      links: [...doc.querySelectorAll("a[href]")]
-        .map((link) => link.getAttribute("href"))
-        .filter((href) => href && !href.startsWith("#")),
-      videos: [...doc.querySelectorAll("iframe[src], video[src]")]
-        .map((node) => node.getAttribute("src"))
-        .filter(Boolean),
-      tables: doc.querySelectorAll("table").length,
-      linkedTables: linkedTableCount(doc),
-      linkedRows: linkedRowCount(doc),
-      rows: doc.querySelectorAll("tr").length,
-      dataRows: tableDataRows(doc),
-      relationshipRows: relationshipRowsInElement(doc),
-      mentionRows: countMentionRowsInDoc(doc)
-    };
-  }
-
-  // The API markup's sections (splitAtHeadings) with their units, for the
-  // content diff (sectionKey: English title and occurrence).
-  function htmlSections(html) {
-    const doc = new DOMParser().parseFromString(html || "", "text/html");
-    const split = splitAtHeadings(doc.body);
-    const sections = [];
-    for (const section of split) {
-      if (!section.title) continue;
-      const units = htmlUnits(sectionFragment(doc.body, split, section.index).innerHTML);
-      sections.push({
-        title: section.title,
-        titleEn: englishSectionName(section.title),
-        occurrence: section.occurrence,
-        ...units,
-        items: [],
-        textLen: units.text.length
-      });
-    }
-    return sections;
-  }
-
   function moduleKind(module) {
     const ids = (module.components || []).map((component) => component.component_id);
     if (ids.includes("gallery_character")) return "gallery";
@@ -1343,255 +1141,6 @@
     if (ids.includes("customize")) return "custom";
     if (ids.includes("voice") || ids.includes("story") || ids.includes("textual_research")) return "list";
     return "list";
-  }
-
-  // Visible text of a structured list item: every string, nested ones too,
-  // except ids, icons, pictures and links.  Some lists store entries as
-  // "$[{…}]$" strings (loot: drop_material).
-  const LIST_HIDDEN_FIELDS = /^(id|ep_?id|icon|icon_url|img|image|url|talent_img|artifactPos|amount|audios?|menu_?id)$/i;
-
-  function listItemText(item) {
-    const parts = [];
-    const visit = (value, field) => {
-      if (value == null || (field && LIST_HIDDEN_FIELDS.test(field))) return;
-      if (typeof value === "string") {
-        const embedded = value.match(/^\$(\[.*\])\$$/s);
-        if (embedded) {
-          try {
-            visit(JSON.parse(embedded[1]), "");
-            return;
-          } catch {}
-        }
-        if (/^(https?:)?\/\//i.test(value.trim())) return;
-        const text = plainText(value);
-        if (text) parts.push(text);
-        return;
-      }
-      if (Array.isArray(value)) {
-        value.forEach((entry) => visit(entry, ""));
-        return;
-      }
-      if (typeof value === "object") {
-        for (const [key, entry] of Object.entries(value)) visit(entry, key);
-      }
-    };
-    visit(item, "");
-    return parts.join(" ").replace(/\s+/g, " ").trim();
-  }
-
-  // What identifies a structured list item when two revisions are compared:
-  // every field except ids and pictures, keys in a fixed order.  The editor
-  // writes a fresh random id ("drop_material95052") on every save, and
-  // icons are re-uploaded; neither is a content change (Domain Trophies
-  // showed "15→15 (+15)" for an unchanged list).
-  const LIST_VOLATILE_FIELDS = /^(id|icon|icon_url|img|image|url|talent_img)$/i;
-
-  // Structured data as content, whatever form it is stored in: the API
-  // keeps an item as a "$[{…}]$" string, the editor parses it into an object
-  // (or a one-item array), numbers may be strings, ids and pictures change
-  // on every save.  Keys sorted; empty values dropped; lists flattened.
-  function canonicalData(value) {
-    if (typeof value === "string") {
-      const embedded = value.match(/^\$(\[.*\])\$$/s);
-      if (embedded) {
-        try {
-          return canonicalData(JSON.parse(embedded[1]));
-        } catch {}
-      }
-      return value;
-    }
-    if (typeof value === "number" || typeof value === "boolean") return String(value);
-    if (Array.isArray(value)) {
-      return value.flatMap((entry) => {
-        const item = canonicalData(entry);
-        return Array.isArray(item) ? item : [item];
-      });
-    }
-    if (value && typeof value === "object") {
-      const out = {};
-      for (const key of Object.keys(value).sort()) {
-        if (LIST_VOLATILE_FIELDS.test(key)) continue;
-        const item = canonicalData(value[key]);
-        if (item == null || item === "") continue;
-        out[key] = item;
-      }
-      return out;
-    }
-    return value;
-  }
-
-  function listItemIdentity(item) {
-    let value = canonicalData(item);
-    if (Array.isArray(value) && value.length === 1) value = value[0];
-    return typeof value === "string" ? value : JSON.stringify(value);
-  }
-
-  // The length of a component's data, independent of how it was serialised.
-  function payloadLength(component, payload) {
-    if (payload == null) return String(component.data || "").length;
-    if (typeof payload === "string") return payload.length;
-    const keys = Object.keys(payload);
-    if (keys.length === 1 && typeof payload.data === "string") return payload.data.length;
-    return JSON.stringify(canonicalData(payload)).length;
-  }
-
-  function extractContent(module) {
-    const content = emptyContent();
-    if (!module) return content;
-    // API markup is serialised differently from the editor DOM (entities,
-    // attribute order), so its raw length is comparable only with API
-    // markup.  See hasAnyDelta.  It is measured on the parsed payload: the
-    // published page and the editor's draft serialise the same data
-    // differently (escapes, key order).
-    content.source = "api";
-    const textParts = [];
-    for (const component of module.components || []) {
-      const payload = parseComponentData(component);
-      const dataLength = payloadLength(component, payload);
-      content.rawLength += dataLength;
-      if (!payload) continue;
-
-      if (component.component_id === "gallery_character") {
-        // The main picture is a gallery image too (the article view counts
-        // `pic` + the list: 11163 has 1 + 7 = 8).
-        if (payload.pic) content.images.push(payload.pic);
-        for (const item of payload.list || []) {
-          const entry = {
-            key: item.key || "",
-            img: item.img || "",
-            desc: plainText(item.imgDesc)
-          };
-          content.items.push(entry);
-          if (entry.img) content.images.push(entry.img);
-          if (entry.desc) {
-            textParts.push(entry.desc);
-            content.blocks.push(entry.desc);
-          }
-        }
-        continue;
-      }
-
-      if (component.component_id === "baseInfo") {
-        for (const item of payload.list || []) {
-          // An article card (Персонаж, Связанный предмет) is a "$[{…}]$"
-          // string in the API and an object in the editor: compared as
-          // content, read as its name (Travelers' Tales showed Attributes
-          // changed as soon as the editor opened).
-          const values = canonicalData(item.value || []);
-          content.items.push({
-            key: item.key || "",
-            value: JSON.stringify(values)
-          });
-          const valueText = (Array.isArray(values) ? values : [values])
-            .map((value) =>
-              typeof value === "string"
-                ? value.replace(/<[^>]*>/g, " ")
-                : String((value && (value.name || value.title)) || "")
-            )
-            .join(" ")
-            .replace(/\s+/g, " ")
-            .trim();
-          if (valueText) {
-            textParts.push(valueText);
-            content.blocks.push(valueText);
-          }
-        }
-        continue;
-      }
-
-      // An artifact set: one object per piece (flower_of_life, …), not a list.
-      if (component.component_id === "artifact_list" && !Array.isArray(payload.list)) {
-        for (const [key, piece] of Object.entries(payload)) {
-          if (!piece || typeof piece !== "object") continue;
-          content.items.push({ key, value: JSON.stringify(piece) });
-          const text = listItemText(piece);
-          if (!text) continue;
-          textParts.push(text);
-          content.blocks.push(text);
-        }
-        continue;
-      }
-
-      if (component.component_id === "video_collection") {
-        // The video module stores one group per section (Cameo, Animation, …)
-        // and several videos inside each group.  Count every video URL, not
-        // the group and not only the iframes the page happens to render.
-        for (const group of (payload.list || [])) {
-          for (const video of (group && group.videos) || []) {
-            const url = String((video && (video.url || video.src)) || "").trim();
-            if (url) content.videos.push(url);
-          }
-        }
-        continue;
-      }
-
-      if (typeof payload.data === "string" && payload.data) {
-        const units = htmlUnits(payload.data);
-        content.images.push(...units.images);
-        content.entries.push(...units.entries);
-        content.headings.push(...units.headings);
-        content.links.push(...units.links);
-        content.videos.push(...units.videos);
-        content.blocks.push(...units.blocks);
-        content.sections.push(...htmlSections(payload.data));
-        content.recommendations = recommendationKeysFromHtml(payload.data) || content.recommendations;
-        content.tables += units.tables;
-        content.linkedTables += units.linkedTables || 0;
-        content.linkedRows += units.linkedRows || 0;
-        content.rows += units.rows;
-        content.dataRows += units.dataRows || 0;
-        content.relationshipRows += units.relationshipRows || 0;
-        content.mediaRich += units.mediaRich || 0;
-        content.mediaLink += units.mediaLink || 0;
-        if (/mention|упоминан/i.test(module.name || "")) {
-          content.mentionRows += units.mentionRows;
-        }
-        if (units.text) textParts.push(units.text);
-        continue;
-      }
-
-      if (Array.isArray(payload.list)) {
-        if (component.component_id === "textual_research") {
-          content.additionalEntries = payload.list.length;
-          // Compare visible text only: re-uploaded images and <p>/<br>
-          // formatting are not content changes.
-          for (const item of payload.list) {
-            const title = plainText(item.title || item.name || "");
-            const desc = plainText(item.desc || item.text || item.content || "");
-            content.items.push({ key: title, value: desc });
-            if (title) textParts.push(title);
-            if (desc) {
-              textParts.push(desc);
-              content.blocks.push(desc);
-            }
-          }
-          continue;
-        }
-        // Structured lists (ascension, talents, constellations, stories,
-        // voice-over, loot…) keep their visible text in nested fields.
-        // Without it a filled list looked empty to the audit and paid nothing.
-        // Measured without ids and pictures too: the raw length catches
-        // formatting changes, but here it changed with every fresh id.
-        content.rawLength -= dataLength;
-        for (const item of payload.list) {
-          const value = listItemIdentity(item);
-          content.rawLength += value.length;
-          content.items.push({
-            key: (item && typeof item === "object" && item.key) || "",
-            value
-          });
-          const text = listItemText(item);
-          if (!text) continue;
-          textParts.push(text);
-          content.blocks.push(text);
-        }
-      }
-    }
-    content.imageCount = content.images.length;
-    content.videoCount = content.videos.length;
-    content.text = textParts.join(" ").replace(/\s+/g, " ").trim();
-    content.textLen = content.text.length;
-    return content;
   }
 
   function sectionKey(section) {
@@ -1690,104 +1239,6 @@
         ? "Abstract"
         : t("audit.module", "Модуль"))
     );
-  }
-
-  function scoringModuleFromApi(apiModule, { key, id, title, titleEn, content }) {
-    const moduleContent = content || (apiModule ? extractContent(apiModule) : emptyContent());
-    const subsections = [];
-    for (const component of (apiModule && apiModule.components) || []) {
-      const payload = parseComponentData(component);
-      if (!payload || typeof payload.data !== "string" || !payload.data) continue;
-      const doc = new DOMParser().parseFromString(payload.data, "text/html");
-      subsections.push(...buildSubsections(doc.body, key));
-    }
-    const element = apiModuleElement(apiModule);
-    const headings = moduleContent.headings || [];
-    return {
-      key,
-      id,
-      title,
-      titleEn,
-      components: (apiModule && apiModule.components) || [],
-      element,
-      content: moduleContent,
-      subsections,
-      headings,
-      headingCount: headings.length,
-      relationshipRows: moduleContent.relationshipRows || 0,
-      tables: moduleContent.tables || 0,
-      linkedTables: moduleContent.linkedTables || 0,
-      linkedRows: moduleContent.linkedRows || 0,
-      dataRows: moduleContent.dataRows || 0,
-      rows: moduleContent.rows || 0,
-      textLength: (moduleContent.text || "").length,
-      images: (moduleContent.images || []).length,
-      // Animations are paid per GIF (Wildlife, Enemies).
-      gifs: (moduleContent.images || []).filter((url) => /\.gif(?:[?#]|$)/i.test(String((url && (url.url || url.src)) || url || ""))).length,
-      galleryItems: (moduleContent.items || []).length,
-      mediaRich: moduleContent.mediaRich || 0,
-      mediaLink: moduleContent.mediaLink || 0,
-      videos: moduleContent.videoCount || (moduleContent.videos || []).length,
-      mentionRows: moduleContent.mentionRows || 0,
-      additionalEntries: moduleContent.additionalEntries || 0,
-      recommendations: moduleContent.recommendations || null,
-      skills: apiModule && (apiModule.components || []).some((item) => item.component_id === "talent")
-        ? (moduleContent.items || []).length
-        : 0,
-      sections: headings.length,
-      signature: "",
-      abstract: String(id) === "0"
-    };
-  }
-
-  // An API page (the published page, or a revision in the audit) as the
-  // modules the scorer and the panel read: the description as the Abstract
-  // (id 0), then every module, named in English as everywhere else.
-  // The Abstract's filters and icon, which live outside its text: a change
-  // there is an Abstract change too (owner, 2026-12-05).
-  function pageSignature(page) {
-    const filters = [];
-    for (const [key, group] of Object.entries((page && page.filter_values) || {})) {
-      const types = (group && group.value_types) || [];
-      const values = types.length
-        ? types.map((type) => String((type && (type.id || type.value)) || ""))
-        : ((group && group.values) || []).map(String);
-      for (const value of values) if (value) filters.push(`${key}=${value}`);
-    }
-    return JSON.stringify([filters.sort(), String((page && page.icon_url) || "")]);
-  }
-
-  function apiPageModules(page, english) {
-    const modules = [];
-    const desc = descContent(page.desc);
-    if (desc.text) {
-      modules.push({
-        ...scoringModuleFromApi(null, { key: "0", id: "0", title: "Abstract", titleEn: "Icons & Description", content: desc }),
-        abstract: true,
-        signature: pageSignature(page)
-      });
-    }
-    for (const apiModule of page.modules || []) {
-      const id = String(apiModule.id);
-      const title = String(apiModule.name || "").trim() || `${t("audit.module", "Модуль")} ${id}`;
-      const englishName = english ? englishReferenceForModule({ id, title }, english).name : "";
-      const component = ((apiModule.components || [])[0] || {}).component_id || "";
-      const module = scoringModuleFromApi(apiModule, {
-        key: id,
-        id,
-        title,
-        titleEn: moduleEnglishTitle(title, component, englishName)
-      });
-      // Free-form markup, which the lore and relationship counters read.
-      const html = (apiModule.components || [])
-        .filter((item) => item.component_id === "customize")
-        .map((item) => (parseComponentData(item) || {}).data)
-        .filter((data) => typeof data === "string")
-        .join("");
-      if (html) module.customHtml = html;
-      modules.push(module);
-    }
-    return modules;
   }
 
   // The editor's base for `module`: the old revision, section by section.
@@ -2333,40 +1784,9 @@
     return state.specialLoreAuto === true;
   }
 
-  // Modules that are only known from the wiki database (or a leftover
-  // placeholder) must not be displayed as if they exist in the article.
-  // A module is present when it has real content or a paid row.
-  function moduleIsPresent(module, rows, min) {
-    if (!module) return false;
-    if (rows && rows.length) return true;
-    if (Number(min) > 0) return true;
-    return moduleHasContent(module);
-  }
-
-  function isAttributesTitle(...titles) {
-    return titles.some((title) =>
-      /^(attributes|характеристики|атрибуты)$/i.test(String(title || "").trim())
-    );
-  }
-
   // Domain type from the page JSON (the Type filter id is the same in every
   // language); the Attributes text is only a fallback for an article that
   // has no published page yet.  Unknown type: "" (Trials show a range).
-  function domainTypeForAnalysis(analysis) {
-    for (const page of [
-      state.entryData && state.entryData.page,
-      state.entryEnglish && state.entryEnglish.page
-    ]) {
-      const type = DOMAIN.typeFromPage(page);
-      if (type) return type;
-    }
-    const text = ((analysis && analysis.modules) || [])
-      .filter((module) => isAttributesTitle(module.titleEn, module.title))
-      .map((module) => (module.content && module.content.text) || "")
-      .join("\n");
-    return DOMAIN.typeFromText(text);
-  }
-
   function domainTypeForPage(...pages) {
     for (const page of pages) {
       const type = DOMAIN.typeFromPage(page);
@@ -2397,18 +1817,7 @@
   }
 
   function currentRewardFilterIds() {
-    const pages = filterPages();
-    const ids = new Set();
-    for (const page of pages) {
-      const filters = page && page.filter_values;
-      if (!filters) continue;
-      for (const group of Object.values(filters)) {
-        for (const type of (group && group.value_types) || []) {
-          if (type && type.id != null) ids.add(String(type.id));
-        }
-      }
-    }
-    return ids;
+    return filterIdsOf(filterPages());
   }
 
   // Picker options for an unrecognised heading: the kinds resourcesRows pays.
@@ -2441,55 +1850,6 @@
     ["rewards", "Rewards"]
   ];
 
-  // ------------------------------------------------------------------ //
-  // Modules scored from their markup: one rule function per kind gives the
-  // rows of a module state.  The article view pays the rows of the page; the
-  // editor and the audit score the old and the new state with the same
-  // function and pay what each row group gained (markupEditRows).  Adding a
-  // category here is how its article view, editor and audit stay in step.
-  // ------------------------------------------------------------------ //
-
-  // Teyvat Dictionary → Definitions → Locations (filter "Название места"):
-  // a module of location tables is the Overview even under another title,
-  // and a place Overview is paid as one unit (no Related Items on top).
-  // Every Overview pays 20 / 10 per functional row (the 100–200 size tiers
-  // are cancelled).  Read from the page by placeNameFilterState(), once per
-  // scoring run (pageScoringEnv).
-  const PLACE_NAME_FILTERS = new Set([
-    "название места",
-    "place name",
-    "place names",
-    "location",
-    "locations"
-  ]);
-
-  function pageHasPlaceNameFilter(page) {
-    const filters = page && page.filter_values;
-    if (!filters) return false;
-    for (const group of Object.values(filters)) {
-      for (const type of (group && group.value_types) || []) {
-        if (!type) continue;
-        if (String(type.mi18n_key || "") === "filter_3022") return true;
-        if (PLACE_NAME_FILTERS.has(String(type.value || "").trim().toLowerCase())) {
-          return true;
-        }
-      }
-    }
-    return false;
-  }
-
-  function documentShowsPlaceNameFilter(doc) {
-    if (!doc) return false;
-    for (const node of doc.querySelectorAll(
-      ".detail-header-common-tag .c-entry-tag-item, .c-entry-tag-item, [class*='entry-tag-item']"
-    )) {
-      if (PLACE_NAME_FILTERS.has((node.textContent || "").trim().toLowerCase())) {
-        return true;
-      }
-    }
-    return false;
-  }
-
   function domShowsPlaceNameFilter() {
     if (documentShowsPlaceNameFilter(document)) return true;
     // The editor does not render the article tags; its "Preview" iframe does.
@@ -2504,55 +1864,13 @@
     return false;
   }
 
-  function pageHasOtherFilter(page) {
-    const filters = page && page.filter_values;
-    if (!filters) return false;
-    for (const group of Object.values(filters)) {
-      for (const type of (group && group.value_types) || []) {
-        if (!type) continue;
-        const key = String(type.mi18n_key || "").trim();
-        const value = String(type.value || "").trim();
-        if (!key && !value) continue;
-        if (key === "filter_3022") continue;
-        if (PLACE_NAME_FILTERS.has(value.toLowerCase())) continue;
-        return true;
-      }
-    }
-    return false;
-  }
-
   function placeNameFilterState() {
-    const pages = filterPages();
-    let known = false;
-    let other = false;
-    for (const page of pages) {
-      if (!page || !page.filter_values) continue;
-      known = true;
-      if (pageHasPlaceNameFilter(page)) return "yes";
-      if (pageHasOtherFilter(page)) other = true;
-    }
-    // The article header is authoritative: the API often returns empty filters
-    // for the English version of a place article, while the page still shows
-    // the "Locations" tag.
-    if (domShowsPlaceNameFilter()) return "yes";
-    // A known non-place filter never uses the place rate.  In the editor the
-    // empty published filters are not proof (the draft filter is hidden), so
-    // there the structure decides.
-    if (known && other) return "no";
-    // In the audit and the editor the filters can be empty while the article is
-    // still a place (the English audit page only has the tag inside its entry
-    // iframe, which may not be ready yet), so the structure decides there.
-    if (known && !isEditorPage() && !auditIdFromUrl()) return "no";
-    return "unknown";
+    return placeNameState(filterPages(), domShowsPlaceNameFilter, !isEditorPage() && !auditIdFromUrl());
   }
 
   // The result carries `sectionFlags`: headings this revision has that the
   // rules did not recognise (see flagUnrecognizedSection).
   function computeAnalysis() {
-    return collectSectionFlags(computeAnalysisScored);
-  }
-
-  function computeAnalysisScored() {
     const analysis = state.analysis;
     if (!analysis) return null;
     const mode = MODES[state.mode] || MODES.first;
@@ -2567,40 +1885,22 @@
         .join("\n")
     );
     if (quoteWarning) warnings.push(quoteWarning);
-
-    // The article as it is, measured against nothing: a first fill.
-    const entries = analysis.modules.map((module) => {
-      const included = state.include[module.key] !== false;
-      const paid = included && !editorStaffModule(module) && moduleHasContent(module);
-      return {
-        module,
-        base: emptyScoringBase(),
-        unpaid: !paid,
-        // The error-correction mode pays every module a flat 10.
-        hold: paid && !mode.useRules ? setItemRows({ delta: null }, [decidedRow(module, "base.errorMode", "mode-fixed", mode.label, 1)]) : null
-      };
-    });
-    const result = scoreArticle({
+    const view = articleView({
       env: pageScoringEnv(),
-      menu: analysis.menu,
-      modules: analysis.modules,
-      entries,
+      analysis,
       checklist,
+      include: state.include,
+      mode,
       specialLore: isSpecialLoreAuthor(),
-      firstFill: true,
-      domainType: analysis.menu === "Domain" ? domainTypeForAnalysis(analysis) : ""
+      isStaff: editorStaffModule,
+      pages: [state.entryData && state.entryData.page, state.entryEnglish && state.entryEnglish.page]
     });
-    const modules = result.modules.filter((item) =>
-      result.wholeArticle ? item.checklist : moduleIsPresent(item.module, item.rows, item.min)
-    );
-    for (const item of modules) item.included = state.include[item.module.key] !== false;
     return {
-      ...result,
+      ...view,
       analysis,
       mode,
       checklist,
-      modules,
-      warnings: [...warnings, ...result.warnings]
+      warnings: [...warnings, ...view.warnings]
     };
   }
 
@@ -2823,9 +2123,7 @@
     const translated = state.translation[module && module.key] === true;
     // A module marked as a translation is paid by its localization value
     // automatically; the writer never edits the reward by hand.
-    const points =
-      translated && computed.localization ? computed.localization : computed.reward;
-    const loc = computed.localization || { min: 0, max: 0 };
+    const { name, points, loc } = rowFigures(rule, computed, translated);
     const locText =
       !translated && (loc.min || loc.max)
         ? `<span class="hwgc-rw-loc" data-rw-loc="${escapeAttr(key)}" title="${escapeAttr(t("res.localization", "Локализация"))}">${fmtRange(
@@ -2854,7 +2152,7 @@
     return `
       <div class="hwgc-rw-rule" data-rw-row="${escapeAttr(key)}" ${dataValues} title="${escapeAttr(why)}">
         <div class="hwgc-rw-rule-main">
-          <span class="hwgc-rw-rule-name">${escapeHtml((rule.sections || []).join(" / ") || rule.heading || rule.id)}</span>
+          <span class="hwgc-rw-rule-name">${escapeHtml(name)}</span>
           <span class="hwgc-rw-rate" data-rw-rate="${escapeAttr(key)}">${escapeHtml(rateLabel(rule, key))}${tierControl(rule, key, quantity)}</span>
         </div>
         ${selectedVariantControl(rule, key)}
