@@ -1,9 +1,7 @@
 import assert from "node:assert/strict";
-import { launchExtension } from "./helpers/extension.mjs";
-import { openEditor, routeEditor, setModuleHtml } from "./helpers/editor-page.mjs";
+import { nodeContext, openEditor, readReward, routeEditor, setModuleHtml } from "./helpers/node-editor.mjs";
 
 const entryId = "900952";
-
 
 const apiPage = {
   id: entryId,
@@ -20,39 +18,17 @@ const apiPage = {
   ]
 };
 
-const { context, worker } = await launchExtension({
-  name: "editor-preview-filter",
-  settings: { autoCheck: false, grammar: false, spelling: false, terms: false }
-});
+const context = nodeContext();
 await context.addCookies([
   { name: "mi18nLang", value: "ru-ru", domain: ".hoyolab.com", path: "/" }
 ]);
-
 
 // The "Locations" filter is set in the editor's header (not yet published).
 const LOCATIONS = { place: { value_types: [{ id: "3022", mi18n_key: "filter_3022", value: "Locations" }] } };
 await routeEditor(context, { draft: () => ({ ...apiPage, filter_values: LOCATIONS }), published: () => apiPage });
 const { page, errors } = await openEditor(context, entryId);
 
-const read = () =>
-  page.evaluate(() => {
-    const root = document.querySelector("#hwgc-root").shadowRoot;
-    const number = (value) => Number(value) || 0;
-    const totals = [...root.querySelectorAll(".hwgc-rw-total")].map((node) => ({
-      cls: node.className,
-      value: number(node.getAttribute("data-rw-min"))
-    }));
-    return {
-      original: (totals.find((t) => !/\bloc\b/.test(t.cls)) || {}).value || 0,
-      localization: (totals.find((t) => /\bloc\b/.test(t.cls)) || {}).value || 0,
-      rows: [...root.querySelectorAll(".hwgc-rw-rule")].map((row) => ({
-        name: row.querySelector(".hwgc-rw-rule-name")?.innerText || "",
-        qty: row.getAttribute("data-rw-qty"),
-        points: number(row.getAttribute("data-rw-min")),
-        loc: number(row.getAttribute("data-rw-loc-min"))
-      }))
-    };
-  });
+const read = () => readReward(page);
 
 assert.equal((await read()).original, 0, "до правки награда должна быть 0");
 
@@ -75,7 +51,7 @@ assert.equal(
   `локализация одной таблички должна быть 10: ${result.localization}`
 );
 assert.ok(
-  result.rows.some((row) => /Overview/i.test(row.name) && row.qty === "1"),
+  result.rows.some((row) => /Overview/i.test(row.name) && row.qty === 1),
   `нет строки Overview: ${JSON.stringify(result.rows)}`
 );
 assert.deepEqual(errors, [], `ошибки страницы: ${errors.join("; ")}`);

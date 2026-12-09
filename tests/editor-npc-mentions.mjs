@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
-import { launchExtension } from "./helpers/extension.mjs";
-import { openEditor, routeEditor, setModuleHtml } from "./helpers/editor-page.mjs";
+import { nodeContext, openEditor, panelRead, readReward, routeEditor, setModuleHtml } from "./helpers/node-editor.mjs";
 
 const entryId = "900913";
 
@@ -12,7 +11,6 @@ const mentionsHtml = `
     </td></tr>
     <tr><td id="mention-text">Разговор о прошлом Анастасии. Рэйндоттир: Небесный порядок стёр из твоей памяти лишь третьего Сошедшего.</td></tr>
   </tbody></table>`;
-
 
 const apiPage = {
   id: entryId,
@@ -29,33 +27,14 @@ const apiPage = {
   ]
 };
 
-const { context, worker } = await launchExtension({
-  name: "npc-mentions",
-  settings: { autoCheck: false, grammar: false, spelling: false, terms: false }
-});
+const context = nodeContext();
 await context.addCookies([{ name: "mi18nLang", value: "ru-ru", domain: ".hoyolab.com", path: "/" }]);
 
 await routeEditor(context, { draft: () => apiPage, published: () => apiPage });
 const { page, errors: errors } = await openEditor(context, entryId);
 
 const read = () =>
-  page.evaluate(() => {
-    const root = document.querySelector("#hwgc-root").shadowRoot;
-    const number = (value) => Number(value) || 0;
-    const totals = [...root.querySelectorAll(".hwgc-rw-total")].map((node) => ({
-      cls: node.className,
-      value: number(node.getAttribute("data-rw-min"))
-    }));
-    return {
-      original: (totals.find((t) => !/\bloc\b/.test(t.cls)) || {}).value || 0,
-      localization: (totals.find((t) => /\bloc\b/.test(t.cls)) || {}).value || 0,
-      rows: [...root.querySelectorAll(".hwgc-rw-rule")].map((row) => ({
-        name: row.querySelector(".hwgc-rw-rule-name")?.innerText || "",
-        points: number(row.getAttribute("data-rw-min")),
-        loc: number(row.getAttribute("data-rw-loc-min"))
-      }))
-    };
-  });
+  panelRead(page);
 
 assert.equal((await read()).original, 0, "before editing the reward must be 0");
 

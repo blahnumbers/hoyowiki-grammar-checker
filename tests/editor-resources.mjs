@@ -1,8 +1,7 @@
 import assert from "node:assert/strict";
 import os from "node:os";
 import path from "node:path";
-import { launchExtension } from "./helpers/extension.mjs";
-import { openEditor, routeEditor, setModuleHtml } from "./helpers/editor-page.mjs";
+import { nodeContext, openEditor, panelRead, readReward, routeEditor, setModuleHtml } from "./helpers/node-editor.mjs";
 
 const entryId = "900005";
 
@@ -12,7 +11,6 @@ const table = (rows) =>
     (_, index) => `<tr><td>Предмет ${index + 1}</td><td>${index + 1}</td></tr>`
   ).join("")}</tbody></table>`;
 const oldProps = `<h3>Получение</h3>${table(2)}<h3>Ковка</h3>${table(3)}`;
-
 
 const apiPage = {
   id: entryId,
@@ -34,33 +32,16 @@ const apiPage = {
   ]
 };
 
-const { context, worker } = await launchExtension({
-  name: "editor-resources",
-  settings: { autoCheck: false, grammar: false, spelling: false, terms: false }
-});
+const context = nodeContext();
 await context.addCookies([
   { name: "mi18nLang", value: "ru-ru", domain: ".hoyolab.com", path: "/" }
 ]);
-
 
 await routeEditor(context, { draft: () => apiPage, published: () => apiPage });
 const { page, errors: pageErrors } = await openEditor(context, entryId);
 
 const read = () =>
-  page.evaluate(() => {
-    const root = document.querySelector("#hwgc-root").shadowRoot;
-    return {
-      total: root.querySelector(".hwgc-rw-total")?.getAttribute("data-rw-min"),
-      modules: [...root.querySelectorAll(".hwgc-rw-mod")].map((card) => ({
-        title: card.querySelector(".hwgc-rw-mod-title")?.innerText || "",
-        rows: [...card.querySelectorAll(".hwgc-rw-rule")].map((row) => ({
-          name: row.querySelector(".hwgc-rw-rule-name")?.innerText || "",
-          points: row.getAttribute("data-rw-min"),
-          loc: row.getAttribute("data-rw-loc-min")
-        }))
-      }))
-    };
-  });
+  panelRead(page);
 const number = (value) => Number(value) || 0;
 
 const confirmProps = (html) =>
@@ -75,7 +56,6 @@ assert.equal(number(before.total), 0, `до правки награда долж
 // A second forging table: the article view's rate for it, 50 / 40.  The
 // sections that were already there are not paid again.
 await confirmProps(`<h3>Получение</h3>${table(2)}<h3>Ковка</h3>${table(3)}${table(2)}`);
-await page.waitForTimeout(2200);
 const forging = await read();
 console.log("FORGING", JSON.stringify(forging));
 assert.equal(sum(props(forging).rows, "points"), 50, `вторая таблица ковки = 50: ${JSON.stringify(props(forging))}`);
@@ -85,7 +65,6 @@ assert.equal(sum(props(forging).rows, "loc"), 40, `вторая таблица �
 await confirmProps(
   `<h3>Получение</h3>${table(2)}<h3>Ковка</h3>${table(3)}${table(2)}<h3>Использование</h3>${table(1)}`
 );
-await page.waitForTimeout(2200);
 const usage = await read();
 console.log("USAGE", JSON.stringify(usage));
 assert.equal(sum(props(usage).rows, "points"), 70, `ковка 50 + использование 20: ${JSON.stringify(props(usage))}`);
@@ -96,7 +75,6 @@ assert.equal(sum(props(usage).rows, "loc"), 50, `локализация 40 + 10:
 await confirmProps(
   `<h3>Получение</h3>${table(2).replace("Предмет 1", "Предмет один")}<h3>Ковка</h3>${table(3)}${table(2)}<h3>Использование</h3>${table(1)}`
 );
-await page.waitForTimeout(2200);
 const fix = await read();
 console.log("FIX", JSON.stringify(fix));
 assert.equal(number(fix.total), 70, `правка в таблице ничего не добавляет: ${JSON.stringify(fix)}`);

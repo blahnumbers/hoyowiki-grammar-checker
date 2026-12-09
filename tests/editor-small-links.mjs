@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
-import { launchExtension } from "./helpers/extension.mjs";
-import { openEditor, routeEditor, setModuleHtml } from "./helpers/editor-page.mjs";
+import { nodeContext, openEditor, panelRead, readReward, routeEditor, setModuleHtml } from "./helpers/node-editor.mjs";
 
 const entryId = "900501";
 
@@ -12,7 +11,6 @@ const rows = (count) =>
     )
     .join("");
 const mentionsHtml = `<table><tbody>${rows(8)}</tbody></table>`;
-
 
 const apiPage = {
   id: entryId,
@@ -29,27 +27,13 @@ const apiPage = {
   ]
 };
 
-const { context, worker } = await launchExtension({
-  name: "editor-small-links",
-  settings: { autoCheck: false, grammar: false, spelling: false, terms: false }
-});
-
+const context = nodeContext();
 
 await routeEditor(context, { draft: () => apiPage, published: () => apiPage });
 const { page, errors: pageErrors } = await openEditor(context, entryId);
 
 const read = () =>
-  page.evaluate(() => {
-    const root = document.querySelector("#hwgc-root").shadowRoot;
-    return {
-      total: root.querySelector(".hwgc-rw-total")?.getAttribute("data-rw-min"),
-      rows: [...root.querySelectorAll(".hwgc-rw-rule")].map((row) => ({
-        name: row.querySelector(".hwgc-rw-rule-name")?.innerText || "",
-        qty: row.getAttribute("data-rw-qty"),
-        points: row.getAttribute("data-rw-min")
-      }))
-    };
-  });
+  panelRead(page);
 const number = (value) => Number(value) || 0;
 
 const before = await read();
@@ -60,15 +44,6 @@ const newRows = [0, 1]
   .map((index) => `<tr><td><custom-entry name="Новая связь ${index + 1}" epid="${100 + index}" amount="0"></custom-entry></td></tr>`)
   .join("");
 await setModuleHtml(page, "93", `<table><tbody>${rows(8)}${newRows}</tbody></table>`);
-
-await page.waitForFunction(
-  () => {
-    const root = document.querySelector("#hwgc-root")?.shadowRoot;
-    const total = root?.querySelector(".hwgc-rw-total")?.getAttribute("data-rw-min");
-    return Number(total) > 0;
-  },
-  { timeout: 8000 }
-);
 
 const after = await read();
 console.log("BEFORE", JSON.stringify(before));

@@ -11,8 +11,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { launchExtension } from "./helpers/extension.mjs";
-import { openEditor, routeEditor, setModuleHtml } from "./helpers/editor-page.mjs";
+import { nodeContext, openEditor, panelRead, readReward, routeEditor, setModuleHtml } from "./helpers/node-editor.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const fixture = JSON.parse(fs.readFileSync(path.join(__dirname, "golden", "fixtures", "6998-ru-ru.json"), "utf8"));
@@ -39,10 +38,7 @@ const starsSection =
   `<tr><td><p>5★</p></td><td><p>${card("Ситлали")}</p></td></tr>` +
   "</tbody></table>";
 
-const { context } = await launchExtension({
-  name: "editor-geography",
-  settings: { autoCheck: false, grammar: false, spelling: false, terms: false }
-});
+const context = nodeContext();
 await context.addCookies([{ name: "mi18nLang", value: "ru-ru", domain: ".hoyolab.com", path: "/" }]);
 await routeEditor(context, {
   draft: () => apiPage,
@@ -51,17 +47,7 @@ await routeEditor(context, {
 const { page, errors: pageErrors } = await openEditor(context, entryId);
 
 const read = () =>
-  page.evaluate(() => {
-    const root = document.querySelector("#hwgc-root").shadowRoot;
-    return {
-      total: Number(root.querySelector(".hwgc-rw-total.orig")?.getAttribute("data-rw-min")) || 0,
-      loc: Number(root.querySelector(".hwgc-rw-total.loc")?.getAttribute("data-rw-min")) || 0,
-      rows: [...root.querySelectorAll(".hwgc-rw-rule")].map((row) => ({
-        name: row.querySelector(".hwgc-rw-rule-name")?.innerText || "",
-        points: Number(row.getAttribute("data-rw-min")) || 0
-      }))
-    };
-  });
+  panelRead(page);
 const confirm = async (html) => {
   await setModuleHtml(page, "80", html);
   return read();

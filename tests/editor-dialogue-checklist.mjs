@@ -1,9 +1,7 @@
 import assert from "node:assert/strict";
-import { launchExtension } from "./helpers/extension.mjs";
-import { openEditor, routeEditor, setModuleHtml } from "./helpers/editor-page.mjs";
+import { nodeContext, openEditor, panelRead, readReward, routeEditor, setModuleHtml } from "./helpers/node-editor.mjs";
 
 const entryId = "6404"; // Archon Quest with dialogue = 120 in the check list.
-
 
 const apiPage = {
   id: entryId,
@@ -27,11 +25,7 @@ const apiPage = {
   ]
 };
 
-const { context, worker } = await launchExtension({
-  name: "dialogue-checklist",
-  settings: { autoCheck: false, grammar: false, spelling: false, terms: false }
-});
-
+const context = nodeContext();
 
 await routeEditor(context, { draft: () => apiPage, published: () => apiPage });
 const { page, errors: pageErrors } = await openEditor(context, entryId);
@@ -43,26 +37,7 @@ await setModuleHtml(
   `<table><tbody>${lines.map((line) => `<tr><td>Паймон: ${line}</td></tr>`).join("")}</tbody></table>`
 );
 
-await page.waitForFunction(
-  () => {
-    const root = document.querySelector("#hwgc-root")?.shadowRoot;
-    const total = root?.querySelector(".hwgc-rw-total")?.getAttribute("data-rw-min");
-    return Number(total) > 0;
-  },
-  { timeout: 8000 }
-);
-await page.waitForTimeout(1200);
-
-const result = await page.evaluate(() => {
-  const root = document.querySelector("#hwgc-root").shadowRoot;
-  return {
-    total: root.querySelector(".hwgc-rw-total")?.getAttribute("data-rw-min"),
-    rows: [...root.querySelectorAll(".hwgc-rw-rule")].map((row) => ({
-      name: row.querySelector(".hwgc-rw-rule-name")?.innerText || "",
-      points: row.getAttribute("data-rw-min")
-    }))
-  };
-});
+const result = await panelRead(page);
 console.log("RESULT", JSON.stringify(result));
 const number = (value) => Number(value) || 0;
 

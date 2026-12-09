@@ -150,26 +150,63 @@ export async function setModuleData(page, moduleId, componentId, payload, name =
 export const setModuleHtml = (page, moduleId, html, name = "") =>
   setModuleData(page, moduleId, "customize", { data: html }, name);
 
-/** The panel's totals and rows, as readReward reads them in the browser. */
+/**
+ * The panel's totals and rows, as readReward reads them in the browser,
+ * and more of what the panel shows: each row's module, quantity and rule
+ * id, the module cards, and the unrecognised headings (the picker).
+ */
 export async function readReward(page) {
   const view = page.score();
   const { core } = coreWindow(page.lang);
-  if (!view) return { original: 0, localization: 0, rows: [], text: "" };
+  if (!view) return { original: 0, localization: 0, rows: [], modules: [], flags: [], text: "" };
+  const number = (value) => Number(value) || 0;
   const rows = [];
+  const modules = [];
   const lines = [...(view.warnings || [])];
-  for (const flag of view.sectionFlags || []) lines.push(`«${flag.title}»${flag.module ? ` (${flag.module})` : ""}`);
+  const flags = (view.sectionFlags || []).map((flag) => ({ key: flag.key, title: flag.title, module: flag.module || "" }));
+  for (const flag of flags) lines.push(`«${flag.title}»${flag.module ? ` (${flag.module})` : ""}`);
   for (const item of view.modules) {
-    lines.push(String(item.module.title || ""));
+    const title = String(item.module.title || "").trim();
+    const card = { title, rows: [] };
+    lines.push(title);
     for (const row of item.rows) {
       const figures = core.rowFigures(row.rule, row, false);
-      rows.push({ name: String(figures.name || ""), points: Number(figures.points.min) || 0, loc: Number(figures.loc.min) || 0 });
-      lines.push(String(figures.name || ""));
+      const shown = {
+        module: title,
+        name: String(figures.name || "").trim(),
+        ruleId: row.rule && row.rule.id != null ? String(row.rule.id) : "",
+        qty: number(row.quantity),
+        points: number(figures.points.min),
+        max: number(figures.points.max),
+        loc: number(figures.loc.min),
+        locMax: number(figures.loc.max)
+      };
+      rows.push(shown);
+      card.rows.push(shown);
+      lines.push(shown.name);
     }
+    modules.push(card);
   }
   return {
-    original: Number(view.anyTranslation ? view.mixedMin : view.totalMin) || 0,
-    localization: Number(view.localizationMin) || 0,
+    original: number(view.anyTranslation ? view.mixedMin : view.totalMin),
+    localization: number(view.localizationMin),
     rows,
+    modules,
+    flags,
     text: lines.join("\n")
+  };
+}
+
+/**
+ * What the browser tests read from the panel by hand (page.evaluate over
+ * .hwgc-rw-total and .hwgc-rw-rule), in one object: the totals under both
+ * names they use, and readReward's rows (numbers, not attribute strings).
+ */
+export async function panelRead(page) {
+  const reward = await readReward(page);
+  return {
+    ...reward,
+    total: reward.original,
+    loc: reward.localization
   };
 }

@@ -1,9 +1,7 @@
 import assert from "node:assert/strict";
-import { launchExtension } from "./helpers/extension.mjs";
-import { openEditor, routeEditor, setModuleHtml } from "./helpers/editor-page.mjs";
+import { nodeContext, openEditor, readReward, routeEditor, setModuleHtml } from "./helpers/node-editor.mjs";
 
 const entryId = "900402";
-
 
 const apiPage = {
   id: entryId,
@@ -21,41 +19,21 @@ const apiPage = {
   ]
 };
 
-const { context, worker } = await launchExtension({
-  name: "editor-echo",
-  settings: { autoCheck: false, grammar: false, spelling: false, terms: false }
-});
-
+const context = nodeContext();
 
 await routeEditor(context, { draft: () => apiPage, published: () => apiPage });
 const { page, errors: pageErrors } = await openEditor(context, entryId);
 
-const read = () =>
-  page.evaluate(() => {
-    const root = document.querySelector("#hwgc-root").shadowRoot;
-    return {
-      total: root.querySelector(".hwgc-rw-total")?.getAttribute("data-rw-min"),
-      rows: [...root.querySelectorAll(".hwgc-rw-rule")].map((row) => ({
-        name: row.querySelector(".hwgc-rw-rule-name")?.innerText || "",
-        points: row.getAttribute("data-rw-min")
-      }))
-    };
-  });
+const read = async () => {
+  const reward = await readReward(page);
+  return { total: reward.original, rows: reward.rows };
+};
 const number = (value) => Number(value) || 0;
 
 const before = await read();
 assert.equal(number(before.total), 0, `до изменений награда должна быть 0: ${before.total}`);
 
 await setModuleHtml(page, "10179", "<p>Новое описание испытания, добавленное писателем.</p>");
-
-await page.waitForFunction(
-  () => {
-    const root = document.querySelector("#hwgc-root")?.shadowRoot;
-    const total = root?.querySelector(".hwgc-rw-total")?.getAttribute("data-rw-min");
-    return Number(total) >= 10;
-  },
-  { timeout: 8000 }
-);
 
 const after = await read();
 console.log("BEFORE", JSON.stringify(before));

@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
-import { launchExtension } from "./helpers/extension.mjs";
-import { openEditor, routeEditor, setModuleHtml } from "./helpers/editor-page.mjs";
+import { nodeContext, openEditor, panelRead, readReward, routeEditor, setModuleHtml } from "./helpers/node-editor.mjs";
 
 const entryId = "900905";
 
@@ -11,7 +10,6 @@ const rows = (from, to) => {
   for (let i = from; i <= to; i += 1) parts.push(achievementRow(i));
   return parts.join("");
 };
-
 
 // An existing section with one achievement.
 const section = (from, to) =>
@@ -31,30 +29,16 @@ const apiPage = {
   ]
 };
 
-const { context, worker } = await launchExtension({
-  name: "existing-achievements",
-  settings: { autoCheck: false, grammar: false, spelling: false, terms: false }
-});
+const context = nodeContext();
 await context.addCookies([
   { name: "mi18nLang", value: "ru-ru", domain: ".hoyolab.com", path: "/" }
 ]);
-
 
 await routeEditor(context, { draft: () => apiPage, published: () => apiPage });
 const { page, errors } = await openEditor(context, entryId);
 
 const read = () =>
-  page.evaluate(() => {
-    const root = document.querySelector("#hwgc-root").shadowRoot;
-    return {
-      total: root.querySelector(".hwgc-rw-total")?.getAttribute("data-rw-min"),
-      rows: [...root.querySelectorAll(".hwgc-rw-rule")].map((row) => ({
-        name: row.querySelector(".hwgc-rw-rule-name")?.innerText || "",
-        qty: row.getAttribute("data-rw-qty"),
-        points: row.getAttribute("data-rw-min")
-      }))
-    };
-  });
+  panelRead(page);
 const number = (value) => Number(value) || 0;
 
 const initial = await read();
