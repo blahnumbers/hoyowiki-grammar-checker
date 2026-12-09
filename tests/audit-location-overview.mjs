@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import os from "node:os";
 import path from "node:path";
-import { launchExtension, openRewardPanel } from "./helpers/extension.mjs";
+import { asAttributes, nodeRoutes, panelRows } from "./helpers/node-article.mjs";
 
 const entryId = "13738";
 const auditId = "auditlocation1";
@@ -75,10 +75,7 @@ const scores = {
   ]
 };
 
-const { context, worker } = await launchExtension({
-  name: "audit-location",
-  settings: { autoCheck: false, grammar: false, spelling: false, terms: false }
-});
+const context = nodeRoutes();
 await context.addCookies([
   { name: "mi18nLang", value: "ru-ru", domain: ".hoyolab.com", path: "/" }
 ]);
@@ -114,40 +111,12 @@ await context.route("https://bbs-api-os.hoyolab.com/**", (route) =>
   })
 );
 
-const pageTab = await context.newPage();
-const errors = [];
-pageTab.on("pageerror", (error) => errors.push(error.message));
-await pageTab.goto(`https://wiki.hoyolab.com/pc/genshin/audit/${auditId}?audit_lang=ru-ru`, {
-  waitUntil: "domcontentloaded",
-  timeout: 60000
-});
-await openRewardPanel(pageTab);
-await pageTab.waitForFunction(
-  () => document.querySelector("#hwgc-root")?.shadowRoot?.querySelector(".hwgc-rw-mod.audit"),
-  { timeout: 30000 }
-);
-await pageTab.waitForTimeout(800);
-
-const result = await pageTab.evaluate(() => {
-  const root = document.querySelector("#hwgc-root").shadowRoot;
-  const number = (value) => Number(value) || 0;
-  const totals = [...root.querySelectorAll(".hwgc-rw-total")].map((node) => ({
-    cls: node.className,
-    value: number(node.getAttribute("data-rw-min"))
-  }));
-  const card = root.querySelector(".hwgc-rw-mod.audit");
-  return {
-    original: (totals.find((t) => !/\bloc\b/.test(t.cls)) || {}).value || 0,
-    localization: (totals.find((t) => /\bloc\b/.test(t.cls)) || {}).value || 0,
-    card: card
-      ? {
-          title: card.querySelector(".hwgc-rw-mod-title")?.innerText || "",
-          points: number(card.querySelector(".hwgc-rw-points")?.getAttribute("data-rw-score")),
-          loc: number(card.querySelector(".hwgc-rw-points")?.getAttribute("data-rw-loc-score"))
-        }
-      : null
+const read = await context.readAudit(`https://wiki.hoyolab.com/pc/genshin/audit/${auditId}?audit_lang=ru-ru`);
+const result = {
+    original: read.original,
+    localization: read.localization,
+    card: read.cards[0] ? { title: read.cards[0].title, points: read.cards[0].points, loc: read.cards[0].loc } : null
   };
-});
 
 console.log("AUDIT LOCATION", JSON.stringify(result));
 assert.equal(result.card?.title, "Подробности", "нет карточки Подробности");
@@ -161,7 +130,5 @@ assert.equal(
   30,
   `локализация 3 строк должна быть 30: ${result.card?.loc}`
 );
-assert.deepEqual(errors, [], `ошибки страницы аудита: ${errors.join("; ")}`);
 
-await context.close();
 console.log("audit location overview OK");

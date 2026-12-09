@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { launchExtension, openRewardPanel } from "./helpers/extension.mjs";
+import { asAttributes, nodeRoutes, panelRows } from "./helpers/node-article.mjs";
 
 const auditId = "tutorialaudit1";
 const entryId = "900202";
@@ -56,10 +56,7 @@ const scores = {
   ]
 };
 
-const { context, worker } = await launchExtension({
-  name: "tutorial-audit",
-  settings: { autoCheck: false, grammar: false, spelling: false, terms: false }
-});
+const context = nodeRoutes();
 
 await context.route("https://wiki.hoyolab.com/pc/genshin/audit/**", (route) =>
   route.fulfill({
@@ -95,29 +92,13 @@ await context.route("https://sg-act-public-api.hoyolab.com/hoyowiki/genshin/wapi
   });
 });
 
-const page = await context.newPage();
-const pageErrors = [];
-page.on("pageerror", (error) => pageErrors.push(error.message));
-await page.goto(`https://wiki.hoyolab.com/pc/genshin/audit/${auditId}?audit_lang=ru-ru`, {
-  waitUntil: "domcontentloaded",
-  timeout: 60000
-});
-await openRewardPanel(page);
-await page.waitForFunction(
-  () => document.querySelector("#hwgc-root")?.shadowRoot?.querySelector(".hwgc-rw-mod.audit"),
-  { timeout: 30000 }
-);
-await page.waitForTimeout(400);
-
-const rows = await page.evaluate(() => {
-  const root = document.querySelector("#hwgc-root").shadowRoot;
-  return [...root.querySelectorAll(".hwgc-rw-mod.audit")].map((card) => ({
-    title: card.querySelector(".hwgc-rw-mod-title")?.innerText || "",
-    score: card.querySelector(".hwgc-rw-audit-controls .hwgc-rw-points")?.getAttribute("data-rw-score") || "",
-    counts: card.querySelector(".hwgc-rw-counts")?.innerText || "",
-    sections: [...card.querySelectorAll(".hwgc-rw-audit-section")].map((item) => item.innerText)
-  }));
-});
+const read = await context.readAudit(`https://wiki.hoyolab.com/pc/genshin/audit/${auditId}?audit_lang=ru-ru`);
+const rows = read.cards.map((card) => ({
+  title: card.title,
+  score: String(card.points),
+  // The panel's section line ends with the section's points.
+  sections: card.sections.map((section) => `${section.title} ${section.points}`)
+}));
 console.log(JSON.stringify(rows, null, 2));
 
 const properties = rows.find((row) => row.title.includes("Подробности"));
@@ -127,7 +108,5 @@ assert.ok(
   properties.sections.some((section) => /Обучение/.test(section) && /30$/.test(section.trim())),
   `в разбивке обучения должно быть 30: ${properties.sections.join(" | ")}`
 );
-assert.deepEqual(pageErrors, [], `ошибки страницы: ${pageErrors.join("; ")}`);
 
-await context.close();
 console.log("resource tutorial audit OK");

@@ -5,8 +5,9 @@
 // the shape of node-editor.mjs's panelRead.
 import fs from "node:fs";
 import path from "node:path";
-import { repoRoot, scoreArticleView } from "./core-node.mjs";
+import { coreWindow, repoRoot, rulesFor, scoreArticleView } from "./core-node.mjs";
 
+const SPECIAL_LORE_AUTHOR = "237301566";
 const checklistFile = path.join(repoRoot, "tests", "golden", "fixtures", "checklist.json");
 const storedChecklist = fs.existsSync(checklistFile) ? JSON.parse(fs.readFileSync(checklistFile, "utf8")) : {};
 
@@ -155,6 +156,101 @@ export function nodeRoutes() {
       if (cookie) cookieLang = cookie.value;
     },
     async close() {},
+    /**
+     * The moderator audit at url (/audit/<id>?audit_lang=…), as the panel
+     * loads and scores it (detectAudit, loadAuditData, auditView): the
+     * revision from get_audit_content, the published page and the scores
+     * config from their endpoints, the English page as the reference.
+     * Returns the totals and the cards the panel shows.
+     */
+    async readAudit(url, { checklist = true, auditTypes = {}, auditScores = {} } = {}) {
+      const address = new URL(url);
+      // As auditIdFromUrl reads it.
+      const auditId = (address.pathname.match(/\/audit\/([0-9a-z]+)/i) || [])[1] || "";
+      const lang = address.searchParams.get("audit_lang") || address.searchParams.get("lang") || "en-us";
+      const api = async (pathAndQuery) => {
+        const answer = await request(`https://sg-act-public-api.hoyolab.com/hoyowiki/genshin/wapi/${pathAndQuery}`);
+        try {
+          const payload = answer && answer.status === 200 ? JSON.parse(answer.body) : null;
+          return payload && payload.retcode === 0 ? payload.data : null;
+        } catch (_) {
+          return null;
+        }
+      };
+      const auditPage = await request(url);
+      const frame = /<iframe[^>]*src="[^"]*\/entry\/(\d+)/.exec((auditPage && auditPage.body) || "");
+      const newData = await api(`get_audit_content?lang=${encodeURIComponent(lang)}&audit_content_id=${auditId}`);
+      const newPage = (newData && newData.page) || null;
+      const entryId = String((frame && frame[1]) || (newPage && newPage.id) || "");
+      const { core } = coreWindow(lang);
+      let english = null;
+      if (!/^en(?:-|$)/i.test(lang)) {
+        const englishData = await api(`entry_page_v2?entry_page_id=${entryId}&lang=en-us`);
+        if (englishData && englishData.page) english = core.englishReference(englishData.page);
+      }
+      const oldData = await api(`entry_page_v2?entry_page_id=${entryId}&lang=${encodeURIComponent(lang)}`);
+      const scoreData = await api(`score/default_module_score?lang=${encodeURIComponent(lang)}&entry_page_id=${entryId}`);
+      const data = {
+        auditId,
+        entryId,
+        lang,
+        newPage,
+        oldPage: (oldData && oldData.page) || null,
+        audit: newData || null,
+        scores: (scoreData && scoreData.scores) || []
+      };
+      const rules = rulesFor(core, checklist ? storedChecklist : {});
+      const pages = [newPage, english && english.page].filter(Boolean);
+      const env = {
+        rules,
+        english,
+        lang: String(lang).toLowerCase(),
+        placeName: core.placeNameState(pages, () => false, false),
+        filterIds: core.filterIdsOf(pages),
+        variant: {},
+        tier: {},
+        translation: {},
+        ascendReuse: {},
+        sectionChoices: Object.create(null)
+      };
+      const submitter = newData && newData.author_uid != null ? String(newData.author_uid) : "";
+      const view = core.auditView({
+        env,
+        data,
+        english,
+        englishKey: english ? entryId : "",
+        checklist: core.checklistScope(rules.checklist[entryId] || null),
+        specialLore: submitter === SPECIAL_LORE_AUTHOR,
+        auditTypes,
+        auditScores
+      });
+      const hasLocalization = view.rows.some((row) => row.localization);
+      const localization = hasLocalization ? core.auditLocalizationTotal(view) : 0;
+      const cards = Array.from(
+        view.rows.filter((row) => !core.isUnchangedAuditRow(row)),
+        (row) => ({
+          id: String(row.id),
+          title: String(row.name || "Модуль"),
+          type: row.type,
+          points: Number(row.score) || 0,
+          loc: Number(row.localization) || 0,
+          suggested: Number(row.suggested) || 0,
+          sections: Array.from(row.sectionRows || [], (section) => ({
+            title: String(section.title || ""),
+            points: Number(section.score) || 0,
+            loc: Number(section.localization) || 0
+          }))
+        })
+      );
+      return {
+        original: Number(view.total) || 0,
+        total: Number(view.total) || 0,
+        localization,
+        totalsList: hasLocalization ? [Number(view.total) || 0, localization] : [Number(view.total) || 0],
+        cards,
+        warnings: Array.from(view.warnings || [], String)
+      };
+    },
     /** The article at url (/entry/<id>?lang=…), scored as the panel does. */
     async read(url, { checklist = true } = {}) {
       const address = new URL(url);

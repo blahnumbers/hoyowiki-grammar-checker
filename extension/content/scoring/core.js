@@ -7870,6 +7870,17 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
     return false;
   }
 
+  // An audit row the panel does not show as a card: a module the revision
+  // did not change and the moderator did not score.
+  function isUnchangedAuditRow(row) {
+    return (
+      row.type === "Non" &&
+      !row.score &&
+      !row.localization &&
+      !row.checklist
+    );
+  }
+
   root.HWGC_CORE = {
     configure(options) {
       deps = { ...deps, ...options };
@@ -7908,6 +7919,7 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
     domainTypeFor,
     domainTypeForPage,
     editorKind,
+    editorView,
     emptyContent,
     emptyScoringBase,
     englishReference,
@@ -7919,6 +7931,7 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
     isAscendModule,
     isAttributesTitle,
     isFreeFormModule,
+    isUnchangedAuditRow,
     linkedRowCount,
     linkedTableCount,
     mediaEntriesInElement,
@@ -7954,8 +7967,7 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
     tableDataRows,
     tierIndexFor,
     translateMenu,
-    translateModule,
-    editorView
+    translateModule
   };
   if (typeof module === "object" && module.exports) module.exports = root.HWGC_CORE;
 })(typeof globalThis !== "undefined" ? globalThis : this);

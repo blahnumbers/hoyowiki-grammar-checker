@@ -39,6 +39,7 @@
     filterIdsOf,
     isAscendModule,
     isFreeFormModule,
+    isUnchangedAuditRow,
     menuFromBreadcrumb,
     moduleLoreKind,
     normalise,
@@ -1131,15 +1132,6 @@
       samples.push(`${t("counts.sections", "раздел")}: ${heading}`);
     }
     return samples;
-  }
-
-  function isUnchangedAuditRow(row) {
-    return (
-      row.type === "Non" &&
-      !row.score &&
-      !row.localization &&
-      !row.checklist
-    );
   }
 
   function auditRowCard(row) {

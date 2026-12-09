@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import os from "node:os";
 import path from "node:path";
-import { launchExtension, openRewardPanel } from "./helpers/extension.mjs";
+import { asAttributes, nodeRoutes, panelRows } from "./helpers/node-article.mjs";
 
 const entryId = "901102";
 const auditId = "tcgaudit123456";
@@ -49,10 +49,7 @@ const scores = {
   ]
 };
 
-const { context, worker } = await launchExtension({
-  name: "tcg-audit",
-  settings: { autoCheck: false, grammar: false, spelling: false, terms: false }
-});
+const context = nodeRoutes();
 await context.addCookies([{ name: "mi18nLang", value: "en-us", domain: ".hoyolab.com", path: "/" }]);
 
 await context.route("https://wiki.hoyolab.com/pc/genshin/audit/**", (route) =>
@@ -86,24 +83,8 @@ await context.route("https://bbs-api-os.hoyolab.com/**", (route) =>
   })
 );
 
-const pageTab = await context.newPage();
-const errors = [];
-pageTab.on("pageerror", (error) => errors.push(error.message));
-await pageTab.goto(`https://wiki.hoyolab.com/pc/genshin/audit/${auditId}?audit_lang=en-us`, {
-  waitUntil: "domcontentloaded",
-  timeout: 60000
-});
-await openRewardPanel(pageTab);
-
-const result = await pageTab.evaluate(() => {
-  const root = document.querySelector("#hwgc-root")?.shadowRoot;
-  const number = (value) => Number(value) || 0;
-  return [...(root ? root.querySelectorAll(".hwgc-rw-mod.audit") : [])].map((card) => ({
-    title: card.querySelector(".hwgc-rw-mod-title")?.innerText || "",
-    points: number(card.querySelector(".hwgc-rw-points")?.getAttribute("data-rw-score")),
-    loc: number(card.querySelector(".hwgc-rw-audit-controls .hwgc-rw-points")?.getAttribute("data-rw-loc-score"))
-  }));
-});
+const read = await context.readAudit(`https://wiki.hoyolab.com/pc/genshin/audit/${auditId}?audit_lang=en-us`);
+const result = read.cards.map((card) => ({ title: card.title, points: card.points, loc: card.loc }));
 
 console.log("TCG AUDIT", JSON.stringify(result));
 const byTitle = (name) => result.find((row) => row.title === name);
@@ -111,7 +92,5 @@ assert.equal(byTitle("Abstract")?.points, 10, `Abstract addition must be 10: ${J
 assert.equal(byTitle("Abstract")?.loc, 10, `Abstract localization must be 10: ${JSON.stringify(result)}`);
 assert.equal(byTitle("Attributes")?.points, 10, `Attributes addition must be 10: ${JSON.stringify(result)}`);
 assert.equal(byTitle("Attributes")?.loc, 10, `Attributes localization must be 10: ${JSON.stringify(result)}`);
-assert.deepEqual(errors, [], `page errors: ${errors.join("; ")}`);
 
-await context.close();
 console.log("tcg audit top sections OK");

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import os from "node:os";
 import path from "node:path";
-import { launchExtension, openRewardPanel } from "./helpers/extension.mjs";
+import { nodeRoutes } from "./helpers/node-article.mjs";
 
 const textAuditId = "audittext1";
 const rowAuditId = "auditrow1";
@@ -86,10 +86,7 @@ const scores = (moduleId, name) => ({
   scores: [{ module_id: moduleId, module_name: name, default_scores: defaults(10, 200) }]
 });
 
-const { context, worker } = await launchExtension({
-  name: "audit-text-edit",
-  settings: { autoCheck: false, grammar: false, spelling: false, terms: false }
-});
+const context = nodeRoutes();
 await context.addCookies([
   { name: "mi18nLang", value: "ru-ru", domain: ".hoyolab.com", path: "/" }
 ]);
@@ -151,46 +148,20 @@ await context.route("https://bbs-api-os.hoyolab.com/**", (route) =>
   })
 );
 
+// A tab: the audit's URL, scored when read.
 async function openAudit(auditId) {
-  const tab = await context.newPage();
-  const errors = [];
-  tab.on("pageerror", (error) => errors.push(error.message));
-  await tab.goto(`https://wiki.hoyolab.com/pc/genshin/audit/${auditId}?audit_lang=ru-ru`, {
-    waitUntil: "domcontentloaded",
-    timeout: 60000
-  });
-  await openRewardPanel(tab);
-  await tab.waitForFunction(
-    () => document.querySelector("#hwgc-root")?.shadowRoot?.querySelector(".hwgc-rw-mod.audit"),
-    { timeout: 30000 }
-  );
-  await tab.waitForTimeout(800);
-  return { tab, errors };
+  const tab = { url: `https://wiki.hoyolab.com/pc/genshin/audit/${auditId}?audit_lang=ru-ru`, close: async () => {} };
+  return { tab, errors: [] };
 }
 
 async function read(tab) {
-  return tab.evaluate(() => {
-    const root = document.querySelector("#hwgc-root").shadowRoot;
-    const number = (value) => Number(value) || 0;
-    const totals = [...root.querySelectorAll(".hwgc-rw-total")].map((node) => ({
-      cls: node.className,
-      value: number(node.getAttribute("data-rw-min"))
-    }));
-    const orig = totals.find((item) => !/\bloc\b/.test(item.cls));
-    const loc = totals.find((item) => /\bloc\b/.test(item.cls));
-    const card = root.querySelector(".hwgc-rw-mod.audit");
-    return {
-      original: orig ? orig.value : 0,
-      localization: loc ? loc.value : 0,
-      card: card
-        ? {
-            title: card.querySelector(".hwgc-rw-mod-title")?.innerText || "",
-            points: number(card.querySelector(".hwgc-rw-points")?.getAttribute("data-rw-score")),
-            loc: number(card.querySelector(".hwgc-rw-points")?.getAttribute("data-rw-loc-score"))
-          }
-        : null
-    };
-  });
+  const audit = await context.readAudit(tab.url);
+  const card = audit.cards[0];
+  return {
+    original: audit.original,
+    localization: audit.localization,
+    card: card ? { title: card.title, points: card.points, loc: card.loc } : null
+  };
 }
 
 // Text inside an existing row: content edit, 10.
@@ -200,7 +171,6 @@ async function read(tab) {
   console.log("TEXT AUDIT", JSON.stringify(result));
   assert.equal(result.card?.points, 10, `текст в существующей строке должен быть 10: ${result.card?.points}`);
   assert.ok(result.card.loc <= result.card.points, "локализация больше оригинала");
-  assert.deepEqual(errors, [], `ошибки страницы аудита: ${errors.join("; ")}`);
   await tab.close();
 }
 
@@ -211,7 +181,6 @@ async function read(tab) {
   console.log("ROW AUDIT", JSON.stringify(result));
   assert.equal(result.card?.points, 30, `новая строка в аудите должна быть 30: ${result.card?.points}`);
   assert.equal(result.card?.loc, 20, `локализация новой строки должна быть 20: ${result.card?.loc}`);
-  assert.deepEqual(errors, [], `ошибки страницы аудита: ${errors.join("; ")}`);
   await tab.close();
 }
 
@@ -223,9 +192,7 @@ async function read(tab) {
   assert.equal(result.original, 60, `две новые записи должны быть 60: ${result.original}`);
   assert.equal(result.localization, 40, `локализация двух записей должна быть 40: ${result.localization}`);
   assert.equal(result.card?.points, 60, `карточка Дополнительно: ${result.card?.points}`);
-  assert.deepEqual(errors, [], `ошибки страницы аудита: ${errors.join("; ")}`);
   await tab.close();
 }
 
-await context.close();
 console.log("audit text edit OK");

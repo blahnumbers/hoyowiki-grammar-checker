@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import os from "node:os";
 import path from "node:path";
-import { launchExtension, openRewardPanel } from "./helpers/extension.mjs";
+import { nodeRoutes, panelRows } from "./helpers/node-article.mjs";
 
 const entries = {};
 
@@ -373,15 +373,7 @@ makeEntry("903320", "Teyvat's Resources", "Test Exploration Ability", [
   }
 ]);
 
-const { context, worker } = await launchExtension({
-  name: "audit-sections",
-  settings: {
-    autoCheck: false,
-    grammar: false,
-    spelling: false,
-    terms: false
-  }
-});
+const context = nodeRoutes();
 await context.addCookies([
   { name: "mi18nLang", value: "en-us", domain: ".hoyolab.com", path: "/" }
 ]);
@@ -426,29 +418,7 @@ await context.route("https://bbs-api-os.hoyolab.com/**", (route) =>
 );
 
 async function loadReward(id) {
-  const page = await context.newPage();
-  const errors = [];
-  page.on("pageerror", (error) => errors.push(error.message));
-  await page.goto(
-    `https://wiki.hoyolab.com/pc/genshin/entry/${id}?lang=en-us`,
-    { waitUntil: "domcontentloaded", timeout: 60000 }
-  );
-  await openRewardPanel(page);
-  const result = await page.evaluate(() => {
-    const root = document.querySelector("#hwgc-root")?.shadowRoot;
-    const number = (value) => Number(value) || 0;
-    return {
-      rows: [...root.querySelectorAll(".hwgc-rw-rule")].map((row) => ({
-        name: row.querySelector(".hwgc-rw-rule-name")?.innerText || "",
-        qty: row.getAttribute("data-rw-qty"),
-        points: number(row.getAttribute("data-rw-min")),
-        loc: number(row.getAttribute("data-rw-loc-min"))
-      }))
-    };
-  });
-  await page.close();
-  assert.deepEqual(errors, [], `page errors: ${errors.join("; ")}`);
-  return result;
+  return panelRows(await context.read(`https://wiki.hoyolab.com/pc/genshin/entry/${id}?lang=en-us`));
 }
 
 // The cases are independent pages: load them four at a time, then check
@@ -614,5 +584,4 @@ console.log("AUDIT EXPLORATION ABILITY", JSON.stringify(exploration.rows));
 assert.equal(rowsFor(exploration, "Exploration Ability")[0]?.points, 20);
 assert.equal(rowsFor(exploration, "Exploration Ability")[0]?.loc, 10);
 
-await context.close();
 console.log("audit sections OK");

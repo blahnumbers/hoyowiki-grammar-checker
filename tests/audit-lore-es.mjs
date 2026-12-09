@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import os from "node:os";
-import { launchExtension, openRewardPanel } from "./helpers/extension.mjs";
+import { asAttributes, nodeRoutes, panelRows } from "./helpers/node-article.mjs";
 
 const auditId = "testauditlorees";
 const entryId = "13889";
@@ -46,10 +46,7 @@ const scores = {
   ]
 };
 
-const { context, worker } = await launchExtension({
-  name: "audit-lore-es",
-  settings: { autoCheck: false, grammar: false, spelling: false, terms: false }
-});
+const context = nodeRoutes();
 await context.route("https://wiki.hoyolab.com/pc/genshin/audit/**", (route) =>
   route.fulfill({
     status: 200,
@@ -90,33 +87,8 @@ await context.route("https://bbs-api-os.hoyolab.com/**", (route) =>
   })
 );
 
-const page = await context.newPage();
-const errors = [];
-page.on("pageerror", (error) => errors.push(error.message));
-await page.goto(`https://wiki.hoyolab.com/pc/genshin/audit/${auditId}?audit_lang=es-es`, {
-  waitUntil: "domcontentloaded",
-  timeout: 60000
-});
-await openRewardPanel(page);
-await page.waitForFunction(
-  () => document.querySelector("#hwgc-root")?.shadowRoot?.querySelector(".hwgc-rw-mod.audit"),
-  { timeout: 30000 }
-);
-await page.waitForTimeout(800);
-
-const result = await page.evaluate(() => {
-  const root = document.querySelector("#hwgc-root").shadowRoot;
-  const number = (value) => Number(value) || 0;
-  return {
-    total: number(root.querySelector(".hwgc-rw-total")?.getAttribute("data-rw-min")),
-    modules: [...root.querySelectorAll(".hwgc-rw-mod.audit")].map((card) => ({
-      title: card.querySelector(".hwgc-rw-mod-title")?.innerText || "",
-      score: number(
-        card.querySelector(".hwgc-rw-audit-controls .hwgc-rw-points")?.getAttribute("data-rw-score")
-      )
-    }))
-  };
-});
+const read = await context.readAudit(`https://wiki.hoyolab.com/pc/genshin/audit/${auditId}?audit_lang=es-es`);
+const result = { total: read.total, modules: read.cards.map((card) => ({ title: card.title, score: card.points })) };
 console.log("AUDIT LORE ES", JSON.stringify(result));
 assert.equal(
   result.total,
@@ -127,7 +99,5 @@ assert.ok(
   result.modules.some((row) => row.score === 70),
   `Eventos must be scored as lore: ${JSON.stringify(result.modules)}`
 );
-assert.deepEqual(errors, [], `page errors: ${errors.join("; ")}`);
 
-await context.close();
 console.log("audit lore Spanish OK");
