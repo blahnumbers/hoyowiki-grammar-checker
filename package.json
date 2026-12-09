@@ -20,6 +20,7 @@
     "test:sidepanel": "node tests/run.mjs sidepanel",
     "test:grammar-newline": "node tests/run.mjs sentence-whitespace grammar-label",
     "test:golden": "node tests/golden-corpus.mjs",
+    "test:golden:node": "node tests/golden-node.mjs",
     "test:golden:update": "node tests/golden-corpus.mjs --update",
     "test:golden:capture": "node tests/golden-corpus.mjs --capture",
     "build:glossary": ".venv\\Scripts\\python tools\\build_glossary.py",
@@ -38,6 +39,7 @@
   ],
   "license": "MIT",
   "devDependencies": {
+    "jsdom": "^31.0.1",
     "playwright": "^1.65.1",
     "playwright-core": "^1.65.1"
   }

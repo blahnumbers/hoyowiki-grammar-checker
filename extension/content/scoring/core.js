@@ -6729,6 +6729,25 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
     return false;
   }
 
+  // The English page as the reference the rules read (scoringEnv().english):
+  // module names and markup by module id, and the category.
+  function englishReference(page) {
+    const names = {};
+    const html = {};
+    (page.modules || []).forEach((module) => {
+      const id = String(module.id || "");
+      names[id] = module.name || "";
+      let markup = "";
+      for (const component of module.components || []) {
+        if (component.component_id !== "customize") continue;
+        const payload = parseComponentData(component);
+        if (payload && typeof payload.data === "string") markup += payload.data;
+      }
+      if (markup) html[id] = markup;
+    });
+    return { page, names, html, menu: page.menu_name || "" };
+  }
+
   // ------------------------------------------------------------------ //
   // The article view: an article read from the API and scored as a first
   // fill.  The panel (reward.js) and the Node golden test both run it.
@@ -7490,7 +7509,8 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
     tableDataRows,
     tierIndexFor,
     translateMenu,
-    translateModule
+    translateModule,
+    englishReference
   };
   if (typeof module === "object" && module.exports) module.exports = root.HWGC_CORE;
 })(typeof globalThis !== "undefined" ? globalThis : this);

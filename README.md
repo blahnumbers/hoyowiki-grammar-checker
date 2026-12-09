@@ -606,6 +606,7 @@ variants/                    Firefox, Opera and Yandex build notes
 ```powershell
 npm test
 npm run test:reward
+npm run test:golden:node   # every golden article scored on Node (seconds, no browser)
 
 # rebuild rewards data (the xlsx path is a required argument)
 python tools/parse_rewards.py "C:\path\to\Rewards.xlsx"

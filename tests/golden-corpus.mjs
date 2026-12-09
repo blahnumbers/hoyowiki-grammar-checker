@@ -22,6 +22,7 @@ import {
   waitForStablePanel,
   repoRoot
 } from "./helpers/extension.mjs";
+import { diffSnapshots } from "./helpers/golden.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const goldenDir = path.join(__dirname, "golden");
@@ -175,42 +176,6 @@ async function captureFixture(page, entry) {
     html: saved.html,
     apis
   });
-}
-
-// ------------------------------------------------------------------ compare
-function describeRow(row) {
-  const range = (min, max) => (min === max ? `${min}` : `${min}–${max}`);
-  return `[${row.module}] ${row.name} ×${row.qty} = ${range(row.min, row.max)} (loc ${range(
-    row.locMin,
-    row.locMax
-  )})${row.included ? "" : " [excluded]"}`;
-}
-
-function diffSnapshots(expected, actual) {
-  const lines = [];
-  const width = Math.max(expected.rows.length, actual.rows.length);
-  for (let index = 0; index < width; index += 1) {
-    const before = expected.rows[index];
-    const after = actual.rows[index];
-    const a = before ? describeRow(before) : "";
-    const b = after ? describeRow(after) : "";
-    if (a === b) continue;
-    if (a) lines.push(`  - ${a}`);
-    if (b) lines.push(`  + ${b}`);
-  }
-  const flagged = JSON.stringify(expected.unrecognized || []);
-  const actualFlagged = JSON.stringify(actual.unrecognized || []);
-  if (flagged !== actualFlagged) {
-    lines.push(`  - unrecognized headings ${flagged}`);
-    lines.push(`  + unrecognized headings ${actualFlagged}`);
-  }
-  const totals = JSON.stringify(expected.totals);
-  const actualTotals = JSON.stringify(actual.totals);
-  if (totals !== actualTotals) {
-    lines.push(`  - totals ${totals}`);
-    lines.push(`  + totals ${actualTotals}`);
-  }
-  return lines;
 }
 
 const failures = [];

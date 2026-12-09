@@ -127,6 +127,20 @@ mistake of unifying one layer and calling it finished.
 5. [ ] **Tests on Node:** golden corpus + golden audit + rule tests load the
    core directly (an HTML parser such as linkedom as a dev dependency if the
    core parses markup). Keep ~15–25 browser tests for UI and wiring.
+   - [x] 5a. The article view's glue (rule tables, analysis from the API
+     page, tags, domain type, first-fill run, row figures) and the API
+     reader moved to the core; reward.js passes the page reads in.
+   - [x] 5b. `tests/golden-node.mjs`: the 119 golden articles on Node in
+     ≈15 s (browser: ≈2.5 min), same snapshots.  DOM: jsdom, not linkedom
+     (linkedom's DOMParser drops fragments, its Range has no setStart /
+     setEnd, and its parser adds no `<tbody>`, so table counts would differ
+     from Chrome).  The core's `innerText` reads fall back to
+     `textContent`, which is what Chrome returns for the detached elements
+     the core builds.
+   - [ ] 5c. Golden audit on Node.
+   - [ ] 5d. Rule tests (reward-*, editor-*, audit-* that only check
+     numbers) on Node; keep the browser tests for UI and wiring; replace
+     the live-wiki e2e.mjs with fixtures.
 
 Goal: reward.js + core well under 10,000 lines; scoring tests in seconds.
 

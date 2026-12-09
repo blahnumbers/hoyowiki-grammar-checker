@@ -26,18 +26,15 @@
     RESOURCE_FAMILY,
     SECTION_CHOICE_MERGE,
     addedLoreWords,
-    apiModuleElement,
     apiPageModules,
     articleAnalysis,
     articleView,
     ascendReuseEnabled,
-    buildSubsections,
     cachedDiffUnits,
     candidatesFor,
     checklistScope,
     collectSectionFlags,
     contentHasData,
-    countMentionRowsInElement,
     decidedRow,
     descContent,
     diffUnits,
@@ -45,6 +42,7 @@
     editorKind,
     emptyContent,
     emptyScoringBase,
+    englishReference,
     englishReferenceForModule,
     englishSectionName,
     extractContent,
@@ -53,9 +51,6 @@
     isAscendModule,
     isAttributesTitle,
     isFreeFormModule,
-    linkedRowCount,
-    linkedTableCount,
-    mediaEntriesInElement,
     menuFromBreadcrumb,
     moduleEnglishTitle,
     moduleLoreKind,
@@ -63,8 +58,6 @@
     pageSignature,
     parseComponentData,
     placeNameState,
-    recommendationKeys,
-    relationshipRowsInElement,
     roundReward,
     rowFigures,
     rowSectionKey,
@@ -72,14 +65,10 @@
     rulesData,
     scoreArticle,
     scoringModuleFromApi,
-    sectionFragment,
     sectionTableFor,
     setItemRows,
-    splitAtHeadings,
-    tableDataRows,
     tierIndexFor,
     translateMenu,
-    translateModule,
   } = HWGC_CORE;
 
   // The lore author who writes lore before it is added to the check list.
@@ -486,25 +475,7 @@
       );
       const page = data && data.page;
       if (!page) return;
-      const names = {};
-      const html = {};
-      (page.modules || []).forEach((module) => {
-        const id = String(module.id || "");
-        names[id] = module.name || "";
-        let markup = "";
-        for (const component of module.components || []) {
-          if (component.component_id !== "customize") continue;
-          const payload = parseComponentData(component);
-          if (payload && typeof payload.data === "string") markup += payload.data;
-        }
-        if (markup) html[id] = markup;
-      });
-      state.entryEnglish = {
-        page,
-        names,
-        html,
-        menu: page.menu_name || ""
-      };
+      state.entryEnglish = englishReference(page);
       state.entryEnglishKey = entryId;
       state.englishCache.set(entryId, {
         at: Date.now(),
