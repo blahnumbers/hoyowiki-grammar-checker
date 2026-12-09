@@ -77,27 +77,16 @@
    "max": 30,
    "locMin": 20,
    "locMax": 20
-  },
-  {
-   "module": "Đặc Tính",
-   "included": true,
-   "name": "Đánh Nghiêm Túc",
-   "ruleId": "base-edit",
-   "qty": 1,
-   "min": 10,
-   "max": 10,
-   "locMin": 10,
-   "locMax": 10
   }
  ],
  "totals": {
   "orig": {
-   "min": 450,
-   "max": 450
+   "min": 440,
+   "max": 440
   },
   "loc": {
-   "min": 360,
-   "max": 360
+   "min": 350,
+   "max": 350
   }
  }
 }

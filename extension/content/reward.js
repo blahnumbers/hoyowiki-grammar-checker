@@ -181,7 +181,9 @@
     "Карта таланта": "Related Cards",
     "Получение": "Source",
     "Дружеская дуэль": "Character Invitation Challenge",
-    "Серьёзная схватка": "Properties-Guest Challenge",
+    // Serious Showdown, paid with Friendly Fracas (11224 RU paid it as a
+    // second Guest Challenge).
+    "Серьёзная схватка": "Character Invitation Challenge",
     "Области": "Areas",
     "Событие": "Event",
     "События": "Event",
@@ -5143,6 +5145,11 @@
   // Chronicle Log are paid per story, shown as one row each with the number
   // of stories (owner, 2026-12-09).  The dialogue is paid from the check
   // list's Anecdotes sheet (scoreArticle), never per line here.
+  // A Card Shop heading: "Card Shop ()", «Покупка в Карточном магазине»,
+  // "Tienda ()", …  (JavaScript's \w does not match Cyrillic.)
+  const CARD_SHOP_TITLE =
+    /card shop|^shop\b|карточн[а-яё]* магазин|магазин|tienda|toko kartu|cửa hàng|negozio|boutique|loja|商店|ショップ|상점|ร้านค้า/i;
+
   function travelersTalesRows(module) {
     const sections = headingSections(module, { includeTableHeadings: true });
     if (!sections || !sections.length) return null;
@@ -7609,6 +7616,7 @@
         group: `${stateRowGroup(row)}|${rowSectionKey(row)}`,
         key: String(row.key || ""),
         sectionKey: rowSectionKey(row),
+        coveredSections: row.coveredSections || [],
         rule: row.rule,
         quantity: row.quantity,
         reward: row.reward,
@@ -7732,7 +7740,11 @@
       const previous = oldSections.get(section.key);
       if (!contentHasData(section.content)) continue;
       if (previous && !hasAnyDelta(cachedDiffUnits(previous.content, section.content, "custom"))) continue;
-      const paid = (now || []).some((row) => gained.has(row.group) && row.sectionKey === section.key);
+      const paid = (now || []).some(
+        (row) =>
+          gained.has(row.group) &&
+          (row.sectionKey === section.key || (row.coveredSections || []).includes(section.key))
+      );
       if (paid) continue;
       const row = baseEditRow(section);
       if (row) rows.push({ ...row, key: `${keyPrefix}|${section.key}|base-edit`, subsection: section });
@@ -8552,6 +8564,7 @@
     let moduleLocMin = 0;
     let moduleLocMax = 0;
     let challengeAdded = false;
+    let challengeRow = null;
     let special = null;
     if (analysis.menu === "Books" && isBookContentsModule(module)) {
       special = bookContentsRows(module, analysis.modules);
@@ -8721,7 +8734,7 @@
         // Character Cards keep the Card Shop inside Properties.
         if (
           analysis.menu === "Character Cards" &&
-          /card shop|карточн\w* магазин/i.test(
+          CARD_SHOP_TITLE.test(
             String(subsection.titleEn || subsection.title || "")
           )
         ) {
@@ -8734,7 +8747,8 @@
             10
           );
           if (row) {
-            cardShopRow = row;
+            // Covers its section, without making the module scored by section.
+            cardShopRow = { ...row, coveredSections: [subsection.key] };
           }
           continue;
         }
@@ -8786,7 +8800,12 @@
 
         for (const rule of subRules) {
           if (analysis.menu === "Character Cards" && isChallengeRule(rule)) {
-            if (challengeAdded) continue;
+            // Friendly Fracas and Serious Showdown are paid together, once;
+            // the row covers both sections.
+            if (challengeAdded) {
+              if (challengeRow) challengeRow.coveredSections.push(subsection.key);
+              continue;
+            }
             challengeAdded = true;
             const key = `${module.key}|cc-challenges`;
             const combo = {
@@ -8801,14 +8820,16 @@
             moduleMax += reward.max;
             moduleLocMin += localization.min;
             moduleLocMax += localization.max;
-            subsectionRows.push({
+            challengeRow = {
               rule: combo,
               key,
               quantity: 1,
               reward,
               localization,
-              subsection
-            });
+              subsection,
+              coveredSections: [subsection.key]
+            };
+            subsectionRows.push(challengeRow);
             continue;
           }
           const key = `${subsection.key}|${rule.id}`;
@@ -9088,6 +9109,7 @@
           const covered = rows.some(
             (row) =>
               row.subsection === subsection ||
+              (row.coveredSections || []).includes(subsection.key) ||
               (row.rule &&
                 (row.rule.sections || []).some((section) => {
                   const label = normalise(section);

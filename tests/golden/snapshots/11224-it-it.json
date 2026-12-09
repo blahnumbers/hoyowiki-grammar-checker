@@ -77,27 +77,16 @@
    "max": 30,
    "locMin": 20,
    "locMax": 20
-  },
-  {
-   "module": "Proprietà",
-   "included": true,
-   "name": "Invito del personaggio alla sfida: Duello serio",
-   "ruleId": "base-edit",
-   "qty": 1,
-   "min": 10,
-   "max": 10,
-   "locMin": 10,
-   "locMax": 10
   }
  ],
  "totals": {
   "orig": {
-   "min": 370,
-   "max": 370
+   "min": 360,
+   "max": 360
   },
   "loc": {
-   "min": 310,
-   "max": 310
+   "min": 300,
+   "max": 300
   }
  }
 }
