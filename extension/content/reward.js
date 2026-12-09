@@ -3202,7 +3202,7 @@
         // Lore is paid by words or from the check list (below), not by rate.
         if (loreMode && moduleLoreKind({ module }, menu)) rows = [];
         // Ascend filled from another language pays its localization
-        // amount (the article view's toggle can say otherwise).
+        // amount, when the writer ticks the card's toggle.
         if (isAscendModule(module) && ascendReuseEnabled(module)) {
           rows = rows.map((row) => ({ ...row, reward: { ...row.localization } }));
         }
@@ -5713,87 +5713,12 @@
     return /^(ascend|возвысить|возвышение)$/i.test(String(module.titleEn || module.title || "").trim());
   }
 
-  function parseMaterialList(raw) {
-    if (Array.isArray(raw)) return raw;
-    const text = String(raw || "").trim();
-    if (!text) return [];
-    const inner = text.replace(/^\$/, "").replace(/\$$/, "");
-    try {
-      const value = JSON.parse(inner);
-      return Array.isArray(value) ? value : [];
-    } catch (_) {
-      return [];
-    }
-  }
-
-  function ascensionMaterialNames(module) {
-    const names = [];
-    if (module && Array.isArray(module.components) && module.components.length) {
-      for (const component of module.components) {
-        const payload = parseComponentData(component);
-        for (const row of (payload && payload.list) || []) {
-          for (const raw of row.materials || []) {
-            for (const item of parseMaterialList(raw)) {
-              if (item && item.nickname) {
-                names.push({
-                  epid: String(item.ep_id || ""),
-                  name: String(item.nickname)
-                });
-              }
-            }
-          }
-        }
-      }
-      return names;
-    }
-    const entries = (module && module.content && module.content.entries) || [];
-    for (const entry of entries) {
-      if (entry && entry.name) {
-        names.push({ epid: String(entry.epid || ""), name: String(entry.name) });
-      }
-    }
-    return names;
-  }
-
-  // A writer may fill an Ascend table with another language's content.  The
-  // material names then stay untranslated; in that case the original reward is
-  // the localization rate (70), not 100.
-  function ascendImportedFromAnotherLanguage(module) {
-    const page = state.entryEnglish && state.entryEnglish.page;
-    if (!page) return false;
-    if (/^en(?:-|$)/i.test(String(pageLang() || ""))) return false;
-    const id = String((module && module.id) || "");
-    const englishModule = id
-      ? (page.modules || []).find((item) => String(item.id) === id)
-      : null;
-    if (!englishModule) return false;
-    const local = ascensionMaterialNames(module);
-    const english = ascensionMaterialNames(englishModule);
-    if (local.length < 3 || english.length < 3) return false;
-    const englishByEpid = new Map();
-    for (const item of english) {
-      if (item.epid) englishByEpid.set(item.epid, item.name);
-    }
-    let shared = 0;
-    let same = 0;
-    for (const item of local) {
-      if (!item.epid || !englishByEpid.has(item.epid)) continue;
-      shared += 1;
-      if (
-        String(item.name).trim().toLowerCase() ===
-        String(englishByEpid.get(item.epid)).trim().toLowerCase()
-      ) {
-        same += 1;
-      }
-    }
-    return shared >= 3 && same === shared;
-  }
-
+  // Ascend filled with HoYoWiki's "use existing content in another
+  // language" pays its localization amount.  Only the writer knows: the
+  // card's toggle, off unless ticked; the extension does not guess it
+  // (owner, 2026-12-09).
   function ascendReuseEnabled(module) {
-    if (state.ascendReuse[module.key] != null) {
-      return state.ascendReuse[module.key] === true;
-    }
-    return ascendImportedFromAnotherLanguage(module);
+    return state.ascendReuse[module.key] === true;
   }
 
   // Character Archive: the lore module, or a module that is all

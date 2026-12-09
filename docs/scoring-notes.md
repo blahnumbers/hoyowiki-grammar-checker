@@ -426,6 +426,12 @@ the page JSON (menu_id, filter value ids) over names.
   entry's stories, to the Dialogue module or else the stories' module.  vi
   articles without headings are not parsed (their format is to be fixed).
   Chronicle Log 20 / 20 per story confirmed (owner, 2026-12-09).
+- Ascend from another language (owner, 2026-12-09): no guessing.  The
+  card's toggle, ticked by the writer, is the only thing that pays Ascend
+  at its localization amount.  The guess from material names (1.11.36:
+  names equal to the English page's) is gone: the names stored in the
+  Ascend data can be wrong (11214 keeps Japanese names in en and pt), and
+  it paid 70 on 11214 pt, 10920 fr/it, 2850 it and 9122 pt.
 - Travelers' Tales in the editor (owner, 2026-12-09): a change to one part
   pays that part only.  Repeated headings (every story has «Начальная
   точка») now have their own section keys («…~2»), so one story is no

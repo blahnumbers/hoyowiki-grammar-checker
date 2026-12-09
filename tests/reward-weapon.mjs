@@ -237,10 +237,12 @@ const imported = await readReward(importedEntry);
 console.log("WEAPON IMPORTED", JSON.stringify(imported));
 const importedAscend = imported.rows.find((row) => row.name === "Ascend");
 assert.ok(importedAscend, `Imported Ascend row is missing: ${JSON.stringify(imported.rows)}`);
+// Untranslated material names are no reason to pay 70: only the writer's
+// toggle says the table came from another language (owner, 2026-12-09).
 assert.equal(
   importedAscend.points,
-  70,
-  `an imported another-language Ascend table is paid as localization (70): ${JSON.stringify(importedAscend)}`
+  100,
+  `Ascend is original (100) unless the toggle is ticked: ${JSON.stringify(importedAscend)}`
 );
 assert.equal(importedAscend.loc, 70, `imported Ascend localization is 70: ${JSON.stringify(importedAscend)}`);
 

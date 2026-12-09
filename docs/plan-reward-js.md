@@ -125,7 +125,8 @@ anything that changes a number goes to the owner.
 - Top section (Abstract/Attributes) already filled → 10: editor only. The
   audit has its own Abstract rule (author's declared score, at least 10).
 - Ascend "reuse another language" pays localization as original: article
-  view only.
+  view only, and only when the writer ticks the card's toggle (no guess
+  from material names since 2026-12-09).
 - Unrecognised-section warning, duplicate-row and localization-above-
   original warnings: article view only.
 

@@ -29,8 +29,8 @@
    "name": "Ascend",
    "ruleId": "2.2/character-archive/ascend",
    "qty": 1,
-   "min": 70,
-   "max": 70,
+   "min": 100,
+   "max": 100,
    "locMin": 70,
    "locMax": 70
   },
@@ -191,8 +191,8 @@
  ],
  "totals": {
   "orig": {
-   "min": 2020,
-   "max": 2020
+   "min": 2050,
+   "max": 2050
   },
   "loc": {
    "min": 1700,
