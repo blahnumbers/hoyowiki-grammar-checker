@@ -26,7 +26,7 @@ import {
   waitForStablePanel,
   repoRoot
 } from "./helpers/extension.mjs";
-import { browserSample, diffSnapshots } from "./helpers/golden.mjs";
+import { browserSample, diffSnapshots, routeFixtures } from "./helpers/golden.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const goldenDir = path.join(__dirname, "golden");
@@ -59,7 +59,6 @@ if (!entries.length) throw new Error(`No corpus entry matches ${ONLY}`);
 
 // ------------------------------------------------------------ offline replay
 const fixtures = new Map();
-const apiFixtures = new Map();
 if (!CAPTURE) {
   for (const entry of entries) {
     if (!fs.existsSync(fixturePath(entry))) {
@@ -67,77 +66,15 @@ if (!CAPTURE) {
     }
     const fixture = readJson(fixturePath(entry));
     fixtures.set(entryKey(entry), fixture);
-    // The same entry may appear in several languages, so API payloads are
-    // indexed by entry id and language.
-    for (const [lang, payload] of Object.entries(fixture.apis || {})) {
-      apiFixtures.set(`${fixture.id}|${lang}`, payload);
-    }
   }
 }
 
 // One browser per parallel worker: the article language is a browser-wide
 // cookie, so two articles cannot share a browser at the same time.
 async function launchReplay(index) {
-  const { context, worker } = await launchExtension({ name: `golden-${index}` });
+  const { context, worker } = await launchExtension({ name: `golden-${index}`, offline: !CAPTURE });
   if (CAPTURE) return context;
-  const cors = {
-    "access-control-allow-origin": "https://wiki.hoyolab.com",
-    "access-control-allow-credentials": "true"
-  };
-  // Registered first so the more specific routes below take precedence.
-  await context.route("**/*", (route) => {
-    const url = route.request().url();
-    if (/^(chrome-extension|data|blob):/.test(url)) return route.continue();
-    return route.abort();
-  });
-  await context.route("https://sg-act-public-api.hoyolab.com/**", async (route) => {
-    const request = route.request();
-    if (request.method() === "OPTIONS") {
-      await route.fulfill({
-        status: 204,
-        headers: {
-          ...cors,
-          "access-control-allow-headers": "*",
-          "access-control-allow-methods": "GET, POST, OPTIONS"
-        }
-      });
-      return;
-    }
-    const url = new URL(request.url());
-    const id = url.searchParams.get("entry_page_id");
-    const lang = url.searchParams.get("lang") || "en-us";
-    const payload = apiFixtures.get(`${id}|${lang}`);
-    await route.fulfill({
-      status: payload ? 200 : 404,
-      headers: cors,
-      contentType: "application/json",
-      body: JSON.stringify(payload || { retcode: -1, message: "no fixture", data: null })
-    });
-  });
-  await context.route("https://wiki.hoyolab.com/pc/genshin/entry/**", async (route) => {
-    const url = new URL(route.request().url());
-    const id = (url.pathname.match(/\/entry\/(\d+)/) || [])[1];
-    const lang = url.searchParams.get("lang") || "en-us";
-    const fixture = fixtures.get(`${id}-${lang}`);
-    if (!fixture) {
-      await route.fulfill({ status: 404, body: "missing fixture" });
-      return;
-    }
-    await route.fulfill({
-      status: 200,
-      contentType: "text/html; charset=utf-8",
-      body: `<!doctype html><html lang="${fixture.lang}"><head><meta charset="utf-8"><title>${
-        fixture.title || "Golden"
-      }</title></head><body>${fixture.html}</body></html>`
-    });
-  });
-  await context.route("https://bbs-api-os.hoyolab.com/**", (route) =>
-    route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify({ retcode: 0, message: "OK", data: { user_info: { uid: "" } } })
-    })
-  );
+  await routeFixtures(context, [...fixtures.values()]);
 
   const checklist = path.join(fixturesDir, "checklist.json");
   if (fs.existsSync(checklist)) {

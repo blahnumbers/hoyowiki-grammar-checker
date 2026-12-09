@@ -1,6 +1,7 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { launchExtension } from "./helpers/extension.mjs";
+import { routeLanguageTool } from "./helpers/languagetool.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -9,6 +10,8 @@ const { context, worker } = await launchExtension({
   settings: null,
   viewport: { width: 1200, height: 900 }
 });
+// LanguageTool: the offline stand-in (the options page's connection test).
+await routeLanguageTool(context);
 const extensionId = new URL(worker.url()).host;
 console.log("extension id:", extensionId);
 

@@ -147,9 +147,20 @@ mistake of unifying one layer and calling it finished.
      by default (one article per category and language, 29); `--all` for
      every article.  `golden-node.mjs --update` rewrites snapshots without
      a browser.
-   - [ ] 5d. Rule tests (reward-*, editor-*, audit-* that only check
+   - [x] 5d. Rule tests (reward-*, editor-*, audit-* that only check
      numbers) on Node; keep the browser tests for UI and wiring; replace
-     the live-wiki e2e.mjs with fixtures.
+     the live-wiki e2e.mjs with fixtures.  57 tests run on Node
+     (helpers/node-article.mjs: article view and audits;
+     helpers/node-editor.mjs: editor drafts).  Tests that read panel
+     text (counts line, banner, word counts), click, toggle or pick
+     stay in the browser.  e2e.mjs serves its articles from fixtures;
+     LanguageTool is a stand-in (helpers/languagetool.mjs) returning
+     real-shaped matches, including the dash, ellipsis and line-break
+     matches the extension must drop; the grammar tests that called the
+     public server use it too.  reward.mjs (was live Qiqi) replays a
+     captured article.  The test browser now resolves no host
+     (launchExtension offline, off only for golden capture), so no test
+     can reach the live wiki or LanguageTool unnoticed.
 
 Goal: reward.js + core well under 10,000 lines; scoring tests in seconds.
 
@@ -219,5 +230,5 @@ error-correction mode (flat 10), Ascend reuse toggle.
 
 ## Notes
 
-- tests/e2e.mjs runs against the live wiki (not fixtures): slow and flaky
-  (failed once in step 1, passed alone). Replace with fixtures in step 5.
+- tests/e2e.mjs ran against the live wiki: slow and flaky (failed once in
+  step 1, passed alone).  Fixtures since 5d.

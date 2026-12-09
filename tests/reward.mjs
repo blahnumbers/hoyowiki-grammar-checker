@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { launchExtension, openRewardPanel } from "./helpers/extension.mjs";
+import { readFixture, routeFixtures } from "./helpers/golden.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -10,15 +11,18 @@ const { context, worker } = await launchExtension({
   settings: { autoCheck: false, grammar: false, spelling: false, terms: false }
 });
 
+// A captured Character Archive article (Cyno), served offline.
+await routeFixtures(context, [readFixture("2850-en-us")]);
+
 const page = await context.newPage();
 const pageErrors = [];
 page.on("pageerror", (error) => pageErrors.push(error.message));
 
-await page.goto("https://wiki.hoyolab.com/pc/genshin/entry/1?lang=en-us", {
+await page.goto("https://wiki.hoyolab.com/pc/genshin/entry/2850?lang=en-us", {
   waitUntil: "domcontentloaded",
   timeout: 60000
 });
-await page.waitForFunction(() => document.body.innerText.includes("Qiqi"), { timeout: 45000 });
+await page.waitForFunction(() => document.body.innerText.includes("Cyno"), { timeout: 45000 });
 
 await openRewardPanel(page);
 await page.waitForFunction(

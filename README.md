@@ -628,6 +628,20 @@ Store and browser packages (Windows PowerShell):
 
 The Firefox package is checked with `npx web-ext lint` (0 errors).
 
+How the tests are laid out (`tests/`):
+
+- Scoring and rule tests run on Node: the scoring files load into a jsdom
+  window (`helpers/core-node.mjs`), and `helpers/node-article.mjs` /
+  `helpers/node-editor.mjs` score an article, an audit or an editor draft
+  from the test's own routes, as the panel would.
+- Browser tests (Playwright with the unpacked extension) cover the panel
+  itself: clicks, toggles, pickers, layout, the site's pop-ups, grammar.
+- Nothing reaches the network: wiki pages and API answers are fixtures in
+  each test (or captured articles, `helpers/golden.mjs`), and LanguageTool
+  is a stand-in (`helpers/languagetool.mjs`).  The test browser resolves no
+  host, so a request a test forgot to serve fails instead of going out;
+  only `golden-corpus.mjs --capture` goes online.
+
 ## Troubleshooting
 
 ### The side panel button is not visible

@@ -60,7 +60,9 @@ export async function launchExtension({
   locale = TEST_LOCALE,
   viewport = { width: 1440, height: 1000 },
   args = [],
-  checklist = true
+  checklist = true,
+  // false only to capture fixtures from the live wiki.
+  offline = true
 } = {}) {
   const userDataDir = tempDir(`hwgc-${name}`);
   const context = await chromium.launchPersistentContext(userDataDir, {
@@ -74,10 +76,13 @@ export async function launchExtension({
       `--lang=${locale}`,
       "--no-first-run",
       "--no-default-browser-check",
-      // The live check list is never downloaded in tests: its amounts change
-      // with the sheet.  (Pages a test serves itself go through page.route
-      // and are not affected.)
-      "--host-resolver-rules=MAP docs.google.com ~NOTFOUND, MAP *.googleusercontent.com ~NOTFOUND",
+      // Tests never reach the network: no host resolves.  Pages and API
+      // answers a test serves itself (context.route) are not affected.  The
+      // live check list never downloads either way: its amounts change with
+      // the sheet.
+      offline
+        ? "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1"
+        : "--host-resolver-rules=MAP docs.google.com ~NOTFOUND, MAP *.googleusercontent.com ~NOTFOUND",
       ...args
     ]
   });
