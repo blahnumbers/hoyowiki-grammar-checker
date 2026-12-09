@@ -33,16 +33,27 @@
    "max": 10,
    "locMin": 10,
    "locMax": 10
+  },
+  {
+   "module": "Registri di viaggio",
+   "included": true,
+   "name": "Dialoghi (lista di controllo)",
+   "ruleId": "checklist-dialogue",
+   "qty": 1,
+   "min": 120,
+   "max": 120,
+   "locMin": 120,
+   "locMax": 120
   }
  ],
  "totals": {
   "orig": {
-   "min": 30,
-   "max": 30
+   "min": 150,
+   "max": 150
   },
   "loc": {
-   "min": 30,
-   "max": 30
+   "min": 150,
+   "max": 150
   }
  }
 }

@@ -26,19 +26,30 @@
   {
    "module": "Подробности",
    "included": true,
-   "name": "Properties",
-   "ruleId": "quest-properties-10088::информация-о-задании-одетта-еда-дело-серьезное",
-   "qty": 1,
-   "min": 50,
-   "max": 50,
+   "name": "Quest Information",
+   "ruleId": "tt-info",
+   "qty": 3,
+   "min": 150,
+   "max": 150,
+   "locMin": 90,
+   "locMax": 90
+  },
+  {
+   "module": "Подробности",
+   "included": true,
+   "name": "Location",
+   "ruleId": "tt-location",
+   "qty": 3,
+   "min": 60,
+   "max": 60,
    "locMin": 30,
    "locMax": 30
   },
   {
    "module": "Подробности",
    "included": true,
-   "name": "Starting Location",
-   "ruleId": "quest-start-10088::начальная-точка",
+   "name": "Related Characters",
+   "ruleId": "tt-related",
    "qty": 1,
    "min": 20,
    "max": 20,
@@ -48,100 +59,34 @@
   {
    "module": "Подробности",
    "included": true,
-   "name": "Связанный персонаж",
-   "ruleId": "quest-related-10088::связанный-персонаж",
-   "qty": 1,
-   "min": 20,
-   "max": 20,
-   "locMin": 10,
-   "locMax": 10
+   "name": "Chronicle Log",
+   "ruleId": "tt-chronicle",
+   "qty": 3,
+   "min": 60,
+   "max": 60,
+   "locMin": 60,
+   "locMax": 60
   },
   {
    "module": "Подробности",
    "included": true,
-   "name": "Diary entry",
-   "ruleId": "diary-10088::запись-в-путевом-дневнике",
+   "name": "Диалоги (чек-лист)",
+   "ruleId": "checklist-dialogue",
    "qty": 1,
-   "min": 10,
-   "max": 10,
-   "locMin": 10,
-   "locMax": 10
-  },
-  {
-   "module": "Подробности",
-   "included": true,
-   "name": "Properties",
-   "ruleId": "quest-properties-10088::информация-о-скрытом-задании-одетта-день-практики",
-   "qty": 1,
-   "min": 50,
-   "max": 50,
-   "locMin": 30,
-   "locMax": 30
-  },
-  {
-   "module": "Подробности",
-   "included": true,
-   "name": "Starting Location",
-   "ruleId": "quest-start-10088::начальная-точка",
-   "qty": 1,
-   "min": 20,
-   "max": 20,
-   "locMin": 10,
-   "locMax": 10
-  },
-  {
-   "module": "Подробности",
-   "included": true,
-   "name": "Diary entry",
-   "ruleId": "diary-10088::запись-в-путевом-дневнике",
-   "qty": 1,
-   "min": 10,
-   "max": 10,
-   "locMin": 10,
-   "locMax": 10
-  },
-  {
-   "module": "Подробности",
-   "included": true,
-   "name": "Properties",
-   "ruleId": "quest-properties-10088::информация-о-скрытом-задании-одетта-попутчица",
-   "qty": 1,
-   "min": 50,
-   "max": 50,
-   "locMin": 30,
-   "locMax": 30
-  },
-  {
-   "module": "Подробности",
-   "included": true,
-   "name": "Starting Location",
-   "ruleId": "quest-start-10088::начальная-точка",
-   "qty": 1,
-   "min": 20,
-   "max": 20,
-   "locMin": 10,
-   "locMax": 10
-  },
-  {
-   "module": "Подробности",
-   "included": true,
-   "name": "Diary entry",
-   "ruleId": "diary-10088::запись-в-путевом-дневнике",
-   "qty": 1,
-   "min": 10,
-   "max": 10,
-   "locMin": 10,
-   "locMax": 10
+   "min": 340,
+   "max": 340,
+   "locMin": 340,
+   "locMax": 340
   }
  ],
  "totals": {
   "orig": {
-   "min": 280,
-   "max": 280
+   "min": 650,
+   "max": 650
   },
   "loc": {
-   "min": 180,
-   "max": 180
+   "min": 550,
+   "max": 550
   }
  }
 }

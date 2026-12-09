@@ -27,143 +27,55 @@
    "module": "Подробности",
    "included": true,
    "name": "Quest Information",
-   "ruleId": "tt-info-0",
-   "qty": 1,
-   "min": 50,
-   "max": 50,
+   "ruleId": "tt-info",
+   "qty": 3,
+   "min": 150,
+   "max": 150,
+   "locMin": 90,
+   "locMax": 90
+  },
+  {
+   "module": "Подробности",
+   "included": true,
+   "name": "Location",
+   "ruleId": "tt-location",
+   "qty": 3,
+   "min": 60,
+   "max": 60,
    "locMin": 30,
    "locMax": 30
   },
   {
    "module": "Подробности",
    "included": true,
-   "name": "Location",
-   "ruleId": "tt-location-0",
-   "qty": 1,
-   "min": 20,
-   "max": 20,
-   "locMin": 10,
-   "locMax": 10
-  },
-  {
-   "module": "Подробности",
-   "included": true,
-   "name": "Dialogue",
-   "ruleId": "tt-dialogue-0",
-   "qty": 1,
-   "min": 5,
-   "max": 5,
-   "locMin": 5,
-   "locMax": 5
-  },
-  {
-   "module": "Подробности",
-   "included": true,
    "name": "Chronicle Log",
-   "ruleId": "tt-chronicle-0",
-   "qty": 1,
-   "min": 20,
-   "max": 20,
-   "locMin": 20,
-   "locMax": 20
+   "ruleId": "tt-chronicle",
+   "qty": 3,
+   "min": 60,
+   "max": 60,
+   "locMin": 60,
+   "locMax": 60
   },
   {
    "module": "Подробности",
    "included": true,
-   "name": "Quest Information",
-   "ruleId": "tt-info-1",
+   "name": "Диалоги (чек-лист)",
+   "ruleId": "checklist-dialogue",
    "qty": 1,
-   "min": 50,
-   "max": 50,
-   "locMin": 30,
-   "locMax": 30
-  },
-  {
-   "module": "Подробности",
-   "included": true,
-   "name": "Location",
-   "ruleId": "tt-location-1",
-   "qty": 1,
-   "min": 20,
-   "max": 20,
-   "locMin": 10,
-   "locMax": 10
-  },
-  {
-   "module": "Подробности",
-   "included": true,
-   "name": "Dialogue",
-   "ruleId": "tt-dialogue-1",
-   "qty": 1,
-   "min": 5,
-   "max": 5,
-   "locMin": 5,
-   "locMax": 5
-  },
-  {
-   "module": "Подробности",
-   "included": true,
-   "name": "Chronicle Log",
-   "ruleId": "tt-chronicle-1",
-   "qty": 1,
-   "min": 20,
-   "max": 20,
-   "locMin": 20,
-   "locMax": 20
-  },
-  {
-   "module": "Подробности",
-   "included": true,
-   "name": "Quest Information",
-   "ruleId": "tt-info-2",
-   "qty": 1,
-   "min": 50,
-   "max": 50,
-   "locMin": 30,
-   "locMax": 30
-  },
-  {
-   "module": "Подробности",
-   "included": true,
-   "name": "Location",
-   "ruleId": "tt-location-2",
-   "qty": 1,
-   "min": 20,
-   "max": 20,
-   "locMin": 10,
-   "locMax": 10
-  },
-  {
-   "module": "Подробности",
-   "included": true,
-   "name": "Dialogue",
-   "ruleId": "tt-dialogue-2",
-   "qty": 1,
-   "min": 5,
-   "max": 5,
-   "locMin": 5,
-   "locMax": 5
-  },
-  {
-   "module": "Подробности",
-   "included": true,
-   "name": "Chronicle Log",
-   "ruleId": "tt-chronicle-2",
-   "qty": 1,
-   "min": 20,
-   "max": 20,
-   "locMin": 20,
-   "locMax": 20
+   "min": 120,
+   "max": 120,
+   "locMin": 120,
+   "locMax": 120
   }
  ],
  "totals": {
   "orig": {
-   "min": 310,
-   "max": 310
+   "min": 410,
+   "max": 410
   },
   "loc": {
-   "min": 220,
-   "max": 220
+   "min": 320,
+   "max": 320
   }
  }
 }

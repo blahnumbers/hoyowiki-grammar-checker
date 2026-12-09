@@ -558,13 +558,16 @@ assert.equal(rowsFor(childHeadings, "Cooking")[0]?.points, 50);
 
 const anthology = await readReward("903314");
 console.log("AUDIT ANTHOLOGY", JSON.stringify(anthology.rows));
-assert.equal(rowsFor(anthology, "Quest Information").length, 3);
+// One row per reward type, its quantity the number of stories; no dialogue
+// per story (it comes from the check list's Anecdotes sheet) (owner,
+// 2026-12-09).
+assert.equal(rowsFor(anthology, "Quest Information").length, 1);
+assert.equal(rowsFor(anthology, "Quest Information")[0]?.qty, "3");
 assert.equal(sum(rowsFor(anthology, "Quest Information"), "points"), 150);
-assert.equal(rowsFor(anthology, "Location").length, 3);
+assert.equal(rowsFor(anthology, "Location").length, 1);
 assert.equal(sum(rowsFor(anthology, "Location"), "points"), 60);
-assert.equal(rowsFor(anthology, "Dialogue").length, 3);
-assert.equal(sum(rowsFor(anthology, "Dialogue"), "points"), 15);
-assert.equal(rowsFor(anthology, "Chronicle Log").length, 3);
+assert.equal(rowsFor(anthology, "Dialogue").length, 0);
+assert.equal(rowsFor(anthology, "Chronicle Log").length, 1);
 assert.equal(sum(rowsFor(anthology, "Chronicle Log"), "points"), 60);
 assert.equal(sum(rowsFor(anthology, "Chronicle Log"), "loc"), 60);
 

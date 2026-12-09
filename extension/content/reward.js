@@ -3252,17 +3252,26 @@
     // Quests: a changed Dialogue module is paid the check list's dialogue
     // amount instead of its rows, split by their size when there are
     // several.  No dialogue module, no dialogue amount (owner, 2026-12-07).
+    // Travelers' Tales: the same from the Anecdotes sheet (one row per
+    // story; owner, 2026-12-09); with no Dialogue module the dialogue is in
+    // the stories' module, which gets the amount next to its own rows.
+    const anecdote = Boolean(checklist && checklist.kind === "anecdote");
     const dialogueAmount =
-      checklist && checklist.kind === "quest"
+      checklist && (checklist.kind === "quest" || anecdote)
         ? roundReward(checklistTotal(checklist.rows, "dialogue"))
         : 0;
     if (dialogueAmount) {
-      const dialogue = items.filter(
-        (item) =>
-          item.changed &&
-          !item.entry.unpaid &&
-          (isDialogueModule(item.module) || isDialogueComputed(item))
+      const payable = (item) => item.changed && !item.entry.unpaid;
+      let dialogue = items.filter(
+        (item) => payable(item) && (isDialogueModule(item.module) || isDialogueComputed(item))
       );
+      const besideStories =
+        anecdote &&
+        !dialogue.length &&
+        !items.some((item) => isDialogueModule(item.module));
+      if (besideStories) {
+        dialogue = items.filter((item) => payable(item) && isTravelersTalesAnthology(item.module)).slice(0, 1);
+      }
       const weights = dialogue.map((item) => Math.max(1, item.max || 0));
       const weightSum = weights.reduce((sum, value) => sum + value, 0);
       let remaining = dialogueAmount;
@@ -3273,7 +3282,8 @@
             : Math.round((dialogueAmount * weights[index]) / weightSum);
         remaining -= value;
         const label = t("checklist.dialogue", "Dialogue (check list)");
-        setItemRows(item, [checklistRow(`checklist-dialogue|${item.module.key}`, label, value)]);
+        const row = checklistRow(`checklist-dialogue|${item.module.key}`, label, value);
+        setItemRows(item, besideStories ? [...(item.rows || []), row] : [row]);
         item.checklist = true;
       });
     }
@@ -3927,12 +3937,21 @@
 
       if (component.component_id === "baseInfo") {
         for (const item of payload.list || []) {
+          // An article card (Персонаж, Связанный предмет) is a "$[{…}]$"
+          // string in the API and an object in the editor: compared as
+          // content, read as its name (Travelers' Tales showed Attributes
+          // changed as soon as the editor opened).
+          const values = canonicalData(item.value || []);
           content.items.push({
             key: item.key || "",
-            value: JSON.stringify(item.value || "")
+            value: JSON.stringify(values)
           });
-          const valueText = (item.value || [])
-            .map((value) => String(value).replace(/<[^>]*>/g, " "))
+          const valueText = (Array.isArray(values) ? values : [values])
+            .map((value) =>
+              typeof value === "string"
+                ? value.replace(/<[^>]*>/g, " ")
+                : String((value && (value.name || value.title)) || "")
+            )
             .join(" ")
             .replace(/\s+/g, " ")
             .trim();
@@ -5104,122 +5123,86 @@
   // belongs to the Media rule, not to generic section/table rules.
   const MEDIA_MODULE_NAME = /^(media|медиа|メディア|미디어|媒體|媒体|média|medien|medios|mídia)$/i;
 
+  // A story's first heading: "Информация о задании …" or, for a hidden
+  // quest, "Информация о скрытом задании …" (owner, 2026-12-09: any words
+  // between "о" and "задании"); English "Quest Information".
+  const TT_STORY_HEADING = /^(информация о[^:]*?задании|quest information)/i;
+  const TT_STORY_TEXT = /информация о[^:.]{0,40}?задании|quest information/gi;
+
   function isTravelersTalesAnthology(module) {
     const title = String(module.titleEn || module.title || "").trim();
     if (/^anthology chapter$/i.test(title)) return true;
-    if (
-      (module.headings || []).filter((heading) =>
-        /^(информация о задании|quest information)/i.test(heading)
-      ).length >= 2
-    ) {
+    if ((module.headings || []).filter((heading) => TT_STORY_HEADING.test(String(heading).trim())).length >= 2) {
       return true;
     }
-    const text = String(
-      (module.content && module.content.text) || module.text || ""
-    );
-    return (
-      (text.match(/информация о задании|quest information/gi) || []).length >= 2
-    );
+    const text = String((module.content && module.content.text) || module.text || "");
+    return (text.match(TT_STORY_TEXT) || []).length >= 2;
   }
 
+  // Travelers' Tales: Quest Information, Location, Related Characters and
+  // Chronicle Log are paid per story, shown as one row each with the number
+  // of stories (owner, 2026-12-09).  The dialogue is paid from the check
+  // list's Anecdotes sheet (scoreArticle), never per line here.
   function travelersTalesRows(module) {
     const sections = headingSections(module, { includeTableHeadings: true });
     if (!sections || !sections.length) return null;
     const questHeadings = sections.filter(
-      (section) =>
-        section.level === 2 &&
-        /^(информация о задании|quest information)/i.test(section.title)
+      (section) => section.level === 2 && TT_STORY_HEADING.test(String(section.title || "").trim())
     );
-    const groupLevel = questHeadings.length
-      ? 2
-      : Math.min(...sections.map((section) => section.level));
+    const groupLevel = questHeadings.length ? 2 : Math.min(...sections.map((section) => section.level));
     const groups = sections.filter((section) => section.level === groupLevel);
     if (!groups.length) return null;
-    const rows = [];
+    const stories = { info: 0, location: 0, related: 0, chronicle: 0 };
     for (let index = 0; index < groups.length; index += 1) {
       const group = groups[index];
       const next = groups[index + 1];
       const children = sections.filter(
         (section) =>
-          section.level > groupLevel &&
-          section.index > group.index &&
-          (!next || section.index < next.index)
+          section.level > groupLevel && section.index > group.index && (!next || section.index < next.index)
       );
+      const childTitled = (pattern) =>
+        children.find((section) => pattern.test(String(section.title || "").trim())) || null;
       const info =
-        group.tables.find((table) =>
-          /description|условия открытия|награда|reward/i.test(
-            table.textContent || ""
-          )
-        ) || group.tables[0];
+        group.tables.find((table) => /description|условия открытия|награда|reward/i.test(table.textContent || "")) ||
+        group.tables[0];
       const location =
-        children.find((section) =>
-          /starting location|начальная точка|^location$/i.test(
-            String(section.title || "").trim()
-          )
-        ) ||
+        childTitled(/starting location|начальная точка|^location$/i) ||
         group.tables.find(
           (table) =>
-            table.querySelector(
-              "custom-map, custom-image, .custom-image-wrapper, img, iframe"
-            ) &&
-            !/description|requirements|reward|quest description/i.test(
-              table.textContent || ""
-            )
+            table.querySelector("custom-map, custom-image, .custom-image-wrapper, img, iframe") &&
+            !/description|requirements|reward|quest description/i.test(table.textContent || "")
         );
-      const chronicle =
-        children.find((section) =>
-          /chronicle|diary|запись в путевом дневнике/i.test(
-            String(section.title || "").trim()
-          )
-        ) || null;
-      const dialogueTables = group.tables.filter(
-        (table) =>
-          table !== info &&
-          table !== location &&
-          table !== chronicle &&
-          /(?:traveler|paimon|[A-ZА-Я][^:]{1,40}):/i.test(
-            table.textContent || ""
-          )
-      );
-      const dialogue =
-        children.find((section) =>
-          /dialogue|диалог/i.test(String(section.title || "").trim())
-        ) || (dialogueTables.length ? dialogueTables[0] : null);
-      const chronicleTable =
-        (chronicle && chronicle.tables[0]) ||
-        group.tables[group.tables.length - 1] ||
-        null;
-      if (info) {
-        const row = flatRow(
-          module,
-          `tt-info-${index}`,
-          "Quest Information",
-          1,
-          50,
-          30
-        );
-        if (row) rows.push(row);
-      }
-      if (location) {
-        const row = flatRow(module, `tt-location-${index}`, "Location", 1, 20, 10);
-        if (row) rows.push(row);
-      }
-      if (dialogue || info || chronicleTable) {
-        const row = flatRow(module, `tt-dialogue-${index}`, "Dialogue", 1, 5, 5);
-        if (row) rows.push(row);
-      }
-      if (chronicleTable) {
-        const row = flatRow(
-          module,
-          `tt-chronicle-${index}`,
-          "Chronicle Log",
-          1,
-          20,
-          20
-        );
-        if (row) rows.push(row);
-      }
+      const related = childTitled(/^(related characters?|связанные персонажи|связанный персонаж)/i);
+      const chronicle = childTitled(/chronicle|diary|запись в путевом дневнике/i);
+      const chronicleTable = (chronicle && chronicle.tables[0]) || group.tables[group.tables.length - 1] || null;
+      if (info) stories.info += 1;
+      if (location) stories.location += 1;
+      if (related) stories.related += 1;
+      if (chronicleTable) stories.chronicle += 1;
     }
+    const rows = [
+      stories.info &&
+        sheetFlatRow(module, "2.2/quests/properties", "tt-info", "Quest Information", stories.info, "story"),
+      stories.location &&
+        sheetFlatRow(
+          module,
+          "2.2/quests/starting-location+additional-location",
+          "tt-location",
+          "Location",
+          stories.location,
+          "story"
+        ),
+      stories.related &&
+        sheetFlatRow(
+          module,
+          "2.2/quests/related-npcs-affiliations-regions-items",
+          "tt-related",
+          "Related Characters",
+          stories.related,
+          "story"
+        ),
+      stories.chronicle && flatRow(module, "tt-chronicle", "Chronicle Log", stories.chronicle, 20, 20, "story")
+    ].filter(Boolean);
     return rows.length ? rows : null;
   }
 
