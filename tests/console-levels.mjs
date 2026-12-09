@@ -9,6 +9,7 @@ const root = path.resolve(__dirname, "..", "extension");
 const files = [
   "background.js",
   "content/content.js",
+  "content/scoring/core.js",
   "content/reward.js",
   "sidepanel/sidepanel.js",
   "options/options.js",

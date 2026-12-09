@@ -1,13 +1,13 @@
 # Amounts written in the code (step 3 of docs/plan-reward-js.md)
 
-reward.js pays 81 rows with amounts typed into the code (`flatRow(…, reward,
+The scorer pays 81 rows with amounts typed into the code (`flatRow(…, reward,
 localization)`) instead of reading the Rewards 2.2 sheet.  The scoring notes
 say every number must come from the sheet or a recorded decision.  Each one,
 checked against the sheet row of the same category and the notes
 (2026-12-08).  "loc —" in the sheet means localization = original.
 
 **In the code (2026-12-09):** every amount that is not read from the sheet
-is in one table, `DECIDED_RATES` in reward.js, with its decision; rows use
+is in one table, `DECIDED_RATES` in scoring/core.js, with its decision; rows use
 `decidedRow(module, key, …)`, and `rateFor(key)` reads either that table or
 a sheet row id (`2.2/…`).  Domain and Firearm keep their own tables in
 `scoring/domain.js` and `scoring/firearm.js`.  Two amounts stay formulas:

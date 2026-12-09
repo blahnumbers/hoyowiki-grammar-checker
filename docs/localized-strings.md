@@ -3,8 +3,8 @@
 Every place where the extension recognises a heading or title by its wording to
 decide which reward applies. Use this list for a round of fetching the same
 pages in other languages and adding the strings each language uses. Keep it up
-to date whenever a string match is added (all in `extension/content/reward.js`
-unless noted).
+to date whenever a string match is added (the rules in `extension/content/scoring/core.js`,
+the page reading in `extension/content/reward.js`, unless noted).
 
 The unrecognised-heading picker (see `scoring-notes.md`) is the fallback for
 anything missing here. So far it covers Teyvat's Resources and the Character

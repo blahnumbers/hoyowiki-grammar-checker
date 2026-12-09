@@ -108,18 +108,22 @@ mistake of unifying one layer and calling it finished.
      Step 4 note: other page reads inside the rules remain (isEditorPage,
      auditIdFromUrl, pageLang, state.entryEnglish …); move them into the
      facts the same way.
-4. [ ] **Split the files:** scoring core (no `document`, `chrome`, `window`)
-   - [x] 4a. The rules read everything besides the modules through
-     `scoringEnv()` (sheet, English page, language, tags, panel choices);
-     the page layer builds it once per run (`pageScoringEnv`).  Measured
-     with a call graph from scoreArticle / scoreModuleEdit /
-     articleModuleRows: 290 functions, ≈6,900 lines; left outside the env:
-     element creation (`document.createElement`, `createTreeWalker`,
-     `importNode`: a DOM provider), the diff cache and the section-flag
-     collector (both move with the core), the live fallback.
-   - [ ] 4b. Move the core into its own file, loaded before reward.js.
+4. [x] **Split the files:** scoring core (no `document`, `chrome`, `window`)
    in its own file loaded before reward.js; reward.js keeps UI, page
    reading, editor sessions, fetching.
+   - [x] 4a. The rules read everything besides the modules through
+     `scoringEnv()` (sheet, English page, language, tags, panel choices);
+     the page layer builds it once per run (`pageScoringEnv`).  Left
+     outside the env: element creation and parsing (`document.createElement`,
+     `DOMParser`, `createTreeWalker`, `importNode`), which a Node test needs
+     a DOM for (step 5).
+   - [x] 4b. `extension/content/scoring/core.js` (≈6,700 lines, 279
+     declarations reached from scoreArticle / scoreModuleEdit /
+     articleModuleRows) is loaded before reward.js and exports
+     `globalThis.HWGC_CORE` (CommonJS too); reward.js (≈4,550 lines)
+     imports the 43 names the panel uses and calls
+     `HWGC_CORE.configure({ t, liveEnv })`.  The diff cache and the
+     section-flag collector live in the core.
 5. [ ] **Tests on Node:** golden corpus + golden audit + rule tests load the
    core directly (an HTML parser such as linkedom as a dev dependency if the
    core parses markup). Keep ~15–25 browser tests for UI and wiring.

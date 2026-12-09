@@ -64,6 +64,7 @@
         "content/scoring/sections.js",
         "content/scoring/domain.js",
         "content/scoring/firearm.js",
+        "content/scoring/core.js",
         "content/reward.js"
       ],
       "css": [

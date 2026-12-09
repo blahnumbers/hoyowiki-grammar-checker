@@ -582,7 +582,8 @@ extension/
   content/
     content.js               text extraction, checks, panel
     i18n.js                  panel localisation for 15 wiki languages
-    reward.js                reward calculator (Reward tab)
+    scoring/                 reward rules: core.js (the scorer), sections, domain, firearm
+    reward.js                reward calculator panel (Reward tab)
     content.css              ::highlight styles
   sidepanel/                 Chrome Side Panel
   popup/                     fallback popup
