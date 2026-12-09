@@ -1,0 +1,85 @@
+// Article-view tests on Node: an article as the panel scores it on a
+// published page (articleView), from the API pages a test would serve.
+// pageFor(entryId, lang): the API page (null: not published); html: the
+// rendered article (its breadcrumb and tags), optional.  The result has
+// the shape of node-editor.mjs's panelRead.
+import fs from "node:fs";
+import path from "node:path";
+import { repoRoot, scoreArticleView } from "./core-node.mjs";
+
+const checklistFile = path.join(repoRoot, "tests", "golden", "fixtures", "checklist.json");
+const storedChecklist = fs.existsSync(checklistFile) ? JSON.parse(fs.readFileSync(checklistFile, "utf8")) : {};
+
+export function articleRead({ id, lang = "ru-ru", html = "", pageFor, checklist = true }) {
+  const entryId = String(id);
+  const apis = {};
+  for (const code of new Set([lang, "en-us"])) {
+    const page = pageFor(entryId, code);
+    if (page) apis[code] = { retcode: 0, message: "OK", data: { page: { id: entryId, ...page } } };
+  }
+  // A full document: keep its body only, as the browser would render it.
+  const body = /<body[^>]*>([\s\S]*)<\/body>/i.exec(html);
+  const { view, snapshot } = scoreArticleView({
+    id: entryId,
+    lang,
+    html: body ? body[1] : html,
+    apis,
+    checklist: checklist ? storedChecklist : {}
+  });
+  const rows = snapshot.rows.map((row) => ({
+    module: row.module,
+    name: row.name,
+    ruleId: row.ruleId,
+    qty: row.qty,
+    points: row.min,
+    max: row.max,
+    loc: row.locMin,
+    locMax: row.locMax,
+    included: row.included
+  }));
+  const modules = [];
+  for (const row of rows) {
+    let card = modules[modules.length - 1];
+    if (!card || card.title !== row.module) modules.push((card = { title: row.module, rows: [] }));
+    card.rows.push(row);
+  }
+  const original = snapshot.totals.sum ? snapshot.totals.sum.min : snapshot.totals.orig.min;
+  const lines = [...(view.warnings || []), ...(snapshot.unrecognized || []), ...rows.map((row) => `${row.module}\n${row.name}`)];
+  const totalsList = [snapshot.totals.sum, snapshot.totals.orig, snapshot.totals.loc].filter(Boolean).map((total) => total.min);
+  return {
+    totalsList,
+    original,
+    localization: snapshot.totals.loc.min,
+    total: original,
+    loc: snapshot.totals.loc.min,
+    totals: snapshot.totals,
+    rows,
+    modules,
+    flags: view.sectionFlags || [],
+    warnings: view.warnings || [],
+    text: lines.join("\n")
+  };
+}
+
+/**
+ * The same values as the browser tests read them from the panel's
+ * attributes: strings ("4", "80"), the totals as a list in the panel's
+ * order (sum when shown, original, localization).
+ */
+export function asAttributes(read) {
+  const row = (item) => ({
+    name: item.name,
+    ruleId: item.ruleId,
+    qty: String(item.qty),
+    points: String(item.points),
+    max: String(item.max),
+    loc: String(item.loc),
+    locMax: String(item.locMax)
+  });
+  return {
+    totals: read.totalsList.map(String),
+    total: String(read.original),
+    rows: read.rows.map(row),
+    modules: read.modules.map((module) => ({ title: module.title, rows: module.rows.map(row) }))
+  };
+}

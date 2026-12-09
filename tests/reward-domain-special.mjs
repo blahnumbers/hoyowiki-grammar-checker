@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import os from "node:os";
-import { launchExtension, openRewardPanel } from "./helpers/extension.mjs";
+import { articleRead, asAttributes } from "./helpers/node-article.mjs";
 import { withPageModules, baseInfoData, dropMaterialData, textualResearchData } from "./helpers/page-api.mjs";
 
 const entryId = "900005";
@@ -112,56 +112,9 @@ const apiPage = {
   ]
 };
 
-const { context, worker } = await launchExtension({
-  name: "domain-special",
-  settings: { autoCheck: false, grammar: false, spelling: false, terms: false }
-});
-
-await context.route(`https://wiki.hoyolab.com/pc/genshin/entry/${entryId}**`, (route) =>
-  route.fulfill({ status: 200, contentType: "text/html; charset=utf-8", body: pageHtml })
+const result = asAttributes(
+  articleRead({ id: entryId, lang: "ru-ru", html: pageHtml, pageFor: () => withPageModules(apiPage, pageHtml) })
 );
-await context.route("https://sg-act-public-api.hoyolab.com/hoyowiki/genshin/wapi/entry_page_v2**", (route) =>
-  route.fulfill({
-    status: 200,
-    contentType: "application/json",
-    body: JSON.stringify({ retcode: 0, message: "OK", data: { page: withPageModules(apiPage, pageHtml) } })
-  })
-);
-await context.route("https://bbs-api-os.hoyolab.com/**", (route) =>
-  route.fulfill({
-    status: 200,
-    contentType: "application/json",
-    body: JSON.stringify({ retcode: 0, message: "OK", data: { user_info: { uid: "" } } })
-  })
-);
-
-const page = await context.newPage();
-const pageErrors = [];
-page.on("pageerror", (error) => pageErrors.push(error.message));
-await page.goto(`https://wiki.hoyolab.com/pc/genshin/entry/${entryId}?lang=ru-ru`, {
-  waitUntil: "domcontentloaded",
-  timeout: 60000
-});
-await openRewardPanel(page);
-await page.waitForFunction(
-  () => document.querySelector("#hwgc-root")?.shadowRoot?.querySelector(".hwgc-rw-mod"),
-  { timeout: 30000 }
-);
-await page.waitForTimeout(1500);
-
-const result = await page.evaluate(() => {
-  const root = document.querySelector("#hwgc-root").shadowRoot;
-  const totals = [...root.querySelectorAll(".hwgc-rw-total")].map((item) => item.getAttribute("data-rw-min"));
-  const modules = [...root.querySelectorAll(".hwgc-rw-mod")].map((card) => ({
-    title: card.querySelector(".hwgc-rw-mod-title")?.innerText || "",
-    rows: [...card.querySelectorAll(".hwgc-rw-rule")].map((row) => ({
-      name: row.querySelector(".hwgc-rw-rule-name")?.innerText || "",
-      qty: row.getAttribute("data-rw-qty"),
-      points: row.getAttribute("data-rw-min")
-    }))
-  }));
-  return { totals, modules };
-});
 
 console.log(JSON.stringify(result, null, 2));
 
@@ -184,6 +137,4 @@ assert.equal(points("Список монстров"), 80, "Список монс
 assert.equal(points("Местоположение"), 20, "Местоположение: 20");
 
 assert.equal(moduleByName("Подробности")?.rows?.[0]?.qty, "5", "подробности: 5 строк наград");
-assert.deepEqual(pageErrors, [], `ошибки страницы: ${pageErrors.join("; ")}`);
-await context.close();
 console.log("domain special rules OK");
