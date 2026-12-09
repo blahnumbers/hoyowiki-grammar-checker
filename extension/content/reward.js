@@ -2766,6 +2766,58 @@
     return normalise(value).replace(/[^a-zа-я0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 80);
   }
 
+  // One way to cut a module's content into sections at its headings (h1–h4),
+  // in document order; every reader of sections goes through it.
+  // A heading opens a section unless it is the module's own title, sits in a
+  // list, a figure or a media / post block (a title inside a media entry),
+  // or sits in a table that is more than a layout wrapper around it.
+  // tableHeadings: headings inside content tables count too (Travelers'
+  // Tales, Teyvat's Resources).
+  // Each section: { index, level, title, occurrence, heading }; occurrence
+  // counts the same title (1, 2, …).  A node belongs to the last section
+  // whose heading comes before it (sectionIndexOf).
+  const SECTION_HEADING_BLOCKERS =
+    ".entry-common-module-title, .ed-module-title, custom-post, figure, li, [class*='media'], [class*='video'], [class*='post']";
+
+  function isSectionHeading(heading, root, tableHeadings) {
+    const blocker = heading.closest(SECTION_HEADING_BLOCKERS);
+    if (blocker && blocker !== root && root.contains(blocker)) return false;
+    const table = heading.closest("table");
+    if (!table || !root.contains(table) || tableHeadings) return true;
+    return resourceTableIsHeadingOnly(table);
+  }
+
+  function splitAtHeadings(root, { tableHeadings = false } = {}) {
+    if (!root || typeof root.querySelectorAll !== "function") return [];
+    const seen = new Map();
+    const sections = [];
+    for (const heading of root.querySelectorAll("h1, h2, h3, h4")) {
+      if (!isSectionHeading(heading, root, tableHeadings)) continue;
+      const title = (heading.innerText || heading.textContent || "").replace(/\s+/g, " ").trim();
+      const occurrence = (seen.get(slug(title)) || 0) + 1;
+      seen.set(slug(title), occurrence);
+      sections.push({ index: sections.length, level: Number(heading.tagName.charAt(1)), title, occurrence, heading });
+    }
+    return sections;
+  }
+
+  // The index of the section `node` belongs to, -1 before the first heading.
+  function sectionIndexOf(sections, node) {
+    let index = -1;
+    for (const section of sections) {
+      if (section.heading.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING) index = section.index;
+      else break;
+    }
+    return index;
+  }
+
+  // A section's key: «module::slug», «module::slug~2» for the second section
+  // with the same title (each Travelers' Tales story has its own «Начальная
+  // точка»), so one story is never compared with another.
+  function sectionKeyFor(moduleKey, title, occurrence) {
+    return `${moduleKey}::${slug(title)}${occurrence > 1 ? `~${occurrence}` : ""}`;
+  }
+
   function buildSubsections(contentRoot, moduleKey) {
     const headings = [...contentRoot.querySelectorAll("h1, h2, h3, h4")].filter(
       (heading) =>
@@ -2798,7 +2850,7 @@
       if (!counts.textLength && !counts.images && !counts.tables) continue;
       const content = extractDomContent(holder);
       result.push({
-        key: `${moduleKey}::${slug(title)}${occurrence > 1 ? `~${occurrence}` : ""}`,
+        key: sectionKeyFor(moduleKey, title, occurrence),
         title,
         titleEn: englishSectionName(title),
         headings: [title],
@@ -6040,28 +6092,27 @@
     return rows.length;
   }
 
-  // Sections of a module's markup split at its headings (headings inside a
-  // content table are table content).  Content before the first heading is
-  // a section without a title.
+  // Sections of a module's markup (splitAtHeadings), each with its text
+  // outside tables and its tables.  Content before the first heading is a
+  // section without a title.
   function markupSections(root) {
-    const sections = [{ title: "", tables: [], text: "" }];
+    const split = splitAtHeadings(root);
+    const sections = [
+      { title: "", occurrence: 0, tables: [], text: "" },
+      ...split.map((section) => ({ title: section.title, occurrence: section.occurrence, tables: [], text: "" }))
+    ];
+    const headings = new Set(split.map((section) => section.heading));
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
-    let node = walker.nextNode();
-    while (node) {
-      const current = sections[sections.length - 1];
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
       if (node.nodeType === Node.TEXT_NODE) {
-        if (!node.parentElement.closest("table")) current.text += node.textContent;
-      } else if (/^H[1-4]$/.test(node.tagName) && (!node.closest("table") || resourceTableIsHeadingOnly(node.closest("table")))) {
-        sections.push({ title: (node.textContent || "").replace(/\s+/g, " ").trim(), tables: [], text: "" });
-        // Skip the heading's own text.
-        let next = walker.nextSibling();
-        while (!next && walker.parentNode()) next = walker.nextSibling();
-        node = next;
-        continue;
+        const parent = node.parentElement;
+        if (parent.closest("table")) continue;
+        const heading = parent.closest("h1, h2, h3, h4");
+        if (heading && headings.has(heading)) continue;
+        sections[sectionIndexOf(split, node) + 1].text += node.textContent;
       } else if (node.tagName === "TABLE" && !resourceTableIsHeadingOnly(node) && !node.parentElement.closest("table")) {
-        current.tables.push(node);
+        sections[sectionIndexOf(split, node) + 1].tables.push(node);
       }
-      node = walker.nextNode();
     }
     return sections;
   }
@@ -6077,7 +6128,7 @@
       const english = englishSectionName(section.title);
       const id = (kind) => `geography-${kind}-${index}`;
       // The section each row belongs to, keyed as buildSubsections keys it.
-      const sectionKey = section.title ? `${module.key}::${slug(section.title)}` : "";
+      const sectionKey = section.title ? sectionKeyFor(module.key, section.title, section.occurrence) : "";
       const push = (row) => {
         if (row) rows.push({ ...row, sectionKey });
       };
@@ -7241,70 +7292,33 @@
     return moduleContentRoot(module && module.element) || null;
   }
 
+  // A module's sections (splitAtHeadings) with their tables, images and
+  // table counts.  Layout tables around a title are not counted.
   function headingSections(module, options = {}) {
     const root = moduleRoot(module);
-    if (!root || typeof root.querySelectorAll !== "function") return null;
-    const includeTableHeadings = options.includeTableHeadings === true;
-    // Teyvat's Resources and some weapon pages wrap section titles in a
-    // one-cell layout table.  Those titles are still real sections; headings
-    // that live inside a content table are table content, not sections.
-    const headings = [...root.querySelectorAll("h1,h2,h3,h4")].filter(
-      (heading) => {
-        if (
-          heading.closest(".entry-common-module-title") ||
-          heading.closest(".ed-module-title")
-        ) {
-          return false;
-        }
-        if (includeTableHeadings) return true;
-        const table = heading.closest("table");
-        return !table || resourceTableIsHeadingOnly(table);
-      }
-    );
-    if (!headings.length) return null;
-    const sections = headings.map((heading, index) => ({
-      index,
-      level: Number(heading.tagName.charAt(1)),
-      title: (heading.innerText || heading.textContent || "")
-        .replace(/\s+/g, " ")
-        .trim(),
+    const split = splitAtHeadings(root, { tableHeadings: options.includeTableHeadings === true });
+    if (!split.length) return null;
+    const sections = split.map((section) => ({
+      index: section.index,
+      level: section.level,
+      title: section.title,
       tables: [],
       images: 0,
       dataRows: 0,
       cells: 0
     }));
-    const sectionIndexFor = (node) => {
-      let index = -1;
-      for (let i = 0; i < headings.length; i += 1) {
-        if (
-          headings[i].compareDocumentPosition(node) &
-          Node.DOCUMENT_POSITION_FOLLOWING
-        ) {
-          index = i;
-        }
-      }
-      return index;
-    };
     for (const table of root.querySelectorAll("table")) {
       if (resourceTableIsHeadingOnly(table)) continue;
-      const index = sectionIndexFor(table);
+      const index = sectionIndexOf(split, table);
       if (index >= 0) sections[index].tables.push(table);
     }
-    for (const image of root.querySelectorAll(
-      "img, custom-image, custom-map"
-    )) {
-      const index = sectionIndexFor(image);
+    for (const image of root.querySelectorAll("img, custom-image, custom-map")) {
+      const index = sectionIndexOf(split, image);
       if (index >= 0) sections[index].images += 1;
     }
     for (const section of sections) {
-      section.dataRows = section.tables.reduce(
-        (sum, table) => sum + resourceDataRowCount(table),
-        0
-      );
-      section.cells = section.tables.reduce(
-        (sum, table) => sum + resourceContentCellCount(table),
-        0
-      );
+      section.dataRows = section.tables.reduce((sum, table) => sum + resourceDataRowCount(table), 0);
+      section.cells = section.tables.reduce((sum, table) => sum + resourceContentCellCount(table), 0);
     }
     return sections;
   }
