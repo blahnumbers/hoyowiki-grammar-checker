@@ -789,6 +789,8 @@
     tier: Object.create(null),
     include: Object.create(null),
     ascendReuse: Object.create(null),
+    // Page facts of the scoring run in progress (scoreArticle, pageFacts).
+    scoringFacts: null,
     translation: Object.create(null),
     specialLore: null,
     specialLoreAuto: null,
@@ -3225,7 +3227,29 @@
   // An item: { module, entry, rows, delta, changed, min, max, locMin,
   // locMax, checklist, loreWords }.
   // ------------------------------------------------------------------ //
-  function scoreArticle({ menu, modules, entries, checklist, specialLore, firstFill, domainType }) {
+  // Facts about the article only the page knows (its tags), read by the
+  // page layer once per scoring run and passed to scoreArticle (facts).
+  // The rules read them through scoringFacts(), never from the page; outside
+  // a run (a card drawn on its own) they are read from the page.
+  function pageFacts() {
+    return { placeName: placeNameFilterState(), filterIds: currentRewardFilterIds() };
+  }
+
+  function scoringFacts() {
+    return state.scoringFacts || pageFacts();
+  }
+
+  function scoreArticle(args) {
+    const previous = state.scoringFacts;
+    state.scoringFacts = args.facts || previous || null;
+    try {
+      return scoreArticleRun(args);
+    } finally {
+      state.scoringFacts = previous;
+    }
+  }
+
+  function scoreArticleRun({ menu, modules, entries, checklist, specialLore, firstFill, domainType }) {
     const candidates = candidatesFor(menu);
     const warnings = [];
     if (!candidates.length) {
@@ -3550,6 +3574,7 @@
       return { module, base, unpaid: !changed && !firstFill };
     });
     const result = scoreArticle({
+      facts: pageFacts(),
       menu: analysis.menu,
       modules: analysis.modules,
       entries,
@@ -4846,6 +4871,7 @@
       });
     }
     const result = scoreArticle({
+      facts: pageFacts(),
       menu,
       // All modules of the new revision, for rule matching (a heading that
       // is a module of its own elsewhere on the page is not matched).
@@ -7857,7 +7883,7 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
 
   function resourcesRows(module, candidates, allModules) {
     const moduleTitle = String(module.titleEn || module.title || "").trim();
-    const filterIds = currentRewardFilterIds();
+    const filterIds = scoringFacts().filterIds;
     const eventKind = resourceEventKind(filterIds);
     const root = moduleRoot(module);
     const allTables = root ? tableElements(root) : [];
@@ -8189,9 +8215,11 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
   }
 
   // Teyvat Dictionary → Definitions → Locations (filter "Название места"):
-  // the Overview/Details module is paid 20 per functional row (10 for
-  // localization).
-  // Other definitions keep the 100–200 size-based rate.
+  // a module of location tables is the Overview even under another title,
+  // and a place Overview is paid as one unit (no Related Items on top).
+  // Every Overview pays 20 / 10 per functional row (the 100–200 size tiers
+  // are cancelled).  Read from the page by placeNameFilterState(), once per
+  // scoring run (pageFacts).
   const PLACE_NAME_FILTERS = new Set([
     "название места",
     "place name",
@@ -8284,7 +8312,7 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
   }
 
   function isLocationDefinitionArticle() {
-    return placeNameFilterState() === "yes";
+    return scoringFacts().placeName === "yes";
   }
 
   function isDefinitionsMenu(menu) {
@@ -8408,7 +8436,7 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
   function usesLocationOverviewRate(module, menu) {
     if (menu != null && !isOverviewMenu(menu)) return false;
     if (moduleLooksLikeRelationships(module, menu)) return false;
-    const filter = placeNameFilterState();
+    const filter = scoringFacts().placeName;
     if (filter === "no") return false;
     if (isTableBasedOverview(module)) return true;
     return filter === "yes" && overviewPlateCount(module) > 0;
@@ -8439,15 +8467,11 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
     };
   }
 
-  function locationOverviewRow(module) {
-    const plates = Math.max(1, overviewPlateCount(module));
-    return sheetFlatRow(module, module.analysisMenu === "Definitions" ? "2.2/definitions/overview" : "2.2/nations/overview", "overview", "Overview", plates, "tableRow");
-  }
-
-  function overviewRowFor(module, menu) {
-    return usesLocationOverviewRate(module, menu)
-      ? locationOverviewRow(module)
-      : overviewRow(module);
+  // Place articles and the others pay the Overview the same way (20 / 10 per
+  // functional row); the place filter only decides which module is the
+  // Overview (isOverviewModule) and that a place Overview is one unit.
+  function overviewRowFor(module) {
+    return overviewRow(module);
   }
 
   // ------------------------------------------------------------------ //
@@ -9061,6 +9085,7 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
       };
     });
     const result = scoreArticle({
+      facts: pageFacts(),
       menu: analysis.menu,
       modules: analysis.modules,
       entries,

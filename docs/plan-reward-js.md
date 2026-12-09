@@ -93,7 +93,7 @@ mistake of unifying one layer and calling it finished.
    (`mediaEntriesInElement`/`InDoc`, `countMentionRowsInElement`/`InDoc`,
    `tableColumnWarnings`/`htmlTableColumnWarnings`, word counters, …).
    Verify first that the editor DOM serialises to what the API returns.
-3. [ ] **Per-type rules (4,052 lines):** look for duplicates once 1–2 are done.
+3. [x] **Per-type rules (4,052 lines):** look for duplicates once 1–2 are done.
    - [x] One heading splitter (`splitAtHeadings`, `sectionKeyFor`,
      `sectionFragment`): `headingSections`, `markupSections`,
      `buildSubsections` and `htmlSections` all cut through it (74fbdcd and
@@ -101,7 +101,13 @@ mistake of unifying one layer and calling it finished.
      `headingSections`; `genericSubsectionRows` scores, it does not split.
    - [x] Decided amounts in one named table (`DECIDED_RATES`, `rateFor`,
      `decidedRow`); sheet amounts read from the sheet, Offering tiers too.
-   - [ ] Place-name filter DOM checks.
+   - [x] Place-name filter DOM checks: the page layer reads the article's
+     facts (place-name filter, tag ids) once per run (`pageFacts`) and
+     passes them to `scoreArticle`; the rules read `scoringFacts()`.  The
+     place filter no longer picks between two identical Overview rows.
+     Step 4 note: other page reads inside the rules remain (isEditorPage,
+     auditIdFromUrl, pageLang, state.entryEnglish …); move them into the
+     facts the same way.
 4. [ ] **Split the files:** scoring core (no `document`, `chrome`, `window`)
    in its own file loaded before reward.js; reward.js keeps UI, page
    reading, editor sessions, fetching.
