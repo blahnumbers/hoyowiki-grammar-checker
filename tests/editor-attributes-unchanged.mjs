@@ -4,8 +4,7 @@
 // them parsed.  Neither form is a change (owner, 2026-12-09: entering the
 // editor marked Attributes changed, 10 / 10).
 import assert from "node:assert/strict";
-import { launchExtension } from "./helpers/extension.mjs";
-import { openEditor, readReward, routeEditor } from "./helpers/editor-page.mjs";
+import { nodeContext, openEditor, readReward, routeEditor } from "./helpers/node-editor.mjs";
 
 const entryId = "900934";
 const card = (epId, name, icon) => ({ ep_id: epId, icon, amount: 0, name, menuId: "2", _menuId: "2" });
@@ -40,10 +39,7 @@ const forms = {
   arrays: attributes([[[card(22, "Кадзуха", "")]], [[card(8772, "Путевой дневник", "")]]])
 };
 
-const { context } = await launchExtension({
-  name: "editor-attributes-unchanged",
-  settings: { autoCheck: false, grammar: false, spelling: false, terms: false }
-});
+const context = nodeContext();
 await context.addCookies([{ name: "mi18nLang", value: "ru-ru", domain: ".hoyolab.com", path: "/" }]);
 
 const failures = [];

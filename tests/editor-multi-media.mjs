@@ -1,8 +1,7 @@
 // Several media added in one confirmed edit: three gallery pictures pay
 // 3 × 10, three videos 3 × 10 more.
 import assert from "node:assert/strict";
-import { launchExtension } from "./helpers/extension.mjs";
-import { openEditor, readReward, routeEditor, setModuleData } from "./helpers/editor-page.mjs";
+import { nodeContext, openEditor, readReward, routeEditor, setModuleData } from "./helpers/node-editor.mjs";
 
 const entryId = "900950";
 const apiPage = {
@@ -16,10 +15,7 @@ const apiPage = {
   ]
 };
 
-const { context } = await launchExtension({
-  name: "editor-multi-media",
-  settings: { autoCheck: false, grammar: false, spelling: false, terms: false }
-});
+const context = nodeContext();
 await context.addCookies([{ name: "mi18nLang", value: "ru-ru", domain: ".hoyolab.com", path: "/" }]);
 await routeEditor(context, { draft: () => apiPage, published: () => apiPage });
 const { page, errors } = await openEditor(context, entryId);

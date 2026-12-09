@@ -5,8 +5,7 @@
 // - a Talent Overview added alone to an empty recommendations module pays
 //   80 / 60 (it has no cards, only a heading and text).
 import assert from "node:assert/strict";
-import { launchExtension } from "./helpers/extension.mjs";
-import { customModule, openEditor, readReward, routeEditor, setModuleData, setModuleHtml } from "./helpers/editor-page.mjs";
+import { customModule, nodeContext, openEditor, readReward, routeEditor, setModuleData, setModuleHtml } from "./helpers/node-editor.mjs";
 
 const entryId = "900430";
 const story =
@@ -24,10 +23,7 @@ const apiPage = {
   ]
 };
 
-const { context } = await launchExtension({
-  name: "editor-character-story",
-  settings: { autoCheck: false, grammar: false, spelling: false, terms: false }
-});
+const context = nodeContext();
 await context.addCookies([{ name: "mi18nLang", value: "ru-ru", domain: ".hoyolab.com", path: "/" }]);
 await routeEditor(context, { draft: () => apiPage, published: () => apiPage });
 const { page, errors: pageErrors } = await openEditor(context, entryId);

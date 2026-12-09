@@ -3,8 +3,7 @@
 // (owner, 2026-12-05).  The editor keeps the header in its store
 // (headerModuleData.filter_values), which the draft page carries.
 import assert from "node:assert/strict";
-import { launchExtension } from "./helpers/extension.mjs";
-import { customModule, openEditor, readReward, routeEditor, setDraft } from "./helpers/editor-page.mjs";
+import { customModule, nodeContext, openEditor, readReward, routeEditor, setDraft } from "./helpers/node-editor.mjs";
 
 const entryId = "900101";
 const filters = (...values) => ({
@@ -23,10 +22,7 @@ const apiPage = {
   modules: [customModule("18", "Text", "<p>Article body text.</p>")]
 };
 
-const { context } = await launchExtension({
-  name: "editor-filter",
-  settings: { autoCheck: false, grammar: false, spelling: false, terms: false }
-});
+const context = nodeContext();
 await context.addCookies([{ name: "mi18nLang", value: "en-us", domain: ".hoyolab.com", path: "/" }]);
 await routeEditor(context, { draft: () => apiPage, published: () => apiPage, lang: "en" });
 const { page, errors: pageErrors } = await openEditor(context, entryId);

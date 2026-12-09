@@ -7,8 +7,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { launchExtension } from "./helpers/extension.mjs";
-import { openEditor, readReward, routeEditor } from "./helpers/editor-page.mjs";
+import { nodeContext, openEditor, readReward, routeEditor } from "./helpers/node-editor.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const load = (name, lang) =>
@@ -61,16 +60,12 @@ const cases = [
 ];
 const entryOf = (page) => String(page.id);
 
-const { context } = await launchExtension({
-  name: "editor-travelers-tales",
-  settings: { autoCheck: false, grammar: false, spelling: false, terms: false }
-});
+const context = nodeContext();
 
 const failures = [];
 for (const item of cases) {
   await routeEditor(context, { draft: () => item.draft, published: () => item.base });
   const { page: tab, errors } = await openEditor(context, entryOf(item.base));
-  await tab.waitForTimeout(1500);
   const result = await readReward(tab);
   console.log(item.label.toUpperCase(), result.original, JSON.stringify(result.rows));
   if (!result.original) failures.push(`${item.label}: nothing paid`);

@@ -4,8 +4,7 @@
 // icons, numbers where the API has strings.  None of that is a change
 // (article 13747 paid 10 for an untouched loot list).
 import assert from "node:assert/strict";
-import { launchExtension } from "./helpers/extension.mjs";
-import { openEditor, readReward, routeEditor } from "./helpers/editor-page.mjs";
+import { nodeContext, openEditor, readReward, routeEditor } from "./helpers/node-editor.mjs";
 import { dropMaterialData } from "./helpers/page-api.mjs";
 
 const entryId = "900913";
@@ -47,10 +46,7 @@ const withIds = JSON.stringify({
   )
 });
 
-const { context } = await launchExtension({
-  name: "editor-loot-unchanged",
-  settings: { autoCheck: false, grammar: false, spelling: false, terms: false }
-});
+const context = nodeContext();
 await context.addCookies([{ name: "mi18nLang", value: "ru-ru", domain: ".hoyolab.com", path: "/" }]);
 
 const failures = [];

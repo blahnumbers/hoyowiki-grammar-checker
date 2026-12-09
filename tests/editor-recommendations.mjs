@@ -2,8 +2,7 @@
 // added over the published article are paid, at the sheet rates (the same code as the
 // article view and the audit).
 import assert from "node:assert/strict";
-import { launchExtension } from "./helpers/extension.mjs";
-import { openEditor, readReward, routeEditor, setModuleHtml } from "./helpers/editor-page.mjs";
+import { nodeContext, openEditor, readReward, routeEditor, setModuleHtml } from "./helpers/node-editor.mjs";
 
 const entry = (name) => `<custom-entry name="${name}" epid="" amount="0"></custom-entry>`;
 const head = (...names) => `<tr><td>${names.map(entry).join("")} ${names.join(" + ")}</td></tr>`;
@@ -42,10 +41,7 @@ const apiPage = (lang) => ({
   ]
 });
 
-const { context } = await launchExtension({
-  name: "editor-recommendations",
-  settings: { autoCheck: false, grammar: false, spelling: false, terms: false }
-});
+const context = nodeContext();
 await context.addCookies([{ name: "mi18nLang", value: "ru-ru", domain: ".hoyolab.com", path: "/" }]);
 await routeEditor(context, { draft: () => apiPage("ru-ru"), published: (id, lang) => apiPage(lang) });
 

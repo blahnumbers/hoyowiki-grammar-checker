@@ -2,8 +2,7 @@
 // added inside an existing row is a content edit (10); a new row is new
 // content, paid in full (30 / 20 per relationship row).
 import assert from "node:assert/strict";
-import { launchExtension, openRewardPanel } from "./helpers/extension.mjs";
-import { customModule, readReward, routeEditor, setDraft } from "./helpers/editor-page.mjs";
+import { customModule, nodeContext, openEditor as openSession, readReward, routeEditor, setDraft } from "./helpers/node-editor.mjs";
 
 const rowsHtml = (rows) => rows.map(([name, text]) => `<tr><td>${name}</td><td>${text}</td></tr>`).join("");
 const sectionHtml = (rows) => `<h3>Связи</h3><table><tbody>${rowsHtml(rows)}</tbody></table>`;
@@ -21,21 +20,11 @@ const articlePage = (rows, odd = ODD) => ({
 });
 const UNRECOGNISED = /не распознан и не оценён/;
 
-const { context } = await launchExtension({
-  name: "editor-text-edit",
-  settings: { autoCheck: false, grammar: false, spelling: false, terms: false }
-});
+const context = nodeContext();
 await context.addCookies([{ name: "mi18nLang", value: "ru-ru", domain: ".hoyolab.com", path: "/" }]);
 await routeEditor(context, { draft: () => articlePage(ROWS), published: () => articlePage(ROWS) });
 
-async function openEditor(entryId) {
-  const page = await context.newPage();
-  const errors = [];
-  page.on("pageerror", (error) => errors.push(error.message));
-  await page.goto(`https://wiki.hoyolab.com/pc/genshin/editor/${entryId}`, { waitUntil: "domcontentloaded", timeout: 60000 });
-  await openRewardPanel(page);
-  return { page, errors };
-}
+const openEditor = (entryId) => openSession(context, entryId);
 
 // A sentence added inside an existing relationship row: content edit, 10.
 {
