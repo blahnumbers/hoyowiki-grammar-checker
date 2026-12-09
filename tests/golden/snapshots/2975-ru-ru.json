@@ -70,6 +70,17 @@
   {
    "module": "Подробнее",
    "included": true,
+   "name": "Tutorials",
+   "ruleId": "enemy-tutorial",
+   "qty": 10,
+   "min": 200,
+   "max": 200,
+   "locMin": 100,
+   "locMax": 100
+  },
+  {
+   "module": "Подробнее",
+   "included": true,
    "name": "Location",
    "ruleId": "enemy-location",
    "qty": 1,
@@ -92,12 +103,12 @@
  ],
  "totals": {
   "orig": {
-   "min": 170,
-   "max": 170
+   "min": 370,
+   "max": 370
   },
   "loc": {
-   "min": 150,
-   "max": 150
+   "min": 250,
+   "max": 250
   }
  }
 }

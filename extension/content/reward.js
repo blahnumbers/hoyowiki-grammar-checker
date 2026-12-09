@@ -6821,18 +6821,21 @@
           continue;
         }
       }
-      let heading = null;
-      for (const candidate of headings) {
-        if (
-          candidate.compareDocumentPosition(table) &
-          Node.DOCUMENT_POSITION_FOLLOWING
-        ) {
-          heading = candidate;
-        }
-      }
-      const kind = enemySectionKind(
-        heading ? heading.innerText || heading.textContent : ""
+      const above = headings.filter(
+        (candidate) => candidate.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING
       );
+      // The nearest heading names the section; a sub-heading of no known
+      // kind belongs to the section above it (2975 ru: «Обучение», then
+      // «Этап I» / «Этап II» with the tutorial tables).
+      const level = (heading) => Number(String(heading.tagName || "").replace(/\D/g, "")) || 7;
+      let kind = "";
+      let ceiling = 8;
+      for (let index = above.length - 1; index >= 0 && !kind; index -= 1) {
+        const heading = above[index];
+        if (level(heading) >= ceiling) continue;
+        ceiling = level(heading);
+        kind = enemySectionKind(heading.innerText || heading.textContent || "");
+      }
       if (!kind) continue;
       const item = stats.get(kind) || {
         tables: 0,
