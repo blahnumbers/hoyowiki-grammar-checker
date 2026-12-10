@@ -81,13 +81,13 @@ assert.ok(
 );
 assert.ok(
   result.modules.some((module) =>
-    module.rows.some((row) => /ID 237301566/i.test(row.name) && row.points === 70)
+    module.rows.some((row) => /^(Lore \(by words\)|Лор \(по словам\))$/.test(row.name) && row.points === 70)
   ),
   `Lore must be paid by English words (100 × 0.65 → 70): ${JSON.stringify(result)}`
 );
 assert.ok(
   result.modules.some((module) =>
-    module.rows.some((row) => /ID 237301566/i.test(row.name) && row.points === 40)
+    module.rows.some((row) => /^(Lore \(by words\)|Лор \(по словам\))$/.test(row.name) && row.points === 40)
   ),
   `Events must be paid as lore too (50 × 0.65 = 32.5, rounded up → 40): ${JSON.stringify(result)}`
 );

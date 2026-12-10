@@ -106,62 +106,30 @@ const readReward = () =>
   });
 
 // The article view has no author: an icon uploaded by 237301566 does not
-// make the lore theirs (owner, 2026-12-08).  The lore card's switch does.
-const tickLore = async () => {
-  await page.evaluate(() => {
-    const box = document.querySelector("#hwgc-root").shadowRoot.querySelector("[data-rw-kind='special-lore']");
-    box.checked = true;
-    box.dispatchEvent(new Event("change", { bubbles: true }));
+// make the lore theirs (owner, 2026-12-08), and nothing switches lore to
+// words by hand.  The word rates are checked where the writer is known:
+// editor-lore-words*.mjs (the signed-in account), audit-lore-events.mjs
+// (the submission's author).
+for (const lang of ["ru-ru", "en-us"]) {
+  await page.goto(`https://wiki.hoyolab.com/pc/genshin/entry/${entryId}?lang=${lang}`, {
+    waitUntil: "domcontentloaded",
+    timeout: 60000
   });
+  await openRewardPanel(page);
   await page.waitForTimeout(800);
-};
-const before = await readReward();
-console.log("LORE NOT AUTO", JSON.stringify(before));
-assert.ok(!before.rows.some((row) => /ID 237301566/.test(row.name)), `лор по словам включился сам: ${JSON.stringify(before.rows)}`);
-assert.equal(
-  await page.evaluate(() => document.querySelector("#hwgc-root").shadowRoot.querySelector("[data-rw-kind='special-lore']").checked),
-  false,
-  "переключатель лора по словам отмечен сам"
-);
-await tickLore();
-const result = await readReward();
-
-console.log("LORE WORDS RU", JSON.stringify(result));
-assert.equal(result.original, 80, `100 words × 0.8 = 80: ${JSON.stringify(result)}`);
-assert.equal(
-  result.localization,
-  60,
-  `localization is 70% of the original 80: ${JSON.stringify(result)}`
-);
-assert.ok(
-  result.rows.some((row) => row.points === 80 && row.loc === 60),
-  `Lore word row missing: ${JSON.stringify(result.rows)}`
-);
-
-// The same author on an English article: English words are paid at 0.65.
-await page.goto(`https://wiki.hoyolab.com/pc/genshin/entry/${entryId}?lang=en-us`, {
-  waitUntil: "domcontentloaded",
-  timeout: 60000
-});
-await openRewardPanel(page);
-await tickLore();
-const english = await readReward();
-console.log("LORE WORDS EN", JSON.stringify(english));
-// Rewards are rounded up to a full ten (owner, 2026-12-05).
-assert.equal(
-  english.original,
-  40,
-  `50 words × 0.65 = 32.5 → 40: ${JSON.stringify(english)}`
-);
-assert.equal(
-  english.localization,
-  30,
-  `localization 70% of 40 = 28 → 30: ${JSON.stringify(english)}`
-);
-assert.ok(
-  english.rows.some((row) => row.points === 40 && row.loc === 30),
-  `English lore word row missing: ${JSON.stringify(english.rows)}`
-);
+  const reward = await readReward();
+  const panel = await page.evaluate(() => {
+    const root = document.querySelector("#hwgc-root").shadowRoot;
+    return { text: root.textContent || "", toggle: Boolean(root.querySelector("[data-rw-kind='special-lore']")) };
+  });
+  console.log("LORE", lang, JSON.stringify(reward));
+  assert.ok(
+    !reward.rows.some((row) => /\(by words\)|\(по словам\)/.test(row.name)),
+    `${lang}: lore paid by words in the article view: ${JSON.stringify(reward.rows)}`
+  );
+  assert.equal(panel.toggle, false, `${lang}: a lore-by-words switch is shown`);
+  assert.ok(!panel.text.includes("237301566"), `${lang}: the writer's id is shown`);
+}
 assert.deepEqual(errors, [], `page errors: ${errors.join("; ")}`);
 
 await context.close();

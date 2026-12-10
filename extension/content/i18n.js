@@ -102,7 +102,6 @@
       "module.virtual": "module exists in the HoYoWiki database · not shown in the current view",
       "toggle.ascend": "content from another language",
       "toggle.staff": "from staff notice",
-      "toggle.lore": "Lore paid by words (ID 237301566)",
       "bonus.title": "Extra articles (Article 3 and localization)",
       "hint.edit": "Fixed per-module rates",
       "hint.hybrid": "Hybrid calculation: check the quantities",
@@ -362,7 +361,7 @@
     "counts.rows", "counts.mentions", "counts.additional", "counts.media",
     "counts.links", "counts.gifs", "counts.subsections",
     "module.virtualDb", "module.virtualMissing", "toggle.ascend",
-    "toggle.staff", "toggle.lore", "bonus.title", "hint.edit", "hint.hybrid",
+    "toggle.staff", "bonus.title", "hint.edit", "hint.hybrid",
     "staff.zero", "fixed.rate", "module.included", "module.excluded",
     "checklist.full", "checklist.noOriginal", "status.editor",
     "editor.current", "editor.whole",
@@ -403,7 +402,6 @@
       "not shown in the current view",
       "content from another language",
       "from staff notice",
-      "Lore by words (ID 237301566)",
       "Extra articles (Article 3 and localization)",
       "Fixed per-module rates",
       "Hybrid calculation: check the quantities",
@@ -470,7 +468,6 @@
       "не найден в текущем представлении",
       "контент с другого языка",
       "из уведомления",
-      "Лор по словам (ID 237301566)",
       "Бонусные статьи (Article 3 и локализация)",
       "Фиксированные ставки по модулям",
       "Гибридный расчёт: проверьте количества",
@@ -661,8 +658,8 @@
   }
 
   const LORE_WORDS_LABEL = {
-    "en-us": ["Lore (by words, ID 237301566)"],
-    "ru-ru": ["Лор (по словам, ID 237301566)"],
+    "en-us": ["Lore (by words)"],
+    "ru-ru": ["Лор (по словам)"],
   };
   for (const [code, values] of Object.entries(LORE_WORDS_LABEL)) {
     if (DICTS[code] && values[0]) DICTS[code]["checklist.loreWords"] = values[0];

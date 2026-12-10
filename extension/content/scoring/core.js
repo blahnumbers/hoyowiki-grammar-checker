@@ -962,7 +962,7 @@
         : [];
     if (!special && !sheetRows.length) return [];
     const label = special
-      ? t("checklist.loreWords", "Lore (by words, ID 237301566)")
+      ? t("checklist.loreWords", "Lore (by words)")
       : t("checklist.lore", "Lore (check list)");
     const usedRows = new Set();
     const results = [];

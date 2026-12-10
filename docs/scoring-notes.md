@@ -469,6 +469,7 @@ the page JSON (menu_id, filter value ids) over names.
   Pictures inserted as `<custom-image>` count as pictures and GIFs.
 - Lore by words (author 237301566), who it applies to (owner, 2026-12-08):
   only the writer.  Editor: the signed-in account; audit: the
-  submission's author field; article view: off (the lore card's switch).
+  submission's author field; article view: off.  No switch, and the panel
+  never shows the id (owner, 2026-12-10).
   The uploader id in an icon path is never the author: 237301566 uploaded
   the icons of 23 of 85 corpus articles, which all got lore by words.

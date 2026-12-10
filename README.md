@@ -146,8 +146,8 @@ their first row are not checked.
     `words × 0.8 × 0.7` (localization). It is switched on by itself only when
     the writer is known: in the editor when the signed-in account is
     237301566, in the moderator audit when the submission's author is.  The
-    article view has no author; the toggle in the Lore module card switches
-    it on by hand everywhere.
+    article view has no author: off.  Automatic only, with no switch; the
+    panel never shows the id (owner, 2026-12-10).
 - **Game Mechanics** — the sum of check-list rows for the whole article; the
   value is copied to both totals.
 - **Quests** — only the **Dialogue** section comes from the check list and is
@@ -254,11 +254,8 @@ their first row are not checked.
   that the estimate may be too high. The warning updates live while the writer
   or moderator drags the slider in the site's “Самооценка редактора” dialog — no
   refresh needed.
-- Two toggles remain in the panel:
-  - **“content from another language”** on the Ascend section — the original
-    becomes localization;
-  - **“lore ID 237301566 (by words)”** on the Lore module — switches to the
-    per-word calculation.
+- One toggle remains in the panel: **“content from another language”** on the
+  Ascend section — the original becomes localization.
 
 ### Audit mode
 

@@ -81,7 +81,7 @@ const lore = await read();
 console.log("LORE ONLY", JSON.stringify(lore));
 assert.equal(lore.total, 80, `100 lore words × 0.8 = 80: ${JSON.stringify(lore)}`);
 assert.ok(
-  lore.rows.some((row) => /ID 237301566/i.test(row.name)),
+  lore.rows.some((row) => /^(Lore \(by words\)|Лор \(по словам\))$/.test(row.name)),
   `lore row must say it is paid by words: ${JSON.stringify(lore.rows)}`
 );
 assert.ok(

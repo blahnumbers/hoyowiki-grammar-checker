@@ -147,10 +147,12 @@ await other.waitForFunction(
 await other.waitForTimeout(800);
 const otherLore = await other.evaluate(() => ({
   total: Number(document.querySelector("#hwgc-root").shadowRoot.querySelector(".hwgc-rw-total")?.getAttribute("data-rw-min")) || 0,
-  ticked: Boolean(document.querySelector("#hwgc-root").shadowRoot.querySelector("[data-rw-kind='special-lore']")?.checked)
+  toggle: Boolean(document.querySelector("#hwgc-root").shadowRoot.querySelector("[data-rw-kind='special-lore']")),
+  showsId: (document.querySelector("#hwgc-root").shadowRoot.textContent || "").includes("237301566")
 }));
 console.log("OTHER WRITER", JSON.stringify(otherLore));
-assert.equal(otherLore.ticked, false, "лор по словам включился для другого автора");
+assert.equal(otherLore.toggle, false, "переключателя лора по словам быть не должно");
+assert.equal(otherLore.showsId, false, "id автора не показывается");
 assert.notEqual(otherLore.total, 80, `другой автор оплачен по словам: ${JSON.stringify(otherLore)}`);
 
 assert.deepEqual(errors, [], `page errors: ${errors.join("; ")}`);

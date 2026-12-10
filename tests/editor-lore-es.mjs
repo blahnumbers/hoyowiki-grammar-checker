@@ -49,7 +49,7 @@ assert.equal(
   `Spanish Events must be paid as lore: 100 × 0.65 → 70: ${JSON.stringify(result)}`
 );
 assert.ok(
-  result.rows.some((row) => /ID 237301566/i.test(row.name)),
+  result.rows.some((row) => /^(Lore \(by words\)|Лор \(по словам\))$/.test(row.name)),
   `word-based lore row missing: ${JSON.stringify(result.rows)}`
 );
 assert.ok(

@@ -187,7 +187,6 @@
     // The scoring run in progress (scoreArticle, pageScoringEnv).
     scoringEnv: null,
     translation: Object.create(null),
-    specialLore: null,
     specialLoreAuto: null,
     currentUid: "",
     observer: null,
@@ -1314,8 +1313,8 @@
   // Lore by words is paid to one writer, 237301566, who writes lore before
   // the check list has it.  On only when the writer is known (owner,
   // 2026-12-08): in the editor the signed-in account, in the audit the
-  // submission's author.  The article view has no author: off, the lore
-  // card's switch turns it on by hand.
+  // submission's author.  The article view has no author: off.  Automatic
+  // only: no switch, and the id is never shown.
   async function loadAuthorIds() {
     // Asked once per page: the editor refreshes on every confirmed module.
     if (isEditorPage() && !state.currentUid && !state.currentUidAsked) {
@@ -1344,7 +1343,6 @@
   }
 
   function isSpecialLoreAuthor() {
-    if (state.specialLore != null) return state.specialLore;
     return state.specialLoreAuto === true;
   }
 
@@ -1860,19 +1858,6 @@
               ? `<label class="hwgc-rw-toggle"><input type="checkbox" data-rw-kind="ascend-reuse" data-rw-key="${escapeAttr(module.key)}"${ascendReuse ? " checked" : ""}> ${escapeHtml(t("toggle.ascend", "контент с другого языка"))}</label>`
               : ""
           }
-          ${
-            Boolean(
-              moduleLoreKind(
-                { module },
-                state.analysis && state.analysis.menu
-              )
-            ) ||
-            (state.analysis &&
-              state.analysis.menu === "Nations" &&
-              /^archon quests$/i.test(String(module.titleEn || "").trim()))
-              ? `<label class="hwgc-rw-toggle"><input type="checkbox" data-rw-kind="special-lore"${isSpecialLoreAuthor() ? " checked" : ""}> ${escapeHtml(t("toggle.lore", "Lore by words (ID 237301566)"))}</label>`
-              : ""
-          }
         </div>
         <div class="hwgc-rw-counts">${counts.join(" · ")}</div>
         ${capNote}
@@ -1920,15 +1905,6 @@
         </div>
         <div class="hwgc-rw-flags">
           <label class="hwgc-rw-toggle hwgc-rw-translation" title="${escapeAttr(t("toggle.translationHint", "Использован перевод: награда модуля считается локализационной"))}"><input type="checkbox" data-rw-kind="translation" data-rw-key="${escapeAttr(module.key)}"${translation ? " checked" : ""}> ${escapeHtml(t("toggle.translationShort", "перевод"))}</label>
-          ${
-            moduleLoreKind({ module }, state.analysis && state.analysis.menu)
-              ? `<label class="hwgc-rw-toggle"><input type="checkbox" data-rw-kind="special-lore" data-rw-key="${escapeAttr(
-                  module.key
-                )}"${isSpecialLoreAuthor() ? " checked" : ""}> ${escapeHtml(
-                  t("toggle.lore", "Lore by words (ID 237301566)")
-                )}</label>`
-              : ""
-          }
         </div>
         <div class="hwgc-rw-counts">${escapeHtml(editorDeltaSummary(moduleComputed.delta, moduleComputed.module))}</div>
         ${rows}
@@ -2595,8 +2571,7 @@
       tier: { ...state.tier },
       include: { ...state.include },
       ascendReuse: { ...state.ascendReuse },
-      translation: { ...state.translation },
-      specialLore: state.specialLore
+      translation: { ...state.translation }
     };
   }
 
@@ -2657,7 +2632,6 @@
     state.include = { ...snapshot.include };
     state.ascendReuse = { ...snapshot.ascendReuse };
     state.translation = { ...snapshot.translation };
-    state.specialLore = snapshot.specialLore;
     state.historyIndex = index;
   }
 
@@ -2760,12 +2734,6 @@
     if (kind === "translation") {
       state.translation[key] = target.checked;
       saveTranslationFlags();
-      if (isEditorPage() && state.editorView === "delta") renderEditorDelta();
-      else render();
-      return;
-    }
-    if (kind === "special-lore") {
-      state.specialLore = target.checked;
       if (isEditorPage() && state.editorView === "delta") renderEditorDelta();
       else render();
       return;
@@ -2982,7 +2950,6 @@
     state.include = Object.create(null);
     state.ascendReuse = Object.create(null);
     state.translation = Object.create(null);
-    state.specialLore = null;
     state.menuOverride = "";
     state.audit = null;
     state.auditData = null;
