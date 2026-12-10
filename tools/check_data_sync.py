@@ -46,7 +46,6 @@ def check_glossary() -> None:
         {
             "meta": data.get("meta") or {},
             "terms": data.get("terms") or [],
-            "slang": data.get("slang") or [],
             "names": halves[0],
         },
         {"names": halves[1]},

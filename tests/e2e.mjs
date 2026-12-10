@@ -55,9 +55,6 @@ async function launch() {
       onlyAuthorText: false,
       includeTables: true,
       language: "auto",
-      termEnglish: true,
-      termCasing: true,
-      termSlang: true,
       ignoredWords: ""
     },
     args: ["--disable-features=Translate"]
@@ -236,9 +233,10 @@ try {
     findCard(ruCards, "TERM_CASING", "Ранг Приключений"),
     "RU: не найдено оформление «Ранг Приключений»"
   );
+  // Slang has no rule of its own: spelling flags it, without an "official" name.
   assert(
-    findCard(ruCards, "TERM_SLANG", "примогемы"),
-    "RU: не найдено разговорное «примогемы»"
+    findCard(ruCards, "HUNSPELL", "примогемы"),
+    "RU: орфография не нашла «примогемы»"
   );
   assert(
     !ruCards.some(

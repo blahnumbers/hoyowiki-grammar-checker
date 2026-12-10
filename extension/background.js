@@ -67,9 +67,6 @@ const DEFAULT_SETTINGS = {
   ltServer: "https://api.languagetool.org/v2/check",
   ltApiKey: "",
   ltLevel: "picky",
-  termEnglish: true,
-  termCasing: true,
-  termSlang: true,
   showPanelOnAuto: true,
   ignoredWords: "",
   maxChars: 120000

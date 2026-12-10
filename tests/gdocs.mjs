@@ -114,8 +114,8 @@ assert(
   "Не найдены/лишние опечатки в Google Docs (ожидалась одна карточка ×2)"
 );
 assert(
-  result.cards.some((card) => card.rule === "TERM_SLANG" && card.message.includes("примогемы")),
-  "Не найден термин-сленг в Google Docs"
+  result.cards.some((card) => card.rule === "HUNSPELL" && card.message.includes("примогемы")),
+  "Орфография не нашла «примогемы» в Google Docs"
 );
 console.log("Google Docs checks passed");
 

@@ -6,11 +6,11 @@ signing on addons.mozilla.org.  The Chrome Web Store has no such limit, but
 using the same package everywhere keeps the builds identical.
 
 Input (repository sources):
-    data-src/glossary.json   { meta, terms, names, slang }
+    data-src/glossary.json   { meta, terms, names }
     data-src/ru_words.json   { all, lowercase }
 
 Output (shipped with the extension):
-    extension/data/glossary-1.json   meta, terms, slang, first half of names
+    extension/data/glossary-1.json   meta, terms, first half of names
     extension/data/glossary-2.json   second half of names
     extension/data/ru_words-1.json   first half of all/lowercase
     extension/data/ru_words-2.json   second half
@@ -53,7 +53,6 @@ def split_glossary() -> None:
     first = {
         "meta": data.get("meta") or {},
         "terms": data.get("terms") or [],
-        "slang": data.get("slang") or [],
         "names": halves[0],
     }
     second = {"names": halves[1]}

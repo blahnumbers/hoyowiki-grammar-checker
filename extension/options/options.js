@@ -9,9 +9,6 @@ const DEFAULT_SETTINGS = {
   ltServer: "https://api.languagetool.org/v2/check",
   ltApiKey: "",
   ltLevel: "picky",
-  termEnglish: true,
-  termCasing: true,
-  termSlang: true,
   showPanelOnAuto: true,
   ignoredWords: "",
   maxChars: 120000
@@ -184,9 +181,6 @@ function fill(settings) {
   $("spelling").checked = settings.spelling !== false;
   $("terms").checked = settings.terms !== false;
   $("autoCheck").checked = settings.autoCheck === true;
-  $("termEnglish").checked = settings.termEnglish !== false;
-  $("termCasing").checked = settings.termCasing !== false;
-  $("termSlang").checked = settings.termSlang !== false;
   $("onlyAuthorText").checked = settings.onlyAuthorText === true;
   $("includeTables").checked = settings.includeTables !== false;
   $("language").value = settings.language || "auto";
@@ -203,9 +197,6 @@ function collect() {
     spelling: $("spelling").checked,
     terms: $("terms").checked,
     autoCheck: $("autoCheck").checked,
-    termEnglish: $("termEnglish").checked,
-    termCasing: $("termCasing").checked,
-    termSlang: $("termSlang").checked,
     onlyAuthorText: $("onlyAuthorText").checked,
     includeTables: $("includeTables").checked,
     language: $("language").value,

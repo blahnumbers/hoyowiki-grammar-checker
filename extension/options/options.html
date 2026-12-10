@@ -25,18 +25,6 @@
         </div>
       </section>
       <section class="card">
-        <h2 data-en="Terms">Термины</h2>
-        <div class="grid">
-          <label class="check"><input type="checkbox" id="termEnglish" /><span><b data-en="English terms in Russian text">Английские термины в русском тексте</b><small>«Primogem» → «Камень Истока»</small></span></label>
-          <label class="check"><input type="checkbox" id="termCasing" /><span><b data-en="Term capitalisation">Оформление терминов</b><small>«Ранг Приключений» → «Ранг приключений»</small></span></label>
-          <label class="check"><input type="checkbox" id="termSlang" /><span><b data-en="Slang">Разговорные выражения</b><small data-en="«примогемы», «резина», «ульта» → official names">«примогемы», «резина», «ульта» → официальные названия</small></span></label>
-        </div>
-        <div class="row">
-          <label for="ignoredWords" data-en="Ignored words (comma-separated)">Исключения (слова через запятую)</label>
-          <textarea id="ignoredWords" rows="3"></textarea>
-        </div>
-      </section>
-      <section class="card">
         <h2 data-en="My dictionary">Мой словарь</h2>
         <div class="dict-add">
           <input type="text" id="dictInput" maxlength="200" placeholder="Паймон, Marechaussee Hunter…" data-en-placeholder="Paimon, Marechaussee Hunter…" />
@@ -51,6 +39,10 @@
         <div class="dict-footer">
           <span id="dictCount"></span>
           <button class="ghost" id="dictClear" type="button" data-en="Clear">Очистить</button>
+        </div>
+        <div class="row">
+          <label for="ignoredWords" data-en="Ignored words (comma-separated)">Исключения (слова через запятую)</label>
+          <textarea id="ignoredWords" rows="3"></textarea>
         </div>
       </section>
       <section class="card">

@@ -81,9 +81,6 @@
     ltServer: "https://api.languagetool.org/v2/check",
     ltApiKey: "",
     ltLevel: "picky",
-    termEnglish: true,
-    termCasing: true,
-    termSlang: true,
     showPanelOnAuto: true,
     ignoredWords: "",
     maxChars: 120000
@@ -701,20 +698,7 @@
       enIndex.set(key, bucket);
     }
 
-    const slang = (data.slang || [])
-      .map((item) => {
-        try {
-          return {
-            ...item,
-            re: new RegExp(`(?<![А-Яа-яЁё])${item.pattern}(?![А-Яа-яЁё])`, "giu")
-          };
-        } catch (_) {
-          return null;
-        }
-      })
-      .filter(Boolean);
-
-    return { data, ruIndex, enIndex, skipWords, nameWords, terms, names, slang };
+    return { data, ruIndex, enIndex, skipWords, nameWords, terms, names };
   }
 
   // Reference data is split into parts below 5 MB: the Firefox add-on
@@ -741,8 +725,7 @@
     const data = {
       meta: (parts[0] && parts[0].meta) || {},
       terms: parts.flatMap((part) => part.terms || []),
-      names: parts.flatMap((part) => part.names || []),
-      slang: parts.flatMap((part) => part.slang || [])
+      names: parts.flatMap((part) => part.names || [])
     };
     state.glossary = buildGlossaryIndex(data);
     return state.glossary;
@@ -1409,7 +1392,7 @@
     const issues = [];
     const seen = new Set();
 
-    if (language === "ru" && state.settings.termCasing) {
+    if (language === "ru") {
       const ruTokens = tokenize(text, "ru");
       for (let i = 0; i < ruTokens.length; i += 1) {
         const bucket = glossary.ruIndex.get(ruTokens[i].lower);
@@ -1454,7 +1437,7 @@
       }
     }
 
-    if (language === "ru" && state.settings.termEnglish) {
+    if (language === "ru") {
       const enTokens = tokenize(text, "en");
       for (let i = 0; i < enTokens.length; i += 1) {
         const bucket = glossary.enIndex.get(enTokens[i].lower);
@@ -1493,7 +1476,7 @@
       }
     }
 
-    if (language === "en" && state.settings.termCasing) {
+    if (language === "en") {
       const enTokens = tokenize(text, "en");
       for (let i = 0; i < enTokens.length; i += 1) {
         const bucket = glossary.enIndex.get(enTokens[i].lower);
@@ -1536,34 +1519,6 @@
               })
             );
           }
-        }
-      }
-    }
-
-    if (language === "ru" && state.settings.termSlang) {
-      for (const slang of glossary.slang) {
-        slang.re.lastIndex = 0;
-        let match;
-        while ((match = slang.re.exec(text))) {
-          const start = match.index;
-          const end = start + match[0].length;
-          const key = `slang-${start}-${end}`;
-          if (seen.has(key)) continue;
-          seen.add(key);
-          if (isUserAllowed(match[0])) continue;
-          issues.push(
-            makeIssue(
-              "term",
-              "info",
-              tf("term.slang", `Colloquial expression “{word}”. {message}`, {
-                word: match[0],
-                message: slang.message
-              }),
-              start,
-              end - start,
-              { ruleId: "TERM_SLANG", replacements: [slang.suggestion], term: { slang: true } }
-            )
-          );
         }
       }
     }

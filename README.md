@@ -23,8 +23,6 @@ Clicking an issue scrolls the article to the exact fragment and highlights it:
     name (`Primogem` receives its official translation);
   - checks the casing of official names (`Adventure Rank` keeps the exact
     capitalisation used by the game);
-  - suggests official names instead of community slang (`primogems`, `resin`,
-    `ult`);
   - recognises case forms through `pymorphy3`.
 - **Reward calculation** — the **Reward** tab of the panel. It scores an article
   with Rewards 2.2: per-module breakdown, first fill / content addition / error
