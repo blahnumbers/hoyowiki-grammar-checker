@@ -88,8 +88,8 @@
     .side-popout {
       flex: 0 0 auto;
       margin-left: auto;
-      width: 20px;
-      height: 20px;
+      width: 28px;
+      height: 28px;
       display: grid;
       place-items: center;
       border: 1px solid rgba(255, 255, 255, 0.28);
@@ -116,11 +116,11 @@
       gap: 10px;
       color: #e9eef8;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
-      font-size: 13px;
+      font-size: 14px;
       line-height: 1.5;
       background: radial-gradient(900px 400px at 100% -10%, rgba(109,130,237,.14), transparent 60%), #0c1220;
     }
-    .side-notice h1 { margin: 0; font-size: 15px; }
+    .side-notice h1 { margin: 0; font-size: 16px; }
     .side-notice p { margin: 0; color: #9fb0c8; }
     .side-notice small { color: #7f8ca3; overflow-wrap: anywhere; }
     .side-notice button {
@@ -317,7 +317,7 @@
     const button = document.createElement("button");
     button.type = "button";
     button.className = "side-popout";
-    button.innerHTML = `<svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2h5v5"/><path d="M14 2 8 8"/><path d="M13 9v4a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h4"/></svg>`;
+    button.innerHTML = `<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2h5v5"/><path d="M14 2 8 8"/><path d="M13 9v4a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h4"/></svg>`;
     button.title = sideText("openWindow");
     button.addEventListener("click", async () => {
       try {

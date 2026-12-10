@@ -2082,8 +2082,8 @@
         position: fixed;
         top: 16px;
         right: 16px;
-        width: 398px;
-        min-width: 300px;
+        width: 440px;
+        min-width: 320px;
         min-height: 200px;
         max-width: calc(100vw - 24px);
         max-height: calc(100vh - 32px);
@@ -2098,7 +2098,7 @@
         border-radius: 16px;
         box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.04) inset;
         font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
-        font-size: 13px;
+        font-size: 14px;
         line-height: 1.45;
       }
       .hwgc-panel[hidden] { display: none; }
@@ -2107,45 +2107,45 @@
       .hwgc-panel.hwgc-dragging { transition: none !important; }
       .hwgc-head {
         display: flex; align-items: center; justify-content: flex-start; gap: 6px;
-        padding: 6px 10px 5px;
+        padding: 8px 12px;
         background: linear-gradient(90deg, rgba(109, 130, 237, 0.16), rgba(109, 130, 237, 0.03));
         border-bottom: 1px solid rgba(255, 255, 255, 0.08);
       }
       .hwgc-brand { display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1 1 auto; }
-      .hwgc-brand-logo { height: 16px; width: auto; display: block; flex: 0 0 auto; }
+      .hwgc-brand-logo { height: 20px; width: auto; display: block; flex: 0 0 auto; }
       .hwgc-logo {
         width: 20px; height: 20px; flex: 0 0 20px;
         display: grid; place-items: center; border-radius: 5px;
         color: #121a2b; background: linear-gradient(135deg, #a9beff, #6d82ed);
-        font-weight: 800; font-size: 11px;
+        font-weight: 800; font-size: 12px;
         box-shadow: 0 2px 8px rgba(109, 130, 237, 0.22);
       }
-      .hwgc-title { font-size: 12px; font-weight: 700; letter-spacing: 0.2px; white-space: nowrap; }
+      .hwgc-title { font-size: 16px; font-weight: 700; letter-spacing: 0.2px; white-space: nowrap; }
       .hwgc-icon-btn {
         appearance: none; border: 0; cursor: pointer;
-        width: 22px; height: 22px; border-radius: 5px;
+        width: 28px; height: 28px; border-radius: 7px;
         color: #c8d2e4; background: rgba(255, 255, 255, 0.06);
-        font-size: 13px; line-height: 1;
+        font-size: 16px; line-height: 1;
       }
       .hwgc-icon-btn:hover { background: rgba(255, 255, 255, 0.12); color: #fff; }
-      .hwgc-views { display: flex; gap: 3px; padding: 5px 10px 0; }
+      .hwgc-views { display: flex; gap: 4px; padding: 8px 12px 4px; }
       .hwgc-view {
-        appearance: none; border: 0; cursor: pointer; flex: 1; padding: 3px 7px; border-radius: 5px;
-        color: #93a1b8; background: rgba(255, 255, 255, 0.045); font-size: 10px; font-weight: 600;
+        appearance: none; border: 0; cursor: pointer; flex: 1; padding: 6px 10px; border-radius: 7px;
+        color: #93a1b8; background: rgba(255, 255, 255, 0.045); font-size: 12px; font-weight: 600;
       }
       .hwgc-view:hover { color: #dce5f3; background: rgba(255, 255, 255, 0.08); }
       .hwgc-view.active { color: #1a2130; background: #6d82ed; }
       .hwgc-check-view { display: flex; flex-direction: column; flex: 1; min-height: 0; }
       .hwgc-check-view[hidden], .hwgc-reward[hidden] { display: none; }
       .hwgc-reward { display: flex; flex-direction: column; flex: 1; min-height: 0; }
-      .hwgc-toolbar { display: flex; gap: 8px; align-items: center; padding: 10px 14px; border-bottom: 1px solid rgba(255, 255, 255, 0.07); }
+      .hwgc-toolbar { display: flex; gap: 8px; align-items: center; padding: 8px 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.07); }
       .hwgc-select {
         appearance: none; flex: 0 0 92px; padding: 7px 24px 7px 9px; border-radius: 8px;
         color: #e9eef8; background: #1b2539; border: 1px solid rgba(255, 255, 255, 0.12); font-size: 12px;
       }
       .hwgc-primary {
         appearance: none; border: 0; cursor: pointer; flex: 1; padding: 8px 12px; border-radius: 8px;
-        color: #1a2130; font-weight: 700; font-size: 12.5px;
+        color: #1a2130; font-weight: 700; font-size: 14px;
         background: linear-gradient(135deg, #9db4ff, #6d82ed);
         box-shadow: 0 3px 12px rgba(109, 130, 237, 0.18);
       }
@@ -2157,23 +2157,23 @@
         border: 1px solid rgba(255, 255, 255, 0.1); font-size: 12px;
       }
       .hwgc-secondary:hover { background: rgba(255, 255, 255, 0.11); }
-      .hwgc-tabs { display: flex; gap: 4px; padding: 8px 14px; border-bottom: 1px solid rgba(255, 255, 255, 0.07); overflow-x: auto; scrollbar-width: none; }
+      .hwgc-tabs { display: flex; gap: 4px; padding: 8px 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.07); overflow-x: auto; scrollbar-width: none; }
       .hwgc-tabs::-webkit-scrollbar { display: none; }
       .hwgc-tab {
         appearance: none; border: 0; cursor: pointer; padding: 5px 9px; border-radius: 7px;
-        color: #93a1b8; background: transparent; font-size: 11.5px; white-space: nowrap;
+        color: #93a1b8; background: transparent; font-size: 12px; white-space: nowrap;
       }
       .hwgc-tab:hover { color: #dce5f3; background: rgba(255, 255, 255, 0.05); }
       .hwgc-tab.active { color: #1a2130; background: #6d82ed; font-weight: 700; }
       .hwgc-count { opacity: 0.75; margin-left: 2px; }
       .hwgc-banner {
-        margin: 8px 14px 0; padding: 8px 10px; border-radius: 8px; color: #c3d1ff;
-        background: rgba(255, 164, 62, 0.13); border: 1px solid rgba(255, 164, 62, 0.28); font-size: 11.5px;
+        margin: 8px 12px 0; padding: 8px 10px; border-radius: 8px; color: #c3d1ff;
+        background: rgba(255, 164, 62, 0.13); border: 1px solid rgba(255, 164, 62, 0.28); font-size: 12px;
       }
       .hwgc-banner[hidden] { display: none; }
       .hwgc-quote-warning {
-        margin: 8px 14px 0; padding: 7px 10px; border-radius: 8px; color: #ffdede;
-        background: rgba(232, 72, 72, 0.28); border: 1px solid rgba(255, 96, 96, 0.62); font-size: 11.5px;
+        margin: 8px 12px 0; padding: 8px 10px; border-radius: 8px; color: #ffdede;
+        background: rgba(232, 72, 72, 0.28); border: 1px solid rgba(255, 96, 96, 0.62); font-size: 12px;
       }
       .hwgc-quote-warning[hidden] { display: none; }
       .hwgc-issues { flex: 1; min-height: 80px; overflow-y: auto; padding: 10px 12px 12px; overscroll-behavior: contain; }
@@ -2186,13 +2186,13 @@
         background: linear-gradient(160deg, #121a2b 0%, #0c1220 55%, #111827 100%);
       }
       .hwgc-paste[hidden] { display: none; }
-      .hwgc-paste-title { font-size: 14px; font-weight: 700; }
+      .hwgc-paste-title { font-size: 16px; font-weight: 700; }
       .hwgc-paste-text {
         flex: 1; min-height: 220px; resize: none;
         padding: 10px; border-radius: 9px;
         color: #e9eef8; background: #0e1626;
         border: 1px solid rgba(255, 255, 255, 0.14);
-        font: 12.5px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+        font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
         outline: none;
       }
       .hwgc-paste-text:focus { border-color: rgba(109, 130, 237, 0.6); }
@@ -2213,28 +2213,28 @@
       .hwgc-issue.sev-info { border-left: 3px solid #5aa7ff; }
       .hwgc-issue-top { display: flex; align-items: center; gap: 7px; margin-bottom: 4px; }
       .hwgc-badge {
-        font-size: 9.5px; letter-spacing: 0.4px; text-transform: uppercase; padding: 2px 6px;
+        font-size: 12px; padding: 2px 8px;
         border-radius: 5px; font-weight: 700; color: #cfd8e8; background: rgba(255, 255, 255, 0.08);
       }
-      .hwgc-msg { margin: 0 0 6px; color: #e3e9f4; font-size: 12.5px; }
-      .hwgc-count { color: #f0b95b; font-size: 11px; }
+      .hwgc-msg { margin: 0 0 6px; color: #e3e9f4; font-size: 14px; }
+      .hwgc-count { color: #f0b95b; font-size: 12px; }
       .hwgc-ctx {
         margin: 0 0 7px; padding: 5px 7px; border-radius: 6px; color: #9eacc3;
-        background: rgba(0, 0, 0, 0.18); font-size: 11.5px; white-space: pre-wrap; word-break: break-word;
+        background: rgba(0, 0, 0, 0.18); font-size: 12px; white-space: pre-wrap; word-break: break-word;
       }
       .hwgc-ctx mark { color: #fff; background: rgba(255, 92, 92, 0.35); border-radius: 3px; padding: 0 2px; }
       .hwgc-sugg-row { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
       .hwgc-sugg {
         appearance: none; cursor: pointer; padding: 3px 8px; border-radius: 6px;
         color: #9fe0b4; background: rgba(111, 207, 151, 0.12);
-        border: 1px solid rgba(111, 207, 151, 0.25); font-size: 11.5px;
+        border: 1px solid rgba(111, 207, 151, 0.25); font-size: 12px;
       }
       .hwgc-sugg:hover { background: rgba(111, 207, 151, 0.22); }
       .hwgc-add-row { display: flex; justify-content: flex-end; margin-top: 7px; }
       .hwgc-add {
         appearance: none; cursor: pointer; padding: 3px 8px; border-radius: 6px;
         color: #b9c8ff; background: rgba(109, 130, 237, 0.12);
-        border: 1px solid rgba(109, 130, 237, 0.3); font-size: 11px;
+        border: 1px solid rgba(109, 130, 237, 0.3); font-size: 12px;
       }
       .hwgc-add:hover { background: rgba(109, 130, 237, 0.22); }
       .hwgc-add:disabled { opacity: 0.65; cursor: default; }
@@ -2368,7 +2368,7 @@
   }
 
   function clampPanelPosition(left, top, panel) {
-    const width = panel.offsetWidth || 398;
+    const width = panel.offsetWidth || 440;
     const height = panel.offsetHeight || 600;
     return {
       left: Math.max(0, Math.min(left, Math.max(0, window.innerWidth - width))),
@@ -2390,7 +2390,7 @@
     if (!panel || state.sidePanelMode || !state.panelSize) return;
     const width = Math.max(
       300,
-      Math.min(state.panelSize.width || 398, window.innerWidth - 8)
+      Math.min(state.panelSize.width || 440, window.innerWidth - 8)
     );
     const height = Math.max(
       200,
