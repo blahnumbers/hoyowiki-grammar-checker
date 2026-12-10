@@ -11,7 +11,7 @@ SHA-256: `da3a5c028678cf9a5089324c74744339807405870b849a55e46159cba5645980`
 
 - [ ] ZIP собран именно из `_build_store.ps1` (manifest в корне).
 - [ ] Версия в `extension/manifest.json` = 1.11.38 и совпадает с `package.json`.
-- [ ] `node tests\_verify_store.mjs` → `store zip verify OK`.
+- [ ] `node tools\verify-store.mjs` → `store zip verify OK`.
 - [ ] Скриншоты 1280×800, пять штук из `store/README.md`.
 - [ ] Иконка 128×128 — `extension/icons/icon128.png`.
 - [ ] Логотип 300×300 для Edge — `store/icon-300x300.png`.

@@ -624,7 +624,12 @@ Store and browser packages (Windows PowerShell):
 ```powershell
 .\_build_store.ps1        # Chrome Web Store / Edge Add-ons ZIP
 .\_build_variants.ps1     # Firefox, Opera, Yandex ZIPs
+node tools\verify-store.mjs      # the store ZIP loads and renders
+node tools\verify-variants.mjs   # each variant loads and opens its panel
 ```
+
+Store screenshots: `tools/store-shots.mjs`, `tools/store-shots-reward.mjs`
+(see `store/README.md`).
 
 The Firefox package is checked with `npx web-ext lint` (0 errors).
 

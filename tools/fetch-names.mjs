@@ -1,17 +1,23 @@
 // Manual tool (not run by run.mjs): fetch entry pages in every wiki language
 // from inside a live wiki page, as the golden-corpus capture does, and save
 // the API responses to a directory.
-//   node tests/_fetch-names.mjs <out-dir> <entry-id> [<entry-id> ...]
+//   node tools/fetch-names.mjs <out-dir> <entry-id> [<entry-id> ...]
 import fs from "node:fs";
 import path from "node:path";
-import { launchExtension } from "./helpers/extension.mjs";
+import { launchExtension } from "../tests/helpers/extension.mjs";
 
 const [outDir, ...ids] = process.argv.slice(2);
 if (!outDir || !ids.length) throw new Error("usage: _fetch-names.mjs <out-dir> <entry-id>...");
 // LANGS="en-us" limits the languages.
 const langs = (process.env.LANGS || "en-us ru-ru es-es de-de fr-fr it-it pt-pt tr-tr zh-cn zh-tw ja-jp ko-kr id-id th-th vi-vn").split(" ");
 
-const { context } = await launchExtension({ name: "fetch-names", settings: null, checklist: false });
+const { context } = await launchExtension({
+  name: "fetch-names",
+  settings: null,
+  checklist: false,
+  // Fetches the live wiki: the test browser's offline mode is off.
+  offline: false
+});
 const page = await context.newPage();
 await page.goto(`https://wiki.hoyolab.com/pc/genshin/entry/${ids[0]}`, { waitUntil: "domcontentloaded", timeout: 90000 });
 await page.waitForTimeout(3000);

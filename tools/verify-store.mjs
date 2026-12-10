@@ -2,13 +2,13 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { chromium } from "playwright-core";
-import { tempDir } from "./helpers/extension.mjs";
+import { tempDir } from "../tests/helpers/extension.mjs";
 
 const version = JSON.parse(
   fs.readFileSync(path.resolve("extension", "manifest.json"), "utf8")
 ).version;
 const zipName = `hoyowiki-grammar-checker-${version}-store.zip`;
-const stage = path.resolve("dist", "_verify_store");
+const stage = path.resolve("dist", "verify-store");
 fs.rmSync(stage, { recursive: true, force: true });
 fs.mkdirSync(stage, { recursive: true });
 const { execFileSync } = await import("node:child_process");

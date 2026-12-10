@@ -60,14 +60,14 @@ dist/hoyowiki-grammar-checker-1.11.38-store.zip
 
 ```powershell
 .\_build_store.ps1                  # плоский ZIP для магазина
-node tests\_verify_store.mjs        # проверка ZIP в headless Chromium
+node tools\verify-store.mjs        # проверка ZIP в headless Chromium
 ```
 
 Скриншоты:
 
 ```powershell
-node tests\_store_shots.mjs         # награда RU/EN и проверка на макете
-node tests\_store_shots_reward.mjs  # писательский режим и аудит
+node tools\store-shots.mjs         # награда RU/EN и проверка на макете
+node tools\store-shots-reward.mjs  # писательский режим и аудит
 .\_compose_store_shots.ps1          # 1280×800 из реальных снимков + промо
 ```
 
