@@ -228,10 +228,14 @@ error-correction mode (flat 10), Ascend reuse toggle.
 
 - AGENTS.md; fetch other languages (module-id mismatch); extend the
   heading picker.
-- UI debloat pass (user, 2026-12-08): reward names are hard to tell apart
-  where they appear all over the panel ("Teammate Recommendations" vs
-  "Team Recommendations"); unused i18n keys (import.*, mode.rejected,
-  mode.notification, warn.fallback, …).
+- UI debloat (user, 2026-12-10), branch `ui-debloat`: interface in English
+  and Russian only; lore by words automatic, the writer's id never shown;
+  reward panel, check tab, popup and settings cut to what the reward and
+  the issues need; one type scale (14px text, 12px secondary, nothing
+  smaller); i18n.js is two flat dictionaries.  A section paid by one row
+  shows the article's heading; tests read the rule name from
+  data-rw-name.  Left: the README and store screenshots
+  (docs/images, store/) show the old panel.
 
 ## Open questions for the owner
 
