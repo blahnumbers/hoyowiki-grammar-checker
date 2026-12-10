@@ -2181,24 +2181,21 @@
   }
 
   function setupPanelResize(panel) {
-    if (!panel || typeof ResizeObserver !== "function") return;
-    let timer = null;
-    const observer = new ResizeObserver(
-      hwgcSafe("resize-observer", (entries) => {
-        if (state.sidePanelMode || panel.hidden) return;
-        const entry = entries[0];
-        if (!entry) return;
-        const width = Math.round(entry.contentRect.width + 2);
-        const height = Math.round(entry.contentRect.height + 2);
-        if (width < 250 || height < 150) return;
-        clearTimeout(timer);
-        timer = setTimeout(() => {
-          state.panelSize = { width, height };
+    if (!panel) return;
+    panel.addEventListener("pointerdown", (event) => {
+      if (event.target !== panel || state.sidePanelMode) return;
+      const before = panel.getBoundingClientRect();
+      window.addEventListener(
+        "pointerup",
+        hwgcSafe("panel-resize", () => {
+          const after = panel.getBoundingClientRect();
+          if (Math.round(after.width) === Math.round(before.width) && Math.round(after.height) === Math.round(before.height)) return;
+          state.panelSize = { width: Math.round(after.width), height: Math.round(after.height) };
           chrome.storage.local.set({ panelSize: state.panelSize }).catch(() => {});
-        }, 300);
-      })
-    );
-    observer.observe(panel);
+        }),
+        { once: true, capture: true }
+      );
+    });
   }
 
   function setupPanelDrag(panel) {
