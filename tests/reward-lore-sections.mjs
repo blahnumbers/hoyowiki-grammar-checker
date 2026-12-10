@@ -159,8 +159,8 @@ const number = (value) => Number(value) || 0;
 await openReward("9096");
 const moon = await read();
 console.log("MOON", JSON.stringify(moon));
-assert.ok(number(moon.totals[0]) >= 2100, `Events lore reward: ${moon.totals[0]}`);
-assert.ok(number(moon.totals[1]) >= 2100, `Events lore localization: ${moon.totals[1]}`);
+assert.equal(number(moon.totals[0]), 2100, `Events lore reward: ${moon.totals[0]}`);
+assert.equal(number(moon.totals[1]), 2100, `Events lore localization: ${moon.totals[1]}`);
 const events = moon.modules.find((module) => /Events/i.test(module.title));
 assert.ok(events, "Events module is missing");
 assert.equal(number(events.rows[0]?.points), 2100, "Events must use the Lore sheet value");
@@ -184,6 +184,6 @@ const lore = hiisi.modules.find((module) => /Lore/i.test(module.title));
 assert.ok(locations && lore, "Locations/Lore modules are missing");
 assert.equal(number(locations.rows[0]?.points), 3000, "Subareas reward must be 3000");
 assert.equal(number(lore.rows[0]?.points), 3100, "Lore reward must be 3100");
-assert.ok(number(hiisi.totals[0]) >= 6100, `Hiisi total: ${hiisi.totals[0]}`);
+assert.equal(number(hiisi.totals[0]), 6100, `Hiisi total: 3000 + 3100, got ${hiisi.totals[0]}`);
 
 console.log("lore sections OK");

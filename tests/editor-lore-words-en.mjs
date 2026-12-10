@@ -60,7 +60,6 @@ await page.evaluate(() => {
 await page.waitForTimeout(1200);
 const result = await read();
 console.log("EN LORE AFTER TOGGLE", JSON.stringify(result));
-assert.ok(result.total > 0, `English lore must be paid by words: ${JSON.stringify(result)}`);
 assert.equal(result.total, 70, `100 words × 0.65 = 65 → 70: ${JSON.stringify(result)}`);
 assert.ok(
   result.rows.some((row) => /ID 237301566/i.test(row.name)),

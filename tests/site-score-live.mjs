@@ -261,11 +261,8 @@ const editReward = await editor.page.evaluate(() => {
   return Number(root?.querySelector(".hwgc-rw-total.orig")?.getAttribute("data-rw-min")) || 0;
 });
 console.log("EDIT REWARD", editReward, "WHOLE", wholeReward);
-assert.ok(editReward > 0, `правка не дала награду: ${editReward}`);
-assert.ok(
-  wholeReward > editReward * 1.1,
-  `награда за всю статью (${wholeReward}) должна быть заметно больше правки (${editReward})`
-);
+assert.equal(editReward, 10, `правка: ${editReward}`);
+assert.equal(wholeReward, 150, `награда за всю статью: ${wholeReward}`);
 
 // The score dialog equals the whole-article reward: it is far above the
 // current edit, so the warning must use the edit reward, not the article one.

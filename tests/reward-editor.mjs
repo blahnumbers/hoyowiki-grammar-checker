@@ -91,7 +91,7 @@ assert.deepEqual(
   "внутри Properties должны быть три отдельных раздела"
 );
 assert.equal(byTitle("Properties").rows.length, 3, "каждый раздел Properties — отдельная строка");
-assert.ok(Number(result.total) >= 210, `итог слишком мал: ${result.total}`);
+assert.equal(Number(result.total), 210, `итог всей статьи: ${result.total}`);
 
 await context.close();
 console.log("editor reward OK");

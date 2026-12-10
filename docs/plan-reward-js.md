@@ -163,6 +163,14 @@ mistake of unifying one layer and calling it finished.
      (launchExtension offline, off only for golden capture), so no test
      can reach the live wiki or LanguageTool unnoticed.
 
+   - [x] Test review (2026-12-10): golden-audit.mjs and reward.mjs dropped
+     (covered by golden-node / golden-corpus; the mode buttons are now
+     checked exactly in reward-rules.mjs); manual tools moved to tools/;
+     the six domain tests and four one-block tests became two tables;
+     reward-domain-audit, monster-header and resource-tutorial run on
+     Node; "> 0" / ">= N" checks made exact.  The review found one bug:
+     the error-correction mode's cards read "module module counted".
+
 Goal: reward.js + core well under 10,000 lines; scoring tests in seconds.
 
 Each step: small commits, full suite (`node tests/run.mjs`) after each,

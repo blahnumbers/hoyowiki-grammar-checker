@@ -74,7 +74,7 @@ await routeEditor(context, {
   const { page: tab } = await openEditor(context, entryId);
   const reward = await readReward(tab);
   console.log("ADDED", reward.original, JSON.stringify(reward.rows));
-  assert.ok(reward.original > 0, `новый предмет не оплачен: ${JSON.stringify(reward.rows)}`);
+  assert.equal(reward.original, 10, `новый предмет: правка трофеев 10: ${JSON.stringify(reward.rows)}`);
   await tab.close();
 }
 

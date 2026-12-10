@@ -60,7 +60,7 @@ draft = articlePage(["a", "b", "c"], `${RELATIONS}<h3>Related Quests</h3><p>Ques
 await setDraft(page, draft);
 const after = await readReward(page);
 console.log("AFTER", JSON.stringify(after.rows));
-assert.ok(after.original > 0, `после добавления награда должна вырасти: ${after.original}`);
+assert.equal(after.original, 30, `после добавления: галерея 10 + связанные предметы 20: ${after.original}`);
 assert.ok(after.rows.some((row) => row.name === "Gallery"), "новая галерея не учтена");
 assert.ok(after.rows.some((row) => row.name.includes("Related")), "новый раздел не учтён");
 

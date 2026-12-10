@@ -162,7 +162,11 @@ assert.ok(gallery, "не найден модуль Галерея");
 assert.ok(details, "не найден модуль Подробности");
 assert.equal(gallery.type, "AddNewContent", "Галерея должна быть AddNewContent");
 assert.equal(Number(gallery.score), 10, "одно новое изображение = 10");
-assert.ok(Number(details.score) >= 10, "добавленные записи должны давать баллы");
+assert.equal(
+  Number(details.score),
+  60,
+  `Подробности: связь 30 + связанные предметы 20 + правка заданий 10, получено ${details.score}`
+);
 // A new relationship row 30; Related Quests already existed, so a new quest
 // there is a change: the base edit reward 10, not its 20 again (owner,
 // 2026-12-06); the new Related Items section 20; the new image 10.
