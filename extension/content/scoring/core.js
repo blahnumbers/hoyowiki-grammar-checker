@@ -945,8 +945,8 @@
   //
   // Lore-kind sections (Lore, Definitions Events/Areas, Archon Quests…) are
   // paid from the check list's "Lore" sheet: each sheet row once, to the
-  // first matching section; localization is 0.8 × 0.7 per English word for
-  // the Lore section itself, the sheet value for the others.  The special
+  // first matching section.  A check-list value is fixed: it is paid for the
+  // original and the localization alike (owner, 2026-12-10).  The special
   // lore author is paid by words instead (RU ×0.8, EN ×0.65, localization
   // 70%).  A first fill pays the whole amount; a later edit pays the share
   // of words it added.
@@ -998,12 +998,8 @@
           )
         );
         if (!full) continue;
-        const fullLocalization =
-          kind === "lore"
-            ? roundReward(loreLocalizationWords(item.module) * SPECIAL_LORE_RATE_RU * 0.7)
-            : full;
         reward = share(full);
-        localization = share(fullLocalization);
+        localization = reward;
       }
       if (!reward) continue;
       localization = Math.min(localization, reward);
@@ -3548,28 +3544,6 @@
     if (root && (root.textContent || root.querySelector(ENTRY_SELECTOR))) return loreWordsInElement(root);
     const text = (module.content && module.content.text) || module.text || "";
     return countWordsInText(text);
-  }
-
-  function englishLoreModuleFor(module) {
-    const page = scoringEnv().english && scoringEnv().english.page;
-    if (!page) return null;
-    const id = String((module && module.id) || "");
-    const modules = page.modules || [];
-    return (
-      modules.find((item) => id && String(item.id) === id) ||
-      modules.find((item) => /^(lore|лор)$/i.test(translateModule(item.name || ""))) ||
-      null
-    );
-  }
-
-  function englishLoreWords(module) {
-    const english = englishLoreModuleFor(module);
-    if (!english) return 0;
-    return loreWordsInElement(apiModuleElement(english));
-  }
-
-  function loreLocalizationWords(module) {
-    return englishLoreWords(module) || countLoreWords(module);
   }
 
   function isAscendModule(module) {

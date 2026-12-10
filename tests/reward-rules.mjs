@@ -167,7 +167,9 @@ console.log(JSON.stringify(result, null, 2));
 const number = (value) => Number(value) || 0;
 assert.equal(number(result.totals[0]), 1220, "оригинал должен быть 1220");
 // Rewards are rounded up to a full ten (owner, 2026-12-05).
-assert.equal(number(result.totals[1]), 240, "локализация должна быть 240 (лор-локализация считается по словам английской статьи)");
+// A check-list value is fixed: lore pays 900 for the localization too
+// (owner, 2026-12-10).
+assert.equal(number(result.totals[1]), 1130, "локализация должна быть 1130 (лор из чек-листа: 900 и для локализации)");
 // The panel stays terse: no rules note, no rule versions, no rate texts.
 for (const gone of ["нельзя суммировать", "Правила 2.2", "Оценка награды", "/ раздел", "секций"]) {
   assert.ok(!result.text.includes(gone), `в панели осталось «${gone}»`);
@@ -197,6 +199,7 @@ const loreRow = result.modules
   .flatMap((module) => module.rows)
   .find((row) => /Лор \(чек-лист\)|Lore \(check list\)/i.test(row.name));
 assert.equal(number(loreRow?.points), 900, "лор: 900 из чек-листа");
+assert.equal(number(loreRow?.loc), 900, "лор: локализация 900, как в чек-листе");
 
 // The mode buttons.  "Добавление" pays what the first fill pays; "Исправление"
 // pays each paid module the fixed base amount, 10.

@@ -1059,6 +1059,15 @@
     "status": "unreviewed",
     "notes": "Example for a code-only rate (docs/code-only-rates.md D), 2026-12-08: Additional Capabilities (EN dump)."
    }
+  },
+  {
+   "id": "7428",
+   "lang": "ru-ru",
+   "category": "Definitions",
+   "review": {
+    "status": "partial",
+    "notes": "Lore 700/700: a check-list value is fixed, localization included (owner, 2026-12-10; it was 700/410). Events 700/700 is the sheet's second row, \"Mikawa Flower Festival (5.4)\"."
+   }
   }
  ]
 }

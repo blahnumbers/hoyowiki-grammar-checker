@@ -269,8 +269,9 @@ The section title does not have to be literally "Relationships".
   audit counts it too.
 - Lore by the check list or by words (all categories): one calculation for
   all three modes.  Each "Lore" sheet row is paid once, to the first
-  matching lore section; localization is 0.8 x 0.7 per English word for the
-  Lore section itself, the sheet value for other lore kinds; the special
+  matching lore section; the sheet value is fixed and paid for the original
+  and the localization alike (owner, 2026-12-10: 7428 Lore was 700/410, the
+  410 being 0.8 x 0.7 per English word); the special
   lore author is paid by words (RU x0.8, EN x0.65, localization 70%).  An
   edit that extends a lore section pays the share of words it added.
 - All three modes agree on the Character Archive test articles (11163,

@@ -1,0 +1,92 @@
+{
+ "entry": "7428-ru-ru",
+ "rows": [
+  {
+   "module": "Abstract",
+   "included": true,
+   "name": "Icons & Description / Attributes",
+   "ruleId": "2.2/definitions/icons-description+attributes",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Характеристики",
+   "included": true,
+   "name": "Icons & Description / Attributes",
+   "ruleId": "2.2/definitions/icons-description+attributes",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Галерея",
+   "included": true,
+   "name": "Gallery",
+   "ruleId": "edit-gallery-10",
+   "qty": 5,
+   "min": 50,
+   "max": 50,
+   "locMin": 50,
+   "locMax": 50
+  },
+  {
+   "module": "Видео",
+   "included": true,
+   "name": "Video Collection",
+   "ruleId": "2.2/definitions/video-collection",
+   "qty": 1,
+   "min": 10,
+   "max": 10,
+   "locMin": 10,
+   "locMax": 10
+  },
+  {
+   "module": "Лор",
+   "included": true,
+   "name": "Лор (чек-лист)",
+   "ruleId": "checklist-lore-lore",
+   "qty": 1,
+   "min": 700,
+   "max": 700,
+   "locMin": 700,
+   "locMax": 700
+  },
+  {
+   "module": "События",
+   "included": true,
+   "name": "Лор (чек-лист)",
+   "ruleId": "checklist-lore-event",
+   "qty": 1,
+   "min": 700,
+   "max": 700,
+   "locMin": 700,
+   "locMax": 700
+  },
+  {
+   "module": "Медиа",
+   "included": true,
+   "name": "Media",
+   "ruleId": "media-module",
+   "qty": 2,
+   "min": 100,
+   "max": 100,
+   "locMin": 80,
+   "locMax": 80
+  }
+ ],
+ "totals": {
+  "orig": {
+   "min": 1580,
+   "max": 1580
+  },
+  "loc": {
+   "min": 1560,
+   "max": 1560
+  }
+ }
+}
