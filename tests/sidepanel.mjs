@@ -69,7 +69,9 @@ const initial = await panel.evaluate(() => {
     hasLogo: Boolean(shadow.querySelector(".hwgc-brand-logo")),
     hasPopout: Boolean(shadow.querySelector(".side-popout")),
     popoutTitle: shadow.querySelector(".side-popout")?.title || "",
-    views: [...shadow.querySelectorAll(".hwgc-view")].map((item) => item.innerText),
+    headVisible: Boolean(shadow.querySelector(".hwgc-head")?.checkVisibility()),
+    settingsVisible: Boolean(shadow.querySelector("[data-action='options']")?.checkVisibility()),
+    views: [...shadow.querySelectorAll(".hwgc-view")].filter((item) => item.checkVisibility()).map((item) => item.innerText),
     position: style ? style.position : "",
     width: style ? parseFloat(style.width) : 0
   };
@@ -84,9 +86,9 @@ assert.equal(
   `на английской статье подсказка кнопки должна быть английской: ${initial.popoutTitle}`
 );
 assert.ok(/Reward|Награда/i.test(initial.titleText), `неверный текст вкладки: ${initial.titleText}`);
-assert.ok(initial.views.length >= 2, "в боковой панели нет вкладок");
-assert.equal(initial.views[0], "Reward", "кнопка награды должна быть первой");
-assert.equal(initial.views[1], "Check", "кнопка проверки должна быть второй");
+assert.equal(initial.headVisible, true);
+assert.equal(initial.settingsVisible, true);
+assert.deepEqual(initial.views, ["Reward", "Check"]);
 assert.equal(initial.position, "static", "стили панели не применились внутри боковой панели");
 assert.ok(initial.width > 300, "панель не растянулась на ширину боковой панели");
 

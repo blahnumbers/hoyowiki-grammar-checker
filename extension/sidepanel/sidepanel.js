@@ -68,7 +68,7 @@
       z-index: auto !important;
     }
     .hwgc-panel > .hwgc-head,
-    .hwgc-panel > .hwgc-views,
+    .hwgc-panel > .hwgc-views { flex: 0 0 auto; }
     .hwgc-panel [data-action="close"] { display: none !important; }
     .hwgc-panel [data-action="dock"] { display: none !important; }
     .hwgc-panel { resize: none !important; }
