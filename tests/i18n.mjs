@@ -4,7 +4,7 @@ import vm from "node:vm";
 
 const source = fs.readFileSync(new URL("../extension/content/i18n.js", import.meta.url), "utf8");
 const instrumented = source.replace(
-  "  const SUPPORTED = Object.keys(DICTS);",
+  "  // The wiki's languages:",
   `  globalThis.__I18N_SETS = [
     ["reward", REWARD_KEYS, REWARD_EXTRA],
     ["warn", WARN_KEYS, WARN_EXTRA],
@@ -12,7 +12,7 @@ const instrumented = source.replace(
     ["editor", EDITOR_KEYS, EDITOR_EXTRA]
   ];
   globalThis.__I18N_DICTS = DICTS;
-  const SUPPORTED = Object.keys(DICTS);`
+  // The wiki's languages:`
 );
 
 const LANGS = [
@@ -39,64 +39,41 @@ function load(lang) {
   };
 }
 
+// The interface is English or Russian; the wiki has 15 languages, and the
+// article language is still detected among all of them.
 const english = load("en-us");
+const UI = ["en-us", "ru-ru"];
+assert.deepEqual(Object.keys(english.dicts), UI, "interface languages: English and Russian only");
+
 const englishKeys = Object.keys(english.dicts["en-us"]).filter(
   (key) => typeof english.dicts["en-us"][key] === "string"
 );
-for (const lang of LANGS) {
-  const loaded = load(lang);
-  const dictionary = loaded.dicts[lang];
-  assert.ok(dictionary, `нет словаря для ${lang}`);
-  const missing = englishKeys.filter(
-    (key) => typeof dictionary[key] !== "string" || !dictionary[key].trim()
-  );
-  assert.deepEqual(
-    missing,
-    [],
-    `не переведено на ${lang}: ${missing.join(", ")}`
-  );
+const russian = load("ru-ru");
+const missing = englishKeys.filter(
+  (key) => typeof russian.dicts["ru-ru"][key] !== "string" || !russian.dicts["ru-ru"][key].trim()
+);
+assert.deepEqual(missing, [], `не переведено на русский: ${missing.join(", ")}`);
+for (const [name, keys, extra] of russian.sets) {
+  assert.deepEqual(Object.keys(extra), UI, `набор ${name}: только en-us и ru-ru`);
+  for (const lang of UI) {
+    assert.equal(extra[lang].length, keys.length, `не совпадает число ключей ${name} для ${lang}`);
+  }
 }
+
 for (const lang of LANGS) {
-  const { api, sets } = load(lang);
+  const { api } = load(lang);
   assert.equal(api.lang, lang, `язык определён неверно: ${lang} → ${api.lang}`);
+  const ui = lang === "ru-ru" ? russian.api : english.api;
+  for (const key of englishKeys) {
+    assert.equal(api.t(key), ui.t(key), `${lang}: ${key} должен быть ${lang === "ru-ru" ? "русским" : "английским"}`);
+  }
   assert.equal(
     api.grammar,
     lang === "ru-ru" || lang === "en-us",
     `грамматика должна быть ${lang === "ru-ru" || lang === "en-us" ? "включена" : "отключена"}: ${lang}`
   );
-  for (const [name, keys, extra] of sets) {
-    const values = extra[lang];
-    assert.ok(Array.isArray(values), `нет набора ${name} для ${lang}`);
-    assert.equal(values.length, keys.length, `не совпадает число ключей ${name} для ${lang}`);
-    for (const key of keys) {
-      const value = api.t(key);
-      assert.ok(value, `пустой перевод ${key} для ${lang}`);
-    }
-  }
-  if (lang !== "en-us") {
-    const translated = new Set();
-    for (const [, keys] of sets) {
-      for (const key of keys) {
-        if (api.t(key) !== english.api.t(key)) translated.add(key);
-      }
-    }
-    assert.ok(
-      translated.size >= 20,
-      `слишком много английских фолбэков для ${lang}: переведено ${translated.size}`
-    );
-  }
-  for (const [key, value] of Object.entries({
-    "counts.sections": null,
-    "unit.relationship": null,
-    "audit.compare": null,
-    "checklist.dialogue": null,
-    "audit.hideUnchanged": null
-  })) {
-    assert.ok(api.t(key), `нет ${key} для ${lang}`);
-  }
 }
 
-assert.equal(load("es-es").api.t("counts.sections"), "secciones");
-assert.equal(load("ja-jp").api.t("audit.status.added"), "追加");
-assert.equal(load("ko-kr").api.t("warn.notArticle").includes("HoYoWiki"), true);
-console.log("i18n OK: 15 languages");
+assert.equal(load("es-es").api.t("counts.sections"), "sections");
+assert.equal(load("ru-ru").api.t("counts.sections"), "секций");
+console.log("i18n OK: English and Russian interface, 15 wiki languages detected");

@@ -48,7 +48,7 @@
   {
    "module": "Dialogo",
    "included": true,
-   "name": "Dialoghi (lista di controllo)",
+   "name": "Dialogue (check list)",
    "ruleId": "checklist-dialogue",
    "qty": 1,
    "min": 1620,

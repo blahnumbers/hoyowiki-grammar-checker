@@ -51,8 +51,7 @@ INTERFACE
 
 LANGUAGES
 
-• Interface in 15 HoYoWiki languages: English, Russian, German, Spanish, French, Indonesian, Japanese, Korean, Portuguese, Thai, Vietnamese, Turkish, Simplified and Traditional Chinese, Italian.
-• The interface language follows the page automatically: an English article shows no Russian words.
+• Interface in English and Russian, after the page language; rewards are estimated for articles in all 15 HoYoWiki languages.
 • Grammar and spelling checks support Russian and English.
 
 PRIVACY

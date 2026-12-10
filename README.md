@@ -305,17 +305,13 @@ In the audit reward:
 
 ### Languages
 
-The panel follows the language of the current HoYoWiki page and supports all
-**15 wiki languages**: English, Russian, Simplified and Traditional Chinese,
-German, Spanish, French, Indonesian, Japanese, Korean, Portuguese, Thai,
-Vietnamese, Turkish and Italian.
-
-All tabs and modes are localized: check, reward, version audit and editor.
-Module labels, units, counters, hints, warnings and totals are translated. The
-language comes from `?lang=` / `audit_lang=`, the site cookie `mi18nLang`, the
-page language switcher, `<html lang>`, and only then from the browser language.
-Every dictionary contains the full set of keys, so no interface is left in
-English on a non-English page; `tests/i18n.mjs` enforces this.
+The interface is **English or Russian**: Russian on Russian wiki pages,
+English on every other language (translations into other languages could not
+be checked, and every team reads English).  Articles are scored in all **15
+wiki languages**.  The page language comes from `?lang=` / `audit_lang=`, the
+site cookie `mi18nLang`, the page language switcher, `<html lang>`, and only
+then from the browser language.  Both dictionaries hold the full set of keys;
+`tests/i18n.mjs` enforces this.
 
 The **Check** tab is fully localized: issue and warning counters, filters, empty
 state, add-to-dictionary button, status line and error messages. On an English
