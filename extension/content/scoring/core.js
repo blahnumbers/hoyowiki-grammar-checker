@@ -7003,6 +7003,23 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
     );
   }
 
+  const TYPOGRAPHIC_QUOTE = /“[^“”\n]{1,40}”|‘[^‘’\n]{1,40}’|[\p{L}\p{N}]*[‘’“”][\p{L}\p{N}]*/gu;
+
+  function typographicQuoteWarning(parts) {
+    const groups = [];
+    for (const { section, text } of parts) {
+      const matches = [...new Set(String(text || "").match(TYPOGRAPHIC_QUOTE) || [])];
+      if (!matches.length) continue;
+      const shown = matches.slice(0, 5).join(", ") + (matches.length > 5 ? ` +${matches.length - 5}` : "");
+      groups.push(section ? `${shown} (${section})` : shown);
+    }
+    if (!groups.length) return "";
+    return `${t("warn.quotes", "Typographic quotes in English text")}: ${groups.join("; ")}. ${t(
+      "warn.quotesHint",
+      "Use straight quotes: ' and \"."
+    )}`;
+  }
+
   root.HWGC_CORE = {
     configure(options) {
       deps = { ...deps, ...options };
@@ -7089,7 +7106,8 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
     tableDataRows,
     tierIndexFor,
     translateMenu,
-    translateModule
+    translateModule,
+    typographicQuoteWarning
   };
   if (typeof module === "object" && module.exports) module.exports = root.HWGC_CORE;
 })(typeof globalThis !== "undefined" ? globalThis : this);

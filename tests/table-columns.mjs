@@ -115,8 +115,7 @@ const viewBanner = await view.page.evaluate(() => {
   return root?.querySelector("[data-rw='banner']")?.innerText || "";
 });
 console.log("VIEW BANNER", JSON.stringify(viewBanner));
-assert.match(viewBanner, /Ширина колонок изменена/, `нет предупреждения в просмотре: ${viewBanner}`);
-assert.doesNotMatch(viewBanner, /таблица [234]\b/, `ложное предупреждение: ${viewBanner}`);
+assert.equal(viewBanner, "• Ширина колонок изменена: Текст. Колонки неодинаковые: проверьте, не сдвинута ли колонка.");
 const danger = await view.page.evaluate(() => {
   const root = document.querySelector("#hwgc-root")?.shadowRoot;
   const node = root?.querySelector(".hwgc-rw-warning-danger");
@@ -148,11 +147,7 @@ const editorBanner = await editor.page.evaluate(() => {
   return root?.querySelector("[data-rw='banner']")?.innerText || "";
 });
 console.log("EDITOR BANNER", JSON.stringify(editorBanner));
-assert.match(
-  editorBanner,
-  /Ширина колонок изменена/,
-  `нет предупреждения в режиме писателя: ${editorBanner}`
-);
+assert.equal(editorBanner, "• Ширина колонок изменена: Текст. Колонки неодинаковые: проверьте, не сдвинута ли колонка.");
 assert.deepEqual(editor.errors, [], `ошибки страницы редактора: ${editor.errors.join("; ")}`);
 
 const bannerHasWarning = (page) =>

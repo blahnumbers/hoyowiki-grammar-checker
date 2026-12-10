@@ -127,12 +127,11 @@ async function runCheck(url) {
 const english = await runCheck("https://wiki.hoyolab.com/pc/genshin/entry/9042?lang=en-us");
 console.log("EN", JSON.stringify(english));
 assert.equal(english.hidden, false, "для английской статьи нет предупреждения о кавычках");
-assert.match(english.text, /Typographic quotes|типографск/i, `текст предупреждения: ${english.text}`);
+assert.equal(english.text, "Typographic quotes in English text: It’s, “quoted”. Use straight quotes: ' and \".");
 assert.match(english.background, /232,\s*72,\s*72|0\.28/, `фон не красный: ${english.background}`);
-assert.ok(
-  english.rewardWarnings.some((text) => /Typographic quotes|типографск/i.test(text)),
-  `в панели награды нет красного предупреждения: ${JSON.stringify(english.rewardWarnings)}`
-);
+assert.deepEqual(english.rewardWarnings, [
+  "• Typographic quotes in English text: It’s, “quoted” (Abstract); It’s, “quoted” (Media). Use straight quotes: ' and \"."
+]);
 
 const russian = await runCheck("https://wiki.hoyolab.com/pc/genshin/entry/9043?lang=ru-ru");
 console.log("RU", JSON.stringify(russian));

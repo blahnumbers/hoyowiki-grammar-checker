@@ -1212,10 +1212,6 @@
     return cyrillic >= Math.max(15, latin * 0.22) ? "ru" : "en";
   }
 
-  function hasTypographicQuotes(text) {
-    return /[\u2018\u2019\u201C\u201D]/.test(String(text || ""));
-  }
-
   function matchesWordSequence(tokens, index, words) {
     if (index + words.length > tokens.length) return false;
     for (let i = 0; i < words.length; i += 1) {
@@ -2665,14 +2661,9 @@
     const element = state.ui && state.ui.quoteWarning;
     if (!element) return;
     const text = state.extraction ? state.extraction.text : "";
-    const show = state.lastLanguage === "en" && hasTypographicQuotes(text);
-    element.hidden = !show;
-    element.textContent = show
-      ? t(
-          "warn.quotes",
-          "Typographic quotes are used in English text (’ “ ”). Use straight quotes: ' and \"."
-        )
-      : "";
+    const warning = state.lastLanguage === "en" ? HWGC_CORE.typographicQuoteWarning([{ section: "", text }]) : "";
+    element.hidden = !warning;
+    element.textContent = warning;
   }
 
   function contextSnippet(issue) {

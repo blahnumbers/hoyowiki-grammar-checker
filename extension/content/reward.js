@@ -448,12 +448,13 @@
     let index = 0;
     for (const root of roots || []) {
       const freeForm = isFreeFormElement(root);
+      const section = (root.querySelector(".entry-common-module-title, .ed-module-title")?.textContent || "").trim();
       for (const table of root.querySelectorAll("table")) {
         index += 1;
         if (!freeForm || !table.isConnected) continue;
         const signature = tableWidthSignature(table);
         if (unequalTableSignature(signature)) {
-          warnings.push({ index, columns: signature.split("|").length });
+          warnings.push({ index, section });
         }
       }
     }
@@ -473,22 +474,17 @@
     return tableColumnWarnings(roots);
   }
 
-  const tableWarningTexts = new Set();
-
   function tableColumnsWarningText(items) {
-    const text = items
-      .map((item) =>
-        `${t("warn.tableColumns", "Ширина колонок изменена")} — ${t(
-          "warn.tableColumnsTable",
-          "таблица"
-        )} ${item.index}. ${t(
-          "warn.tableColumnsHint",
-          "Колонки неодинаковые: проверьте, не сдвинута ли колонка."
-        )}`
-      )
-      .join(" ");
-    if (text) tableWarningTexts.add(text);
-    return text;
+    const counts = new Map();
+    for (const item of items) {
+      const where = item.section || `${t("warn.tableColumnsTable", "таблица")} ${item.index}`;
+      counts.set(where, (counts.get(where) || 0) + 1);
+    }
+    const where = [...counts].map(([name, count]) => (count > 1 ? `${name} ×${count}` : name)).join(", ");
+    return `${t("warn.tableColumns", "Ширина колонок изменена")}: ${where}. ${t(
+      "warn.tableColumnsHint",
+      "Колонки неодинаковые: проверьте, не сдвинута ли колонка."
+    )}`;
   }
 
   function sectionChoiceOptions(family) {
@@ -537,17 +533,10 @@
   }
 
   function warningLineHtml(warning) {
-    const marker = t("warn.tableColumns", "Ширина колонок изменена");
-    const quoteMarker = t(
-      "warn.quotes",
-      "Typographic quotes are used in English text (’ “ ”). Use straight quotes: ' and \"."
-    );
-    const danger =
-      tableWarningTexts.has(warning) ||
-      (marker && String(warning).includes(marker)) ||
-      (quoteMarker && String(warning).includes(quoteMarker))
-        ? " hwgc-rw-warning-danger"
-        : "";
+    const danger = [t("warn.tableColumns", "Ширина колонок изменена"), t("warn.quotes", "Typographic quotes in English text")]
+      .some((marker) => String(warning).startsWith(`${marker}:`))
+      ? " hwgc-rw-warning-danger"
+      : "";
     return `<div class="hwgc-rw-warning${danger}">• ${escapeHtml(warning)}</div>`;
   }
 
@@ -561,14 +550,9 @@
     return /^en/i.test(lang) && !/^ru/i.test(lang);
   }
 
-  function typographicQuoteWarning(text) {
-    const sample = String(text || "");
-    if (!/[\u2018\u2019\u201C\u201D]/.test(sample)) return "";
-    if (!looksEnglishArticle(sample)) return "";
-    return t(
-      "warn.quotes",
-      "Typographic quotes are used in English text (’ “ ”). Use straight quotes: ' and \"."
-    );
+  function quoteWarning(parts) {
+    if (!looksEnglishArticle(parts.map((part) => part.text).join("\n"))) return "";
+    return HWGC_CORE.typographicQuoteWarning(parts);
   }
 
   function tableWidthSignature(table) {
@@ -626,10 +610,7 @@
     const items = [];
     next.forEach((signature, index) => {
       if (!unequalTableSignature(signature)) return;
-      items.push({
-        index: index + 1,
-        columns: signature.split("|").length
-      });
+      items.push({ index: index + 1 });
     });
     return items;
   }
@@ -908,16 +889,18 @@
   function revisionWarnings(oldPage, newPage, { tables = true } = {}) {
     const warnings = [];
     const oldModules = new Map((oldPage.modules || []).map((module) => [String(module.id), module]));
-    for (const newModule of tables ? newPage.modules || [] : []) {
-      const items = htmlTableColumnWarnings(newModule, oldModules.get(String(newModule.id)));
-      if (!items.length) continue;
-      const label = newModule.name ? `${newModule.name}: ` : "";
-      warnings.push(label + tableColumnsWarningText(items));
-    }
-    const quoteWarning = typographicQuoteWarning(
-      [newPage.desc || "", ...(newPage.modules || []).map((module) => extractContent(module).text || "")].join("\n")
+    const tableItems = (tables ? newPage.modules || [] : []).flatMap((newModule) =>
+      htmlTableColumnWarnings(newModule, oldModules.get(String(newModule.id))).map((item) => ({
+        ...item,
+        section: newModule.name || ""
+      }))
     );
-    if (quoteWarning) warnings.push(quoteWarning);
+    if (tableItems.length) warnings.push(tableColumnsWarningText(tableItems));
+    const quotes = quoteWarning([
+      { section: "", text: newPage.desc || "" },
+      ...(newPage.modules || []).map((module) => ({ section: module.name || "", text: extractContent(module).text || "" }))
+    ]);
+    if (quotes) warnings.push(quotes);
     return warnings;
   }
 
@@ -1128,12 +1111,13 @@
     const warnings = [];
     const tableWarnings = currentTableColumnWarnings();
     if (tableWarnings.length) warnings.push(tableColumnsWarningText(tableWarnings));
-    const quoteWarning = typographicQuoteWarning(
-      (analysis.modules || [])
-        .map((module) => (module.content && module.content.text ? module.content.text : ""))
-        .join("\n")
+    const quotes = quoteWarning(
+      (analysis.modules || []).map((module) => ({
+        section: module.title || "",
+        text: module.content && module.content.text ? module.content.text : ""
+      }))
     );
-    if (quoteWarning) warnings.push(quoteWarning);
+    if (quotes) warnings.push(quotes);
     const view = articleView({
       env: pageScoringEnv(),
       analysis,
