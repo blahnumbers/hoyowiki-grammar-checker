@@ -10,7 +10,9 @@
  */
 
 (() => {
-  if (window.__hwgcRewardLoaded) return;
+  // Without the scoring core this copy cannot run; leave the flag unset so
+  // a complete injection can still start the panel.
+  if (window.__hwgcRewardLoaded || typeof HWGC_CORE === "undefined") return;
   window.__hwgcRewardLoaded = true;
 
   // The scoring core (scoring/core.js): the rules and the scorer.  It reads

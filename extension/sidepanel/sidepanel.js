@@ -399,14 +399,14 @@
       await chrome.scripting
         .insertCSS({ target: { tabId: activeTabId }, files: ["content/content.css"] })
         .catch(() => {});
+      // The manifest's own list: a hand-kept copy lost the scoring files, and
+      // the reward panel then stayed blank until the next reload.
+      const scripts = chrome.runtime
+        .getManifest()
+        .content_scripts.find((entry) => !entry.world && (entry.js || []).includes("content/reward.js"));
       await chrome.scripting.executeScript({
         target: { tabId: activeTabId },
-        files: [
-          "vendor/nspell.bundle.js",
-          "content/i18n.js",
-          "content/content.js",
-          "content/reward.js"
-        ]
+        files: scripts.js
       });
       await new Promise((resolve) => setTimeout(resolve, 350));
       return sendToTab({ type: "GET_STATUS" }, 5000);
