@@ -1939,7 +1939,7 @@
         border: 1px solid rgba(255, 255, 255, 0.1); font-size: 12px;
       }
       .hwgc-secondary:hover { background: rgba(255, 255, 255, 0.11); }
-      .hwgc-tabs { display: flex; gap: 4px; padding: 8px 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.07); overflow-x: auto; scrollbar-width: none; }
+      .hwgc-tabs { flex: 0 0 auto; display: flex; gap: 4px; padding: 8px 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.07); overflow-x: auto; scrollbar-width: none; }
       .hwgc-tabs::-webkit-scrollbar { display: none; }
       .hwgc-tab {
         appearance: none; border: 0; cursor: pointer; padding: 5px 9px; border-radius: 7px;

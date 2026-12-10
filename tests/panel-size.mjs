@@ -79,5 +79,20 @@ await page.mouse.up();
 await page.waitForTimeout(300);
 assert.deepEqual(await stored(), { panelSize: { width: 380, height: 544 } });
 assert.deepEqual(await open("https://wiki.hoyolab.com/pc/genshin/home", "reward"), { height: 544, styleHeight: "544px" });
+const corner = await page.evaluate(() => {
+  const r = document.querySelector("#hwgc-root").shadowRoot.querySelector(".hwgc-panel").getBoundingClientRect();
+  return { x: r.right - 4, y: r.bottom - 4 };
+});
+await page.mouse.move(corner.x, corner.y);
+await page.mouse.down();
+await page.mouse.move(corner.x, corner.y - 400, { steps: 8 });
+await page.mouse.up();
+await page.waitForTimeout(300);
+assert.deepEqual(await stored(), { panelSize: { width: 380, height: 200 } });
+await open(`https://wiki.hoyolab.com/pc/genshin/entry/${entryId}?lang=ru-ru`, "check");
+const tabHeights = await page.evaluate(() =>
+  [...document.querySelector("#hwgc-root").shadowRoot.querySelectorAll(".hwgc-tab")].map((tab) => Math.round(tab.getBoundingClientRect().height))
+);
+assert.deepEqual(tabHeights, [24, 24, 24, 24], "filter tabs are squeezed in a short panel");
 await context.close();
 console.log("panel size OK");
