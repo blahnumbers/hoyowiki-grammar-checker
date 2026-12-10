@@ -127,7 +127,7 @@ await page.waitForTimeout(400);
 
 const beforeCheck = await panelText();
 assertNoCyrillic(beforeCheck, "check view before a run");
-for (const label of ["Errors:", "Warnings:", "Suggestions:", "Grammar", "Terms", "Spelling"]) {
+for (const label of ["Grammar", "Terms", "Spelling"]) {
   assert.ok(beforeCheck.includes(label), `missing English label “${label}”: ${beforeCheck.slice(0, 400)}`);
 }
 
@@ -160,36 +160,27 @@ await page.waitForFunction(
   () => {
     const root = document.querySelector("#hwgc-root")?.shadowRoot;
     if (!root) return false;
-    if (root.querySelector(".hwgc-issue")) return true;
-    const status = root.querySelector(".hwgc-status, [data-role='status']")?.textContent || "";
-    return /\d+\s+(issue|issues)/.test(status);
+    return Boolean(root.querySelector(".hwgc-issue"));
   },
   { timeout: 40000 }
 ).catch(() => {});
 
 const afterCheck = await panelText();
 assertNoCyrillic(afterCheck, "check view after a run");
-const status = await page.evaluate(() => {
-  const root = document.querySelector("#hwgc-root")?.shadowRoot;
-  return root?.querySelector("[data-role='status']")?.textContent || "";
-});
-assert.match(status, /\d+\s+(issue|issues)/, `status must use English units: ${status}`);
 
 const issues = await page.evaluate(() => {
   const root = document.querySelector("#hwgc-root")?.shadowRoot;
   return [...root.querySelectorAll(".hwgc-issue")].map((article) => ({
-    badge: article.querySelector(".hwgc-badge")?.textContent || "",
-    label: article.querySelector(".hwgc-sugg-label")?.textContent || ""
+    badge: article.querySelector(".hwgc-badge")?.textContent || ""
   }));
 });
-console.log("STATUS", JSON.stringify(status), "ISSUES", JSON.stringify(issues.slice(0, 4)));
+console.log("ISSUES", JSON.stringify(issues.slice(0, 4)));
 assert.ok(issues.length > 0, "the check produced no issues to verify the English labels");
 for (const issue of issues) {
   assert.ok(
     ["Grammar", "Spelling", "Terms"].includes(issue.badge),
     `unexpected issue badge: ${issue.badge}`
   );
-  if (issue.label) assert.equal(issue.label, "Replace:", `replacement label: ${issue.label}`);
 }
 
 const contexts = await page.evaluate(() => {

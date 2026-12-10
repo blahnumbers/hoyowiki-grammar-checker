@@ -85,7 +85,6 @@ async function runCheck(worker, page) {
     const panel = await page.evaluate(() => {
       const root = document.querySelector("#hwgc-root")?.shadowRoot;
       return {
-        status: root?.querySelector("[data-role='status']")?.textContent || "",
         banner: root?.querySelector("[data-role='banner']")?.textContent || "",
         issues: root?.querySelectorAll(".hwgc-issue").length || 0
       };
@@ -102,7 +101,7 @@ async function readCards(page) {
     const root = host && host.shadowRoot;
     if (!root) return [];
     return [...root.querySelectorAll(".hwgc-issue")].map((card) => ({
-      rule: card.querySelector(".hwgc-rule")?.textContent || "",
+      rule: card.getAttribute("data-rule") || "",
       message: card.querySelector(".hwgc-msg")?.textContent || "",
       context: card.querySelector(".hwgc-ctx")?.textContent || ""
     }));
@@ -301,7 +300,7 @@ try {
       const root = document.querySelector("#hwgc-root")?.shadowRoot;
       if (!root) return false;
       return ![...root.querySelectorAll(".hwgc-issue")].some((card) => {
-        const rule = card.querySelector(".hwgc-rule")?.textContent || "";
+        const rule = card.getAttribute("data-rule") || "";
         const message = card.querySelector(".hwgc-msg")?.textContent || "";
         return rule === "HUNSPELL" && message.includes("ашибка");
       });

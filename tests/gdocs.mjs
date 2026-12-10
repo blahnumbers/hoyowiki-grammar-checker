@@ -91,7 +91,7 @@ const result = await page.evaluate(() => {
     title: root.querySelector("[data-role='title']")?.textContent,
     sub: root.querySelector("[data-role='sub']")?.textContent,
     cards: [...root.querySelectorAll(".hwgc-issue")].map((card) => ({
-      rule: card.querySelector(".hwgc-rule")?.textContent || "",
+      rule: card.getAttribute("data-rule") || "",
       message: card.querySelector(".hwgc-msg")?.textContent || "",
       context: card.querySelector(".hwgc-ctx")?.textContent || ""
     }))
@@ -206,7 +206,7 @@ await page2.waitForFunction(
 const fallbackCards = await page2.evaluate(() => {
   const root = document.querySelector("#hwgc-root")?.shadowRoot;
   return [...(root ? root.querySelectorAll(".hwgc-issue") : [])].map((card) => ({
-    rule: card.querySelector(".hwgc-rule")?.textContent || "",
+    rule: card.getAttribute("data-rule") || "",
     message: card.querySelector(".hwgc-msg")?.textContent || ""
   }));
 });

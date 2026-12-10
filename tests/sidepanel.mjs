@@ -104,11 +104,10 @@ await panel.waitForFunction(
 const checked = await panel.evaluate(() => {
   const shadow = document.querySelector("#side-root").shadowRoot;
   return {
-    issues: [...shadow.querySelectorAll(".hwgc-issue")].map((item) => item.innerText),
-    status: shadow.querySelector("[data-role='status']")?.innerText || ""
+    issues: [...shadow.querySelectorAll(".hwgc-issue")].map((item) => item.innerText)
   };
 });
-console.log("CHECKED", JSON.stringify({ count: checked.issues.length, status: checked.status }));
+console.log("CHECKED", JSON.stringify({ count: checked.issues.length }));
 assert.ok(checked.issues.length > 0, "в боковой панели нет результатов проверки");
 assert.ok(
   checked.issues.some((text) => /recieve|beleive/i.test(text)),

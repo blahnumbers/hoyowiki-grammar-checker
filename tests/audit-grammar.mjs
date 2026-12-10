@@ -74,7 +74,6 @@ const result = await page.evaluate(() => {
       : [];
   return {
     issues: [...root.querySelectorAll(".hwgc-issue")].map((issue) => issue.innerText),
-    status: root.querySelector("[data-role='status']")?.innerText || "",
     highlights,
     style: Boolean(frame && frame.contentDocument?.getElementById("hwgc-highlight-style"))
   };

@@ -86,7 +86,7 @@ await page.waitForTimeout(700);
 const cards = await page.evaluate(() => {
   const root = document.querySelector("#hwgc-root").shadowRoot;
   return [...root.querySelectorAll(".hwgc-issue")].map((card) => ({
-    rule: (card.querySelector(".hwgc-rule")?.textContent || "").trim(),
+    rule: (card.getAttribute("data-rule") || "").trim(),
     message: (card.querySelector(".hwgc-msg")?.textContent || "").trim(),
     context: (card.querySelector(".hwgc-ctx")?.textContent || "").trim(),
     marked: (card.querySelector(".hwgc-ctx mark")?.textContent || "").trim(),

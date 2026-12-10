@@ -225,7 +225,6 @@ const editorState = await editor.page.evaluate(() => {
   return {
     host: Boolean(root),
     reward: Boolean(root?.querySelector("[data-role='reward-view']")),
-    status: root?.querySelector("[data-role='status']")?.innerText || "",
     summary: (root?.querySelector("[data-rw='summary']")?.innerText || "").replace(/\s+/g, " ").slice(0, 120),
     banner: root?.querySelector("[data-rw='banner']")?.innerText || ""
   };

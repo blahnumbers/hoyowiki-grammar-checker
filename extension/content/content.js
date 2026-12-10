@@ -96,12 +96,6 @@
     term: "label.term"
   };
 
-  const SEVERITY_LABEL = {
-    error: "severity.error",
-    warning: "severity.warning",
-    info: "severity.info"
-  };
-
   const SEVERITY_ORDER = { error: 0, warning: 1, info: 2 };
   const SOURCE_PRIORITY = { term: 3, grammar: 2, spelling: 1 };
 
@@ -260,22 +254,6 @@
     return message || t("error.unknown", "Something went wrong. Reload the page and try again.");
   }
 
-  // Russian needs three plural forms; English only two.  The interface follows
-  // the page language, so the status line stays grammatical in both.
-  function issueWord(count) {
-    const number = Number(count) || 0;
-    if (I18N.isRussian) {
-      const mod10 = number % 10;
-      const mod100 = number % 100;
-      if (mod10 === 1 && mod100 !== 11) return t("status.issueOne", "проблема");
-      if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) {
-        return t("status.issueFew", "проблемы");
-      }
-      return t("status.issues", "проблем");
-    }
-    return t(number === 1 ? "status.issueOne" : "status.issues", "issues");
-  }
-
   const state = {
     settings: { ...DEFAULT_SETTINGS },
     glossary: null,
@@ -294,8 +272,6 @@
     lastCheckAt: 0,
     lastLanguage: "",
     lastError: "",
-    lastElapsed: 0,
-    lastParts: 0,
     autoTimer: null,
     href: location.href,
     suppressPanel: false,
@@ -2181,16 +2157,6 @@
         border: 1px solid rgba(255, 255, 255, 0.1); font-size: 12px;
       }
       .hwgc-secondary:hover { background: rgba(255, 255, 255, 0.11); }
-      .hwgc-summary { display: flex; gap: 6px; flex-wrap: wrap; padding: 10px 14px 4px; }
-      .hwgc-chip {
-        display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px; border-radius: 999px;
-        font-size: 11px; color: #c9d3e4; background: rgba(255, 255, 255, 0.055);
-        border: 1px solid rgba(255, 255, 255, 0.07); white-space: nowrap;
-      }
-      .hwgc-dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
-      .hwgc-dot.error { background: #ff5c5c; }
-      .hwgc-dot.warning { background: #7d93f5; }
-      .hwgc-dot.info { background: #5aa7ff; }
       .hwgc-tabs { display: flex; gap: 4px; padding: 8px 14px; border-bottom: 1px solid rgba(255, 255, 255, 0.07); overflow-x: auto; scrollbar-width: none; }
       .hwgc-tabs::-webkit-scrollbar { display: none; }
       .hwgc-tab {
@@ -2250,7 +2216,6 @@
         font-size: 9.5px; letter-spacing: 0.4px; text-transform: uppercase; padding: 2px 6px;
         border-radius: 5px; font-weight: 700; color: #cfd8e8; background: rgba(255, 255, 255, 0.08);
       }
-      .hwgc-rule { font-size: 9.5px; color: #7886a0; margin-left: auto; max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .hwgc-msg { margin: 0 0 6px; color: #e3e9f4; font-size: 12.5px; }
       .hwgc-count { color: #f0b95b; font-size: 11px; }
       .hwgc-ctx {
@@ -2259,7 +2224,6 @@
       }
       .hwgc-ctx mark { color: #fff; background: rgba(255, 92, 92, 0.35); border-radius: 3px; padding: 0 2px; }
       .hwgc-sugg-row { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
-      .hwgc-sugg-label { font-size: 10.5px; color: #7f8ca3; }
       .hwgc-sugg {
         appearance: none; cursor: pointer; padding: 3px 8px; border-radius: 6px;
         color: #9fe0b4; background: rgba(111, 207, 151, 0.12);
@@ -2274,14 +2238,6 @@
       }
       .hwgc-add:hover { background: rgba(109, 130, 237, 0.22); }
       .hwgc-add:disabled { opacity: 0.65; cursor: default; }
-      .hwgc-foot {
-        display: flex; gap: 8px; align-items: center; justify-content: space-between;
-        padding: 4px 12px; border-top: 1px solid rgba(255, 255, 255, 0.07);
-        color: #7f8ca3; font-size: 9.5px;
-      }
-      .hwgc-foot-left { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-      .hwgc-link { appearance: none; border: 0; background: transparent; color: #6d82ed; cursor: pointer; font-size: 10px; }
-      .hwgc-link:hover { text-decoration: underline; }
       .hwgc-fab {
         position: fixed; right: 8px; top: 42vh; width: 40px; height: 40px;
         border: 0; border-radius: 50%; padding: 0; overflow: hidden;
@@ -2334,6 +2290,7 @@
               <div class="hwgc-title" data-role="title" data-title="${escapeHtml(t("title.check", "HoYoWiki Check"))}"><span data-role="title-text">${escapeHtml(shortTitle(t("title.check", "HoYoWiki Check")))}</span></div>
             </div>
           </div>
+          <button class="hwgc-icon-btn" data-action="options" title="${escapeHtml(t("action.settings", "Settings"))}">⚙</button>
           ${
             sidePanelAvailable()
               ? `<button class="hwgc-icon-btn" data-action="dock" title="${escapeHtml(t("action.dock", "Open in side panel"))}">⇥</button>`
@@ -2356,7 +2313,6 @@
           </div>
           <div class="hwgc-banner" data-role="banner" hidden></div>
           <div class="hwgc-quote-warning" data-role="quote-warning" hidden></div>
-          <div class="hwgc-summary" data-role="summary"></div>
           <div class="hwgc-tabs" data-role="tabs"></div>
           <div class="hwgc-issues" data-role="issues">
             <div class="hwgc-empty">
@@ -2375,10 +2331,6 @@
           </div>
         </div>
         <div class="hwgc-reward" data-role="reward-view" hidden></div>
-        <footer class="hwgc-foot">
-          <span class="hwgc-foot-left" data-role="status">${escapeHtml(t("status.check", "LanguageTool · Hunspell · glossary"))}</span>
-          <button class="hwgc-link" data-action="options">${escapeHtml(t("action.settings", "Settings"))}</button>
-        </footer>
       </section>
       <button class="hwgc-fab" data-action="open" title="${escapeHtml(t("action.open", "Open HoYoWiki check"))}" hidden><img src="${chrome.runtime.getURL("icons/icon128.png")}" alt=""></button>
       <button data-action="open-floating" hidden></button>
@@ -2572,7 +2524,6 @@
       summary: shadow.querySelector("[data-role='summary']"),
       tabs: shadow.querySelector("[data-role='tabs']"),
       issues: shadow.querySelector("[data-role='issues']"),
-      status: shadow.querySelector("[data-role='status']")
     };
 
     setupPanelDrag(state.ui.panel);
@@ -2624,7 +2575,6 @@
     if (state.ui.rewardView) state.ui.rewardView.hidden = state.view !== "reward";
     if (state.view === "reward") {
       setPanelTitle(t("title.reward", "HoYoWiki Reward"));
-      if (state.ui.status) state.ui.status.textContent = "";
       const mounted = window.__HWGC_REWARD__?.mount();
       return mounted === false ? undefined : window.__HWGC_REWARD__?.onShow();
     } else {
@@ -2931,18 +2881,6 @@
     if (!state.panel) return;
     syncPageKindToPanel();
     const counts = countsBySource();
-    const severity = countsBySeverity();
-    state.ui.summary.innerHTML = `
-      <span class="hwgc-chip"><span class="hwgc-dot error"></span>${escapeHtml(
-        t("severity.error", "Errors")
-      )}: ${severity.error}</span>
-      <span class="hwgc-chip"><span class="hwgc-dot warning"></span>${escapeHtml(
-        t("severity.warning", "Warnings")
-      )}: ${severity.warning}</span>
-      <span class="hwgc-chip"><span class="hwgc-dot info"></span>${escapeHtml(
-        t("severity.info", "Suggestions")
-      )}: ${severity.info}</span>
-    `;
     state.ui.tabs.innerHTML = [
       ["all", t("filter.all", "All"), counts.all],
       ["grammar", t("filter.grammar", "Grammar"), counts.grammar],
@@ -2962,23 +2900,6 @@
       state.ui.banner.hidden = true;
     }
     updateQuoteWarning();
-
-    const elapsed = state.lastElapsed
-      ? ` · ${(state.lastElapsed / 1000).toFixed(1)} ${t("status.seconds", "s")}`
-      : "";
-    const partsLabel =
-      state.lastParts > 1
-        ? ` · ${state.lastParts} ${t("status.parts", "parts")}`
-        : "";
-    const langLabel = state.lastLanguage === "en" ? "EN" : "RU";
-    const charCount = (state.extraction ? state.extraction.text.length : 0).toLocaleString(
-      LOCALE
-    );
-    state.ui.status.textContent = state.lastCheckAt
-      ? `${state.lastLanguage ? `${langLabel} · ` : ""}${state.issues.length} ${issueWord(
-          state.issues.length
-        )} · ${charCount} ${t("status.chars", "chars")}${partsLabel}${elapsed}`
-      : t("status.check", "LanguageTool · Hunspell · glossary");
 
     renderIssues();
   }
@@ -3057,15 +2978,12 @@
         }
 
         return `
-          <article class="hwgc-issue sev-${issue.severity}${state.activeId === issue.id ? " active" : ""}" data-id="${escapeAttr(issue.id)}" title="${escapeAttr(
+          <article class="hwgc-issue sev-${issue.severity}${state.activeId === issue.id ? " active" : ""}" data-id="${escapeAttr(issue.id)}" data-rule="${escapeAttr(issue.ruleId || "")}" title="${escapeAttr(
             t("issue.goto", "Go to the fragment")
           )}">
             <div class="hwgc-issue-top">
               <span class="hwgc-badge">${escapeHtml(
                 t(SOURCE_LABEL[issue.source], issue.source)
-              )}</span>
-              <span class="hwgc-rule">${escapeHtml(
-                issue.ruleId || t(SEVERITY_LABEL[issue.severity], issue.severity)
               )}</span>
             </div>
             <p class="hwgc-msg">${escapeHtml(issue.message)}${
@@ -3076,9 +2994,7 @@
             <p class="hwgc-ctx">${contextSnippet(issue)}</p>
             ${
               suggestions
-                ? `<div class="hwgc-sugg-row"><span class="hwgc-sugg-label">${escapeHtml(
-                    t("label.replacement", "Replace:")
-                  )}</span>${suggestions}</div>`
+                ? `<div class="hwgc-sugg-row">${suggestions}</div>`
                 : ""
             }
             ${addButton ? `<div class="hwgc-add-row">${addButton}</div>` : ""}
@@ -3550,7 +3466,6 @@
     state.running = true;
     state.seq += 1;
     const seq = state.seq;
-    const started = performance.now();
     state.activeId = null;
     const selection = window.getSelection();
     if (selection) selection.removeAllRanges();
@@ -3670,9 +3585,7 @@
           (issue) => !isIgnoredIssue(issue)
         )
       );
-      state.lastParts = chunks.length;
       state.lastCheckAt = Date.now();
-      state.lastElapsed = performance.now() - started;
       state.activeId = null;
 
       renderPanel();

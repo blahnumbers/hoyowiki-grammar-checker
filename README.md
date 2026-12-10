@@ -309,8 +309,8 @@ site cookie `mi18nLang`, the page language switcher, `<html lang>`, and only
 then from the browser language.  Both dictionaries hold the full set of keys;
 `tests/i18n.mjs` enforces this.
 
-The **Check** tab is fully localized: issue and warning counters, filters, empty
-state, add-to-dictionary button, status line and error messages. On an English
+The **Check** tab is fully localized: filters with their counts, empty state,
+add-to-dictionary button and error messages. On an English
 article there is not a single Russian word in it — verified by
 `tests/ui-language.mjs`.
 
