@@ -1,13 +1,9 @@
 // The editor's "whole article" view: the draft scored as an article
 // (a first fill), read from the editor's store.
 import assert from "node:assert/strict";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { launchExtension, openRewardPanel } from "./helpers/extension.mjs";
 import { customModule, routeEditor } from "./helpers/editor-page.mjs";
 import { baseInfoData, textualResearchData } from "./helpers/page-api.mjs";
-
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const component = (id, name, componentId, data) => ({ id, name, components: [{ component_id: componentId, data }] });
 const draft = {
@@ -97,6 +93,5 @@ assert.deepEqual(
 assert.equal(byTitle("Properties").rows.length, 3, "каждый раздел Properties — отдельная строка");
 assert.ok(Number(result.total) >= 210, `итог слишком мал: ${result.total}`);
 
-await page.screenshot({ path: path.resolve(__dirname, "reward-editor.png") });
 await context.close();
 console.log("editor reward OK");

@@ -2,9 +2,9 @@
 // tests/golden-corpus.mjs, scored by the core directly (no browser).  The
 // panel shows what articleView computes; this test runs articleView on the
 // fixtures' API pages and compares articleViewSnapshot with the snapshots.
-// Each article is also audited as a first fill (auditView), which must pay
-// what the article view pays, as tests/golden-audit.mjs checks in the
-// browser.
+// Each article is also audited as a first fill (auditView): the published
+// revision is the page with no modules, the pending revision is the real
+// page.  It must pay what the article view pays, in every category.
 //
 //   node tests/golden-node.mjs                compare against snapshots
 //   node tests/golden-node.mjs --only 7742-ru-ru

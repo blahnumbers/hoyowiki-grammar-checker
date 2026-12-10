@@ -1,9 +1,5 @@
 import assert from "node:assert/strict";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { launchExtension } from "./helpers/extension.mjs";
-
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const articleHtml = `<!doctype html><html lang="en"><head><title>Side panel test</title></head>
 <body><main class="genshin-entry-page">
@@ -78,7 +74,6 @@ const initial = await panel.evaluate(() => {
     width: style ? parseFloat(style.width) : 0
   };
 });
-await panel.screenshot({ path: path.resolve(__dirname, "sidepanel.png") });
 console.log("INITIAL", JSON.stringify(initial));
 assert.ok(/HoYoWiki Reward/i.test(initial.title), `неверный заголовок: ${initial.title}`);
 assert.ok(initial.hasLogo, "в заголовке нет логотипа HoYoWiki");

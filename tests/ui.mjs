@@ -1,9 +1,5 @@
-import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { launchExtension } from "./helpers/extension.mjs";
 import { routeLanguageTool } from "./helpers/languagetool.mjs";
-
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const { context, worker } = await launchExtension({
   name: "ui",
@@ -35,7 +31,6 @@ const options = await page.evaluate(() => ({
 console.log("options:", options);
 if (!options.h1?.includes("HoYoWiki")) throw new Error("options header missing");
 if (!options.stats?.includes("Терминов")) throw new Error("glossary stats missing");
-await page.screenshot({ path: path.resolve(__dirname, "options.png"), fullPage: false });
 
 await page.fill("#dictInput", "ТестТермин");
 await page.click("#dictAddBtn");
@@ -81,7 +76,6 @@ const popupInfo = await popup.evaluate(() => ({
 }));
 console.log("popup:", popupInfo);
 if (!popupInfo.heading?.includes("HoYoWiki")) throw new Error("popup header missing");
-await popup.screenshot({ path: path.resolve(__dirname, "popup.png"), fullPage: false });
 
 if (errors.length) {
   console.log("UI errors:", errors);

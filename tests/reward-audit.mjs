@@ -1,9 +1,5 @@
 import assert from "node:assert/strict";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { launchExtension, openRewardPanel } from "./helpers/extension.mjs";
-
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const auditId = "testaudit123456";
 const entryId = "13739";
@@ -188,6 +184,5 @@ assert.ok(
 );
 assert.ok(result.banner.includes("Опубликованная версия") === false, "старая версия не должна считаться пустой");
 
-await page.screenshot({ path: path.resolve(__dirname, "reward-audit.png") });
 await context.close();
 console.log("audit reward OK");

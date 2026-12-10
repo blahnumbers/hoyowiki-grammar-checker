@@ -109,12 +109,11 @@ state minus the rows of the old state, per row group (rule and section).
   in a Properties / Details container.
 - A new rule goes into the rows function only; the three modes follow. Do
   not add mode-specific amounts in `scoreModuleEdit` or in the article view.
-  `tests/golden-audit.mjs` replays every corpus article as an audit of a first
-  fill and checks it pays what the article view pays, in every category.
   `tests/golden-node.mjs` scores every corpus article with the core on Node
   (`tests/helpers/core-node.mjs`: the extension's scoring files in a jsdom
-  window) and compares it with the same snapshots, and audits each one as a
-  first fill, in seconds.
+  window) and compares it with the snapshots; it also audits each one as a
+  first fill and checks the audit pays what the article view pays, in every
+  category.
 - The audit total is rounded up to a full ten like the other modes; where the
   sheet gives a range, the audit suggests the lower end.
 - Game Mechanics (Tutorial) articles: the check list is the whole article's

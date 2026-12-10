@@ -1,10 +1,5 @@
-import fs from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { launchExtension } from "./helpers/extension.mjs";
 import { routeLanguageTool } from "./helpers/languagetool.mjs";
-
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const editorHtml = `<!doctype html>
 <html><head><title>Test Doc</title></head>
@@ -102,11 +97,6 @@ const result = await page.evaluate(() => {
     }))
   };
 });
-fs.writeFileSync(
-  path.resolve(__dirname, "gdocs-result.json"),
-  JSON.stringify(result, null, 2),
-  "utf8"
-);
 console.log("Google Docs panel:", result.title, "|", result.sub);
 for (const card of result.cards) {
   console.log(card.rule, "|", card.message, "|", card.context.slice(0, 150).replace(/\n/g, " "));
@@ -155,7 +145,6 @@ assert(
   `Google Docs: в поиск не подставлен фрагмент ошибки («${findState.value}»)`
 );
 console.log("Google Docs auto-find passed:", findState.value);
-await page.screenshot({ path: path.resolve(__dirname, "gdocs-panel.png") });
 
 // ---------------------------------------------------------------- fallback
 const page2 = await context.newPage();

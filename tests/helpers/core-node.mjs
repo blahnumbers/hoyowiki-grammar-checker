@@ -116,9 +116,8 @@ export function scoreArticleView({ id, lang, html = "", title = "", apis = {}, c
 }
 
 /**
- * The moderator audit of a first fill, as tests/golden-audit.mjs replays it
- * in the browser: the published revision is the page with no modules, the
- * pending revision is the real page.  Returns the core's audit view and
+ * The moderator audit of a first fill: the published revision is the page
+ * with no modules, the pending revision is the real page.  Returns the core's audit view and
  * its totals as the panel shows them ({ orig, loc }; loc only when a row
  * has a localization amount).
  */

@@ -1,11 +1,5 @@
-import fs from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { launchExtension } from "./helpers/extension.mjs";
 import { routeLanguageTool } from "./helpers/languagetool.mjs";
-
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const screenshotPath = path.resolve(__dirname, "e2e-panel.png");
 
 // The grammar check end to end: extraction, LanguageTool and Hunspell
 // cards, the dash and ellipsis filters, jumping to an issue, the personal
@@ -225,11 +219,6 @@ try {
     typoCards[0].context.includes("Аль-Ахмар"),
     `Проверка руби должна сохранить чтение: ${typoCards[0].context}`
   );
-  fs.writeFileSync(
-    path.resolve(__dirname, "e2e-ru.json"),
-    JSON.stringify(ruCards, null, 2),
-    "utf8"
-  );
 
   assert(findCard(ruCards, "HUNSPELL", "ашибка"), "RU: не найдена опечатка «ашибка»");
   assert(
@@ -273,7 +262,6 @@ try {
     "RU: ошибка «... вместо …» не отфильтрована"
   );
   console.log("RU checks passed:", ruCards.length, "issues");
-  await page.screenshot({ path: screenshotPath });
 
   await page.locator("#hwgc-root .hwgc-issue").first().click();
   await page.waitForTimeout(900);
@@ -302,7 +290,6 @@ try {
   assert(activeCard, "RU: карточка ошибки не отмечена как активная");
   const selectionText = await page.evaluate(() => window.getSelection().toString());
   console.log("RU focus/highlight passed:", selectionText.trim().slice(0, 80) || "CSS highlight");
-  await page.screenshot({ path: path.resolve(__dirname, "e2e-focus.png") });
 
   const spellingCard = page
     .locator("#hwgc-root .hwgc-issue")
@@ -347,11 +334,6 @@ try {
   });
   await runCheck(worker, page2);
   const enCards = await readCards(page2);
-  fs.writeFileSync(
-    path.resolve(__dirname, "e2e-en.json"),
-    JSON.stringify(enCards, null, 2),
-    "utf8"
-  );
   assert(
     enCards.some(
       (c) =>
