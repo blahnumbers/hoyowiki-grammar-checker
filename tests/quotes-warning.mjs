@@ -142,10 +142,10 @@ async function runCheck(url) {
 const english = await runCheck("https://wiki.hoyolab.com/pc/genshin/entry/9042?lang=en-us");
 console.log("EN", JSON.stringify(english));
 assert.equal(english.hidden, false, "для английской статьи нет предупреждения о кавычках");
-assert.equal(english.text, "Typographic quotes: It’s, “quoted”");
+assert.equal(english.text, "Typographic quotes: It’s, “quoted”. Use straight quotes: ' and \".");
 assert.match(english.background, /232,\s*72,\s*72|0\.28/, `фон не красный: ${english.background}`);
 assert.deepEqual(english.rewardWarnings, [
-  "• Typographic quotes: It’s, “quoted” (Abstract); It’s, “quoted” (Media)"
+  "• Typographic quotes: It’s, “quoted” (Abstract); It’s, “quoted” (Media). Use straight quotes: ' and \"."
 ]);
 
 const russian = await runCheck("https://wiki.hoyolab.com/pc/genshin/entry/9043?lang=ru-ru");

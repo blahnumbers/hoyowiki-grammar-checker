@@ -481,7 +481,10 @@
       counts.set(where, (counts.get(where) || 0) + 1);
     }
     const where = [...counts].map(([name, count]) => (count > 1 ? `${name} ×${count}` : name)).join(", ");
-    return `${t("warn.tableColumns", "Неравные колонки в таблицах")}: ${where}`;
+    return `${t("warn.tableColumns", "Обнаружены неравные колонки в таблицах")}: ${where}. ${t(
+      "warn.tableColumnsHint",
+      "Проверьте, не изменена ли ширина колонок вручную."
+    )}`;
   }
 
   function sectionChoiceOptions(family) {
@@ -530,7 +533,7 @@
   }
 
   function warningLineHtml(warning) {
-    const danger = [t("warn.tableColumns", "Неравные колонки в таблицах"), t("warn.quotes", "Typographic quotes")]
+    const danger = [t("warn.tableColumns", "Обнаружены неравные колонки в таблицах"), t("warn.quotes", "Typographic quotes")]
       .some((marker) => String(warning).startsWith(`${marker}:`))
       ? " hwgc-rw-warning-danger"
       : "";

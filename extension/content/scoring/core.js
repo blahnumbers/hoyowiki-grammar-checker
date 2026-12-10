@@ -7014,7 +7014,10 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
       groups.push(section ? `${shown} (${section})` : shown);
     }
     if (!groups.length) return "";
-    return `${t("warn.quotes", "Typographic quotes")}: ${groups.join("; ")}`;
+    return `${t("warn.quotes", "Typographic quotes")}: ${groups.join("; ")}. ${t(
+      "warn.quotesHint",
+      "Use straight quotes: ' and \"."
+    )}`;
   }
 
   root.HWGC_CORE = {
