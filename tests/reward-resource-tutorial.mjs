@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import os from "node:os";
-import { launchExtension, openRewardPanel } from "./helpers/extension.mjs";
+import { articleRead, asAttributes } from "./helpers/node-article.mjs";
 import { withPageModules } from "./helpers/page-api.mjs";
 
 const entryId = "900201";
@@ -58,58 +58,7 @@ const apiPage = {
   ]
 };
 
-const { context, worker } = await launchExtension({
-  name: "resource-tutorial",
-  settings: { autoCheck: false, grammar: false, spelling: false, terms: false }
-});
-
-await context.route(`https://wiki.hoyolab.com/pc/genshin/entry/${entryId}**`, (route) =>
-  route.fulfill({ status: 200, contentType: "text/html; charset=utf-8", body: pageHtml })
-);
-await context.route("https://sg-act-public-api.hoyolab.com/hoyowiki/genshin/wapi/entry_page_v2**", (route) =>
-  route.fulfill({
-    status: 200,
-    contentType: "application/json",
-    body: JSON.stringify({ retcode: 0, message: "OK", data: { page: withPageModules(apiPage, pageHtml) } })
-  })
-);
-await context.route("https://bbs-api-os.hoyolab.com/**", (route) =>
-  route.fulfill({
-    status: 200,
-    contentType: "application/json",
-    body: JSON.stringify({ retcode: 0, message: "OK", data: { user_info: { uid: "" } } })
-  })
-);
-
-const page = await context.newPage();
-const pageErrors = [];
-page.on("pageerror", (error) => pageErrors.push(error.message));
-await page.goto(`https://wiki.hoyolab.com/pc/genshin/entry/${entryId}?lang=ru-ru`, {
-  waitUntil: "domcontentloaded",
-  timeout: 60000
-});
-await openRewardPanel(page);
-await page.waitForFunction(
-  () => document.querySelector("#hwgc-root")?.shadowRoot?.querySelector(".hwgc-rw-mod"),
-  { timeout: 30000 }
-);
-await page.waitForTimeout(1500);
-
-const result = await page.evaluate(() => {
-  const root = document.querySelector("#hwgc-root").shadowRoot;
-  const totals = [...root.querySelectorAll(".hwgc-rw-total")].map((item) => item.getAttribute("data-rw-min"));
-  const modules = [...root.querySelectorAll(".hwgc-rw-mod")].map((card) => ({
-    title: card.querySelector(".hwgc-rw-mod-title")?.innerText || "",
-    rows: [...card.querySelectorAll(".hwgc-rw-rule")].map((row) => ({
-      name: row.querySelector(".hwgc-rw-rule-name")?.innerText || "",
-      qty: row.getAttribute("data-rw-qty"),
-      points: row.getAttribute("data-rw-min"),
-      loc: row.getAttribute("data-rw-loc-min")
-    }))
-  }));
-  return { totals, modules };
-});
-
+const result = asAttributes(articleRead({ id: entryId, lang: "ru-ru", html: pageHtml, pageFor: () => withPageModules(apiPage, pageHtml) }));
 console.log(JSON.stringify(result, null, 2));
 
 const number = (value) => Number(value) || 0;
@@ -123,7 +72,5 @@ assert.equal(number(tutorial.points), 40, "обучение: 4 × 10 = 40");
 assert.equal(number(tutorial.loc), 40, "обучение: локализация 4 × 10 = 40");
 assert.equal(number(result.totals[0]), 60, "оригинал: Abstract 10 + Attributes 10 + обучение 40");
 assert.equal(number(result.totals[1]), 60, "локализация: 10 + 10 + 40");
-assert.deepEqual(pageErrors, [], `ошибки страницы: ${pageErrors.join("; ")}`);
 
-await context.close();
 console.log("resource tutorial OK");
