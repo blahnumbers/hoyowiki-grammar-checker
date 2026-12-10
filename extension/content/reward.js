@@ -1786,9 +1786,7 @@
       body = `<div class="hwgc-rw-empty-row">${escapeHtml(
         t("fixed.rate", "Фиксированная ставка режима")
       )}: <b>${fmt(moduleComputed.min)}</b> · ${escapeHtml(
-        t("module.label", "модуль")
-      )} ${escapeHtml(
-        included ? t("module.included", "учтён") : t("module.excluded", "отключён")
+        included ? t("module.included", "модуль учтён") : t("module.excluded", "модуль отключён")
       )}</div>`;
     } else if (rows.length) {
       body = ruleRowsHtml(module, rows);

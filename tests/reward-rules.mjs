@@ -143,11 +143,14 @@ await page.waitForFunction(
 );
 await page.waitForTimeout(1500);
 
-const result = await page.evaluate(() => {
+const readPanel = () => page.evaluate(() => {
   const root = document.querySelector("#hwgc-root").shadowRoot;
   const totals = [...root.querySelectorAll(".hwgc-rw-total")].map((item) => item.getAttribute("data-rw-min"));
   const modules = [...root.querySelectorAll(".hwgc-rw-mod")].map((card) => ({
     title: card.querySelector(".hwgc-rw-mod-title")?.innerText || "",
+    // The error-correction mode shows one fixed amount instead of rows.
+    fixed: card.querySelector(".hwgc-rw-empty-row b")?.innerText || "",
+    fixedText: card.querySelector(".hwgc-rw-empty-row")?.innerText || "",
     rows: [...card.querySelectorAll(".hwgc-rw-rule")].map((row) => ({
       name: row.querySelector(".hwgc-rw-rule-name")?.innerText || "",
       qty: row.getAttribute("data-rw-qty"),
@@ -157,6 +160,7 @@ const result = await page.evaluate(() => {
   }));
   return { totals, modules, note: root.querySelector("[data-rw='note-text']")?.textContent || "" };
 });
+const result = await readPanel();
 
 console.log(JSON.stringify(result, null, 2));
 
@@ -190,6 +194,32 @@ const loreRow = result.modules
   .flatMap((module) => module.rows)
   .find((row) => /Лор \(чек-лист\)|Lore \(check list\)/i.test(row.name));
 assert.equal(number(loreRow?.points), 900, "лор: 900 из чек-листа");
+
+// The mode buttons.  "Добавление" pays what the first fill pays; "Исправление"
+// pays each paid module the fixed base amount, 10.
+async function switchMode(key) {
+  await page.evaluate((mode) => {
+    document.querySelector("#hwgc-root").shadowRoot.querySelector(`[data-rw-mode='${mode}']`).click();
+  }, key);
+  await page.waitForTimeout(300);
+  return readPanel();
+}
+const added = await switchMode("add");
+assert.deepEqual(added.totals, result.totals, `добавление платит как первичное: ${added.totals}`);
+const fixes = await switchMode("error");
+const paidModules = result.modules.filter((module) => module.rows.some((row) => number(row.points) > 0)).length;
+assert.deepEqual(
+  fixes.modules.map((module) => [module.title, module.fixed]),
+  result.modules.map((module) => [module.title, "10"]),
+  "исправление: 10 на каждый модуль"
+);
+assert.ok(
+  fixes.modules.every((module) => module.fixedText.endsWith("модуль учтён") && !/модуль модуль/.test(module.fixedText)),
+  `исправление: подпись модуля: ${fixes.modules[0]?.fixedText}`
+);
+assert.equal(number(fixes.totals[0]), 10 * paidModules, `исправление: 10 × ${paidModules} модулей`);
+const back = await switchMode("first");
+assert.deepEqual(back.totals, result.totals, "после возврата к первичному итог прежний");
 
 assert.deepEqual(pageErrors, [], `ошибки страницы: ${pageErrors.join("; ")}`);
 await context.close();
