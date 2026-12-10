@@ -66,11 +66,8 @@ const read = () =>
     const number = (value) => Number(value) || 0;
     return {
       total: number(root?.querySelector(".hwgc-rw-total")?.getAttribute("data-rw-min")),
-      counts: [...root.querySelectorAll(".hwgc-rw-mod .hwgc-rw-counts")].map(
-        (node) => node.innerText || ""
-      ),
       rows: [...root.querySelectorAll(".hwgc-rw-rule")].map((row) => ({
-        name: row.querySelector(".hwgc-rw-rule-name")?.innerText || "",
+        name: row.getAttribute("data-rw-name") || "",
         points: number(row.getAttribute("data-rw-min")),
         loc: number(row.getAttribute("data-rw-loc-min"))
       }))
@@ -87,10 +84,6 @@ assert.ok(
 assert.ok(
   lore.rows.some((row) => row.points === 80 && row.loc === 60),
   `localization must be 70% of the original: ${JSON.stringify(lore.rows)}`
-);
-assert.ok(
-  lore.counts.some((text) => /\+100 слов/.test(text)),
-  `lore delta must count words, not characters: ${JSON.stringify(lore.counts)}`
 );
 
 await fillModule("73", "events-text", 50, "событие");
@@ -118,10 +111,6 @@ assert.ok(
 assert.ok(
   both.rows.some((row) => row.points === 40 && row.loc === 30),
   `event localization must be 70% of 40: ${JSON.stringify(both.rows)}`
-);
-assert.ok(
-  both.counts.some((text) => /\+50 слов/.test(text)),
-  `event delta must also count words: ${JSON.stringify(both.counts)}`
 );
 assert.deepEqual(errors, [], `page errors: ${errors.join("; ")}`);
 

@@ -44,7 +44,7 @@ const read = () =>
       original: (totals.find((t) => !/\bloc\b/.test(t.cls)) || {}).value || 0,
       localization: (totals.find((t) => /\bloc\b/.test(t.cls)) || {}).value || 0,
       rows: [...root.querySelectorAll(".hwgc-rw-rule")].map((row) => ({
-        name: row.querySelector(".hwgc-rw-rule-name")?.innerText || "",
+        name: row.getAttribute("data-rw-name") || "",
         qty: row.getAttribute("data-rw-qty"),
         points: number(row.getAttribute("data-rw-min")),
         loc: number(row.getAttribute("data-rw-loc-min"))
@@ -88,8 +88,8 @@ const header = await page.evaluate(() => {
   const root = document.querySelector("#hwgc-root")?.shadowRoot;
   const card = root?.querySelector(".hwgc-rw-mod");
   return {
-    head: (card?.querySelector(".hwgc-rw-mod-head")?.innerText || "").trim(),
-    counts: (card?.querySelector(".hwgc-rw-counts")?.innerText || "").trim()
+    head: (card?.querySelector(".hwgc-rw-mod-title")?.innerText || "").trim(),
+    lines: card ? [...card.children].map((child) => child.className) : []
   };
 });
 assert.equal(
@@ -97,7 +97,12 @@ assert.equal(
   "Сведения",
   `в заголовке модуля не должно быть изменений: ${header.head}`
 );
-assert.ok(header.counts, "строка изменений под заголовком пропала");
+// The card is its head and its rows: no change summary in between.
+assert.deepEqual(
+  [...new Set(header.lines)],
+  ["hwgc-rw-mod-head", "hwgc-rw-rule"],
+  `лишние строки в карточке: ${JSON.stringify(header.lines)}`
+);
 
 await context.close();
 console.log("editor overview auto OK");

@@ -7694,7 +7694,8 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
       const ruleName = (row.rule && row.rule.sections && row.rule.sections[0]) || "";
       const subsection = sectionOf(row);
       const sectionTitle = (subsection && subsection.title) || "";
-      const title = sectionTitle && normalise(sectionTitle) !== normalise(ruleName) ? `${sectionTitle} · ${ruleName}` : sectionTitle || ruleName;
+      // The article's own heading; the rule's name only when there is none.
+      const title = sectionTitle || ruleName;
       const section = sectionTitle ? sections.get(normalise(sectionTitle)) : null;
       return {
         title,

@@ -111,7 +111,6 @@ const result = await pageTab.evaluate(() => {
   return card
     ? {
         title: card.querySelector(".hwgc-rw-mod-title")?.innerText || "",
-        counts: card.querySelector(".hwgc-rw-counts")?.innerText || "",
         points: number(card.querySelector(".hwgc-rw-points")?.getAttribute("data-rw-score")),
         loc: number(card.querySelector(".hwgc-rw-points")?.getAttribute("data-rw-loc-score"))
       }
@@ -122,7 +121,6 @@ console.log("AUDIT MEDIA", JSON.stringify(result));
 assert.equal(result?.title, "Медиа", "нет карточки Медиа");
 assert.equal(result?.points, 100, `2 новых медиа-блока должны стоить 100: ${result?.points}`);
 assert.equal(result?.loc, 80, `локализация 2 блоков должна быть 80: ${result?.loc}`);
-assert.match(result?.counts || "", /таблицы 1→3/, `неверный счётчик таблиц: ${result?.counts}`);
 assert.deepEqual(errors, [], `ошибки страницы: ${errors.join("; ")}`);
 
 await context.close();

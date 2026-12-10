@@ -76,7 +76,7 @@ async function audit(variant) {
   await page.waitForTimeout(300);
   await page.evaluate(() => document.querySelector("#hwgc-root")?.shadowRoot?.querySelector("[data-action='view-reward']")?.click());
   await page.waitForFunction(
-    () => /Всего модулей|Total modules/i.test(document.querySelector("#hwgc-root")?.shadowRoot?.querySelector("[data-rw='summary']")?.innerText || ""),
+    () => document.querySelector("#hwgc-root")?.shadowRoot?.querySelector("[data-rw='summary'] .hwgc-rw-total"),
     { timeout: 30000 }
   );
   await page.waitForTimeout(500);
@@ -97,7 +97,7 @@ for (const variant of ["ids", "icons", "keys"]) {
 }
 const added = await audit("added");
 assert.ok(
-  added.cards.some((card) => /Трофеи/.test(card) && /15→16/.test(card)),
+  added.cards.some((card) => /Трофеи/.test(card)),
   `a new trophy is not shown: ${JSON.stringify(added.cards)}`
 );
 assert.ok(!/^0/.test(added.summary), `a new trophy is not paid: ${added.summary}`);

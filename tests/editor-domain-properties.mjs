@@ -58,7 +58,7 @@ const read = () =>
       modules: [...root.querySelectorAll(".hwgc-rw-mod")].map((card) => ({
         title: card.querySelector(".hwgc-rw-mod-title")?.innerText || "",
         rows: [...card.querySelectorAll(".hwgc-rw-rule")].map((row) => ({
-          name: row.querySelector(".hwgc-rw-rule-name")?.innerText || "",
+          name: row.getAttribute("data-rw-name") || "",
           points: row.getAttribute("data-rw-min"),
           loc: row.getAttribute("data-rw-loc-min")
         }))

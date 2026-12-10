@@ -153,7 +153,7 @@ export async function readReward(page) {
       original: orig ? orig.value : 0,
       localization: loc ? loc.value : 0,
       rows: [...root.querySelectorAll(".hwgc-rw-rule")].map((row) => ({
-        name: row.querySelector(".hwgc-rw-rule-name")?.innerText || "",
+        name: row.getAttribute("data-rw-name") || "",
         points: number(row.getAttribute("data-rw-min")),
         loc: number(row.getAttribute("data-rw-loc-min"))
       })),

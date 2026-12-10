@@ -113,7 +113,7 @@ const result = await pageTab.evaluate(() => {
   const card = root.querySelector(".hwgc-rw-mod.audit");
   return {
     original: (totals.find((t) => !/\bloc\b/.test(t.cls)) || {}).value || 0,
-    button: root.querySelector("[data-rw-action='audit-refresh']")?.innerText || "",
+    button: root.querySelector("[data-rw-action='refresh']")?.title || "",
     card: card
       ? {
           title: card.querySelector(".hwgc-rw-mod-title")?.innerText || "",

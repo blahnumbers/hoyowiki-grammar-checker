@@ -98,7 +98,7 @@ const readReward = () =>
       original: (totals.find((t) => !/\bloc\b/.test(t.cls)) || {}).value || 0,
       localization: (totals.find((t) => /\bloc\b/.test(t.cls)) || {}).value || 0,
       rows: [...root.querySelectorAll(".hwgc-rw-rule")].map((row) => ({
-        name: row.querySelector(".hwgc-rw-rule-name")?.innerText || "",
+        name: row.getAttribute("data-rw-name") || "",
         points: number(row.getAttribute("data-rw-min")),
         loc: number(row.getAttribute("data-rw-loc-min"))
       }))

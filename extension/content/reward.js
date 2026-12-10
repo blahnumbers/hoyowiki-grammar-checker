@@ -167,8 +167,6 @@
     // paste large chunks and edit them in place, and a live score would be
     // misleading (owner, 2026-12-05).
     rewardMode: "view",
-    scoreHistory: [],
-    historyIndex: -1,
     sectionChoices: Object.create(null),
     englishCache: new Map(),
     englishRetryTimer: null,
@@ -603,13 +601,21 @@
     return `<div class="hwgc-rw-warning hwgc-rw-section-flags">• ${escapeHtml(
       t(
         "section.unrecognized",
-        "Разделы не распознаны и не оценены. Выберите, что это за раздел: выбор сохраняется только в этом браузере и применяется ко всем статьям с таким заголовком."
+        "Нераспознанные разделы: выберите, что это"
       )
     )}${lines}</div>`;
   }
 
   function fillBanner(banner, warnings, computed) {
     const flags = (computed && computed.sectionFlags) || [];
+    // Without the check list, every rule it holds pays nothing: say so.
+    if (state.data && !Object.keys(state.data.checklist || {}).length) {
+      const error = (state.data.checklistMeta || {}).error;
+      warnings = [
+        `${t("res.checklistMissing", "Чек-лист не загружен")}${error ? ` (${error})` : ""}`,
+        ...warnings
+      ];
+    }
     banner.hidden = !warnings.length && !flags.length;
     banner.innerHTML =
       warnings.map((warning) => warningLineHtml(warning)).join("") + sectionFlagsHtml(flags);
@@ -1087,60 +1093,10 @@
     return warnings;
   }
 
-  function auditDeltaText(delta) {
-    const parts = [];
-    const pair = (label, oldValue, newValue, added) => {
-      if (oldValue || newValue || added) {
-        parts.push(`${label} ${oldValue}→${newValue}${added ? ` (+${added})` : ""}`);
-      }
-    };
-    pair(t("delta.images", "изобр."), delta.oldContent.images.length, delta.newContent.images.length, delta.images.added.length);
-    pair(
-      t("delta.videos", "видео"),
-      Number(delta.oldContent.videoCount || 0),
-      Number(delta.newContent.videoCount || 0),
-      delta.addedVideos || 0
-    );
-    pair(t("delta.entries", "записи"), delta.oldContent.entries.length, delta.newContent.entries.length, delta.entries.added.length);
-    pair(t("delta.items", "элементы"), delta.oldContent.items.length, delta.newContent.items.length, delta.items.added.length);
-    pair(t("delta.tables", "таблицы"), delta.oldContent.tables, delta.newContent.tables, delta.addedTables);
-    pair(t("delta.rows", "строки"), delta.oldContent.rows, delta.newContent.rows, delta.addedRows);
-    if (delta.headings.added.length) {
-      parts.push(`${t("delta.sections", "разделы")} +${delta.headings.added.length}`);
-    }
-    if (delta.oldContent.textLen || delta.newContent.textLen) {
-      parts.push(
-        `${t("delta.text", "текст")} ${delta.oldContent.textLen || 0}→${delta.newContent.textLen || 0}`
-      );
-    }
-    return parts.join(" · ") || t("delta.none", "без изменений");
-  }
-
-  function auditSampleList(delta) {
-    const samples = [];
-    for (const image of delta.images.added.slice(0, 3)) {
-      samples.push(`${t("delta.images", "изображение")}: ${image}`);
-    }
-    for (const entry of delta.entries.added.slice(0, 3)) {
-      samples.push(`${t("delta.entries", "запись")}: ${entry.name || entry.epid}`);
-    }
-    for (const sentence of delta.addedSentences.slice(0, 3)) {
-      samples.push(`${t("delta.text", "текст")}: ${sentence}`);
-    }
-    for (const heading of delta.headings.added.slice(0, 3)) {
-      samples.push(`${t("counts.sections", "раздел")}: ${heading}`);
-    }
-    return samples;
-  }
-
   function auditRowCard(row) {
-    const config = row.config;
-    const status = AUDIT_TYPES[row.type] || row.type;
-    const samples = auditSampleList(row.delta);
     return `
       <article class="hwgc-rw-mod audit" data-rw-audit="${escapeAttr(row.id)}">
         <div class="hwgc-rw-mod-head">
-          <span class="hwgc-rw-audit-type">${escapeHtml(status)}</span>
           <span class="hwgc-rw-mod-title">${escapeHtml(
             row.name || t("audit.module", "Модуль")
           )}</span>
@@ -1153,30 +1109,15 @@
                 )}</span>`
               : ""
           }
-          ${config ? `<span class="hwgc-rw-cap">${escapeHtml(AUDIT_TYPES[row.type] || row.type)}</span>` : ""}
         </div>
-        <div class="hwgc-rw-counts">${escapeHtml(
-          row.checklist
-            ? t("checklist.dialogue", "Dialogue (check list)")
-            : auditDeltaText(row.delta)
-        )}</div>
         ${
           row.sectionRows && row.sectionRows.length
             ? `<div class="hwgc-rw-audit-sections">${row.sectionRows
                 .map(
                   (section) =>
-                    `<div class="hwgc-rw-audit-section" data-rw-score="${escapeAttr(String(Number(section.score) || 0))}" data-rw-loc-score="${escapeAttr(String(Number(section.localization) || 0))}"><span>${escapeHtml(section.title)}</span><span class="hwgc-rw-rate">${section.delta ? escapeHtml(auditDeltaText(section.delta)) : ""}</span>${section.localization ? `<span class="hwgc-rw-loc">${fmt(section.localization)} loc</span>` : ""}<b>${fmt(section.score)}</b></div>`
+                    `<div class="hwgc-rw-audit-section" data-rw-score="${escapeAttr(String(Number(section.score) || 0))}" data-rw-loc-score="${escapeAttr(String(Number(section.localization) || 0))}"><span>${escapeHtml(section.title)}</span><b>${fmt(section.score)}</b>${section.localization ? `<span class="hwgc-rw-loc">${fmt(section.localization)} loc</span>` : ""}</div>`
                 )
                 .join("")}</div>`
-            : ""
-        }
-        ${
-          samples.length
-            ? `<details class="hwgc-rw-audit-samples"><summary>${escapeHtml(
-                t("audit.addedSamples", "Что добавлено")
-              )} (${samples.length})</summary>${samples
-                .map((sample) => `<div>• ${escapeHtml(sample)}</div>`)
-                .join("")}</details>`
             : ""
         }
         <div class="hwgc-rw-audit-controls">
@@ -1206,23 +1147,17 @@
     const summary = host.querySelector("[data-rw='summary']");
     const banner = host.querySelector("[data-rw='banner']");
     const list = host.querySelector("[data-rw='list']");
-    const sub = host.querySelector("[data-rw='sub']");
-    const note = host.querySelector("[data-rw='note-text']");
     const modes = host.querySelector("[data-rw='modes']");
     const menu = host.querySelector("[data-rw='menu']");
     const locLabel = host.querySelector("[data-rw='loc']")?.closest("label");
 
+    // The audit has no modes: the toolbar's refresh is all it needs.
     if (modes) {
-      modes.innerHTML = `<button class="hwgc-rw-mode active" data-rw-action="audit-refresh" title="${escapeAttr(
-        t("btn.refresh", "Обновить")
-      )}">⟳ ${escapeHtml(t("btn.refresh", "Обновить"))}</button>`;
+      modes.innerHTML = "";
+      modes.hidden = true;
     }
     if (menu) menu.hidden = true;
     if (locLabel) locLabel.hidden = true;
-    const status = state.shadow?.querySelector("[data-role='status']");
-    if (status) {
-      status.textContent = t("audit.compare", "Сравнение версий");
-    }
 
     if (!computed) {
       summary.innerHTML = `<div class="hwgc-rw-note">${escapeHtml(
@@ -1231,28 +1166,6 @@
       list.innerHTML = "";
       return;
     }
-
-    const oldVersion = String(computed.oldPage.version || "").trim();
-    const newVersion = String(computed.newPage.version || "").trim();
-    const hasVersion =
-      (oldVersion && oldVersion !== "0") || (newVersion && newVersion !== "0");
-    const versionText = hasVersion
-      ? `${t("audit.old", "стар.")} ${
-          oldVersion && oldVersion !== "0" ? oldVersion : "—"
-        } → ${t("audit.new", "новая")} ${
-          newVersion && newVersion !== "0" ? newVersion : "—"
-        }`
-      : `${t("audit.published", "опубликованная")} → ${t(
-          "audit.reviewed",
-          "проверяемая"
-        )}`;
-    sub.textContent = [
-      computed.entryName || `entry ${computed.entryId}`,
-      versionText,
-      state.audit ? state.audit.lang : ""
-    ]
-      .filter(Boolean)
-      .join(" · ");
 
     summary.innerHTML = `
       <div class="hwgc-rw-total" data-rw-min="${Number(computed.total) || 0}" data-rw-max="${Number(computed.total) || 0}">${fmt(computed.total)}<small>${
@@ -1267,17 +1180,7 @@
             )}<small>${escapeHtml(t("res.localization", "локализация"))}</small></div>`
           : ""
       }
-      <div class="hwgc-rw-break">
-        <span>${escapeHtml(t("audit.changedModules", "Изменённых модулей"))}: <b data-rw="audit-changed">${computed.rows.filter((row) => row.score > 0 || row.type !== "Non").length}</b></span>
-        <span>${escapeHtml(t("audit.totalModules", "Всего модулей"))}: <b>${computed.rows.length}</b></span>
-        ${
-          computed.rows.some((row) => row.localization)
-            ? `<span>${escapeHtml(t("res.localization", "Локализация"))}: <b>${fmt(
-                computed.rows.reduce((sum, row) => sum + (row.localization || 0), 0)
-              )}</b></span>`
-            : ""
-        }
-      </div>`;
+`;
 
     const warnings = [...computed.warnings];
     const suggestedTotal = computed.rows.reduce((sum, row) => sum + (row.suggested || 0), 0);
@@ -1304,10 +1207,6 @@
           t("audit.noRows", "Не удалось получить модули аудита.")
         )}</div>`;
 
-    note.textContent = t(
-      "audit.note",
-      "Сравниваются опубликованная и проверяемая версии. Баллы предлагаются только за добавленный или изменённый контент и ограничены живыми лимитами HoYoWiki; итог утверждает модератор."
-    );
   }
 
   // Lore by words is paid to one writer, 237301566, who writes lore before
@@ -1454,9 +1353,6 @@
   function styles() {
     return `
       .hwgc-rw { display:flex; flex-direction:column; flex:1; min-height:0; color:#e9eef8; }
-      .hwgc-rw-head { padding:4px 10px 0; }
-      .hwgc-rw-title { font-size:12px; font-weight:800; letter-spacing:.2px; }
-      .hwgc-rw-sub { font-size:9px; color:#91a0ba; margin-top:1px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
       .hwgc-rw-bar { display:flex; gap:4px; flex-wrap:wrap; align-items:center; padding:3px 12px 4px; }
       .hwgc-rw-bar[hidden] { display:none; }
       .hwgc-rw-mode { appearance:none; border:1px solid rgba(255,255,255,.12); cursor:pointer; padding:3px 6px; border-radius:6px; color:#a9b7cc; background:rgba(255,255,255,.04); font-size:9.5px; }
@@ -1471,8 +1367,6 @@
       .hwgc-rw-total.sum { color:#e9eef8; }
       .hwgc-rw-total.loc { color:#9fe0b4; }
       .hwgc-rw-total small { font-size:9px; font-weight:500; color:#aab7cc; margin-left:3px; }
-      .hwgc-rw-break { display:flex; flex-wrap:wrap; gap:3px 8px; margin-top:3px; font-size:9px; color:#aab7cc; grid-column:1 / -1; }
-      .hwgc-rw-break b { color:#e9eef8; font-weight:700; }
       .hwgc-rw-banner { margin:0 12px 5px; padding:5px 8px; border-radius:7px; color:#c3d1ff; background:rgba(125,147,245,.12); border:1px solid rgba(125,147,245,.26); font-size:10px; }
       .hwgc-rw-banner .hwgc-rw-warning-danger { margin:2px -2px; padding:4px 6px; border-radius:6px; color:#ffdede; background:rgba(232,72,72,.28); border:1px solid rgba(255,96,96,.62); }
       .hwgc-rw-banner[hidden] { display:none; }
@@ -1487,12 +1381,10 @@
       .hwgc-rw-mod { margin-bottom:5px; border-radius:8px; background:rgba(255,255,255,.035); border:1px solid rgba(255,255,255,.07); overflow:hidden; }
       .hwgc-rw-mod.off { opacity:.55; }
       .hwgc-rw-mod.virtual { border-style:dashed; }
-      .hwgc-rw-mod.virtual .hwgc-rw-counts { color:#c7a9ff; }
       .hwgc-rw-mod-head { display:flex; align-items:center; gap:6px; padding:4px 7px; background:rgba(255,255,255,.035); border-bottom:1px solid rgba(255,255,255,.06); }
       .hwgc-rw-mod-title { font-size:11.5px; font-weight:700; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
       .hwgc-rw-mod-id { display:none; font-size:9px; color:#7886a0; margin-left:auto; white-space:nowrap; }
       .hwgc-rw-cap { font-size:9px; padding:1px 5px; border-radius:4px; color:#b9c8ff; background:rgba(109,130,237,.12); border:1px solid rgba(109,130,237,.25); white-space:nowrap; }
-      .hwgc-rw-counts { padding:3px 8px; font-size:9px; color:#7f8ca3; border-bottom:1px solid rgba(255,255,255,.05); white-space:normal; overflow-wrap:anywhere; }
       .hwgc-rw-cap { padding:4px 8px; font-size:9px; color:#f0b95b; background:rgba(240,185,91,.08); }
       .hwgc-rw-empty { padding:18px 14px; text-align:center; color:#8e9bb2; font-size:10.5px; }
       .hwgc-rw-empty strong { display:block; color:#dbe4f2; font-size:13px; margin-bottom:4px; }
@@ -1503,12 +1395,11 @@
       .hwgc-rw-rule-main { flex:1; min-width:0; }
       .hwgc-rw-rule-name { display:block; font-size:11px; color:#dbe4f2; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
       .hwgc-rw-rate { display:block; font-size:9.5px; color:#8391a8; margin-top:0; }
-      .hwgc-rw-tier { display:inline-block; margin-left:4px; color:#b9c8ff; }
       .hwgc-rw-qty { width:50px; padding:3px 4px; border-radius:5px; color:#e9eef8; background:#1b2539; border:1px solid rgba(255,255,255,.13); font-size:10px; text-align:right; }
 .hwgc-rw-qty-static { min-width:22px; text-align:right; color:#c7d3ea; font-size:10px; font-variant-numeric:tabular-nums; }
       .hwgc-rw-points { width:80px; text-align:right; font-size:11px; font-weight:700; color:#c7a9ff; white-space:nowrap; }
       .hwgc-rw-points.loc { color:#9fe0b4; }
-      .hwgc-rw-translation { font-size:9px; }
+      .hwgc-rw-translation { font-size:9px; margin-left:auto; }
       .hwgc-rw-translation input { width:12px; height:12px; margin:0 3px 0 0; vertical-align:-2px; accent-color:#6d82ed; }
       .hwgc-rw-loc { font-size:9px; color:#9fe0b4; white-space:nowrap; }
       .hwgc-rw-empty-row { padding:6px 8px; font-size:10px; color:#8e9bb2; }
@@ -1525,22 +1416,16 @@
       .hwgc-rw-btn.secondary { color:#cfd8e8; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.1); font-weight:500; }
       .hwgc-rw-btn:hover { filter:brightness(1.06); }
       .hwgc-rw-note { font-size:9px; color:#7f8ca3; padding:0 12px 4px; }
-      .hwgc-rw-note summary { cursor:pointer; color:#8e9bb2; font-size:9px; padding:2px 0; text-transform:capitalize; }
-      .hwgc-rw-note-text { padding:2px 0 2px; line-height:1.4; }
       .hwgc-rw-warn { color:#7d93f5; }
       .hwgc-rw-kv { padding:2px 0; }
       .hwgc-rw-kv b { color:#dbe4f2; }
       .hwgc-rw-mod.audit { border-color:rgba(255,255,255,.1); }
-      .hwgc-rw-audit-type { font-size:8.5px; text-transform:uppercase; letter-spacing:.3px; padding:1px 5px; border-radius:4px; color:#c7a9ff; background:rgba(199,169,255,.12); border:1px solid rgba(199,169,255,.25); white-space:nowrap; }
-      .hwgc-rw-audit-samples { padding:3px 8px 5px; font-size:9.5px; color:#93a1b8; }
-      .hwgc-rw-audit-samples summary { cursor:pointer; color:#7f8ca3; }
-      .hwgc-rw-audit-samples div { margin-top:2px; white-space:normal; overflow-wrap:anywhere; line-height:1.4; }
       .hwgc-rw-audit-sections { padding:2px 8px 4px; border-top:1px solid rgba(255,255,255,.045); }
       .hwgc-rw-audit-section { display:flex; align-items:flex-start; gap:6px; padding:2px 0; font-size:9.5px; color:#b9c6da; }
       .hwgc-rw-audit-section > span:first-child { min-width:90px; color:#dbe4f2; white-space:normal; overflow-wrap:anywhere; }
       .hwgc-rw-audit-section .hwgc-rw-rate { flex:1; white-space:normal; overflow-wrap:anywhere; line-height:1.4; }
       .hwgc-rw-audit-section b { color:#c7a9ff; }
-.hwgc-rw-audit-section .hwgc-rw-loc { margin-left:auto; }
+      .hwgc-rw-audit-section b { margin-left:auto; }
       .hwgc-rw-audit-controls { display:flex; align-items:center; gap:5px; padding:5px 8px; border-top:1px solid rgba(255,255,255,.05); }
       .hwgc-rw-audit-controls .hwgc-rw-select { flex:1; max-width:none; }
       .hwgc-rw-audit-controls .hwgc-rw-qty { width:64px; }
@@ -1551,13 +1436,8 @@
     return `
       <style>${styles()}</style>
       <div class="hwgc-rw">
-        <div class="hwgc-rw-head">
-          <div class="hwgc-rw-title">${escapeHtml(t("reward.title", "Оценка награды"))}</div>
-          <div class="hwgc-rw-sub" data-rw="sub">${escapeHtml(t("sub.reward", "Правила 2.2 · баллы"))}</div>
-        </div>
         <div class="hwgc-rw-bar" data-rw="modes" hidden></div>
         <div class="hwgc-rw-bar" data-rw="controls" hidden>
-          <select class="hwgc-rw-select" data-rw="history" title="${escapeHtml(t("history.label", "История оценок"))}" hidden></select>
           <select class="hwgc-rw-select" data-rw="menu" title="${escapeHtml(t("reward.menu", "Категория статьи"))}"></select>
           <label class="hwgc-rw-toggle"><input type="checkbox" data-rw="loc"> ${escapeHtml(t("res.localization", "Локализация"))}</label>
           <button class="hwgc-rw-btn secondary" data-rw-action="refresh" title="${escapeHtml(t("btn.refresh", "Обновить"))}">↻</button>
@@ -1568,10 +1448,6 @@
         <div class="hwgc-rw-summary" data-rw="summary"></div>
         <div class="hwgc-rw-banner" data-rw="banner" hidden></div>
         <div class="hwgc-rw-list" data-rw="list"></div>
-        <details class="hwgc-rw-note" data-rw="note">
-          <summary>${escapeHtml(t("rules.label", "правила"))}</summary>
-          <div class="hwgc-rw-note-text" data-rw="note-text"></div>
-        </details>
       </div>
     `;
   }
@@ -1588,29 +1464,6 @@
   function capFor(module, modeKey) {
     if (!module.cap) return null;
     return Number(module.cap[modeKey] || 0);
-  }
-
-  function rateLabel(rule, key) {
-    const payload = rule.reward;
-    if (!payload) return "";
-    const tiers = payload.tiers || [];
-    if (tiers.length) {
-      const thresholds = payload.thresholds || [];
-      const parts = tiers.map((tier, index) => {
-        const threshold = thresholds[index];
-        if (!threshold) return fmt(tier);
-        const range = threshold.max == null ? `${threshold.min}+` : `${threshold.min}–${threshold.max}`;
-        return `${fmt(tier)} (${range})`;
-      });
-      return parts.join(" / ") + (payload.note ? ` · ${payload.note}` : "");
-    }
-    const variants = payload.variants || [];
-    if (!variants.length) return payload.raw || "";
-    const selected = state.variant[key] || 0;
-    const variant = variants[selected] || variants[0];
-    const amount = variant.min === variant.max ? fmt(variant.min) : fmtRange(variant.min, variant.max);
-    const unit = unitLabel(variant.unit);
-    return `${amount} / ${unit}${variant.note ? ` · ${variant.note}` : ""}`;
   }
 
   function selectedVariantControl(rule, key) {
@@ -1630,12 +1483,7 @@
     const tiers = (payload && payload.tiers) || [];
     const thresholds = (payload && payload.thresholds) || [];
     if (!tiers.length) return "";
-    if (thresholds.length) {
-      const index = tierIndexFor(rule, quantity);
-      const threshold = thresholds[index];
-      const range = threshold ? (threshold.max == null ? `${threshold.min}+` : `${threshold.min}–${threshold.max}`) : "";
-      return `<span class="hwgc-rw-tier">→ ${fmt(tiers[index])}${range ? ` (${range})` : ""}</span>`;
-    }
+    if (thresholds.length) return "";
     const selected = state.tier[rule.id] || 0;
     return `<select class="hwgc-rw-select" data-rw-kind="tier" data-rw-key="${escapeAttr(key)}" data-rw-rule="${escapeAttr(rule.id)}" title="Вариант награды">${tiers
       .map(
@@ -1660,13 +1508,15 @@
       .join(" ");
   }
 
-  function ruleRow(module, rule, computed) {
+  function ruleRow(module, rule, computed, title = "") {
     const key = `${module.key}|${rule.id}`;
     const quantity = computed.quantity;
     const translated = state.translation[module && module.key] === true;
     // A module marked as a translation is paid by its localization value
     // automatically; the writer never edits the reward by hand.
-    const { name, points, loc } = rowFigures(rule, computed, translated);
+    const figures = rowFigures(rule, computed, translated);
+    const { points, loc } = figures;
+    const name = title || figures.name;
     const locText =
       !translated && (loc.min || loc.max)
         ? `<span class="hwgc-rw-loc" data-rw-loc="${escapeAttr(key)}" title="${escapeAttr(t("res.localization", "Локализация"))}">${fmtRange(
@@ -1676,11 +1526,7 @@
         : "";
     // Quantity is calculated by the extension; the writer cannot change it.
     const control =
-      quantity > 0
-        ? `<span class="hwgc-rw-qty-static" title="${escapeAttr(
-            t("qty.calculated", "Количество рассчитано автоматически")
-          )}">${fmt(quantity)}</span>`
-        : "";
+      quantity > 1 ? `<span class="hwgc-rw-qty-static">×${fmt(quantity)}</span>` : "";
     const why = [
       rewardModeLabel(state.rewardMode),
       computed && computed.delta ? t("why.changed", "изменение") : ""
@@ -1693,10 +1539,12 @@
     const dataValues = numericDataAttributes(rule, quantity, points, loc);
 
     return `
-      <div class="hwgc-rw-rule" data-rw-row="${escapeAttr(key)}" ${dataValues} title="${escapeAttr(why)}">
+      <div class="hwgc-rw-rule" data-rw-row="${escapeAttr(key)}" data-rw-name="${escapeAttr(figures.name)}" ${dataValues} title="${escapeAttr(
+        [title ? figures.name : "", why].filter(Boolean).join(" · ")
+      )}">
         <div class="hwgc-rw-rule-main">
           <span class="hwgc-rw-rule-name">${escapeHtml(name)}</span>
-          <span class="hwgc-rw-rate" data-rw-rate="${escapeAttr(key)}">${escapeHtml(rateLabel(rule, key))}${tierControl(rule, key, quantity)}</span>
+          <span class="hwgc-rw-rate" data-rw-rate="${escapeAttr(key)}">${tierControl(rule, key, quantity)}</span>
         </div>
         ${selectedVariantControl(rule, key)}
         ${control}
@@ -1705,11 +1553,20 @@
       </div>`;
   }
 
-  // A module's rows, with a subheading where a section of it starts.
+  // A module's rows, with a subheading where a section of it starts.  A
+  // section paid by one row is that row, under the section's own heading.
   function ruleRowsHtml(module, rows) {
+    const sizes = new Map();
+    for (const row of rows) {
+      if (row.subsection) sizes.set(row.subsection.key, (sizes.get(row.subsection.key) || 0) + 1);
+    }
     let lastSubsection = null;
     return rows
       .map((row) => {
+        if (row.subsection && sizes.get(row.subsection.key) === 1) {
+          lastSubsection = row.subsection.key;
+          return ruleRow(module, row.rule, row, row.subsection.title);
+        }
         let subhead = "";
         if (row.subsection && row.subsection.key !== lastSubsection) {
           lastSubsection = row.subsection.key;
@@ -1741,38 +1598,6 @@
     const mode = MODES[state.mode] || MODES.first;
     const included = moduleComputed.included;
     const rows = moduleComputed.rows;
-    const counts = module.virtual
-      ? [
-          t("module.virtualDb", "модуль есть в базе HoYoWiki"),
-          t("module.virtualMissing", "не найден в текущем представлении")
-        ]
-      : [
-          `${t("counts.sections", "секций")} ${module.sections}`,
-          `${t("counts.images", "изображений")} ${module.images}`,
-          `${t("counts.videos", "видео")} ${module.videos}`,
-          `${t("counts.tables", "таблиц")} ${module.tables}`
-        ];
-    if (!module.virtual) {
-      if (module.rows) counts.push(`${t("counts.rows", "строк")} ${module.rows}`);
-      if (module.mentionRows != null) {
-        counts.push(`${t("counts.mentions", "упоминаний")} ${module.mentionRows}`);
-      }
-      if (module.additionalEntries != null) {
-        counts.push(`${t("counts.additional", "доп. записей")} ${module.additionalEntries}`);
-      }
-      if (module.mediaRich != null || module.mediaLink != null) {
-        counts.push(
-          `${t("counts.media", "медиа")} ${(module.mediaRich || 0) + (module.mediaLink || 0)}`
-        );
-      }
-      if (module.links) counts.push(`${t("counts.links", "ссылок")} ${module.links}`);
-      if (module.gifs) counts.push(`${t("counts.gifs", "gif")} ${module.gifs}`);
-      if (module.subsections && module.subsections.length) {
-        counts.push(
-          `${t("counts.subsections", "внутренних разделов")} ${module.subsections.length}`
-        );
-      }
-    }
 
     const ascendReuse = ascendReuseEnabled(module);
     let body = "";
@@ -1808,16 +1633,6 @@
                 )
                 .join("")}
             </select>
-            <span>${escapeHtml(
-              t("hint.note", "Только подсказка, баллы не меняются")
-            )}</span>
-            ${
-              hint
-                ? `<b>${escapeHtml(t("hint.selected", "Подсказка"))}: ${escapeHtml(
-                    hint
-                  )}</b>`
-                : ""
-            }
           </div>`
         : "";
       body = `<div class="hwgc-rw-empty-row">${escapeHtml(
@@ -1828,7 +1643,6 @@
       )}</div>${hintPicker}`;
     }
 
-    const manual = "";
     // Not for free-form sections: the bundled HoYoWiki limits (a stale
     // snapshot) hold 50 for their first fill, which any real section passes
     // (owner, 2026-12-08: false warnings, 9355).
@@ -1850,48 +1664,25 @@
         <div class="hwgc-rw-mod-head">
           <label class="hwgc-rw-toggle"><input type="checkbox" data-rw-kind="include" data-rw-key="${escapeAttr(module.key)}"${included ? " checked" : ""}></label>
           <span class="hwgc-rw-mod-title">${escapeHtml(module.title)}</span>
+          ${translationToggle(module.key, state.translation[module.key] === true)}
         </div>
-        <div class="hwgc-rw-flags">
-          <label class="hwgc-rw-toggle hwgc-rw-translation" title="${escapeAttr(t("toggle.translationHint", "Использован перевод: награда модуля считается локализационной"))}"><input type="checkbox" data-rw-kind="translation" data-rw-key="${escapeAttr(module.key)}"${state.translation[module.key] === true ? " checked" : ""}> ${escapeHtml(t("toggle.translationShort", "перевод"))}</label>
-          ${
-            isAscendModule(module)
-              ? `<label class="hwgc-rw-toggle"><input type="checkbox" data-rw-kind="ascend-reuse" data-rw-key="${escapeAttr(module.key)}"${ascendReuse ? " checked" : ""}> ${escapeHtml(t("toggle.ascend", "контент с другого языка"))}</label>`
-              : ""
-          }
-        </div>
-        <div class="hwgc-rw-counts">${counts.join(" · ")}</div>
+        ${
+          isAscendModule(module)
+            ? `<div class="hwgc-rw-flags"><label class="hwgc-rw-toggle"><input type="checkbox" data-rw-kind="ascend-reuse" data-rw-key="${escapeAttr(module.key)}"${ascendReuse ? " checked" : ""}> ${escapeHtml(t("toggle.ascend", "контент с другого языка"))}</label></div>`
+            : ""
+        }
         ${capNote}
         ${body}
-        ${manual}
       </article>`;
   }
 
-  function editorDeltaSummary(delta, module) {
-    const parts = [];
-    if (delta.images.added.length) {
-      parts.push(`+${delta.images.added.length} ${t("delta.images", "изобр.")}`);
-    }
-    if (delta.entries.added.length) {
-      parts.push(`+${delta.entries.added.length} ${t("delta.entries", "записей")}`);
-    }
-    if (delta.addedRows) parts.push(`+${delta.addedRows} ${t("delta.rows", "строк")}`);
-    if (delta.addedTables) {
-      parts.push(`+${delta.addedTables} ${t("delta.tables", "таблиц")}`);
-    }
-    if (delta.headings.added.length) {
-      parts.push(`+${delta.headings.added.length} ${t("counts.sections", "разделов")}`);
-    }
-    const loreKind = module
-      ? moduleLoreKind({ module }, state.analysis && state.analysis.menu)
-      : "";
-    if (loreKind) {
-      // Lore is paid by words, so the character count is not useful here.
-      const words = addedLoreWords(delta);
-      if (words) parts.push(`+${words} ${t("delta.words", "слов")}`);
-    } else if (delta.addedTextChars) {
-      parts.push(`+${delta.addedTextChars} ${t("delta.chars", "симв.")}`);
-    }
-    return parts.join(" · ") || t("delta.none", "без добавлений");
+  // "Translation used": the module is paid at its localization value.
+  function translationToggle(key, checked) {
+    return `<label class="hwgc-rw-toggle hwgc-rw-translation" title="${escapeAttr(
+      t("toggle.translationHint", "Использован перевод: награда модуля считается локализационной")
+    )}"><input type="checkbox" data-rw-kind="translation" data-rw-key="${escapeAttr(key)}"${
+      checked ? " checked" : ""
+    }> ${escapeHtml(t("toggle.translationShort", "перевод"))}</label>`;
   }
 
   function editorModuleCard(moduleComputed) {
@@ -1902,11 +1693,8 @@
       <article class="hwgc-rw-mod" data-rw-module="${escapeAttr(module.key)}">
         <div class="hwgc-rw-mod-head">
           <span class="hwgc-rw-mod-title">${escapeHtml(module.title)}</span>
+          ${translationToggle(module.key, translation)}
         </div>
-        <div class="hwgc-rw-flags">
-          <label class="hwgc-rw-toggle hwgc-rw-translation" title="${escapeAttr(t("toggle.translationHint", "Использован перевод: награда модуля считается локализационной"))}"><input type="checkbox" data-rw-kind="translation" data-rw-key="${escapeAttr(module.key)}"${translation ? " checked" : ""}> ${escapeHtml(t("toggle.translationShort", "перевод"))}</label>
-        </div>
-        <div class="hwgc-rw-counts">${escapeHtml(editorDeltaSummary(moduleComputed.delta, moduleComputed.module))}</div>
         ${rows}
       </article>`;
   }
@@ -1919,13 +1707,10 @@
     const summary = host.querySelector("[data-rw='summary']");
     const banner = host.querySelector("[data-rw='banner']");
     const list = host.querySelector("[data-rw='list']");
-    const sub = host.querySelector("[data-rw='sub']");
-    const note = host.querySelector("[data-rw='note-text']");
     const modes = host.querySelector("[data-rw='modes']");
     const menu = host.querySelector("[data-rw='menu']");
     const locLabel = host.querySelector("[data-rw='loc']")?.closest("label");
     const baselineButton = host.querySelector("[data-rw-action='baseline']");
-    const status = state.shadow?.querySelector("[data-role='status']");
 
     if (modes) {
       modes.innerHTML = `
@@ -1940,7 +1725,6 @@
     if (locLabel) locLabel.hidden = true;
     state.loc = true;
     if (baselineButton) baselineButton.hidden = false;
-    if (status) status.textContent = t("editor.status", "Редактор · награда за правку");
 
     if (!computed) {
       summary.innerHTML = `<div class="hwgc-rw-note">${escapeHtml(
@@ -1954,23 +1738,11 @@
     const baselineText = computed.baselineAt
       ? new Date(computed.baselineAt).toLocaleString(uiLang)
       : t("editor.published", "опубликованная версия");
-    sub.textContent = [
-      computed.analysis.title || `entry ${computed.analysis.entryId}`,
-      computed.analysis.menu || "",
-      t("editor.current", "редактор · текущая правка"),
-      `${t("editor.baseline", "база")} ${baselineText}`
-    ]
-      .filter(Boolean)
-      .join(" · ");
-
-    summary.innerHTML = `
-      ${totalsHtml(computed)}
-      <div class="hwgc-rw-break">
-        <span>${escapeHtml(t("editor.modules", "Модулей с добавлениями"))}: <b>${computed.modules.length}</b></span>
-        <span>${escapeHtml(t("editor.baseline", "База"))}: <b>${escapeHtml(
-          baselineText
-        )}</b></span>
-      </div>`;
+    // When the baseline was taken: on the baseline button, not in the panel.
+    if (baselineButton) {
+      baselineButton.title = `${t("btn.baseline", "База")}: ${baselineText}`;
+    }
+    summary.innerHTML = totalsHtml(computed);
 
     // The site's "Самооценка редактора" dialog scores the current submission:
     // compare it with the reward for the current edit.
@@ -1983,21 +1755,8 @@
 
     list.innerHTML = computed.modules.length
       ? computed.modules.map(editorModuleCard).join("")
-      : `<div class="hwgc-rw-empty">
-           <div class="hwgc-rw-big">0</div>
-           <strong>${escapeHtml(t("editor.empty", "Пока ничего не добавлено"))}</strong>
-           ${escapeHtml(
-             t(
-               "editor.emptyHint",
-               "Награда за текущую правку — 0 баллов. Начните добавлять контент; полную оценку статьи можно посмотреть кнопкой «Вся статья»."
-             )
-           )}
-         </div>`;
+      : `<div class="hwgc-rw-empty-row">${escapeHtml(t("editor.empty", "Пока ничего не добавлено"))}</div>`;
 
-    note.textContent = t(
-      "editor.note",
-      "Считается только то, что появилось после фиксации базы. Кнопка «База» заново фиксирует текущее состояние и обнуляет награду за правку."
-    );
   }
 
   // The site has its own "Самооценка редактора" dialog where the editor or
@@ -2232,8 +1991,6 @@
     const summary = host.querySelector("[data-rw='summary']");
     const banner = host.querySelector("[data-rw='banner']");
     const list = host.querySelector("[data-rw='list']");
-    const sub = host.querySelector("[data-rw='sub']");
-    const note = host.querySelector("[data-rw='note-text']");
     const menuSelect = host.querySelector("[data-rw='menu']");
     // Diagnostics are a maintainer tool: keep them out of the regular UI.
     const diagnosticsButton = host.querySelector("[data-rw-action='diagnostics']");
@@ -2246,13 +2003,6 @@
     }
 
     const { analysis } = computed;
-    sub.textContent = [
-      analysis.title || `entry ${analysis.entryId || "?"}`,
-      analysis.menu || t("category.none", "категория не определена"),
-      analysis.edit ? t("view.edit", "редактирование") : t("view.view", "просмотр"),
-      `${t("rules.label", "правила")} ${state.data.version}`
-    ].join(" · ");
-
     const menuOptions = new Set(Object.keys(state.data.menus));
     if (analysis.menu) menuOptions.add(analysis.menu);
     menuSelect.innerHTML = [
@@ -2295,27 +2045,7 @@
       ? computed.modules.map(moduleCard).join("")
       : `<div class="hwgc-rw-empty-row">${escapeHtml(emptyText)}</div>`;
 
-    renderHistoryControl();
 
-    const checklistMeta = state.data.checklistMeta || {};
-    const updated = !Object.keys(state.data.checklist || {}).length
-      ? null
-      : checklistMeta.generated_at
-        ? new Date(checklistMeta.generated_at).toLocaleDateString()
-        : "";
-    note.textContent = [
-      t(
-        "res.note",
-        "Оригинал и локализация — взаимоисключающие варианты, их нельзя суммировать. Если отдельной ставки локализации нет, она равна оригинальной. Награда округляется до 10; потолки HoYoWiki не применяются."
-      ),
-      updated === null
-        ? `${t("res.checklistMissing", "check list not loaded")}${checklistMeta.error ? ` (${checklistMeta.error})` : ""}`
-        : updated
-          ? `${t("res.checklist", "чек-лист")}: ${updated}`
-          : ""
-    ]
-      .filter(Boolean)
-      .join(" · ");
   }
 
   // The toolbar only makes sense for an open article.  Keep it hidden on the
@@ -2353,12 +2083,6 @@
     const baselineButton = state.host.querySelector("[data-rw-action='baseline']");
     if (baselineButton) baselineButton.hidden = true;
     const editor = isEditorPage();
-    const status = state.shadow?.querySelector("[data-role='status']");
-    if (status) {
-      status.textContent = editor
-        ? t("status.editor", "Редактор · вся статья")
-        : t("status.reward", "Rewards 2.2 · чек-лист");
-    }
     const modes = state.host.querySelector("[data-rw='modes']");
     modes.innerHTML =
       (editor
@@ -2369,18 +2093,6 @@
     state.rewardMode = detectRewardMode();
     const computed = computeAnalysis();
     renderSummary(computed);
-    const sub = state.host.querySelector("[data-rw='sub']");
-    if (sub && computed) {
-      sub.textContent = [
-        computed.analysis.title || `entry ${computed.analysis.entryId}`,
-        computed.analysis.menu || "",
-        editor ? t("status.editor", "Редактор · вся статья") : "",
-        rewardModeLabel(state.rewardMode),
-        `${t("rules.label", "правила")} ${state.data.version}`
-      ]
-        .filter(Boolean)
-        .join(" · ");
-    }
   }
 
   function refreshEditorComputed() {
@@ -2477,7 +2189,7 @@
         }
         const rate = list.querySelector(`[data-rw-rate="${CSS.escape(row.key)}"]`);
         if (rate) {
-          rate.innerHTML = `${escapeHtml(rateLabel(row.rule, row.key))}${tierControl(row.rule, row.key, row.quantity)}`;
+          rate.innerHTML = tierControl(row.rule, row.key, row.quantity);
         }
         const loc = list.querySelector(`[data-rw-loc="${CSS.escape(row.key)}"]`);
         if (loc) {
@@ -2562,102 +2274,6 @@
     }
   }
 
-  function scoreSnapshot() {
-    return {
-      at: Date.now(),
-      mode: state.mode,
-      loc: state.loc,
-      variant: { ...state.variant },
-      tier: { ...state.tier },
-      include: { ...state.include },
-      ascendReuse: { ...state.ascendReuse },
-      translation: { ...state.translation }
-    };
-  }
-
-  function scoreHistoryKey() {
-    return `hwgcScoreHistory:${rewardPageKey()}`;
-  }
-
-  function saveScoreHistory() {
-    try {
-      sessionStorage.setItem(
-        scoreHistoryKey(),
-        JSON.stringify(state.scoreHistory.slice(-25))
-      );
-    } catch (_) {
-      /* sessionStorage may be unavailable */
-    }
-  }
-
-  function loadScoreHistory() {
-    try {
-      const raw = sessionStorage.getItem(scoreHistoryKey());
-      if (!raw) return;
-      const parsed = JSON.parse(raw);
-      if (!Array.isArray(parsed) || !parsed.length) return;
-      state.scoreHistory = parsed.slice(-25);
-      state.historyIndex = state.scoreHistory.length - 1;
-    } catch (_) {
-      /* ignore a broken snapshot */
-    }
-  }
-
-  function clearScoreHistory() {
-    try {
-      sessionStorage.removeItem(scoreHistoryKey());
-    } catch (_) {
-      /* ignore */
-    }
-  }
-
-  function pushScoreHistory(label) {
-    const now = Date.now();
-    const last = state.scoreHistory[state.scoreHistory.length - 1];
-    if (last && now - last.at < 1500) return;
-    state.scoreHistory.push({ ...scoreSnapshot(), label: label || "" });
-    if (state.scoreHistory.length > 25) state.scoreHistory.shift();
-    state.historyIndex = state.scoreHistory.length - 1;
-    saveScoreHistory();
-    renderHistoryControl();
-  }
-
-  function applyScoreHistory(index) {
-    const snapshot = state.scoreHistory[index];
-    if (!snapshot) return;
-    state.mode = snapshot.mode || state.mode;
-    state.loc = snapshot.loc != null ? snapshot.loc : state.loc;
-    state.variant = { ...snapshot.variant };
-    state.tier = { ...snapshot.tier };
-    state.include = { ...snapshot.include };
-    state.ascendReuse = { ...snapshot.ascendReuse };
-    state.translation = { ...snapshot.translation };
-    state.historyIndex = index;
-  }
-
-  function renderHistoryControl() {
-    const select = state.host && state.host.querySelector("[data-rw='history']");
-    if (!select) return;
-    if (!state.scoreHistory.length) {
-      select.hidden = true;
-      return;
-    }
-    select.hidden = false;
-    select.innerHTML =
-      `<option value="-1">${escapeHtml(
-        t("history.current", "Текущая оценка")
-      )}</option>` +
-      state.scoreHistory
-        .map((snapshot, index) => {
-          const time = new Date(snapshot.at).toLocaleTimeString();
-          return `<option value="${index}">${escapeHtml(
-            `${time} · ${snapshot.label || ""}`
-          )}</option>`;
-        })
-        .join("");
-    select.value = String(state.historyIndex);
-  }
-
   function onInput(event) {
     const target = event.target;
     if (!(target instanceof HTMLInputElement) && !(target instanceof HTMLSelectElement)) return;
@@ -2673,7 +2289,6 @@
     const kind = target.getAttribute("data-rw-kind");
     const key = target.getAttribute("data-rw-key") || "";
     if (!kind) return;
-    pushScoreHistory(kind);
 
     if (kind === "include") {
       state.include[key] = target.checked;
@@ -2707,13 +2322,6 @@
   function onChange(event) {
     const target = event.target;
     if (!(target instanceof HTMLInputElement) && !(target instanceof HTMLSelectElement)) return;
-    if (target.matches("[data-rw='history']")) {
-      const index = Number(target.value);
-      if (index >= 0) applyScoreHistory(index);
-      if (isEditorPage() && state.editorView === "delta") renderEditorDelta();
-      else render();
-      return;
-    }
     if (target.matches("[data-rw-section-choice]")) {
       saveSectionChoice(target.getAttribute("data-rw-section-choice"), target.value).then(rerenderView);
       return;
@@ -2725,7 +2333,6 @@
     }
     const kind = target.getAttribute("data-rw-kind");
     const key = target.getAttribute("data-rw-key") || "";
-    if (kind) pushScoreHistory(kind);
     if (kind === "ascend-reuse") {
       state.ascendReuse[key] = target.checked;
       render();
@@ -2755,7 +2362,6 @@
   async function onClick(event) {
     const mode = event.target.closest("[data-rw-mode]");
     if (mode) {
-      pushScoreHistory(t("history.mode", "смена режима"));
       state.mode = mode.getAttribute("data-rw-mode") || "first";
       render();
       return;
@@ -2763,18 +2369,8 @@
     const action = event.target.closest("[data-rw-action]");
     if (action) {
       const name = action.getAttribute("data-rw-action");
-      if (name === "refresh" || name === "audit-refresh") {
+      if (name === "refresh") {
         refreshView(true);
-        if (name === "audit-refresh") {
-          const status = state.shadow?.querySelector("[data-role='status']");
-          if (status) status.textContent = `⟳ ${t("status.updated", "Обновлено")}`;
-          setTimeout(
-            guard("audit-refresh-status", () => {
-              if (state.active) renderAudit();
-            }),
-            1200
-          );
-        }
       } else if (name === "editor-total") {
         state.editorView = "total";
         state.analysis = analysePage();
@@ -2838,16 +2434,10 @@
         } else if (isEditorPage() && state.editorView === "delta") {
           state.variant = Object.create(null);
           state.tier = Object.create(null);
-          state.scoreHistory = [];
-          state.historyIndex = -1;
-          clearScoreHistory();
           state.analysis = analysePage();
           renderEditorDelta();
         } else {
           resetQuantities();
-          state.scoreHistory = [];
-          state.historyIndex = -1;
-          clearScoreHistory();
           state.analysis = analysePage();
           render();
         }
@@ -3091,8 +2681,6 @@
           state.editorView = "delta";
           HWGC_CORE.clearDiffCache();
           state.ruleHints = Object.create(null);
-          state.scoreHistory = [];
-          state.historyIndex = -1;
           state.englishRetryCount = 0;
           clearTimeout(state.englishRetryTimer);
           state.englishRetryTimer = null;
@@ -3170,8 +2758,6 @@
         state.editorView = "delta";
         HWGC_CORE.clearDiffCache();
         state.ruleHints = Object.create(null);
-        state.scoreHistory = [];
-        state.historyIndex = -1;
         state.englishRetryCount = 0;
         clearTimeout(state.englishRetryTimer);
         state.englishRetryTimer = null;
@@ -3182,7 +2768,6 @@
       }
       state.lastPageKey = pageKey;
       resetQuantities();
-      loadScoreHistory();
       loadTranslationFlags(entryIdFromUrl());
     }
     if (!state.data) {

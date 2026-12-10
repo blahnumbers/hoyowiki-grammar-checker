@@ -2145,7 +2145,6 @@
         box-shadow: 0 2px 8px rgba(109, 130, 237, 0.22);
       }
       .hwgc-title { font-size: 12px; font-weight: 700; letter-spacing: 0.2px; white-space: nowrap; }
-      .hwgc-sub { font-size: 9px; color: #91a0ba; margin-top: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 250px; }
       .hwgc-icon-btn {
         appearance: none; border: 0; cursor: pointer;
         width: 22px; height: 22px; border-radius: 5px;
@@ -2333,7 +2332,6 @@
             <img class="hwgc-brand-logo" src="${chrome.runtime.getURL("icons/hoyowiki-logo.png")}" alt="HoYoWiki">
             <div>
               <div class="hwgc-title" data-role="title" data-title="${escapeHtml(t("title.check", "HoYoWiki Check"))}"><span data-role="title-text">${escapeHtml(shortTitle(t("title.check", "HoYoWiki Check")))}</span></div>
-              <div class="hwgc-sub" data-role="sub">${escapeHtml(t("sub.check", "Grammar · spelling · terms"))}</div>
             </div>
           </div>
           ${
@@ -2400,11 +2398,6 @@
       setPanelTitle(
         isDocs ? t("title.docs", "Google Docs Check") : t("title.check", "HoYoWiki Check")
       );
-    }
-    if (state.ui.sub) {
-      state.ui.sub.textContent = isDocs
-        ? t("sub.docs", "Google Docs · grammar · terms")
-        : t("sub.check", "Grammar · spelling · terms");
     }
     if (state.ui.pastePanel && !isDocs) state.ui.pastePanel.hidden = true;
     if (state.ui.views) state.ui.views.hidden = isDocs;
@@ -2568,7 +2561,6 @@
       fab: shadow.querySelector(".hwgc-fab"),
       title: shadow.querySelector("[data-role='title']"),
       titleText: shadow.querySelector("[data-role='title-text']"),
-      sub: shadow.querySelector("[data-role='sub']"),
       language: shadow.querySelector("[data-role='language']"),
       pastePanel: shadow.querySelector("[data-role='paste-panel']"),
       pasteText: shadow.querySelector("[data-role='paste-text']"),
@@ -2632,8 +2624,7 @@
     if (state.ui.rewardView) state.ui.rewardView.hidden = state.view !== "reward";
     if (state.view === "reward") {
       setPanelTitle(t("title.reward", "HoYoWiki Reward"));
-      if (state.ui.sub) state.ui.sub.textContent = t("sub.reward", "Rules 2.2 · points");
-      if (state.ui.status) state.ui.status.textContent = t("status.reward", "Rewards 2.2 · check list");
+      if (state.ui.status) state.ui.status.textContent = "";
       const mounted = window.__HWGC_REWARD__?.mount();
       return mounted === false ? undefined : window.__HWGC_REWARD__?.onShow();
     } else {

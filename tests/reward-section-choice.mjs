@@ -99,7 +99,7 @@ const read = (page) =>
         options: [...select.options].map((option) => option.value)
       })),
       rows: [...root.querySelectorAll(".hwgc-rw-rule")].map((row) => ({
-        name: row.querySelector(".hwgc-rw-rule-name")?.innerText || "",
+        name: row.getAttribute("data-rw-name") || "",
         points: Number(row.getAttribute("data-rw-min")) || 0,
         loc: Number(row.getAttribute("data-rw-loc-min")) || 0
       }))

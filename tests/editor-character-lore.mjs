@@ -61,7 +61,7 @@ const read = () =>
       })),
       loc: Number(root.querySelector(".hwgc-rw-total.loc")?.getAttribute("data-rw-min")) || 0,
       rows: [...root.querySelectorAll(".hwgc-rw-rule")].map((row) => ({
-        name: row.querySelector(".hwgc-rw-rule-name")?.innerText || "",
+        name: row.getAttribute("data-rw-name") || "",
         qty: Number(row.getAttribute("data-rw-qty")) || 0,
         points: Number(row.getAttribute("data-rw-min")) || 0
       }))

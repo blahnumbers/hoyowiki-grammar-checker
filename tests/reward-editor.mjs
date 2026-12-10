@@ -63,12 +63,14 @@ await page.waitForTimeout(800);
 const result = await page.evaluate(() => {
   const root = document.querySelector("#hwgc-root").shadowRoot;
   return {
-    sub: root.querySelector("[data-rw='sub']")?.innerText || "",
+    menu: root.querySelector("[data-rw='menu']")?.value || "",
+    whole: Boolean(root.querySelector("[data-rw-action='editor-delta']:not(.active)")),
     total: root.querySelector(".hwgc-rw-total")?.getAttribute("data-rw-min"),
     modules: [...root.querySelectorAll(".hwgc-rw-mod")].map((card) => ({
       title: card.querySelector(".hwgc-rw-mod-title")?.innerText || "",
       rows: [...card.querySelectorAll(".hwgc-rw-rule")].map((row) => ({
-        name: row.querySelector(".hwgc-rw-rule-name")?.innerText || "",
+        name: row.getAttribute("data-rw-name") || "",
+        shown: row.querySelector(".hwgc-rw-rule-name")?.innerText || "",
         points: row.getAttribute("data-rw-min")
       })),
       subs: [...card.querySelectorAll(".hwgc-rw-subhead")].map((head) => head.innerText)
@@ -78,18 +80,20 @@ const result = await page.evaluate(() => {
 console.log(JSON.stringify(result, null, 2));
 
 const byTitle = (title) => result.modules.find((module) => module.title === title);
-assert.ok(result.sub.includes("NPC Archive"), "категория NPC Archive не определена");
-assert.ok(result.sub.includes("вся статья"), "полная оценка редактора не открылась");
+assert.equal(result.menu, "NPC Archive", "категория NPC Archive не определена");
+assert.ok(result.whole, "полная оценка редактора не открылась");
 assert.equal(byTitle("Attributes")?.rows[0]?.points, "10", "Attributes: 10");
 assert.equal(byTitle("Gallery")?.rows[0]?.points, "20", "Gallery: 20");
 assert.equal(byTitle("Additional Information")?.rows[0]?.points, "30", "Additional Information: 30");
 assert.ok(byTitle("Voice-Over")?.rows[0], "Voice-Over is paid");
 assert.ok(byTitle("Properties"), "модуль Properties не найден");
+// Each section paid by one row is that row, under the section's heading.
 assert.deepEqual(
-  byTitle("Properties").subs,
+  byTitle("Properties").rows.map((row) => row.shown),
   ["Relationships", "Related Quests", "Related Items"],
   "внутри Properties должны быть три отдельных раздела"
 );
+assert.deepEqual(byTitle("Properties").subs, [], "одна строка раздела не нуждается в подзаголовке");
 assert.equal(byTitle("Properties").rows.length, 3, "каждый раздел Properties — отдельная строка");
 assert.equal(Number(result.total), 210, `итог всей статьи: ${result.total}`);
 

@@ -146,7 +146,7 @@ export async function readRewardPanel(page) {
       return {
         module: card?.querySelector(".hwgc-rw-mod-title")?.innerText.trim() || "",
         included: card ? !card.classList.contains("off") : true,
-        name: row.querySelector(".hwgc-rw-rule-name")?.innerText.trim() || "",
+        name: row.getAttribute("data-rw-name") || "",
         ruleId: row.getAttribute("data-rw-rule-id") || "",
         qty: number(row.getAttribute("data-rw-qty")),
         min: number(row.getAttribute("data-rw-min")),

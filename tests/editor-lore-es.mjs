@@ -34,12 +34,9 @@ const result = await page.evaluate(() => {
   return {
     total: number(root.querySelector(".hwgc-rw-total")?.getAttribute("data-rw-min")),
     rows: [...root.querySelectorAll(".hwgc-rw-rule")].map((row) => ({
-      name: row.querySelector(".hwgc-rw-rule-name")?.innerText || "",
+      name: row.getAttribute("data-rw-name") || "",
       points: number(row.getAttribute("data-rw-min"))
-    })),
-    counts: [...root.querySelectorAll(".hwgc-rw-mod .hwgc-rw-counts")].map(
-      (node) => node.innerText || ""
-    )
+    }))
   };
 });
 console.log("EDITOR LORE ES", JSON.stringify(result));
@@ -51,10 +48,6 @@ assert.equal(
 assert.ok(
   result.rows.some((row) => /^(Lore \(by words\)|Лор \(по словам\))$/.test(row.name)),
   `word-based lore row missing: ${JSON.stringify(result.rows)}`
-);
-assert.ok(
-  result.counts.some((text) => /\+100/.test(text)),
-  `word delta missing: ${JSON.stringify(result.counts)}`
 );
 assert.deepEqual(errors, [], `page errors: ${errors.join("; ")}`);
 

@@ -124,7 +124,6 @@ const result = await page.evaluate(() => {
     card: card
       ? {
           title: card.querySelector(".hwgc-rw-mod-title")?.innerText || "",
-          counts: card.querySelector(".hwgc-rw-counts")?.innerText || "",
           points: number(card.querySelector(".hwgc-rw-points")?.getAttribute("data-rw-score")),
           loc: number(card.querySelector(".hwgc-rw-points")?.getAttribute("data-rw-loc-score"))
         }
@@ -136,11 +135,6 @@ console.log("AUDIT VIDEO", JSON.stringify(result));
 assert.equal(result.card?.title, "Видео", "нет карточки Видео");
 assert.equal(result.card?.points, 60, `6 новых видео должны стоить 60: ${result.card?.points}`);
 assert.equal(result.card?.loc, 60, `локализация 6 новых видео: ${result.card?.loc}`);
-assert.match(
-  result.card?.counts || "",
-  /видео 2→8/,
-  `неверный счётчик видео: ${result.card?.counts}`
-);
 assert.deepEqual(errors, [], `ошибки страницы: ${errors.join("; ")}`);
 
 await context.close();

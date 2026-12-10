@@ -41,8 +41,9 @@ const panel = () =>
   page.evaluate(() => {
     const root = document.querySelector("#hwgc-root").shadowRoot;
     return {
-      sub: root.querySelector("[data-rw='sub']")?.innerText || "",
-      empty: root.querySelector(".hwgc-rw-empty")?.innerText || "",
+      current: Boolean(root.querySelector("[data-rw-action='editor-delta'].active")),
+      baseline: root.querySelector("[data-rw-action='baseline']")?.title || "",
+      empty: root.querySelector(".hwgc-rw-empty-row")?.innerText || "",
       baselineVisible: !root.querySelector("[data-rw-action='baseline']")?.hidden
     };
   });
@@ -50,8 +51,8 @@ const panel = () =>
 const initial = await readReward(page);
 const initialPanel = await panel();
 assert.equal(initial.original, 0, `изначально награда должна быть 0: ${initial.original}`);
-assert.ok(initialPanel.sub.toLowerCase().includes("текущая правка"), `нет режима текущей правки: ${initialPanel.sub}`);
-assert.ok(initialPanel.sub.includes("опубликованная версия"), `база — опубликованная версия: ${initialPanel.sub}`);
+assert.ok(initialPanel.current, "нет режима текущей правки");
+assert.ok(initialPanel.baseline.includes("опубликованная версия"), `база — опубликованная версия: ${initialPanel.baseline}`);
 assert.ok(initialPanel.baselineVisible, "кнопка фиксации базы не видна");
 assert.ok(initialPanel.empty.includes("Пока ничего не добавлено"), "нет нулевого состояния");
 
@@ -71,7 +72,7 @@ await page.evaluate(() =>
 await page.waitForTimeout(800);
 const reset = await readReward(page);
 assert.equal(reset.original, 0, `после «База» награда 0: ${JSON.stringify(reset.rows)}`);
-assert.ok(!(await panel()).sub.includes("опубликованная версия"), "база — момент нажатия");
+assert.ok(!(await panel()).baseline.includes("опубликованная версия"), "база — момент нажатия");
 
 // Another image after «База»: only it is paid, also after a reload.
 draft = articlePage(["a", "b", "c", "d"], `${RELATIONS}<h3>Related Quests</h3><p>Quest 1</p>`);

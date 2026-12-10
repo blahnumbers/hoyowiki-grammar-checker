@@ -152,13 +152,13 @@ const readPanel = () => page.evaluate(() => {
     fixed: card.querySelector(".hwgc-rw-empty-row b")?.innerText || "",
     fixedText: card.querySelector(".hwgc-rw-empty-row")?.innerText || "",
     rows: [...card.querySelectorAll(".hwgc-rw-rule")].map((row) => ({
-      name: row.querySelector(".hwgc-rw-rule-name")?.innerText || "",
+      name: row.getAttribute("data-rw-name") || "",
       qty: row.getAttribute("data-rw-qty"),
       points: row.getAttribute("data-rw-min"),
       loc: row.getAttribute("data-rw-loc-min")
     }))
   }));
-  return { totals, modules, note: root.querySelector("[data-rw='note-text']")?.textContent || "" };
+  return { totals, modules, text: root.textContent || "" };
 });
 const result = await readPanel();
 
@@ -168,7 +168,10 @@ const number = (value) => Number(value) || 0;
 assert.equal(number(result.totals[0]), 1220, "оригинал должен быть 1220");
 // Rewards are rounded up to a full ten (owner, 2026-12-05).
 assert.equal(number(result.totals[1]), 240, "локализация должна быть 240 (лор-локализация считается по словам английской статьи)");
-assert.ok(result.note.includes("нельзя суммировать"), "нет пояснения о взаимоисключающих итогах");
+// The panel stays terse: no rules note, no rule versions, no rate texts.
+for (const gone of ["нельзя суммировать", "Правила 2.2", "Оценка награды", "/ раздел", "секций"]) {
+  assert.ok(!result.text.includes(gone), `в панели осталось «${gone}»`);
+}
 
 for (const module of result.modules) {
   for (const row of module.rows) {

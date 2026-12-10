@@ -42,10 +42,14 @@ async function panelNote(checklist) {
   await page.waitForTimeout(400);
   await page.evaluate(() => document.querySelector("#hwgc-root")?.shadowRoot?.querySelector("[data-action='view-reward']")?.click());
   await page.waitForFunction(
-    () => /чек-лист/i.test(document.querySelector("#hwgc-root")?.shadowRoot?.querySelector("[data-rw='note-text']")?.textContent || ""),
+    () => document.querySelector("#hwgc-root")?.shadowRoot?.querySelector(".hwgc-rw-total"),
     { timeout: 40000 }
   );
-  const note = await page.evaluate(() => document.querySelector("#hwgc-root").shadowRoot.querySelector("[data-rw='note-text']").textContent);
+  await page.waitForTimeout(500);
+  const note = await page.evaluate(() => {
+    const banner = document.querySelector("#hwgc-root").shadowRoot.querySelector("[data-rw='banner']");
+    return banner.hidden ? "" : banner.textContent;
+  });
   await context.close();
   return note;
 }
@@ -54,9 +58,8 @@ async function panelNote(checklist) {
 const missing = await panelNote(false);
 assert.match(missing, /Чек-лист не загружен/, `no "not loaded" note: ${missing}`);
 
-// A stored download: its date is shown.
+// A stored download: nothing to say.
 const loaded = await panelNote(true);
-assert.match(loaded, /чек-лист обновлён: \d/, `no check list date: ${loaded}`);
 assert.doesNotMatch(loaded, /не загружен/, loaded);
 
 console.log("checklist source OK");

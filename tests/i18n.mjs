@@ -5,13 +5,7 @@ import vm from "node:vm";
 const source = fs.readFileSync(new URL("../extension/content/i18n.js", import.meta.url), "utf8");
 const instrumented = source.replace(
   "  // The wiki's languages:",
-  `  globalThis.__I18N_SETS = [
-    ["reward", REWARD_KEYS, REWARD_EXTRA],
-    ["warn", WARN_KEYS, WARN_EXTRA],
-    ["audit", AUDIT_KEYS, AUDIT_EXTRA],
-    ["editor", EDITOR_KEYS, EDITOR_EXTRA]
-  ];
-  globalThis.__I18N_DICTS = DICTS;
+  `  globalThis.__I18N_DICTS = DICTS;
   // The wiki's languages:`
 );
 
@@ -34,7 +28,6 @@ function load(lang) {
   vm.runInContext(instrumented, sandbox);
   return {
     api: sandbox.window.__HWGC_I18N__,
-    sets: sandbox.__I18N_SETS,
     dicts: sandbox.__I18N_DICTS
   };
 }
@@ -53,12 +46,11 @@ const missing = englishKeys.filter(
   (key) => typeof russian.dicts["ru-ru"][key] !== "string" || !russian.dicts["ru-ru"][key].trim()
 );
 assert.deepEqual(missing, [], `не переведено на русский: ${missing.join(", ")}`);
-for (const [name, keys, extra] of russian.sets) {
-  assert.deepEqual(Object.keys(extra), UI, `набор ${name}: только en-us и ru-ru`);
-  for (const lang of UI) {
-    assert.equal(extra[lang].length, keys.length, `не совпадает число ключей ${name} для ${lang}`);
-  }
-}
+assert.deepEqual(
+  Object.keys(russian.dicts["ru-ru"]),
+  Object.keys(english.dicts["en-us"]),
+  "both dictionaries hold the same keys"
+);
 
 for (const lang of LANGS) {
   const { api } = load(lang);
@@ -74,6 +66,6 @@ for (const lang of LANGS) {
   );
 }
 
-assert.equal(load("es-es").api.t("counts.sections"), "sections");
-assert.equal(load("ru-ru").api.t("counts.sections"), "секций");
+assert.equal(load("es-es").api.t("tab.reward"), "Reward");
+assert.equal(load("ru-ru").api.t("tab.reward"), "Награда");
 console.log("i18n OK: English and Russian interface, 15 wiki languages detected");

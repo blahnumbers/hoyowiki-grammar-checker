@@ -294,10 +294,9 @@ In the audit reward:
   “first fill” is used only when the published article had no modules at all;
 - modules whose content changed are never labelled “no changes”, even when they
   only gained table rows or loot entries;
-- version labels use the real versions; when the API does not expose them, the
-  panel writes “published → under review” instead of “old 0 → new 0”;
+- each audit card is the module title, its sections with their points, and
+  one change-type select with the module's points; no change counters;
 - internal Wiki module IDs are not shown to editors;
-- long change rows and the “What was added” block wrap instead of being clipped;
 - the panel moves above the editor/audit action bar automatically.
 
 ### Languages
@@ -422,13 +421,13 @@ the site uses:
 
 It then compares the old and new versions by module **and by headings inside
 modules**: added images, reward records, table rows, text and sections. For each
-module it shows:
+changed module it shows:
 
-- what it was and what it became (`2→3`, `+1`);
 - the change type: first edit, addition, correction, unpublished or
   “no changes”;
 - suggested points within the live HoYoWiki limits;
-- a breakdown by internal sections (Relationships, Related Quests, etc.).
+- the points of its internal sections (Relationships, Related Quests, etc.),
+  under the article's own headings.
 
 If only technical fields changed (for example, gallery images received new IDs),
 the module is marked “no changes” and gets 0: that is not new content. The

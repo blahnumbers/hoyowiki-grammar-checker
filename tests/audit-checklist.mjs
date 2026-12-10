@@ -208,17 +208,17 @@ assert.ok(
   "модули без изменений должны быть скрыты"
 );
 
-// The "Сравнение версий" button must reload the audit comparison.
+// The toolbar's refresh button must reload the audit comparison.
 const beforeRefresh = auditRequests;
 await page.evaluate(() => {
   const root = document.querySelector("#hwgc-root").shadowRoot;
-  root.querySelector("[data-rw-action='audit-refresh']")?.click();
+  root.querySelector("[data-rw-action='refresh']")?.click();
 });
 const refreshStarted = Date.now();
 while (auditRequests === beforeRefresh && Date.now() - refreshStarted < 10000) {
   await new Promise((resolve) => setTimeout(resolve, 100));
 }
-assert.ok(auditRequests > beforeRefresh, "кнопка «Сравнение версий» не обновила данные аудита");
+assert.ok(auditRequests > beforeRefresh, "кнопка «Обновить» не обновила данные аудита");
 await page.waitForFunction(
   () => document.querySelector("#hwgc-root")?.shadowRoot?.querySelector(".hwgc-rw-mod.audit"),
   { timeout: 30000 }
