@@ -1974,7 +1974,7 @@
       warnings.push(
         menu
           ? `${t("warn.noRates", "Для этой категории нет ставок.")} (${menu})`
-          : t("warn.noCategory", "Категория статьи не определена — выберите её вручную.")
+          : t("warn.noCategory", "Выберите категорию статьи.")
       );
     }
     const items = [];
@@ -2027,7 +2027,7 @@
         unrecognised()
       ) {
         warnings.push(
-          `${t("warn.unrecognized", "Раздел не распознан и не оценён")}: ${
+          `${t("warn.unrecognized", "Нераспознанный раздел")}: ${
             module.title || module.titleEn || module.id || "?"
           }`
         );
@@ -2115,7 +2115,7 @@
       warnings.push(
         t(
           "warn.loreHeuristic",
-          "A large text block with images may be lore. Check its reward in the Lore sheet."
+          "A large text block with images may be lore."
         )
       );
     }
@@ -2149,7 +2149,7 @@
     const totals = articleTotals(items);
     if (totals.localizationMax > totals.totalMax) {
       warnings.push(
-        t("warn.localizationAboveOriginal", "Локализация больше оригинала — проверьте строки вручную.")
+        t("warn.localizationAboveOriginal", "Локализация больше оригинала.")
       );
     }
     return { modules: items, wholeArticle: false, warnings, ...totals };
@@ -7014,10 +7014,7 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
       groups.push(section ? `${shown} (${section})` : shown);
     }
     if (!groups.length) return "";
-    return `${t("warn.quotes", "Typographic quotes in English text")}: ${groups.join("; ")}. ${t(
-      "warn.quotesHint",
-      "Use straight quotes: ' and \"."
-    )}`;
+    return `${t("warn.quotes", "Typographic quotes")}: ${groups.join("; ")}`;
   }
 
   root.HWGC_CORE = {

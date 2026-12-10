@@ -15,7 +15,7 @@ const articlePage = (rows, odd = ODD) => ({
   version: "1",
   modules: [customModule("10180", "Подробности", sectionHtml(rows)), customModule("10190", "Странный модуль", odd)]
 });
-const UNRECOGNISED = /не распознан и не оценён/;
+const UNRECOGNISED = /Нераспознанный раздел/;
 
 const context = nodeContext();
 await context.addCookies([{ name: "mi18nLang", value: "ru-ru", domain: ".hoyolab.com", path: "/" }]);
@@ -53,7 +53,7 @@ const openEditor = (entryId) => openSession(context, entryId);
   const odd = await readReward(page);
   console.log("UNRECOGNISED", JSON.stringify(odd.rows));
   assert.equal(odd.original, 10, `правка неизвестного модуля = 10: ${JSON.stringify(odd.rows)}`);
-  assert.match(odd.text, /не распознан и не оценён: Странный модуль/, `нет предупреждения: ${odd.text}`);
+  assert.match(odd.text, /Нераспознанный раздел: Странный модуль/, `нет предупреждения: ${odd.text}`);
   assert.deepEqual(errors, [], `ошибки страницы: ${errors.join("; ")}`);
   await page.close();
 }

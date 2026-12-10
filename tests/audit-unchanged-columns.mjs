@@ -160,7 +160,7 @@ assert.ok(
 );
 assert.match(
   result.banner,
-  /^• Ширина колонок изменена: Подробности\. Колонки неодинаковые: проверьте, не сдвинута ли колонка\.$/m
+  /^• Неравные колонки в таблицах: Подробности$/m
 );
 assert.ok(
   result.danger,
@@ -215,7 +215,7 @@ const siteWarning = await tab.evaluate(() => {
 console.log("SITE WARNING", JSON.stringify(siteWarning));
 assert.match(
   siteWarning,
-  /На сайте выбрана награда 500/,
+  /^• На сайте выбрано 500, это выше ожидаемой награды\.$/m,
   `нет предупреждения о завышенной награде: ${siteWarning}`
 );
 assert.match(

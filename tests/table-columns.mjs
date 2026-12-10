@@ -115,7 +115,7 @@ const viewBanner = await view.page.evaluate(() => {
   return root?.querySelector("[data-rw='banner']")?.innerText || "";
 });
 console.log("VIEW BANNER", JSON.stringify(viewBanner));
-assert.equal(viewBanner, "• Ширина колонок изменена: Текст. Колонки неодинаковые: проверьте, не сдвинута ли колонка.");
+assert.equal(viewBanner, "• Неравные колонки в таблицах: Текст");
 const danger = await view.page.evaluate(() => {
   const root = document.querySelector("#hwgc-root")?.shadowRoot;
   const node = root?.querySelector(".hwgc-rw-warning-danger");
@@ -135,7 +135,7 @@ assert.match(
   `у предупреждения нет красного фона: ${danger.background}`
 );
 assert.equal(
-  (viewBanner.match(/Ширина колонок изменена/g) || []).length,
+  (viewBanner.match(/Неравные колонки в таблицах/g) || []).length,
   1,
   `равные колонки тоже дали предупреждение: ${viewBanner}`
 );
@@ -147,13 +147,13 @@ const editorBanner = await editor.page.evaluate(() => {
   return root?.querySelector("[data-rw='banner']")?.innerText || "";
 });
 console.log("EDITOR BANNER", JSON.stringify(editorBanner));
-assert.equal(editorBanner, "• Ширина колонок изменена: Текст. Колонки неодинаковые: проверьте, не сдвинута ли колонка.");
+assert.equal(editorBanner, "• Неравные колонки в таблицах: Текст");
 assert.deepEqual(editor.errors, [], `ошибки страницы редактора: ${editor.errors.join("; ")}`);
 
 const bannerHasWarning = (page) =>
   page.evaluate(() => {
     const root = document.querySelector("#hwgc-root")?.shadowRoot;
-    return /Ширина колонок изменена/.test(
+    return /Неравные колонки в таблицах/.test(
       root?.querySelector("[data-rw='banner']")?.innerText || ""
     );
   });
@@ -164,7 +164,7 @@ await editor.page.evaluate(() => {
 await editor.page.waitForFunction(
   () => {
     const root = document.querySelector("#hwgc-root")?.shadowRoot;
-    return !/Ширина колонок изменена/.test(
+    return !/Неравные колонки в таблицах/.test(
       root?.querySelector("[data-rw='banner']")?.innerText || ""
     );
   },
@@ -177,7 +177,7 @@ await editor.page.evaluate(() => {
 await editor.page.waitForFunction(
   () => {
     const root = document.querySelector("#hwgc-root")?.shadowRoot;
-    return /Ширина колонок изменена/.test(
+    return /Неравные колонки в таблицах/.test(
       root?.querySelector("[data-rw='banner']")?.innerText || ""
     );
   },

@@ -481,10 +481,7 @@
       counts.set(where, (counts.get(where) || 0) + 1);
     }
     const where = [...counts].map(([name, count]) => (count > 1 ? `${name} ×${count}` : name)).join(", ");
-    return `${t("warn.tableColumns", "Ширина колонок изменена")}: ${where}. ${t(
-      "warn.tableColumnsHint",
-      "Колонки неодинаковые: проверьте, не сдвинута ли колонка."
-    )}`;
+    return `${t("warn.tableColumns", "Неравные колонки в таблицах")}: ${where}`;
   }
 
   function sectionChoiceOptions(family) {
@@ -533,7 +530,7 @@
   }
 
   function warningLineHtml(warning) {
-    const danger = [t("warn.tableColumns", "Ширина колонок изменена"), t("warn.quotes", "Typographic quotes in English text")]
+    const danger = [t("warn.tableColumns", "Неравные колонки в таблицах"), t("warn.quotes", "Typographic quotes")]
       .some((marker) => String(warning).startsWith(`${marker}:`))
       ? " hwgc-rw-warning-danger"
       : "";
@@ -866,11 +863,11 @@
     });
     const warnings = revisionWarnings(view.oldPage, view.newPage);
     if (!view.newPage.modules || !view.newPage.modules.length) {
-      warnings.push(t("audit.newMissing", "Новая версия страницы не загрузилась или не содержит модулей."));
+      warnings.push(t("audit.newMissing", "Новая версия не загрузилась или не содержит модулей."));
     }
     if (view.firstFill) {
       warnings.push(
-        t("audit.oldMissing", "Опубликованная версия пуста: весь контент считается первичным заполнением.")
+        t("audit.oldMissing", "Опубликованная версия пуста: всё считается первичным заполнением.")
       );
     }
     return { ...view, warnings: [...warnings, ...view.warnings.filter((warning) => !warnings.includes(warning))] };
@@ -989,7 +986,7 @@
       warnings.push(
         t(
           "warn.above",
-          "Вы уверены, что хотите выбрать награду выше ожидаемой? Выбранная награда более чем на 10% превышает оригинальную."
+          "Выбранная награда более чем на 10% выше ожидаемой."
         )
       );
     }
@@ -1614,7 +1611,7 @@
     return String(
       t(
         "warn.siteAbove",
-        "На сайте выбрана награда {site}, это выше ожидаемой награды. Проверьте, не завышена ли оценка."
+        "На сайте выбрано {site}, это выше ожидаемой награды."
       )
     ).replace("{site}", fmt(site));
   }
@@ -1679,7 +1676,7 @@
       warnings.push(
         t(
           "warn.notArticle",
-          "Это не страница статьи HoYoWiki (entry/…). Откройте статью и обновите расчёт."
+          "Это не страница статьи."
         )
       );
     }
@@ -1693,7 +1690,7 @@
         warnings.push(
           t(
             "warn.above",
-            "Вы уверены, что хотите выбрать награду выше ожидаемой? Выбранная награда более чем на 10% превышает оригинальную."
+            "Выбранная награда более чем на 10% выше ожидаемой."
           )
         );
       }
