@@ -307,7 +307,9 @@ be checked, and every team reads English).  Articles are scored in all **15
 wiki languages**.  The page language comes from `?lang=` / `audit_lang=`, the
 site cookie `mi18nLang`, the page language switcher, `<html lang>`, and only
 then from the browser language.  Both dictionaries hold the full set of keys;
-`tests/i18n.mjs` enforces this.
+`tests/i18n.mjs` enforces this.  The popup and the settings page have no wiki
+page to follow: they are Russian in a Russian browser and English otherwise
+(`extension/shared/page-lang.js`; `tests/ui.mjs` checks the English pages).
 
 The **Check** tab is fully localized: filters with their counts, empty state,
 add-to-dictionary button and error messages. On an English

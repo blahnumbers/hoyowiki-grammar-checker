@@ -13,7 +13,8 @@ const files = [
   "content/reward.js",
   "sidepanel/sidepanel.js",
   "options/options.js",
-  "popup/popup.js"
+  "popup/popup.js",
+  "shared/page-lang.js"
 ];
 
 for (const file of files) {

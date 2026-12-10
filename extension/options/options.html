@@ -3,154 +3,116 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Настройки — HoYoWiki Reward Check</title>
+    <title>HoYoWiki Reward Check</title>
     <link rel="stylesheet" href="options.css" />
   </head>
   <body>
     <header class="top">
       <div class="wrap top-inner">
         <div class="logo">✓</div>
-        <div>
-          <h1>HoYoWiki Reward Check</h1>
-          <p>Проверка грамматики, орфографии и игровых терминов Genshin Impact</p>
-        </div>
-        <button class="ghost" id="resetBtn" type="button">Сбросить</button>
+        <h1>HoYoWiki Reward Check</h1>
+        <button class="ghost" id="resetBtn" type="button" data-en="Reset">Сбросить</button>
       </div>
     </header>
-
     <main class="wrap">
       <section class="card">
-        <h2>Что проверять</h2>
-        <p class="hint">Настройки применяются на HoYoWiki и в Google Docs после сохранения.</p>
+        <h2 data-en="Checks">Что проверять</h2>
         <div class="grid">
-          <label class="check"><input type="checkbox" id="grammar" /><span><b>Грамматика и пунктуация</b><small>LanguageTool для русского и английского</small></span></label>
-          <label class="check"><input type="checkbox" id="spelling" /><span><b>Орфография</b><small>Словари Hunspell ru_RU и en_US</small></span></label>
-          <label class="check"><input type="checkbox" id="terms" /><span><b>Игровые термины</b><small>Глоссарий из файла 1.0–7.0 Texts EN-RU.xlsx</small></span></label>
-          <label class="check"><input type="checkbox" id="autoCheck" /><span><b>Автопроверка</b><small>Запускать после открытия статьи</small></span></label>
+          <label class="check"><input type="checkbox" id="grammar" /><span><b data-en="Grammar and punctuation">Грамматика и пунктуация</b></span></label>
+          <label class="check"><input type="checkbox" id="spelling" /><span><b data-en="Spelling">Орфография</b></span></label>
+          <label class="check"><input type="checkbox" id="terms" /><span><b data-en="Game terms">Игровые термины</b></span></label>
+          <label class="check"><input type="checkbox" id="autoCheck" /><span><b data-en="Check on open">Проверять при открытии</b></span></label>
         </div>
       </section>
-
       <section class="card">
-        <h2>Термины</h2>
-        <p class="hint">Глоссарий содержит официальные русские названия и распознаёт падежные формы.</p>
+        <h2 data-en="Terms">Термины</h2>
         <div class="grid">
-          <label class="check"><input type="checkbox" id="termEnglish" /><span><b>Английские термины в русском тексте</b><small>«Primogem» → «Камень Истока»</small></span></label>
-          <label class="check"><input type="checkbox" id="termCasing" /><span><b>Оформление терминов</b><small>«Ранг Приключений» → «Ранг приключений»</small></span></label>
-          <label class="check"><input type="checkbox" id="termSlang" /><span><b>Разговорные выражения</b><small>«примогемы», «резина», «ульта» → официальные названия</small></span></label>
+          <label class="check"><input type="checkbox" id="termEnglish" /><span><b data-en="English terms in Russian text">Английские термины в русском тексте</b><small>«Primogem» → «Камень Истока»</small></span></label>
+          <label class="check"><input type="checkbox" id="termCasing" /><span><b data-en="Term capitalisation">Оформление терминов</b><small>«Ранг Приключений» → «Ранг приключений»</small></span></label>
+          <label class="check"><input type="checkbox" id="termSlang" /><span><b data-en="Slang">Разговорные выражения</b><small data-en="«примогемы», «резина», «ульта» → official names">«примогемы», «резина», «ульта» → официальные названия</small></span></label>
         </div>
         <div class="row">
-          <label for="ignoredWords">Исключения (слова через запятую)</label>
-          <textarea id="ignoredWords" rows="3" placeholder="например: Паймон, Тейват, название_сайта"></textarea>
+          <label for="ignoredWords" data-en="Ignored words (comma-separated)">Исключения (слова через запятую)</label>
+          <textarea id="ignoredWords" rows="3"></textarea>
         </div>
       </section>
-
       <section class="card">
-        <h2>Мой словарь</h2>
-        <p class="hint">
-          Слова, имена и названия, которые расширение должно считать правильными.
-          Они сохраняются в браузере и больше не подсвечиваются как ошибки.
-        </p>
+        <h2 data-en="My dictionary">Мой словарь</h2>
         <div class="dict-add">
-          <input type="text" id="dictInput" maxlength="200" placeholder="Например: Паймон или Marechaussee Hunter" />
-          <select id="dictLang" title="Язык слова">
-            <option value="any">Любой</option>
-            <option value="ru">Русский</option>
+          <input type="text" id="dictInput" maxlength="200" placeholder="Паймон, Marechaussee Hunter…" data-en-placeholder="Paimon, Marechaussee Hunter…" />
+          <select id="dictLang" title="Язык слова" data-en-title="Word language">
+            <option value="any" data-en="Any">Любой</option>
+            <option value="ru" data-en="Russian">Русский</option>
             <option value="en">English</option>
           </select>
-          <button class="secondary" id="dictAddBtn" type="button">Добавить</button>
+          <button class="secondary" id="dictAddBtn" type="button" data-en="Add">Добавить</button>
         </div>
         <div id="dictList" class="dict-list"></div>
         <div class="dict-footer">
-          <span id="dictCount">0 слов</span>
-          <button class="ghost" id="dictClear" type="button">Очистить словарь</button>
+          <span id="dictCount"></span>
+          <button class="ghost" id="dictClear" type="button" data-en="Clear">Очистить</button>
         </div>
       </section>
-
       <section class="card">
-        <h2>Выбранные разделы</h2>
-        <p class="hint">
-          Заголовки, которые расширение не распознало, и что вы для них выбрали в панели наград.
-          Выбор хранится только в этом браузере и применяется ко всем статьям с таким заголовком
-          на этом языке. Частые заголовки стоит передать разработчику, чтобы они распознавались у всех.
-        </p>
+        <h2 data-en="Chosen sections">Выбранные разделы</h2>
         <div id="sectionChoiceList" class="dict-list section-choice-list"></div>
         <div class="dict-footer">
-          <span id="sectionChoiceCount">Разделов: 0</span>
+          <span id="sectionChoiceCount"></span>
           <span>
-            <button class="ghost" id="sectionChoiceCopy" type="button">Скопировать список</button>
-            <button class="ghost" id="sectionChoiceClear" type="button">Удалить все</button>
+            <button class="ghost" id="sectionChoiceCopy" type="button" data-en="Copy list">Скопировать список</button>
+            <button class="ghost" id="sectionChoiceClear" type="button" data-en="Delete all">Удалить все</button>
           </span>
         </div>
       </section>
-
       <section class="card">
-        <h2>Текст статьи</h2>
-        <p class="hint">
-          HoYoWiki проверяется прямо в DOM статьи. В Google Docs текст получается
-          через экспорт документа; заголовки, ссылки и надстрочный/ruby-текст
-          пропускаются. Подсветить canvas нельзя, поэтому по клику фрагмент
-          копируется для поиска через Ctrl+F.
-        </p>
+        <h2 data-en="Article text">Текст статьи</h2>
         <div class="grid">
-          <label class="check"><input type="checkbox" id="onlyAuthorText" /><span><b>Только авторский текст</b><small>Проверять пользовательские разделы, а не официальные игровые данные</small></span></label>
-          <label class="check"><input type="checkbox" id="includeTables" checked /><span><b>Проверять таблицы</b><small>Включать текст из таблиц характеристик и наград</small></span></label>
+          <label class="check"><input type="checkbox" id="onlyAuthorText" /><span><b data-en="Author text only">Только авторский текст</b></span></label>
+          <label class="check"><input type="checkbox" id="includeTables" checked /><span><b data-en="Check tables">Проверять таблицы</b></span></label>
         </div>
         <div class="row inline">
-          <label for="language">Язык проверки</label>
+          <label for="language" data-en="Check language">Язык проверки</label>
           <select id="language">
-            <option value="auto">Определять автоматически</option>
-            <option value="ru">Русский</option>
+            <option value="auto" data-en="Auto">Авто</option>
+            <option value="ru" data-en="Russian">Русский</option>
             <option value="en">English</option>
           </select>
         </div>
         <div class="row inline">
-          <label for="maxChars">Максимум символов за проверку</label>
+          <label for="maxChars" data-en="Characters per check, at most">Максимум символов за проверку</label>
           <input type="number" id="maxChars" min="10000" max="300000" step="5000" />
         </div>
       </section>
-
       <section class="card">
         <h2>LanguageTool</h2>
-        <p class="hint">
-          По умолчанию используется публичный сервер LanguageTool. Текст статьи отправляется на него для проверки.
-          Для приватности можно запустить LanguageTool локально и указать адрес ниже.
-        </p>
+        <p class="hint" data-en="The article text is sent to this server for the grammar check.">Текст статьи отправляется на этот сервер для проверки грамматики.</p>
         <div class="row">
-          <label for="ltServer">Адрес сервера</label>
+          <label for="ltServer" data-en="Server">Сервер</label>
           <input type="url" id="ltServer" placeholder="https://api.languagetool.org/v2/check" />
         </div>
         <div class="row inline">
-          <label for="ltLevel">Уровень проверки</label>
+          <label for="ltLevel" data-en="Level">Уровень</label>
           <select id="ltLevel">
-            <option value="default">Обычный</option>
-            <option value="picky">Придирчивый</option>
+            <option value="default" data-en="Default">Обычный</option>
+            <option value="picky" data-en="Picky">Придирчивый</option>
           </select>
         </div>
         <div class="row">
-          <label for="ltApiKey">API-ключ (необязательно)</label>
-          <input type="password" id="ltApiKey" autocomplete="off" placeholder="Для платного или локального сервера" />
+          <label for="ltApiKey" data-en="API key (optional)">API-ключ (необязательно)</label>
+          <input type="password" id="ltApiKey" autocomplete="off" />
         </div>
         <div class="test-row">
-          <button class="secondary" id="testBtn" type="button">Проверить соединение</button>
+          <button class="secondary" id="testBtn" type="button" data-en="Test connection">Проверить соединение</button>
           <span id="testResult" class="test-result"></span>
         </div>
       </section>
-
-      <section class="card">
-        <h2>Глоссарий</h2>
-        <div id="glossaryStats" class="stats">Загрузка…</div>
-        <p class="hint">
-          Источник: <code>1.0-7.0 Texts EN-RU.xlsx</code>. Глоссарий собран скриптом
-          <code>tools/build_glossary.py</code> и лежит в <code>extension/data/glossary.json</code>.
-        </p>
-      </section>
-
       <div class="save-row">
-        <button class="primary" id="saveBtn" type="button">Сохранить настройки</button>
+        <button class="primary" id="saveBtn" type="button" data-en="Save">Сохранить</button>
         <span id="saveResult" class="save-result"></span>
       </div>
     </main>
 
+    <script src="../shared/page-lang.js"></script>
     <script src="options.js"></script>
   </body>
 </html>

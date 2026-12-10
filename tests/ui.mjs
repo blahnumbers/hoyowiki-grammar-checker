@@ -25,12 +25,10 @@ await page.waitForTimeout(1200);
 const options = await page.evaluate(() => ({
   title: document.title,
   h1: document.querySelector("h1")?.textContent,
-  stats: document.getElementById("glossaryStats")?.textContent?.replace(/\s+/g, " ").trim(),
   save: document.getElementById("saveBtn")?.textContent
 }));
 console.log("options:", options);
 if (!options.h1?.includes("HoYoWiki")) throw new Error("options header missing");
-if (!options.stats?.includes("Терминов")) throw new Error("glossary stats missing");
 
 await page.fill("#dictInput", "ТестТермин");
 await page.click("#dictAddBtn");
@@ -81,5 +79,25 @@ if (errors.length) {
   console.log("UI errors:", errors);
   throw new Error(`UI errors: ${errors.join(" | ")}`);
 }
-console.log("UI OK");
 await context.close();
+
+// In a browser that is not Russian, the popup and the settings are English.
+const english = await launchExtension({ name: "ui-en", settings: null, locale: "en-US" });
+const englishId = new URL(english.worker.url()).host;
+for (const path of ["popup/popup.html", "options/options.html"]) {
+  const view = await english.context.newPage();
+  await view.goto(`chrome-extension://${englishId}/${path}`, { waitUntil: "domcontentloaded" });
+  await view.waitForTimeout(600);
+  const text = await view.evaluate(() => {
+    const parts = [document.body.innerText];
+    for (const element of document.querySelectorAll("[title], [placeholder]")) {
+      parts.push(element.title || "", element.placeholder || "");
+    }
+    return parts.join(" ");
+  });
+  // The term examples show Russian text on purpose.
+  const cyrillic = text.replace(/«[^»]*»/g, "").match(/[А-Яа-яЁё]+/g) || [];
+  if (cyrillic.length) throw new Error(`${path} is not English: ${[...new Set(cyrillic)].join(", ")}`);
+}
+await english.context.close();
+console.log("UI OK");

@@ -10,63 +10,44 @@
     <main class="popup">
       <header class="head">
         <div class="logo">✓</div>
-        <div class="head-text">
-          <h1>HoYoWiki Reward Check</h1>
-          <p>Грамматика · орфография · термины</p>
-        </div>
+        <h1>HoYoWiki Reward Check</h1>
+        <button class="secondary icon" id="optionsBtn" title="Настройки" data-en-title="Settings">⚙</button>
       </header>
-
       <section class="status" id="status">
-        <div class="status-title" id="statusTitle">Проверяю страницу…</div>
-        <div class="status-sub" id="statusSub"></div>
+        <div class="status-title" id="statusTitle" data-en="Checking the page…">Проверяю страницу…</div>
       </section>
-
-      <section class="stats" id="stats" hidden>
-        <div class="stat"><span class="dot error"></span><b id="statErrors">0</b><small>ошибки</small></div>
-        <div class="stat"><span class="dot warning"></span><b id="statWarnings">0</b><small>предупр.</small></div>
-        <div class="stat"><span class="dot info"></span><b id="statInfo">0</b><small>советы</small></div>
+      <section class="actions">
+        <button class="primary" id="rewardBtn" data-en="Reward">Награда</button>
+        <button class="secondary" id="checkBtn" title="Alt+Shift+G" data-en="Check entry">Проверить статью</button>
       </section>
-
       <section class="controls">
         <label class="row">
-          <span>Язык</span>
+          <span data-en="Language">Язык</span>
           <select id="language">
-            <option value="auto">Авто</option>
-            <option value="ru">Русский</option>
+            <option value="auto" data-en="Auto">Авто</option>
+            <option value="ru" data-en="Russian">Русский</option>
             <option value="en">English</option>
           </select>
         </label>
         <label class="row switch-row">
-          <span>Грамматика</span>
+          <span data-en="Grammar">Грамматика</span>
           <input type="checkbox" id="grammar" />
         </label>
         <label class="row switch-row">
-          <span>Орфография</span>
+          <span data-en="Spelling">Орфография</span>
           <input type="checkbox" id="spelling" />
         </label>
         <label class="row switch-row">
-          <span>Термины</span>
+          <span data-en="Terms">Термины</span>
           <input type="checkbox" id="terms" />
         </label>
         <label class="row switch-row">
-          <span>Проверять при открытии</span>
+          <span data-en="Check on open">Проверять при открытии</span>
           <input type="checkbox" id="autoCheck" />
         </label>
       </section>
-
-      <section class="actions">
-        <button class="primary" id="checkBtn">Проверить статью</button>
-        <button class="secondary" id="optionsBtn" title="Настройки">⚙</button>
-      </section>
-      <button class="reward-button" id="rewardBtn" title="Разбивка награды по правилам 2.2">
-        Оценить награду
-      </button>
-
-      <footer class="foot">
-        <span>Alt+Shift+G — быстрый запуск</span>
-        <button class="link" id="optionsLink">Настройки</button>
-      </footer>
     </main>
+    <script src="../shared/page-lang.js"></script>
     <script src="popup.js"></script>
   </body>
 </html>

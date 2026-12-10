@@ -94,7 +94,7 @@ let userDictionary = [];
 function renderDictionary() {
   const list = $("dictList");
   const count = $("dictCount");
-  count.textContent = `Слов: ${userDictionary.length}`;
+  count.textContent = `${tr("Слов", "Words")}: ${userDictionary.length}`;
   if (!userDictionary.length) {
     list.innerHTML = "";
     return;
@@ -105,7 +105,7 @@ function renderDictionary() {
         <div class="dict-entry">
           <span class="dict-text">${escapeHtml(entry.text)}</span>
           <span class="dict-lang">${escapeHtml(entry.lang || "any")}</span>
-          <button class="dict-remove" data-id="${escapeHtml(entry.id)}" title="Удалить">×</button>
+          <button class="dict-remove" data-id="${escapeHtml(entry.id)}" title="${tr("Удалить", "Delete")}">×</button>
         </div>`
     )
     .join("");
@@ -160,12 +160,12 @@ async function addDictionaryEntry() {
   const text = input.value.replace(/\s+/g, " ").trim();
   if (!text) return;
   if (text.length > 200) {
-    showSave("Слишком длинная запись (максимум 200 символов).", true);
+    showSave(tr("Слишком длинная запись (максимум 200 символов).", "Too long (200 characters at most)."), true);
     return;
   }
   const key = normalisePhrase(text);
   if (userDictionary.some((entry) => normalisePhrase(entry.text) === key)) {
-    showSave("Такое слово уже есть в словаре.", true);
+    showSave(tr("Такое слово уже есть в словаре.", "The word is already in the dictionary."), true);
     return;
   }
   userDictionary.unshift({
@@ -176,7 +176,7 @@ async function addDictionaryEntry() {
   });
   input.value = "";
   await saveDictionary();
-  showSave("Добавлено в словарь");
+  showSave(tr("Добавлено в словарь", "Added to the dictionary"));
 }
 
 function fill(settings) {
@@ -222,7 +222,7 @@ async function ensureHostPermission(serverUrl) {
   try {
     origin = new URL(serverUrl).origin;
   } catch (_) {
-    throw new Error("Некорректный адрес LanguageTool.");
+    throw new Error(tr("Некорректный адрес LanguageTool.", "Invalid LanguageTool address."));
   }
   if (origin === "https://api.languagetool.org") return true;
   const pattern = `${origin}/*`;
@@ -231,7 +231,10 @@ async function ensureHostPermission(serverUrl) {
   const granted = await chrome.permissions.request({ origins: [pattern] });
   if (!granted) {
     throw new Error(
-      "Браузер не выдал разрешение на доступ к этому серверу. Разрешение нужно для отправки текста на LanguageTool."
+      tr(
+        "Браузер не выдал разрешение на доступ к этому серверу. Разрешение нужно для отправки текста на LanguageTool.",
+        "The browser did not grant access to this server; it is needed to send the text to LanguageTool."
+      )
     );
   }
   return true;
@@ -241,25 +244,6 @@ async function load() {
   const settings = await chrome.storage.sync.get(DEFAULT_SETTINGS);
   fill({ ...DEFAULT_SETTINGS, ...settings });
   await loadDictionary();
-
-  try {
-    const parts = await Promise.all(
-      ["glossary-1.json", "glossary-2.json"].map(async (name) => {
-        const response = await fetch(chrome.runtime.getURL(`data/${name}`));
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        return response.json();
-      })
-    );
-    const meta = (parts[0] && parts[0].meta) || {};
-    $("glossaryStats").innerHTML = `
-      <span class="stat-chip">Терминов: <b>${meta.terms || 0}</b></span>
-      <span class="stat-chip">Имён и названий: <b>${meta.names || 0}</b></span>
-      <span class="stat-chip">Строк корпуса: <b>${(meta.corpusRows || 0).toLocaleString("ru-RU")}</b></span>
-      <span class="stat-chip">Сборка: <b>${meta.built ? new Date(meta.built).toLocaleDateString("ru-RU") : "—"}</b></span>
-    `;
-  } catch (error) {
-    $("glossaryStats").textContent = `Не удалось прочитать глоссарий: ${error.message}`;
-  }
 }
 
 async function save() {
@@ -278,7 +262,7 @@ async function save() {
       chrome.tabs.sendMessage(tab.id, { type: "SETTINGS_CHANGED" }, () => void chrome.runtime.lastError);
     }
   }
-  showSave("Сохранено");
+  showSave(tr("Сохранено", "Saved"));
   return true;
 }
 
@@ -292,16 +276,16 @@ $("saveBtn").addEventListener(
 $("testBtn").addEventListener(
   "click",
   hwgcSafe("test", async () => {
-    showTest("Проверяю…", "");
+    showTest(tr("Проверяю…", "Checking…"), "");
     let saved = false;
     try {
       saved = await save();
     } catch (error) {
-      showTest(`Ошибка: ${error.message}`, "err");
+      showTest(`${tr("Ошибка", "Error")}: ${error.message}`, "err");
       return;
     }
     if (!saved) {
-      showTest("Сначала исправьте адрес сервера.", "err");
+      showTest(tr("Сначала исправьте адрес сервера.", "Fix the server address first."), "err");
       return;
     }
     try {
@@ -311,14 +295,14 @@ $("testBtn").addEventListener(
       });
       if (response && response.ok) {
         showTest(
-          `Соединение работает. LanguageTool нашёл ${response.matches.length} замечаний в тестовой фразе.`,
+          `${tr("Соединение работает", "Connection works")}: ${response.matches.length}`,
           "ok"
         );
       } else {
-        showTest(`Ошибка: ${(response && response.error) || "нет ответа"}`, "err");
+        showTest(`${tr("Ошибка", "Error")}: ${(response && response.error) || tr("нет ответа", "no answer")}`, "err");
       }
     } catch (error) {
-      showTest(`Ошибка: ${error.message}`, "err");
+      showTest(`${tr("Ошибка", "Error")}: ${error.message}`, "err");
     }
   })
 );
@@ -328,7 +312,7 @@ $("resetBtn").addEventListener(
   hwgcSafe("reset", async () => {
     await chrome.storage.sync.set(DEFAULT_SETTINGS);
     fill(DEFAULT_SETTINGS);
-    showSave("Настройки сброшены");
+    showSave(tr("Настройки сброшены", "Settings reset"));
   })
 );
 
@@ -354,7 +338,7 @@ $("dictList").addEventListener(
     const id = button.getAttribute("data-id");
     userDictionary = userDictionary.filter((entry) => entry.id !== id);
     await saveDictionary();
-    showSave("Удалено из словаря");
+    showSave(tr("Удалено из словаря", "Removed from the dictionary"));
   })
 );
 
@@ -362,10 +346,10 @@ $("dictClear").addEventListener(
   "click",
   hwgcSafe("dictionary-clear", async () => {
     if (!userDictionary.length) return;
-    if (!confirm("Удалить все слова из личного словаря?")) return;
+    if (!confirm(tr("Удалить все слова из личного словаря?", "Delete every word from your dictionary?"))) return;
     userDictionary = [];
     await saveDictionary();
-    showSave("Словарь очищен");
+    showSave(tr("Словарь очищен", "Dictionary cleared"));
   })
 );
 
@@ -377,8 +361,8 @@ $("dictClear").addEventListener(
 const SECTION_CHOICES_KEY = "hwgcSectionChoices";
 // Labels of the kinds in content/reward.js (RESOURCE_SECTION_OPTIONS).
 const SECTION_KIND_LABELS = {
-  merge: "Часть раздела выше",
-  none: "Не оплачивается",
+  merge: tr("Часть раздела выше", "Part of the section above"),
+  none: tr("Не оплачивается", "Not paid"),
   relationships: "Relationships",
   quests: "Quest descriptions",
   source: "Obtaining",
@@ -422,7 +406,7 @@ function sectionChoiceEntries() {
 
 function renderSectionChoices() {
   const entries = sectionChoiceEntries();
-  $("sectionChoiceCount").textContent = `Разделов: ${entries.length}`;
+  $("sectionChoiceCount").textContent = `${tr("Разделов", "Sections")}: ${entries.length}`;
   $("sectionChoiceList").innerHTML = entries
     .map(
       (entry) => `
@@ -430,7 +414,7 @@ function renderSectionChoices() {
           <span class="dict-text">«${escapeHtml(entry.title)}» → <b>${escapeHtml(entry.label)}</b>
             <small>${escapeHtml(entry.category)}</small></span>
           <span class="dict-lang">${escapeHtml(entry.lang)}</span>
-          <button class="dict-remove" data-key="${escapeHtml(entry.key)}" title="Удалить">×</button>
+          <button class="dict-remove" data-key="${escapeHtml(entry.key)}" title="${tr("Удалить", "Delete")}">×</button>
         </div>`
     )
     .join("");
@@ -457,7 +441,7 @@ $("sectionChoiceList").addEventListener(
     delete next[button.getAttribute("data-key")];
     sectionChoices = next;
     await saveSectionChoices();
-    showSave("Выбор удалён");
+    showSave(tr("Выбор удалён", "Choice deleted"));
   })
 );
 
@@ -465,10 +449,10 @@ $("sectionChoiceClear").addEventListener(
   "click",
   hwgcSafe("section-choice-clear", async () => {
     if (!Object.keys(sectionChoices).length) return;
-    if (!confirm("Удалить все выбранные разделы?")) return;
+    if (!confirm(tr("Удалить все выбранные разделы?", "Delete every chosen section?"))) return;
     sectionChoices = {};
     await saveSectionChoices();
-    showSave("Выбранные разделы удалены");
+    showSave(tr("Выбранные разделы удалены", "Chosen sections deleted"));
   })
 );
 
@@ -480,7 +464,7 @@ $("sectionChoiceCopy").addEventListener(
       .join("\n");
     if (!text) return;
     await navigator.clipboard.writeText(text);
-    showSave("Список скопирован");
+    showSave(tr("Список скопирован", "List copied"));
   })
 );
 
@@ -504,4 +488,4 @@ chrome.storage.onChanged.addListener((changes, area) => {
   }
 });
 
-load().catch((error) => showSave(`Ошибка загрузки: ${error.message}`, true));
+load().catch((error) => showSave(`${tr("Ошибка загрузки", "Load error")}: ${error.message}`, true));
