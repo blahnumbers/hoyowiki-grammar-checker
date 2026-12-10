@@ -10,7 +10,6 @@ const DEFAULT_SETTINGS = {
   ltApiKey: "",
   ltLevel: "picky",
   showPanelOnAuto: true,
-  ignoredWords: "",
   maxChars: 120000
 };
 
@@ -188,7 +187,6 @@ function fill(settings) {
   $("ltServer").value = settings.ltServer || DEFAULT_SETTINGS.ltServer;
   $("ltLevel").value = settings.ltLevel || "picky";
   $("ltApiKey").value = settings.ltApiKey || "";
-  $("ignoredWords").value = settings.ignoredWords || "";
 }
 
 function collect() {
@@ -203,8 +201,7 @@ function collect() {
     maxChars: Math.max(10000, Math.min(300000, Number($("maxChars").value) || 120000)),
     ltServer: $("ltServer").value.trim() || DEFAULT_SETTINGS.ltServer,
     ltLevel: $("ltLevel").value,
-    ltApiKey: $("ltApiKey").value.trim(),
-    ignoredWords: $("ignoredWords").value.trim()
+    ltApiKey: $("ltApiKey").value.trim()
   };
 }
 

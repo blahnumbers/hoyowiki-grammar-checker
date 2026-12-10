@@ -82,7 +82,6 @@
     ltApiKey: "",
     ltLevel: "picky",
     showPanelOnAuto: true,
-    ignoredWords: "",
     maxChars: 120000
   };
 
@@ -1573,19 +1572,9 @@
     }
   }
 
-  function ignoredWords() {
-    return new Set(
-      String(state.settings.ignoredWords || "")
-        .split(/[\s,;]+/)
-        .map((word) => normaliseWord(word))
-        .filter(Boolean)
-    );
-  }
-
   async function checkSpelling(text, language) {
     if (!state.settings.spelling) return [];
     const spell = await ensureSpell(language);
-    const ignored = ignoredWords();
     const skipWords = state.glossary ? state.glossary.skipWords : new Set();
     const nameWords = state.glossary ? state.glossary.nameWords : new Set();
     const issues = [];
@@ -1626,7 +1615,6 @@
       if (/[a-z][A-Z]/.test(raw)) continue;
       if (text[token.start - 1] === "—" || text[token.end] === "—") continue;
       if (text[token.end] === "." && raw.length <= 8) continue;
-      if (ignored.has(token.lower)) continue;
       if (state.validWords && state.validWords.all.has(token.lower)) continue;
       if (
         skipWords.has(token.lower) ||

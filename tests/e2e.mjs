@@ -54,8 +54,7 @@ async function launch() {
       terms: true,
       onlyAuthorText: false,
       includeTables: true,
-      language: "auto",
-      ignoredWords: ""
+      language: "auto"
     },
     args: ["--disable-features=Translate"]
   });

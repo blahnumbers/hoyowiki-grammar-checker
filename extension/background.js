@@ -68,7 +68,6 @@ const DEFAULT_SETTINGS = {
   ltApiKey: "",
   ltLevel: "picky",
   showPanelOnAuto: true,
-  ignoredWords: "",
   maxChars: 120000
 };
 
@@ -585,6 +584,58 @@ chrome.commands.onCommand.addListener(async (command) => {
 // call site, so there is no need to write them on install. Writing them can
 // race with a value set immediately after startup.
 
+// Settings that are gone: "Ignored words" joined the personal dictionary;
+// the per-check term switches went with the slang check.  The words move
+// into the dictionary once, then the old keys are removed.
+const RETIRED_SETTINGS = ["ignoredWords", "termEnglish", "termCasing", "termSlang"];
+
+function dictionaryKey(value) {
+  return String(value || "")
+    .toLowerCase()
+    .replace(/ё/g, "е")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+async function migrateRetiredSettings() {
+  const stored = await chrome.storage.sync.get(RETIRED_SETTINGS);
+  if (!RETIRED_SETTINGS.some((key) => key in stored)) return;
+  const words = String(stored.ignoredWords || "")
+    .split(/[\s,;]+/)
+    .filter(Boolean);
+  if (words.length) {
+    const [local, sync] = await Promise.all([
+      chrome.storage.local.get({ userDictionary: [] }),
+      chrome.storage.sync.get({ userDictionary: [] })
+    ]);
+    const merged = [];
+    const seen = new Set();
+    for (const entry of [
+      ...(Array.isArray(sync.userDictionary) ? sync.userDictionary : []),
+      ...(Array.isArray(local.userDictionary) ? local.userDictionary : [])
+    ]) {
+      const key = dictionaryKey(entry && entry.text);
+      if (!key || seen.has(key)) continue;
+      seen.add(key);
+      merged.push(entry);
+    }
+    for (const word of words) {
+      const key = dictionaryKey(word);
+      if (!key || seen.has(key) || word.length > 200) continue;
+      seen.add(key);
+      merged.push({
+        id: `ud_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+        text: word,
+        lang: "any",
+        addedAt: Date.now()
+      });
+    }
+    await chrome.storage.local.set({ userDictionary: merged });
+    await chrome.storage.sync.set({ userDictionary: merged }).catch(() => {});
+  }
+  await chrome.storage.sync.remove(RETIRED_SETTINGS);
+}
+
 // Clicking the toolbar icon opens the docked side panel instead of a popup.
 // The panel is opened per tab (not per window), which is what lets Chrome hide
 // it on unrelated sites and restore it on HoYoWiki / Google Docs.
@@ -765,6 +816,7 @@ chrome.runtime.onInstalled.addListener(() => {
     setupSidePanel();
     ensureChecklistAlarm();
     refreshTranslationChecklist().catch(() => {});
+    migrateRetiredSettings().catch((error) => hwgcWarn("migrate-settings", error));
   } catch (error) {
     hwgcWarn("installed", error);
   }
@@ -775,6 +827,7 @@ chrome.runtime.onStartup.addListener(() => {
     setupSidePanel();
     ensureChecklistAlarm();
     refreshChecklistIfStale(CHECKLIST_MAX_AGE_MS).catch(() => {});
+    migrateRetiredSettings().catch((error) => hwgcWarn("migrate-settings", error));
   } catch (error) {
     hwgcWarn("startup", error);
   }
