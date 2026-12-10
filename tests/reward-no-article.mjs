@@ -77,6 +77,9 @@ const read = () =>
     const modes = root?.querySelector("[data-rw='modes']");
     return {
       summary: root?.querySelector("[data-rw='summary']")?.innerText || "",
+      summaryHidden: root?.querySelector("[data-rw='summary']")?.hidden ?? null,
+      idle: root?.querySelector(".hwgc-rw-idle")?.innerText || "",
+      idleImage: root?.querySelector(".hwgc-rw-idle img")?.getAttribute("src") || "",
       controlsHidden: controls ? controls.hidden : null,
       controlsDisplay: controls ? getComputedStyle(controls).display : null,
       modesHidden: modes ? modes.hidden : null,
@@ -89,7 +92,9 @@ const read = () =>
 await openReward("https://wiki.hoyolab.com/pc/genshin/home?lang=ru-ru");
 const home = await read();
 console.log("NO ARTICLE", JSON.stringify(home));
-assert.match(home.summary, /Статья не открыта/, `нет сообщения «статья не открыта»: ${home.summary}`);
+assert.equal(home.idle.trim(), "Статья не открыта", `нет сообщения «статья не открыта»: ${home.idle}`);
+assert.match(home.idleImage, /^https:\/\/wiki\.hoyolab\.com\/_nuxt\/img\/mimo-sleep\./, "картинка берётся с вики");
+assert.equal(home.summaryHidden, true, "пустая сводка видна без статьи");
 assert.equal(home.controlsHidden, true, "панель инструментов видна без статьи");
 assert.equal(home.controlsDisplay, "none", "панель инструментов не скрыта без статьи");
 assert.equal(home.modesHidden, true, "переключатель режимов виден без статьи");
@@ -104,6 +109,8 @@ const spa = await read();
 console.log("SPA NAVIGATION", JSON.stringify(spa));
 assert.equal(spa.panelHidden, false, "панель закрылась при открытии статьи");
 assert.equal(spa.controlsHidden, false, "панель инструментов не появилась после SPA-перехода");
+assert.equal(spa.summaryHidden, false, "сводка не появилась после SPA-перехода");
+assert.equal(spa.idle, "", "экран «статья не открыта» остался у статьи");
 
 await openReward(`https://wiki.hoyolab.com/pc/genshin/entry/${entryId}?lang=ru-ru`);
 const article = await read();

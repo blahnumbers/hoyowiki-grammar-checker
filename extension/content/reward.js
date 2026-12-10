@@ -115,6 +115,7 @@
   // (owner, 2026-12-05).
   // ------------------------------------------------------------------ //
 
+  const IDLE_IMAGE = "https://wiki.hoyolab.com/_nuxt/img/mimo-sleep.b230350.png";
   const SECTION_CHOICES_KEY = "hwgcSectionChoices";
   const SECTION_CHOICE_NONE = "none";
 
@@ -1375,6 +1376,10 @@
       .hwgc-rw-banner { margin:0 12px 8px; padding:8px 10px; border-radius:8px; color:#c3d1ff; background:rgba(125,147,245,.12); border:1px solid rgba(125,147,245,.26); font-size:12px; }
       .hwgc-rw-banner .hwgc-rw-warning-danger { margin:3px -3px; padding:6px 8px; border-radius:7px; color:#ffdede; background:rgba(232,72,72,.28); border:1px solid rgba(255,96,96,.62); }
       .hwgc-rw-banner[hidden] { display:none; }
+      .hwgc-rw-summary[hidden] { display:none; }
+      .hwgc-rw-list:has(> .hwgc-rw-idle) { display:flex; flex-direction:column; }
+      .hwgc-rw-idle { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:16px; min-height:240px; padding:24px 12px; text-align:center; font-size:20px; font-weight:600; color:#c9d3e6; }
+      .hwgc-rw-idle img { width:160px; max-width:60%; height:auto; }
       .hwgc-rw-banner .hwgc-rw-section-flags { margin:3px -3px; padding:6px 8px; border-radius:7px; color:#ffe7b0; background:rgba(232,170,50,.18); border:1px solid rgba(240,180,60,.5); }
       .hwgc-rw-section-flag { display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; margin-top:6px; }
       .hwgc-rw-section-flag span { flex:1 1 140px; color:#fff3d6; }
@@ -2029,7 +2034,7 @@
   function setArticleChrome(visible) {
     const host = state.host;
     if (!host) return;
-    for (const selector of ["[data-rw='controls']", "[data-rw='modes']"]) {
+    for (const selector of ["[data-rw='controls']", "[data-rw='modes']", "[data-rw='summary']"]) {
       const element = host.querySelector(selector);
       if (element) element.hidden = !visible;
     }
@@ -2041,12 +2046,15 @@
       setArticleChrome(false);
       const summary = state.host.querySelector("[data-rw='summary']");
       const list = state.host.querySelector("[data-rw='list']");
-      if (summary) {
-        summary.innerHTML = `<div class="hwgc-rw-note">${escapeHtml(
-          t("empty.noArticle", "Статья не открыта. Откройте статью HoYoWiki.")
-        )}</div>`;
+      if (summary) summary.innerHTML = "";
+      // The picture is the wiki's own, shown from the wiki rather than
+      // bundled: it is not ours to ship.  If the wiki renames it, the empty
+      // alt leaves just the text.
+      if (list) {
+        list.innerHTML = `<div class="hwgc-rw-idle"><img src="${IDLE_IMAGE}" alt=""><div>${escapeHtml(
+          t("mode.noArticle", "Статья не открыта")
+        )}</div></div>`;
       }
-      if (list) list.innerHTML = "";
       return;
     }
     setArticleChrome(true);
@@ -2693,6 +2701,14 @@
       state.lastPageKey = pageKey;
       resetQuantities();
       loadTranslationFlags(entryIdFromUrl());
+    }
+    // Nothing to load without an article: draw the idle screen at once.  The
+    // side panel asks right after a reload (a language switch) and takes what
+    // it gets within 1.5 s; loading the rules first left it blank.
+    if (!entryIdFromUrl() && !auditIdFromUrl()) {
+      state.audit = null;
+      render();
+      return;
     }
     if (!state.data) {
       state.host.querySelector("[data-rw='list']").innerHTML =
