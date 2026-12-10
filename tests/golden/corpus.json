@@ -1,1073 +1,604 @@
 {
- "about": "Real HoYoWiki articles replayed offline by tests/golden-corpus.mjs. Snapshots record current output; 'review' records what was checked against the rules (Rewards 2.2 + owner decisions in docs/scoring-notes.md). 'knownWrong' rows are expected to change when the rule is fixed; update the snapshot in the same commit as the fix.",
  "entries": [
   {
    "id": "7742",
    "lang": "ru-ru",
-   "category": "Travelers' Tales",
-   "review": {
-    "status": "unreviewed"
-   }
+   "category": "Travelers' Tales"
   },
   {
    "id": "7193",
    "lang": "en-us",
-   "category": "Teyvat's Resources",
-   "review": {
-    "status": "partial",
-    "notes": "Anomalous entry: two Crafting tables in Properties. Each is paid separately at the Cooking/Alchemy/Forging rate 50/40 (confirmed by owner)."
-   }
+   "category": "Teyvat's Resources"
   },
   {
    "id": "7193",
    "lang": "it-it",
-   "category": "Teyvat's Resources",
-   "review": {
-    "status": "partial",
-    "notes": "Italian version of 7193, scored on its own content: it has one crafting table (EN has two), so 170/110 vs EN 220/150."
-   }
+   "category": "Teyvat's Resources"
   },
   {
    "id": "2034",
    "lang": "en-us",
-   "category": "Weapons",
-   "review": {
-    "status": "partial",
-    "notes": "Story (pushed) 60/60 is correct: '-' localization means same as original. Forging 50/40 (owner decision, same as crafting tables)."
-   }
+   "category": "Weapons"
   },
   {
    "id": "2331",
    "lang": "en-us",
-   "category": "Books",
-   "review": {
-    "status": "reviewed",
-    "notes": "Text 60/60 ('-' localization = same)."
-   }
+   "category": "Books"
   },
   {
    "id": "3197",
    "lang": "en-us",
-   "category": "Character Cards",
-   "review": {
-    "status": "unreviewed",
-    "notes": "Skills: 9 x 15 = 135 shown as 140 because the code rounds TCG skill totals up to a full ten. Not stated in the sheet; needs owner confirmation."
-   }
+   "category": "Character Cards"
   },
   {
    "id": "9348",
    "lang": "ru-ru",
-   "category": "Teyvat's Resources",
-   "review": {
-    "status": "unreviewed"
-   }
+   "category": "Teyvat's Resources"
   },
   {
    "id": "4239",
    "lang": "en-us",
-   "category": "Teyvat's Resources",
-   "review": {
-    "status": "unreviewed"
-   }
+   "category": "Teyvat's Resources"
   },
   {
    "id": "7020",
    "lang": "en-us",
-   "category": "Offering System",
-   "review": {
-    "status": "partial",
-    "notes": "Properties by size tier: 100/150/200 for 5-10/10-15/15+ levels, localization 70/100/140 (owner, 2026-12-05). This entry is tier 1: 100/70."
-   }
+   "category": "Offering System"
   },
   {
    "id": "8845",
    "lang": "en-us",
-   "category": "World Quests",
-   "review": {
-    "status": "unreviewed",
-    "notes": "Quest objectives is a 10–50 range (the old test read it as 1050). No Dialogue section, so no check-list dialogue reward (owner, 2026-12-07: the check list applies only when the section exists; was 290)."
-   }
+   "category": "World Quests"
   },
   {
    "id": "10548",
    "lang": "en-us",
-   "category": "Wildlife",
-   "review": {
-    "status": "unreviewed"
-   }
+   "category": "Wildlife"
   },
   {
    "id": "11990",
    "lang": "ru-ru",
-   "category": "Domain",
-   "review": {
-    "status": "partial",
-    "notes": "Domain of Forgery (type id 4391). Expected amounts: docs/scoring-notes.md#domains. Trials 150/80 checked."
-   }
+   "category": "Domain"
   },
   {
    "id": "11982",
    "lang": "ru-ru",
-   "category": "Domain",
-   "review": {
-    "status": "partial",
-    "notes": "Domain of Mastery (4389). Expected amounts: docs/scoring-notes.md#domains. Trials 150/80 checked."
-   }
+   "category": "Domain"
   },
   {
    "id": "11974",
    "lang": "ru-ru",
-   "category": "Domain",
-   "review": {
-    "status": "partial",
-    "notes": "Domain of Blessing (4390). Expected amounts: docs/scoring-notes.md#domains. Trials 80/40 checked."
-   }
+   "category": "Domain"
   },
   {
    "id": "11952",
    "lang": "ru-ru",
-   "category": "Domain",
-   "review": {
-    "status": "partial",
-    "notes": "Trounce Domain (4392). Expected amounts: docs/scoring-notes.md#domains. Trials 80/40 checked."
-   }
+   "category": "Domain"
   },
   {
    "id": "11917",
    "lang": "ru-ru",
-   "category": "Domain",
-   "review": {
-    "status": "unreviewed",
-    "notes": "Special Domain (4394). 'Related Domains' (Связанные подземелья) has no domain rate: base edit reward 10/10 (owner, 2026-12-05). Expected amounts: docs/scoring-notes.md#domains."
-   }
+   "category": "Domain"
   },
   {
    "id": "11885",
    "lang": "ru-ru",
-   "category": "Domain",
-   "review": {
-    "status": "unreviewed",
-    "notes": "Quest Domain (4393). Expected amounts: docs/scoring-notes.md#domains."
-   }
+   "category": "Domain"
   },
   {
    "id": "11163",
    "lang": "ru-ru",
-   "category": "Character Archive",
-   "review": {
-    "status": "partial",
-    "notes": "Relationship 40/20 each and Voice-Over 100 checked against Rewards 2.2 + owner decisions (2026-12-04). Recommendations: 2 full sets, 2 combos (2+2 = 50/30), talent overview and teams now counted."
-   }
+   "category": "Character Archive"
   },
   {
    "id": "10809",
    "lang": "ru-ru",
-   "category": "NPC Archive",
-   "review": {
-    "status": "unreviewed"
-   }
+   "category": "NPC Archive"
   },
   {
    "id": "11670",
    "lang": "ru-ru",
-   "category": "Definitions",
-   "review": {
-    "status": "unreviewed"
-   }
+   "category": "Definitions"
   },
   {
    "id": "3797",
    "lang": "ru-ru",
-   "category": "Nations",
-   "review": {
-    "status": "unreviewed"
-   }
+   "category": "Nations"
   },
   {
    "id": "4599",
    "lang": "ru-ru",
-   "category": "Affiliations",
-   "review": {
-    "status": "unreviewed"
-   }
+   "category": "Affiliations"
   },
   {
    "id": "11223",
    "lang": "ru-ru",
-   "category": "Artifacts",
-   "review": {
-    "status": "unreviewed"
-   }
+   "category": "Artifacts"
   },
   {
    "id": "13732",
    "lang": "ru-ru",
-   "category": "Enemies and Monsters",
-   "review": {
-    "status": "unreviewed"
-   }
+   "category": "Enemies and Monsters"
   },
   {
    "id": "13728",
    "lang": "ru-ru",
-   "category": "Action Cards",
-   "review": {
-    "status": "unreviewed"
-   }
+   "category": "Action Cards"
   },
   {
    "id": "7786",
    "lang": "ru-ru",
-   "category": "Tutorial",
-   "review": {
-    "status": "unreviewed"
-   }
+   "category": "Tutorial"
   },
   {
    "id": "13627",
    "lang": "ru-ru",
-   "category": "Firearm",
-   "review": {
-    "status": "partial",
-    "notes": "Firearm Customization 50/40, Gallery 10/image, Attributes and Icons 10/10; Additional Information has no Firearm rate."
-   }
+   "category": "Firearm"
   },
   {
    "id": "11607",
    "lang": "ru-ru",
-   "category": "Firearm",
-   "review": {
-    "status": "partial",
-    "notes": "Firearm Customization 50/40, Gallery 10/image, Attributes and Icons 10/10; Additional Information has no Firearm rate. Gallery and Customization are empty on this page."
-   }
+   "category": "Firearm"
   },
   {
    "id": "13626",
    "lang": "ru-ru",
-   "category": "Firearm",
-   "review": {
-    "status": "partial",
-    "notes": "Firearm Customization 50/40, Gallery 10/image, Attributes and Icons 10/10; Additional Information has no Firearm rate."
-   }
+   "category": "Firearm"
   },
   {
    "id": "11602",
    "lang": "ru-ru",
-   "category": "Firearm",
-   "review": {
-    "status": "partial",
-    "notes": "Firearm Customization 50/40, Gallery 10/image, Attributes and Icons 10/10; Additional Information has no Firearm rate."
-   }
+   "category": "Firearm"
   },
   {
    "id": "11970",
    "lang": "ru-ru",
-   "category": "Domain",
-   "review": {
-    "status": "partial",
-    "notes": "Additional Information: each entry (free-form title, e.g. trial features) is 10/10; 3 entries = 30 (owner, 2026-12-05)."
-   }
+   "category": "Domain"
   },
   {
    "id": "11827",
    "lang": "ru-ru",
-   "category": "Character Archive",
-   "review": {
-    "status": "partial",
-    "notes": "Artifact recommendations: 3 full sets (150/120) and one 2+2 suggestion (50/30), confirmed by owner."
-   }
+   "category": "Character Archive"
   },
   {
    "id": "2850",
    "lang": "ru-ru",
-   "category": "Character Archive",
-   "review": {
-    "status": "partial",
-    "notes": "Four 2+2 suggestions in one table = 100/70, confirmed by owner. Weapons are paid once each even when listed for two roles (16 listed, 11 unique), confirmed by owner."
-   }
+   "category": "Character Archive"
   },
   {
    "id": "2850",
    "lang": "en-us",
-   "category": "Character Archive",
-   "review": {
-    "status": "partial",
-    "notes": "One 2-piece/2-piece table = one 2+2 suggestion (50/30), confirmed by owner. Lore: 24 relationship blocks (gold headings like \"About Cyno: Jokes\") = 960/480, paid since 2026-12-05 (were missed by the text pattern). Quest descriptions 7 (World Quests/None, Other References and bulletin boards are not quests)."
-   }
+   "category": "Character Archive"
   },
   {
    "id": "11775",
    "lang": "ru-ru",
-   "category": "Teyvat's Resources",
-   "review": {
-    "status": "reviewed",
-    "notes": "Tagged Awakening Material (4207): its event table is 50/40 (owner, 2026-12-05)."
-   }
+   "category": "Teyvat's Resources"
   },
   {
    "id": "11774",
    "lang": "ru-ru",
-   "category": "Event",
-   "review": {
-    "status": "reviewed",
-    "notes": "Tagged Event EXP (4229): 100/70 per event (owner, 2026-12-05)."
-   }
+   "category": "Event"
   },
   {
    "id": "1915",
    "lang": "ru-ru",
-   "category": "Teyvat's Resources",
-   "review": {
-    "status": "reviewed",
-    "notes": "Tagged Cooking Ingredient (4217): 20 cooking tables pay 10 x 20/2 = 100, localization 10 x 20/3 rounded up = 70 (owner, 2026-12-05). Purchases 10/5 per row (owner confirmed the code rates). RU 'Заготовка' (Processing: butter from milk) has no rule and is flagged as unrecognised: open question to the owner."
-   }
+   "category": "Teyvat's Resources"
   },
   {
    "id": "1915",
    "lang": "en-us",
-   "category": "Teyvat's Resources",
-   "review": {
-    "status": "reviewed",
-    "notes": "English page has no Properties content yet: only Icons and Attributes."
-   }
+   "category": "Teyvat's Resources"
   },
   {
    "id": "7309",
    "lang": "ru-ru",
-   "category": "Teyvat's Resources",
-   "review": {
-    "status": "reviewed",
-    "notes": "Special Currency (4226): Performance Rewards (7 rows) and Treasure of Myriad Melodies (22 rows) at 10/10 per row (owner, 2026-12-05; applies to all of Properties in every Special Currency article). Scored on the English section structure."
-   }
+   "category": "Teyvat's Resources"
   },
   {
    "id": "7309",
    "lang": "en-us",
-   "category": "Teyvat's Resources",
-   "review": {
-    "status": "reviewed",
-    "notes": "Special Currency (4226): Performance Rewards (7 rows) and Treasure of Myriad Melodies (22 rows) at 10/10 per row (owner, 2026-12-05; applies to all of Properties in every Special Currency article). 'Source' and 'Utility' are title-only tables: nothing to pay."
-   }
+   "category": "Teyvat's Resources"
   },
   {
    "id": "6279",
    "lang": "ru-ru",
-   "category": "Teyvat's Resources",
-   "review": {
-    "status": "reviewed",
-    "notes": "Special Currency (4226): everything in Properties pays 10/10 per data row (owner, 2026-12-05). Key of Echoes: Properties 19 rows x 10/10."
-   }
+   "category": "Teyvat's Resources"
   },
   {
    "id": "5837",
    "lang": "ru-ru",
-   "category": "Teyvat's Resources",
-   "review": {
-    "status": "reviewed",
-    "notes": "Special Currency (4226): everything in Properties pays 10/10 per data row (owner, 2026-12-05). Toy Medal: Properties rows x 10/10."
-   }
+   "category": "Teyvat's Resources"
   },
   {
    "id": "5836",
    "lang": "ru-ru",
-   "category": "Teyvat's Resources",
-   "review": {
-    "status": "reviewed",
-    "notes": "Special Currency (4226): everything in Properties pays 10/10 per data row (owner, 2026-12-05). Fantasia Flowers (RU only): Properties rows x 10/10."
-   }
+   "category": "Teyvat's Resources"
   },
   {
    "id": "3678",
    "lang": "ru-ru",
-   "category": "Teyvat's Resources",
-   "review": {
-    "status": "reviewed",
-    "notes": "Special Currency (4226): everything in Properties pays 10/10 per data row (owner, 2026-12-05). Realm Currency: the Properties module (id 41) is titled 'Сокровищница' in RU; 8 rows x 10/10."
-   }
+   "category": "Teyvat's Resources"
   },
   {
    "id": "3485",
    "lang": "ru-ru",
-   "category": "Teyvat's Resources",
-   "review": {
-    "status": "partial",
-    "notes": "Special Currency (4226): Properties 10/10 per data row, except Other Sources at 10/10 per cell (EN: 26 cells = 260; owner, 2026-12-05). RU titles its ways-to-obtain grid 'Способы получения Камней Истока', read as Ways to Obtain and paid per row (14 rows = 140): open question to the owner."
-   }
+   "category": "Teyvat's Resources"
   },
   {
    "id": "336",
    "lang": "ru-ru",
-   "category": "Teyvat's Resources",
-   "review": {
-    "status": "reviewed",
-    "notes": "Special Currency (4226): everything in Properties pays 10/10 per data row (owner, 2026-12-05). Genesis Crystal: Character Outfits 21 rows, Gift Shop 13, Exchange 1, all 10/10."
-   }
+   "category": "Teyvat's Resources"
   },
   {
    "id": "9121",
    "lang": "ru-ru",
-   "category": "Character Archive",
-   "review": {
-    "status": "unreviewed",
-    "notes": "Large character article (owner's pick, 2026-12-05)."
-   }
+   "category": "Character Archive"
   },
   {
    "id": "9121",
    "lang": "en-us",
-   "category": "Character Archive",
-   "review": {
-    "status": "unreviewed",
-    "notes": "Large character article (owner's pick, 2026-12-05)."
-   }
+   "category": "Character Archive"
   },
   {
    "id": "10622",
    "lang": "ru-ru",
-   "category": "Character Archive",
-   "review": {
-    "status": "unreviewed",
-    "notes": "Large character article (owner's pick, 2026-12-05)."
-   }
+   "category": "Character Archive"
   },
   {
    "id": "10622",
    "lang": "en-us",
-   "category": "Character Archive",
-   "review": {
-    "status": "unreviewed",
-    "notes": "Large character article (owner's pick, 2026-12-05)."
-   }
+   "category": "Character Archive"
   },
   {
    "id": "10920",
    "lang": "ru-ru",
-   "category": "Character Archive",
-   "review": {
-    "status": "unreviewed",
-    "notes": "Large character article (owner's pick, 2026-12-05)."
-   }
+   "category": "Character Archive"
   },
   {
    "id": "10920",
    "lang": "en-us",
-   "category": "Character Archive",
-   "review": {
-    "status": "unreviewed",
-    "notes": "Large character article (owner's pick, 2026-12-05)."
-   }
+   "category": "Character Archive"
   },
   {
    "id": "11162",
    "lang": "ru-ru",
-   "category": "Character Archive",
-   "review": {
-    "status": "unreviewed",
-    "notes": "Large character article (owner's pick, 2026-12-05)."
-   }
+   "category": "Character Archive"
   },
   {
    "id": "11162",
    "lang": "en-us",
-   "category": "Character Archive",
-   "review": {
-    "status": "unreviewed",
-    "notes": "Large character article (owner's pick, 2026-12-05)."
-   }
+   "category": "Character Archive"
   },
   {
    "id": "11163",
    "lang": "en-us",
-   "category": "Character Archive",
-   "review": {
-    "status": "unreviewed",
-    "notes": "Large character article (owner's pick, 2026-12-05)."
-   }
+   "category": "Character Archive"
   },
   {
    "id": "10920",
    "lang": "vi-vn",
-   "category": "Character Archive",
-   "review": {
-    "status": "unreviewed",
-    "notes": "Relationship blocks in another language's format (owner's pick, 2026-12-05). Lore \"Câu Chuyện\" (free-form, id 34): 19 relationship blocks, no headings. Recommendations id 35. Teams 0 (no team examples heading). Teams: 2 rows (4 cards + explanation)."
-   }
+   "category": "Character Archive"
   },
   {
    "id": "10920",
    "lang": "it-it",
-   "category": "Character Archive",
-   "review": {
-    "status": "unreviewed",
-    "notes": "Relationship blocks in another language's format (owner's pick, 2026-12-05). Lore \"Storia\": relationships 3 + 16 (Harbingers heading) = 19; Archon Quests gold labels not paid. Teams 0. Teams: 3 rows of 4 cards under \"Team consigliati\" (label rows not counted). \"Gli Undici Messaggeri dei Fatui\" is flagged (picker): the Harbingers' 16 relationships pay once picked. Quests: 4 blocks."
-   }
+   "category": "Character Archive"
   },
   {
    "id": "10920",
    "lang": "fr-fr",
-   "category": "Character Archive",
-   "review": {
-    "status": "unreviewed",
-    "notes": "Relationship blocks in another language's format (owner's pick, 2026-12-05). Module \"Relations\": 16 relationship blocks (\"Sandrone :\"), no headings."
-   }
+   "category": "Character Archive"
   },
   {
    "id": "10842",
    "lang": "it-it",
-   "category": "Archon Quests",
-   "review": {
-    "status": "unreviewed",
-    "notes": "Archon Quest article; it and en score alike (owner checked 1700-1740 / 1680-1720, 2026-12-05)."
-   }
+   "category": "Archon Quests"
   },
   {
    "id": "10842",
    "lang": "en-us",
-   "category": "Archon Quests",
-   "review": {
-    "status": "unreviewed",
-    "notes": "Archon Quest article; it and en score alike (owner checked 1700-1740 / 1680-1720, 2026-12-05)."
-   }
+   "category": "Archon Quests"
   },
   {
    "id": "9122",
    "lang": "es-es",
-   "category": "Character Archive",
-   "review": {
-    "status": "unreviewed",
-    "notes": "Team recommendation blocks in es/pt (owner's pick, 2026-12-05). Recommendations as one big table with a label column: 10 weapons, 2 sets, 2 2+2; teammates by element unpaid (pending). Relaciones: 3 blocks. Teammates block (Compañeros de equipo) 100/70."
-   }
+   "category": "Character Archive"
   },
   {
    "id": "9122",
    "lang": "pt-pt",
-   "category": "Character Archive",
-   "review": {
-    "status": "unreviewed",
-    "notes": "Team recommendation blocks in es/pt (owner's pick, 2026-12-05). Teams: 4 paragraphs of 4 cards in one row = 4. Module 34 \"Visão Geral do Personagem\" (kit overview) pays base 10: Talent Overview? pending. Talent Overview module (owner)."
-   }
+   "category": "Character Archive"
   },
   {
    "id": "9122",
    "lang": "ru-ru",
-   "category": "Character Archive",
-   "review": {
-    "status": "unreviewed",
-    "notes": "Team recommendation blocks in es/pt (owner's pick, 2026-12-05)."
-   }
+   "category": "Character Archive"
   },
   {
    "id": "9122",
    "lang": "en-us",
-   "category": "Character Archive",
-   "review": {
-    "status": "unreviewed",
-    "notes": "Team recommendation blocks in es/pt (owner's pick, 2026-12-05)."
-   }
+   "category": "Character Archive"
   },
   {
    "id": "4022",
    "lang": "it-it",
-   "category": "Character Archive",
-   "review": {
-    "status": "unreviewed",
-    "notes": "Lore quest blocks: a block with a single quest card (owner's pick, 2026-12-05). Quests: Acts III/IV (summary) and V (summary) = 2 blocks; Act IV has no summary. Owner: 4022 has one card in its second block."
-   }
+   "category": "Character Archive"
   },
   {
    "id": "4022",
    "lang": "en-us",
-   "category": "Character Archive",
-   "review": {
-    "status": "unreviewed",
-    "notes": "Lore quest blocks (owner's pick, 2026-12-05)."
-   }
+   "category": "Character Archive"
   },
   {
    "id": "4022",
    "lang": "ru-ru",
-   "category": "Character Archive",
-   "review": {
-    "status": "unreviewed",
-    "notes": "Lore quest blocks (owner's pick, 2026-12-05). Quests: one per chapter heading (3) + legends (2) = 5. Teammates block 100/70."
-   }
+   "category": "Character Archive"
   },
   {
    "id": "2850",
    "lang": "it-it",
-   "category": "Character Archive",
-   "review": {
-    "status": "unreviewed",
-    "notes": "Lore quest section in a different format (owner's pick, 2026-12-05). Quests with sub-headings like en: Missioni storia 2 + Archon 4 + Eventi 1 = 7. Gold \"Personaggi:\" labels are not relationships (22)."
-   }
+   "category": "Character Archive"
   },
   {
    "id": "8939",
    "lang": "ru-ru",
-   "category": "Nations",
-   "review": {
-    "status": "unreviewed",
-    "notes": "Geography / lore article (owner's pick, 2026-12-05)."
-   }
+   "category": "Nations"
   },
   {
    "id": "8939",
    "lang": "en-us",
-   "category": "Nations",
-   "review": {
-    "status": "unreviewed",
-    "notes": "Geography / lore article (owner's pick, 2026-12-05)."
-   }
+   "category": "Nations"
   },
   {
    "id": "9355",
    "lang": "ru-ru",
-   "category": "Nations",
-   "review": {
-    "status": "unreviewed",
-    "notes": "Geography / lore article (owner's pick, 2026-12-05)."
-   }
+   "category": "Nations"
   },
   {
    "id": "9355",
    "lang": "en-us",
-   "category": "Nations",
-   "review": {
-    "status": "unreviewed",
-    "notes": "Geography / lore article (owner's pick, 2026-12-05)."
-   }
+   "category": "Nations"
   },
   {
    "id": "4812",
    "lang": "ru-ru",
-   "category": "Nations",
-   "review": {
-    "status": "unreviewed",
-    "notes": "Geography / lore article (owner's pick, 2026-12-05)."
-   }
+   "category": "Nations"
   },
   {
    "id": "4812",
    "lang": "en-us",
-   "category": "Nations",
-   "review": {
-    "status": "unreviewed",
-    "notes": "Geography / lore article (owner's pick, 2026-12-05)."
-   }
+   "category": "Nations"
   },
   {
    "id": "8937",
    "lang": "ru-ru",
-   "category": "Affiliations",
-   "review": {
-    "status": "unreviewed",
-    "notes": "Geography / lore article (owner's pick, 2026-12-05)."
-   }
+   "category": "Affiliations"
   },
   {
    "id": "8937",
    "lang": "en-us",
-   "category": "Affiliations",
-   "review": {
-    "status": "unreviewed",
-    "notes": "Geography / lore article (owner's pick, 2026-12-05)."
-   }
+   "category": "Affiliations"
   },
   {
    "id": "7622",
    "lang": "ru-ru",
-   "category": "Affiliations",
-   "review": {
-    "status": "unreviewed",
-    "notes": "Geography / lore article (owner's pick, 2026-12-05)."
-   }
+   "category": "Affiliations"
   },
   {
    "id": "7622",
    "lang": "en-us",
-   "category": "Affiliations",
-   "review": {
-    "status": "unreviewed",
-    "notes": "Geography / lore article (owner's pick, 2026-12-05)."
-   }
+   "category": "Affiliations"
   },
   {
    "id": "6998",
    "lang": "ru-ru",
-   "category": "Affiliations",
-   "review": {
-    "status": "unreviewed",
-    "notes": "Geography / lore article (owner's pick, 2026-12-05)."
-   }
+   "category": "Affiliations"
   },
   {
    "id": "6998",
    "lang": "en-us",
-   "category": "Affiliations",
-   "review": {
-    "status": "unreviewed",
-    "notes": "Geography / lore article (owner's pick, 2026-12-05)."
-   }
+   "category": "Affiliations"
   },
   {
    "id": "5222",
    "lang": "ru-ru",
-   "category": "Affiliations",
-   "review": {
-    "status": "unreviewed",
-    "notes": "Geography / lore article (owner's pick, 2026-12-05)."
-   }
+   "category": "Affiliations"
   },
   {
    "id": "5222",
    "lang": "en-us",
-   "category": "Affiliations",
-   "review": {
-    "status": "unreviewed",
-    "notes": "Geography / lore article (owner's pick, 2026-12-05)."
-   }
+   "category": "Affiliations"
   },
   {
    "id": "7075",
    "lang": "ru-ru",
-   "category": "Affiliations",
-   "review": {
-    "status": "unreviewed",
-    "notes": "Geography / lore article (owner's pick, 2026-12-05)."
-   }
+   "category": "Affiliations"
   },
   {
    "id": "7075",
    "lang": "en-us",
-   "category": "Affiliations",
-   "review": {
-    "status": "unreviewed",
-    "notes": "Geography / lore article (owner's pick, 2026-12-05)."
-   }
+   "category": "Affiliations"
   },
   {
    "id": "6402",
    "lang": "ru-ru",
-   "category": "Archon Quests",
-   "review": {
-    "status": "partial",
-    "notes": "Wanderer's Trail: in the check list with dialogue 60, but the article has no Dialogue section, so no dialogue reward (owner, 2026-12-07)."
-   }
+   "category": "Archon Quests"
   },
   {
    "id": "11661",
    "lang": "ru-ru",
-   "category": "Character Archive",
-   "review": {
-    "status": "partial",
-    "notes": "Both team kinds: the fixed Teammate Recommendations and per-team examples; they add up (owner, 2026-12-08)."
-   }
+   "category": "Character Archive"
   },
   {
    "id": "11609",
    "lang": "ru-ru",
-   "category": "Character Archive",
-   "review": {
-    "status": "partial",
-    "notes": "Several fixed Teammate Recommendations blocks (one per role): paid once; per-team examples still add up (owner, 2026-12-08)."
-   }
+   "category": "Character Archive"
   },
   {
    "id": "8854",
    "lang": "ru-ru",
-   "category": "Quests",
-   "review": {
-    "status": "partial",
-    "notes": "Walkthrough 50 / 40 per step (table row); Quest objectives 10 per objective (<ol> items), capped at 50 (owner, 2026-12-08)."
-   }
+   "category": "Quests"
   },
   {
    "id": "10021",
    "lang": "ru-ru",
-   "category": "Travelers' Tales",
-   "review": {
-    "status": "unreviewed",
-    "notes": "Owner's example for a code-only rate (docs/code-only-rates.md D), 2026-12-08: Travelers' Tales."
-   }
+   "category": "Travelers' Tales"
   },
   {
    "id": "11804",
    "lang": "ru-ru",
-   "category": "Travelers' Tales",
-   "review": {
-    "status": "unreviewed",
-    "notes": "Owner's example for a code-only rate (docs/code-only-rates.md D), 2026-12-08: Travelers' Tales."
-   }
+   "category": "Travelers' Tales"
   },
   {
    "id": "11804",
    "lang": "vi-vn",
-   "category": "Travelers' Tales",
-   "review": {
-    "status": "unreviewed",
-    "notes": "Owner's example for a code-only rate (docs/code-only-rates.md D), 2026-12-08: Travelers' Tales."
-   }
+   "category": "Travelers' Tales"
   },
   {
    "id": "7742",
    "lang": "en-us",
-   "category": "Travelers' Tales",
-   "review": {
-    "status": "unreviewed",
-    "notes": "Owner's example for a code-only rate (docs/code-only-rates.md D), 2026-12-08: Travelers' Tales."
-   }
+   "category": "Travelers' Tales"
   },
   {
    "id": "7742",
    "lang": "it-it",
-   "category": "Travelers' Tales",
-   "review": {
-    "status": "unreviewed",
-    "notes": "Owner's example for a code-only rate (docs/code-only-rates.md D), 2026-12-08: Travelers' Tales."
-   }
+   "category": "Travelers' Tales"
   },
   {
    "id": "7742",
    "lang": "vi-vn",
-   "category": "Travelers' Tales",
-   "review": {
-    "status": "unreviewed",
-    "notes": "Owner's example for a code-only rate (docs/code-only-rates.md D), 2026-12-08: Travelers' Tales."
-   }
+   "category": "Travelers' Tales"
   },
   {
    "id": "10447",
    "lang": "en-us",
-   "category": "Card Box",
-   "review": {
-    "status": "unreviewed",
-    "notes": "Owner's example for a code-only rate (docs/code-only-rates.md D), 2026-12-08: Card Box."
-   }
+   "category": "Card Box"
   },
   {
    "id": "10447",
    "lang": "ru-ru",
-   "category": "Card Box",
-   "review": {
-    "status": "unreviewed",
-    "notes": "Owner's example for a code-only rate (docs/code-only-rates.md D), 2026-12-08: Card Box."
-   }
+   "category": "Card Box"
   },
   {
    "id": "10448",
    "lang": "en-us",
-   "category": "Card Box",
-   "review": {
-    "status": "unreviewed",
-    "notes": "Owner's example for a code-only rate (docs/code-only-rates.md D), 2026-12-08: Card Box."
-   }
+   "category": "Card Box"
   },
   {
    "id": "10448",
    "lang": "ru-ru",
-   "category": "Card Box",
-   "review": {
-    "status": "unreviewed",
-    "notes": "Owner's example for a code-only rate (docs/code-only-rates.md D), 2026-12-08: Card Box."
-   }
+   "category": "Card Box"
   },
   {
    "id": "11224",
    "lang": "ru-ru",
-   "category": "Character Cards",
-   "review": {
-    "status": "unreviewed",
-    "notes": "Owner's example for a code-only rate (docs/code-only-rates.md D), 2026-12-08: Character Cards."
-   }
+   "category": "Character Cards"
   },
   {
    "id": "11224",
    "lang": "en-us",
-   "category": "Character Cards",
-   "review": {
-    "status": "unreviewed",
-    "notes": "Owner's example for a code-only rate (docs/code-only-rates.md D), 2026-12-08: Character Cards."
-   }
+   "category": "Character Cards"
   },
   {
    "id": "11224",
    "lang": "vi-vn",
-   "category": "Character Cards",
-   "review": {
-    "status": "unreviewed",
-    "notes": "Owner's example for a code-only rate (docs/code-only-rates.md D), 2026-12-08: Character Cards."
-   }
+   "category": "Character Cards"
   },
   {
    "id": "11224",
    "lang": "es-es",
-   "category": "Character Cards",
-   "review": {
-    "status": "unreviewed",
-    "notes": "Owner's example for a code-only rate (docs/code-only-rates.md D), 2026-12-08: Character Cards."
-   }
+   "category": "Character Cards"
   },
   {
    "id": "11224",
    "lang": "it-it",
-   "category": "Character Cards",
-   "review": {
-    "status": "unreviewed",
-    "notes": "Owner's example for a code-only rate (docs/code-only-rates.md D), 2026-12-08: Character Cards."
-   }
+   "category": "Character Cards"
   },
   {
    "id": "11214",
    "lang": "en-us",
-   "category": "Weapons",
-   "review": {
-    "status": "unreviewed",
-    "notes": "Owner's example for a code-only rate (docs/code-only-rates.md D), 2026-12-08: Weapons."
-   }
+   "category": "Weapons"
   },
   {
    "id": "11214",
    "lang": "it-it",
-   "category": "Weapons",
-   "review": {
-    "status": "unreviewed",
-    "notes": "Owner's example for a code-only rate (docs/code-only-rates.md D), 2026-12-08: Weapons."
-   }
+   "category": "Weapons"
   },
   {
    "id": "11214",
    "lang": "fr-fr",
-   "category": "Weapons",
-   "review": {
-    "status": "unreviewed",
-    "notes": "Owner's example for a code-only rate (docs/code-only-rates.md D), 2026-12-08: Weapons."
-   }
+   "category": "Weapons"
   },
   {
    "id": "11214",
    "lang": "pt-pt",
-   "category": "Weapons",
-   "review": {
-    "status": "unreviewed",
-    "notes": "Owner's example for a code-only rate (docs/code-only-rates.md D), 2026-12-08: Weapons."
-   }
+   "category": "Weapons"
   },
   {
    "id": "13740",
    "lang": "ru-ru",
-   "category": "Offering System",
-   "review": {
-    "status": "unreviewed",
-    "notes": "Owner's example for a code-only rate (docs/code-only-rates.md D), 2026-12-08: Offering System."
-   }
+   "category": "Offering System"
   },
   {
    "id": "7020",
    "lang": "ru-ru",
-   "category": "Offering System",
-   "review": {
-    "status": "unreviewed",
-    "notes": "Owner's example for a code-only rate (docs/code-only-rates.md D), 2026-12-08: Offering System."
-   }
+   "category": "Offering System"
   },
   {
    "id": "8830",
    "lang": "ru-ru",
-   "category": "Offering System",
-   "review": {
-    "status": "unreviewed",
-    "notes": "Owner's example for a code-only rate (docs/code-only-rates.md D), 2026-12-08: Offering System."
-   }
+   "category": "Offering System"
   },
   {
    "id": "4105",
    "lang": "ru-ru",
-   "category": "Wildlife",
-   "review": {
-    "status": "unreviewed",
-    "notes": "Owner's example for a code-only rate (docs/code-only-rates.md D), 2026-12-08: Wildlife."
-   }
+   "category": "Wildlife"
   },
   {
    "id": "4384",
    "lang": "ru-ru",
-   "category": "Wildlife",
-   "review": {
-    "status": "unreviewed",
-    "notes": "Owner's example for a code-only rate (docs/code-only-rates.md D), 2026-12-08: Wildlife."
-   }
+   "category": "Wildlife"
   },
   {
    "id": "13747",
    "lang": "ru-ru",
-   "category": "Enemies, Wildlife",
-   "review": {
-    "status": "unreviewed",
-    "notes": "Owner's example for a code-only rate (docs/code-only-rates.md D), 2026-12-08: Enemies, Wildlife."
-   }
+   "category": "Enemies, Wildlife"
   },
   {
    "id": "13730",
    "lang": "ru-ru",
-   "category": "Enemies, Wildlife",
-   "review": {
-    "status": "unreviewed",
-    "notes": "Owner's example for a code-only rate (docs/code-only-rates.md D), 2026-12-08: Enemies, Wildlife."
-   }
+   "category": "Enemies, Wildlife"
   },
   {
    "id": "2975",
    "lang": "ru-ru",
-   "category": "Enemies and Monsters",
-   "review": {
-    "status": "unreviewed",
-    "notes": "Owner's example for a code-only rate (docs/code-only-rates.md D), 2026-12-08: Enemies and Monsters."
-   }
+   "category": "Enemies and Monsters"
   },
   {
    "id": "6277",
    "lang": "ru-ru",
-   "category": "Wind Gliders",
-   "review": {
-    "status": "unreviewed",
-    "notes": "Owner's example for a code-only rate (docs/code-only-rates.md D), 2026-12-08: Wind Gliders."
-   }
+   "category": "Wind Gliders"
   },
   {
    "id": "8701",
    "lang": "ru-ru",
-   "category": "Wind Gliders",
-   "review": {
-    "status": "unreviewed",
-    "notes": "Owner's example for a code-only rate (docs/code-only-rates.md D), 2026-12-08: Wind Gliders."
-   }
+   "category": "Wind Gliders"
   },
   {
    "id": "7085",
    "lang": "en-us",
-   "category": "Affiliations",
-   "review": {
-    "status": "unreviewed",
-    "notes": "Example for a code-only rate (docs/code-only-rates.md D), 2026-12-08: the only EN Affiliations article with a Mentions section (EN dump)."
-   }
+   "category": "Affiliations"
   },
   {
    "id": "7021",
    "lang": "en-us",
-   "category": "Offering System",
-   "review": {
-    "status": "unreviewed",
-    "notes": "Example for a code-only rate (docs/code-only-rates.md D), 2026-12-08: Additional Capabilities (EN dump)."
-   }
+   "category": "Offering System"
   },
   {
    "id": "7428",
    "lang": "ru-ru",
-   "category": "Definitions",
-   "review": {
-    "status": "partial",
-    "notes": "Lore 700/700: a check-list value is fixed, localization included (owner, 2026-12-10; it was 700/410). Events 700/700 is the sheet's second row, \"Mikawa Flower Festival (5.4)\"."
-   }
+   "category": "Definitions"
   }
  ]
 }
