@@ -2254,7 +2254,7 @@
     if (!candidates.length) {
       warnings.push(
         menu
-          ? `${t("warn.noRates", "Для этой категории в правилах 2.2 нет ставок.")} (${menu})`
+          ? `${t("warn.noRates", "Для этой категории нет ставок.")} (${menu})`
           : t("warn.noCategory", "Категория статьи не определена — выберите её вручную.")
       );
     }

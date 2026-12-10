@@ -1622,7 +1622,7 @@
       body = `<div class="hwgc-rw-empty-row">${escapeHtml(
         t(
           "reward.noRule",
-          "Нет правила 2.2 для этого модуля. При необходимости добавьте баллы вручную."
+          "Для этого модуля нет правила."
         )
       )}</div>${hintPicker}`;
     }
@@ -2004,7 +2004,7 @@
       (!state.analysis || !(state.analysis.modules || []).length) &&
       state.lateRetryCount < 5;
     const emptyText = loadingModules
-      ? t("reward.loading", "Загружаю правила 2.2, чек-лист и данные статьи…")
+      ? t("reward.loading", "Загружаю правила, чек-лист и данные статьи…")
       : state.analysis && state.analysis.unavailable
         ? `${t("error.loadData", "Не удалось загрузить данные")}. ${t(
             "reward.noModules",
@@ -2697,7 +2697,7 @@
         `<div class="hwgc-rw-empty-row">${escapeHtml(
           t(
             "reward.loading",
-            "Загружаю правила 2.2, чек-лист и данные статьи…"
+            "Загружаю правила, чек-лист и данные статьи…"
           )
         )}</div>`;
       try {
