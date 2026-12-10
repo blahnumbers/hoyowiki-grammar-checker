@@ -5,7 +5,7 @@
 // - Loot 20 / 20; Animations 10 / 10 per GIF (the sheet rows; an empty
 //   localization column is the original amount).
 import assert from "node:assert/strict";
-import { asAttributes, nodeRoutes, panelRows } from "./helpers/node-article.mjs";
+import { nodeRoutes } from "./helpers/node-article.mjs";
 
 const custom = (id, name, html) => ({
   id,

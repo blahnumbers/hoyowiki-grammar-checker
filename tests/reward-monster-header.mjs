@@ -1,6 +1,4 @@
 import assert from "node:assert/strict";
-import os from "node:os";
-import path from "node:path";
 import { articleRead, asAttributes } from "./helpers/node-article.mjs";
 import { withPageModules, baseInfoData } from "./helpers/page-api.mjs";
 

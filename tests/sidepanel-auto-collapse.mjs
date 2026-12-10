@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import path from "node:path";
 import { launchExtension } from "./helpers/extension.mjs";
 
 const entryId = "900908";

@@ -11,7 +11,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { nodeContext, openEditor, panelRead, readReward, routeEditor, setModuleHtml } from "./helpers/node-editor.mjs";
+import { nodeContext, openEditor, panelRead, routeEditor, setModuleHtml } from "./helpers/node-editor.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const fixture = JSON.parse(fs.readFileSync(path.join(__dirname, "golden", "fixtures", "6998-ru-ru.json"), "utf8"));

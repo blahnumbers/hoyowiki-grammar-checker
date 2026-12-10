@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { asAttributes, nodeRoutes, panelRows } from "./helpers/node-article.mjs";
+import { nodeRoutes } from "./helpers/node-article.mjs";
 
 const auditId = "tutorialaudit1";
 const entryId = "900202";

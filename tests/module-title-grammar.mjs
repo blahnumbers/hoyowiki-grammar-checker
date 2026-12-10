@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import os from "node:os";
-import path from "node:path";
 import { launchExtension } from "./helpers/extension.mjs";
 import { routeLanguageTool } from "./helpers/languagetool.mjs";
 

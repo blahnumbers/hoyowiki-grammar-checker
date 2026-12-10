@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import os from "node:os";
-import { asAttributes, nodeRoutes, panelRows } from "./helpers/node-article.mjs";
+import { nodeRoutes } from "./helpers/node-article.mjs";
 
 const auditId = "testauditlorees";
 const entryId = "13889";

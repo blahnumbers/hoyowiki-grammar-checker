@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import os from "node:os";
-import path from "node:path";
 import { nodeRoutes, panelRows } from "./helpers/node-article.mjs";
 
 const separateEntry = "902101";

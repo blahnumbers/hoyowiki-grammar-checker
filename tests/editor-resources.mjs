@@ -1,7 +1,5 @@
 import assert from "node:assert/strict";
-import os from "node:os";
-import path from "node:path";
-import { nodeContext, openEditor, panelRead, readReward, routeEditor, setModuleHtml } from "./helpers/node-editor.mjs";
+import { nodeContext, openEditor, panelRead, routeEditor, setModuleHtml } from "./helpers/node-editor.mjs";
 
 const entryId = "900005";
 

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { nodeContext, openEditor, panelRead, readReward, routeEditor, setModuleHtml } from "./helpers/node-editor.mjs";
+import { nodeContext, openEditor, panelRead, routeEditor, setModuleHtml } from "./helpers/node-editor.mjs";
 
 const entryId = "6404"; // Archon Quest with dialogue = 120 in the check list.
 
