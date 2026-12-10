@@ -540,18 +540,8 @@
     return `<div class="hwgc-rw-warning${danger}">• ${escapeHtml(warning)}</div>`;
   }
 
-  function looksEnglishArticle(text) {
-    const sample = String(text || "");
-    const cyrillic = (sample.match(/[А-Яа-яЁё]/g) || []).length;
-    const latin = (sample.match(/[A-Za-z]/g) || []).length;
-    if (cyrillic >= 15 && cyrillic >= latin * 0.22) return false;
-    if (latin >= 40 && cyrillic < latin * 0.05) return true;
-    const lang = pageLang();
-    return /^en/i.test(lang) && !/^ru/i.test(lang);
-  }
-
   function quoteWarning(parts) {
-    if (!looksEnglishArticle(parts.map((part) => part.text).join("\n"))) return "";
+    if (!/^en(?:-|$)/i.test(pageLang())) return "";
     return HWGC_CORE.typographicQuoteWarning(parts);
   }
 
