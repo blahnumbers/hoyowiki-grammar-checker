@@ -1427,9 +1427,6 @@
         <div class="hwgc-rw-bar" data-rw="controls" hidden>
           <select class="hwgc-rw-select" data-rw="menu" title="${escapeHtml(t("reward.menu", "Категория статьи"))}"></select>
           <label class="hwgc-rw-toggle"><input type="checkbox" data-rw="loc"> ${escapeHtml(t("res.localization", "Локализация"))}</label>
-          <button class="hwgc-rw-btn secondary" data-rw-action="refresh" title="${escapeHtml(t("btn.refresh", "Обновить"))}">↻</button>
-          <button class="hwgc-rw-btn secondary" data-rw-action="reset" title="${escapeHtml(t("btn.reset", "Сброс"))}">⟲</button>
-          <button class="hwgc-rw-btn secondary" data-rw-action="diagnostics" hidden title="${escapeHtml(t("btn.diagnostics", "Скопировать диагностику"))}">ⓘ</button>
           <button class="hwgc-rw-btn secondary" data-rw-action="baseline" title="${escapeHtml(t("btn.baseline", "Зафиксировать базу"))}" hidden>${escapeHtml(t("btn.baseline", "База"))}</button>
         </div>
         <div class="hwgc-rw-summary" data-rw="summary"></div>
@@ -1971,9 +1968,6 @@
     const banner = host.querySelector("[data-rw='banner']");
     const list = host.querySelector("[data-rw='list']");
     const menuSelect = host.querySelector("[data-rw='menu']");
-    // Diagnostics are a maintainer tool: keep them out of the regular UI.
-    const diagnosticsButton = host.querySelector("[data-rw-action='diagnostics']");
-    if (diagnosticsButton) diagnosticsButton.hidden = !isSpecialLoreAuthor();
 
     if (!computed) {
       summary.innerHTML = `<div class="hwgc-rw-note">${escapeHtml(t("reward.noData", "Нет данных для расчёта."))}</div>`;
@@ -2014,11 +2008,11 @@
       : state.analysis && state.analysis.unavailable
         ? `${t("error.loadData", "Не удалось загрузить данные")}. ${t(
             "reward.noModules",
-            "Модули статьи не найдены. Откройте статью HoYoWiki (entry/…) и нажмите «Обновить»."
+            "Модули статьи не найдены."
           )}`
         : t(
           "reward.noModules",
-          "Модули статьи не найдены. Откройте статью HoYoWiki (entry/…) и нажмите «Обновить»."
+          "Модули статьи не найдены."
         );
     list.innerHTML = computed.modules.length
       ? computed.modules.map(moduleCard).join("")
@@ -2348,9 +2342,7 @@
     const action = event.target.closest("[data-rw-action]");
     if (action) {
       const name = action.getAttribute("data-rw-action");
-      if (name === "refresh") {
-        refreshView(true);
-      } else if (name === "editor-total") {
+      if (name === "editor-total") {
         state.editorView = "total";
         state.analysis = analysePage();
         render();
@@ -2371,55 +2363,6 @@
         state.analysis = analysePage();
         state.editorView = "delta";
         renderEditorDelta();
-      } else if (name === "diagnostics") {
-        const computed = computeAnalysis();
-        const stored = await chrome.storage.local.get({
-          glossarySuggestions: []
-        });
-        const payload = {
-          app: "hoyowiki-grammar-checker",
-          version:
-            (chrome.runtime.getManifest && chrome.runtime.getManifest().version) ||
-            "",
-          at: new Date().toISOString(),
-          url: location.href,
-          entryId: entryIdFromUrl(),
-          menu: (state.analysis && state.analysis.menu) || "",
-          mode: state.rewardMode,
-          rules: (state.data && state.data.version) || "",
-          structure: state.entryEnglish ? "english-api" : "local",
-          modules: (state.analysis && state.analysis.modules
-            ? state.analysis.modules.length
-            : 0),
-          warnings: (computed && computed.warnings) || [],
-          hints: state.ruleHints,
-          glossarySuggestions: stored.glossarySuggestions || []
-        };
-        try {
-          await navigator.clipboard.writeText(JSON.stringify(payload, null, 1));
-          const original = action.textContent;
-          action.textContent = "✓";
-          setTimeout(() => {
-            action.textContent = original;
-          }, 1200);
-        } catch (_) {
-          /* clipboard may be blocked */
-        }
-      } else if (name === "reset") {
-        if (state.audit) {
-          state.auditTypes = Object.create(null);
-          state.auditScores = Object.create(null);
-          renderAudit();
-        } else if (isEditorPage() && state.editorView === "delta") {
-          state.variant = Object.create(null);
-          state.tier = Object.create(null);
-          state.analysis = analysePage();
-          renderEditorDelta();
-        } else {
-          resetQuantities();
-          state.analysis = analysePage();
-          render();
-        }
       }
       return;
     }
@@ -2804,8 +2747,7 @@
       }
       renderAudit();
       // The side panel showed the loading note while the data was on its
-      // way; tell it the audit is ready (it stayed on "loading" until
-      // Refresh).
+      // way; tell it the audit is ready (it would stay on "loading").
       if (loaded) notifyPanelUpdated();
       return;
     }
@@ -2834,32 +2776,13 @@
     render();
   }
 
-  async function refreshView(force = false) {
+  async function refreshView() {
     if (state.audit) {
-      if (force) {
-        state.host.querySelector("[data-rw='summary']").innerHTML =
-          `<div class="hwgc-rw-note">Загружаю старую и новую версии статьи…</div>`;
-        state.host.querySelector("[data-rw='list']").innerHTML = "";
-        try {
-          await loadAuditData(state.audit);
-          await loadAuthorIds();
-          renderAudit();
-          notifyPanelUpdated();
-          return;
-        } catch (error) {
-          state.host.querySelector("[data-rw='banner']").hidden = false;
-          state.host.querySelector("[data-rw='banner']").innerHTML =
-            `<div>• ${escapeHtml(
-              t("error.loadData", "Не удалось загрузить данные")
-            )}: ${escapeHtml(error.message)}</div>`;
-          return;
-        }
-      }
       renderAudit();
       return;
     }
     await loadEntryData(entryIdFromUrl());
-      await loadAuthorIds();
+    await loadAuthorIds();
     state.analysis = analysePage();
     if (isEditorPage() && state.editorView === "delta") {
       await ensureEditorBaseline();
@@ -2895,7 +2818,7 @@
     revision: () => state.rewardRevision,
     refresh: guard("view", () => {
       if (!state.active) return;
-      return refreshView(false);
+      return refreshView();
     })
   };
 

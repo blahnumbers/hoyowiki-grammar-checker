@@ -81,7 +81,6 @@ const read = () =>
       controlsDisplay: controls ? getComputedStyle(controls).display : null,
       modesHidden: modes ? modes.hidden : null,
       modesDisplay: modes ? getComputedStyle(modes).display : null,
-      refreshHidden: root?.querySelector("[data-rw-action='refresh']") ? controls?.hidden : null,
       menuHidden: root?.querySelector("[data-rw='menu']")?.hidden ?? null,
       panelHidden: root?.querySelector(".hwgc-panel")?.hidden ?? null
     };
@@ -95,7 +94,6 @@ assert.equal(home.controlsHidden, true, "панель инструментов �
 assert.equal(home.controlsDisplay, "none", "панель инструментов не скрыта без статьи");
 assert.equal(home.modesHidden, true, "переключатель режимов виден без статьи");
 assert.equal(home.modesDisplay, "none", "переключатель режимов не скрыт без статьи");
-assert.equal(home.refreshHidden, true, "кнопка обновления видна без статьи");
 
 // SPA navigation from the home page to an article must not close the panel.
 await page.evaluate((id) => {

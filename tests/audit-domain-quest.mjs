@@ -113,7 +113,9 @@ const result = await pageTab.evaluate(() => {
   const card = root.querySelector(".hwgc-rw-mod.audit");
   return {
     original: (totals.find((t) => !/\bloc\b/.test(t.cls)) || {}).value || 0,
-    button: root.querySelector("[data-rw-action='refresh']")?.title || "",
+    toolbar: [...root.querySelectorAll("[data-rw='controls'] [data-rw-action]")].map((node) =>
+      node.getAttribute("data-rw-action")
+    ),
     card: card
       ? {
           title: card.querySelector(".hwgc-rw-mod-title")?.innerText || "",
@@ -135,7 +137,8 @@ assert.ok(
 );
 assert.equal(result.card?.points, 20, `награда модуля должна быть 20: ${result.card?.points}`);
 assert.equal(result.original, 20, `общая награда должна быть 20, а не 0: ${result.original}`);
-assert.match(result.button, /Обновить/, `кнопка должна называться «Обновить»: ${result.button}`);
+// The toolbar has no refresh, reset or diagnostics buttons: only the editor's baseline.
+assert.deepEqual(result.toolbar, ["baseline"], `лишние кнопки на панели: ${result.toolbar}`);
 assert.deepEqual(errors, [], `ошибки страницы: ${errors.join("; ")}`);
 
 await context.close();

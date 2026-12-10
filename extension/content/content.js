@@ -3878,16 +3878,7 @@
           await Promise.resolve(pending).catch(() => {});
         } else {
           await sleep(120);
-          const rwAction = element.closest("[data-rw-action]")
-            ? element.closest("[data-rw-action]").getAttribute("data-rw-action")
-            : "";
-          if (
-            action === "view-reward" ||
-            rwAction === "refresh" ||
-            rwAction === "audit-refresh"
-          ) {
-            await sleep(700);
-          }
+          if (action === "view-reward") await sleep(700);
         }
         sendResponse({ ok: true, ...serializePanelPayload() });
       })().catch((error) => sendResponse({ ok: false, error: friendlyError(error) }));

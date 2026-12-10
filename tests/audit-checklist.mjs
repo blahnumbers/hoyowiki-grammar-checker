@@ -91,7 +91,6 @@ const audits = {
   horse: { auditId: "horsea", entryId: "9376", oldPage: horseOld, newPage: horseNew, self: "2180" },
   cold: { auditId: "coldb", entryId: "11530", oldPage: coldOld, newPage: coldNew, self: "0" }
 };
-let auditRequests = 0;
 
 const { context, worker } = await launchExtension({
   name: "audit-checklist",
@@ -128,7 +127,6 @@ await context.route("https://sg-act-public-api.hoyolab.com/hoyowiki/genshin/wapi
     Object.values(audits)[0];
   let payload;
   if (pathname.endsWith("/get_audit_content")) {
-    auditRequests += 1;
     payload = {
       retcode: 0,
       message: "OK",
@@ -206,22 +204,6 @@ assert.ok(
 assert.ok(
   !horse.modules.some((row) => /Модуль 140|Временная шкала/.test(row.title)),
   "модули без изменений должны быть скрыты"
-);
-
-// The toolbar's refresh button must reload the audit comparison.
-const beforeRefresh = auditRequests;
-await page.evaluate(() => {
-  const root = document.querySelector("#hwgc-root").shadowRoot;
-  root.querySelector("[data-rw-action='refresh']")?.click();
-});
-const refreshStarted = Date.now();
-while (auditRequests === beforeRefresh && Date.now() - refreshStarted < 10000) {
-  await new Promise((resolve) => setTimeout(resolve, 100));
-}
-assert.ok(auditRequests > beforeRefresh, "кнопка «Обновить» не обновила данные аудита");
-await page.waitForFunction(
-  () => document.querySelector("#hwgc-root")?.shadowRoot?.querySelector(".hwgc-rw-mod.audit"),
-  { timeout: 30000 }
 );
 
 const cold = await readAudit(audits.cold);
