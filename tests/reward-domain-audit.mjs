@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { launchExtension, openRewardPanel } from "./helpers/extension.mjs";
+import { nodeRoutes } from "./helpers/node-article.mjs";
 
 const entryId = "900010";
 
@@ -166,8 +166,9 @@ const cases = {
     target: "Подробности",
     expected: 40,
     loc: 20,
-    type: "AddNewContent",
-    warning: /Ширина колонок изменена/
+    // The panel also warns that the column widths changed: a panel banner,
+    // checked in the browser by audit-unchanged-columns.mjs.
+    type: "AddNewContent"
   },
   sectionsaudit1: {
     oldPage: makePage("Подземелье мастерства", "1", "", [
@@ -275,10 +276,7 @@ const scores = {
   ]
 };
 
-const { context, worker } = await launchExtension({
-  name: "domain-audit",
-  settings: { autoCheck: false, grammar: false, spelling: false, terms: false }
-});
+const context = nodeRoutes();
 
 await context.route("https://wiki.hoyolab.com/pc/genshin/audit/**", (route) =>
   route.fulfill({
@@ -318,52 +316,21 @@ await context.route("https://sg-act-public-api.hoyolab.com/hoyowiki/genshin/wapi
   });
 });
 
-const page = await context.newPage();
-const pageErrors = [];
-page.on("pageerror", (error) => pageErrors.push(error.message));
-
+// The audit as the panel scores it: each card's amount, localization and
+// suggested type, and the totals.
 async function readAudit(auditId) {
-  await page.goto(`https://wiki.hoyolab.com/pc/genshin/audit/${auditId}?audit_lang=ru-ru`, {
-    waitUntil: "domcontentloaded",
-    timeout: 60000
-  });
-  await openRewardPanel(page);
-  await page.waitForFunction(
-    () => document.querySelector("#hwgc-root")?.shadowRoot?.querySelector(".hwgc-rw-mod.audit"),
-    { timeout: 30000 }
-  );
-  await page.waitForTimeout(400);
-  return page.evaluate(() => {
-    const root = document.querySelector("#hwgc-root").shadowRoot;
-    return {
-      rows: [...root.querySelectorAll(".hwgc-rw-mod.audit")].map((card) => ({
-        title: card.querySelector(".hwgc-rw-mod-title")?.innerText || "",
-        score:
-          card.querySelector(".hwgc-rw-audit-controls .hwgc-rw-points")?.getAttribute("data-rw-score") ||
-          "",
-        type: card.querySelector("[data-rw-audit-type]")?.value || "",
-        loc: card.querySelector(".hwgc-rw-audit-controls .hwgc-rw-points")?.getAttribute("data-rw-loc-score") || ""
-      })),
-      total:
-        root.querySelector("[data-rw='summary'] .hwgc-rw-total")?.getAttribute("data-rw-min") || "",
-      totalLoc:
-        root.querySelector("[data-rw='summary'] .hwgc-rw-total.loc")?.getAttribute("data-rw-min") ||
-        "",
-      warnings: root.querySelector("[data-rw='banner']")?.innerText || ""
-    };
-  });
+  const audit = await context.readAudit(`https://wiki.hoyolab.com/pc/genshin/audit/${auditId}?audit_lang=ru-ru`);
+  return {
+    rows: audit.cards.map((card) => ({ title: card.title, score: card.points, type: card.type, loc: card.loc })),
+    total: audit.original,
+    totalLoc: audit.localization
+  };
 }
 
 for (const [auditId, item] of Object.entries(cases)) {
   const result = await readAudit(auditId);
   const rows = result.rows;
   console.log(auditId, JSON.stringify(rows), "TOTAL", result.total);
-  if (item.target === "Подробности") {
-    const debug = await page.evaluate(
-      () => document.querySelector("#hwgc-root")?.shadowRoot?.querySelector("[data-role='reward-view']")?.dataset?.auditDebug || ""
-    );
-    if (debug) console.log("AUDIT DEBUG", debug);
-  }
   const target = item.target || "Испытания";
   const targetRow = rows.find((row) => row.title.includes(target));
   assert.ok(targetRow, `${auditId}: не найден модуль ${target}`);
@@ -400,15 +367,6 @@ for (const [auditId, item] of Object.entries(cases)) {
       `${auditId}: сумма локализации ${item.totalLoc}, получено ${result.totalLoc}`
     );
   }
-  if (item.warning) {
-    assert.match(
-      result.warnings,
-      item.warning,
-      `${auditId}: нет предупреждения ${item.warning}: ${result.warnings}`
-    );
-  }
 }
 
-assert.deepEqual(pageErrors, [], `ошибки страницы: ${pageErrors.join("; ")}`);
-await context.close();
 console.log("domain audit OK");
