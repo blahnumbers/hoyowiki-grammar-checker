@@ -3,7 +3,6 @@ import os from "node:os";
 import { asAttributes, nodeRoutes } from "./helpers/node-article.mjs";
 
 const scenarios = {
-  // Moon-Prayer Night: Events is a lore section, the sheet reward is 2100.
   "9096": {
     name: "Moon-Prayer Night",
     html: `<!doctype html><html><body>
@@ -29,7 +28,6 @@ const scenarios = {
       }
     ]
   },
-  // Mondstadt Archon Quests: two lore rows (1000 + 1400) are summed.
   "3796": {
     name: "Mondstadt Archon Quests",
     html: `<!doctype html><html><body>
@@ -56,7 +54,6 @@ const scenarios = {
       }
     ]
   },
-  // Hiisi Island: separate "Subareas" (3000) and "Lore" (3100) rewards.
   "8826": {
     name: "Hiisi Island",
     html: `<!doctype html><html><body>

@@ -23,7 +23,6 @@ await context.addCookies([
   { name: "mi18nLang", value: "ru-ru", domain: ".hoyolab.com", path: "/" }
 ]);
 
-// The "Locations" filter is set in the editor's header (not yet published).
 const LOCATIONS = { place: { value_types: [{ id: "3022", mi18n_key: "filter_3022", value: "Locations" }] } };
 await routeEditor(context, { draft: () => ({ ...apiPage, filter_values: LOCATIONS }), published: () => apiPage });
 const { page, errors } = await openEditor(context, entryId);

@@ -1,14 +1,7 @@
-// Domain articles in the article view, one per domain type.  Every domain
-// pays the same for its common modules (Abstract 10, Attributes 10, Gallery
-// 3 × 10, Trophies 20); what changes with the type is the Trials rate:
-//   Will, Mastery, Forgery 150 / 80;  Blessing, Punishment, Trounce 80 / 40;
-//   Special and Quest domains have no Trials section.
-// (The moderator audit checks the same rates: reward-domain-audit.mjs.)
 import assert from "node:assert/strict";
 import { articleRead, asAttributes } from "./helpers/node-article.mjs";
 import { withPageModules, baseInfoData, dropMaterialData, textualResearchData } from "./helpers/page-api.mjs";
 
-// ------------------------------------------------------------ page pieces
 const challengeNotes = `
 <h3>Особенности испытания</h3>
 <p>Особенности этого испытания.</p>
@@ -35,11 +28,6 @@ const gallery = JSON.stringify({
   list: [1, 2, 3].map((key) => ({ key: String(key), img: `https://example.com/${key}.png`, imgDesc: "" }))
 });
 
-/**
- * A domain article: the header, Attributes, Gallery (3 pictures), Trophies,
- * Additional Information, then the free-form sections ([id, title, html]).
- * additional: the Additional module's page HTML and API data.
- */
 function domainArticle({ id, name, type, attributes, additional, sections }) {
   const describe = `${type} в Мондштадте.`;
   const module = (moduleId, title, html) => `
@@ -85,19 +73,16 @@ function domainArticle({ id, name, type, attributes, additional, sections }) {
 const oneRecord = (html) => ({ html, data: textualResearchData([["Дополнительно", html]]) });
 const inMondstadt = (type) => [["Тип:", type], ["Регион:", "Мондштадт"]];
 
-// ------------------------------------------------------------ the cases
-// rows: module title -> points, or { points, qty, loc }.
 const COMMON = { Abstract: 10, "Характеристики": 10, "Галерея": 30, "Трофеи": 20 };
 
 const challengeDomain = (id, name, type, trials) => ({
   article: { id, name, type, attributes: inMondstadt(type), additional: oneRecord(challengeNotes), sections: CHALLENGE },
   totals: trials.points === 150 ? [350, 220] : [280, 180],
   rows: {
-    // Three sub-headings in one record: 10 for the module.
     "Дополнительно": 10,
     "Испытания": trials,
     "Рекомендуемые элементы": 20,
-    "Список монстров": { points: 80, qty: "4" }, // 4 data rows × 20, the head row is not one
+    "Список монстров": { points: 80, qty: "4" },
     "Местоположение": 20
   }
 });
@@ -108,8 +93,6 @@ const cases = {
   punishment: challengeDomain("900004", "Остров Наруками", "Подземелье наказания", { points: 80, loc: 40 }),
   trounce: challengeDomain("900007", "Арена ужаса", "Trounce Domain", { points: 80, loc: 40 }),
   forgery: challengeDomain("900008", "Кузня", "Domain of Forgery", { points: 150, loc: 80 }),
-  // The text mentions a blessing domain: the type comes from Attributes.
-  // Three Additional Information records: 3 × 10.
   mastery: {
     article: {
       id: "900003",
@@ -134,8 +117,6 @@ const cases = {
       "Местоположение": 20
     }
   },
-  // No Trials: rewards in Details (20 / 10 per row, confirmed 2026-12-04)
-  // and a recommended-elements table (20 per row).
   special: {
     article: {
       id: "900005",
@@ -159,7 +140,6 @@ const cases = {
       "Местоположение": 20
     }
   },
-  // A story domain: trial characters instead of a challenge.
   quest: {
     article: {
       id: "900006",
@@ -174,7 +154,6 @@ const cases = {
   }
 };
 
-// ------------------------------------------------------------ checks
 const number = (value) => Number(value) || 0;
 const failures = [];
 

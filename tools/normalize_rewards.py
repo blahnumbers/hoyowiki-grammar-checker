@@ -1,14 +1,3 @@
-"""Normalise Rewards.xlsx rules (sheet 2.2) for the browser extension.
-
-Input:  data/rewards/rewards_rules.json
-Output: extension/data/rewards_rules_normalized.json
-
-The source sheet stores every amount as free-form text ("20/Section",
-"50 per weapon", "150-500", "50/100/150/200 (depending on the amount: ...)").
-This script turns those strings into machine-readable variants, ranges and
-tiers, while keeping the original text for the report.
-"""
-
 from __future__ import annotations
 
 import json
@@ -56,10 +45,6 @@ def token_set(value: str) -> set[str]:
     return {token for token in normalise_name(value).split() if token not in stop}
 
 
-# --------------------------------------------------------------------------- #
-# Amount parsing
-# --------------------------------------------------------------------------- #
-
 NUMBER = r"\d+(?:\.\d+)?"
 SLASH_SEQUENCE = re.compile(rf"({NUMBER}(?:\s*/\s*{NUMBER})+)")
 RANGE = re.compile(rf"({NUMBER})\s*-\s*({NUMBER})")
@@ -103,7 +88,6 @@ def detect_unit(text: str) -> str:
 
 
 def parse_thresholds(text: str) -> list[dict[str, float | None]]:
-    """Extract the "1-2/3-4/5-6/7-8" part from a tier description."""
     match = re.search(r"\(([^()]*)\)", text)
     if not match:
         return []
@@ -156,7 +140,6 @@ def parse_reward(raw: str) -> dict[str, Any]:
 
     thresholds = parse_thresholds(text)
 
-    # "50 per media info (...)/20 (just a link)" has two units, not tiers.
     variants: list[dict[str, Any]] = []
     media_match = re.search(
         rf"({NUMBER})\s*per\s*media\s*info.*?/\s*({NUMBER})\s*\(?\s*just\s*a\s*links?",
@@ -178,7 +161,6 @@ def parse_reward(raw: str) -> dict[str, Any]:
             "note": "; ".join(note_parts),
         }
 
-    # "300 for writer\n200 for Mod" — keep the writer amount and note the role split.
     role_match = re.search(rf"({NUMBER})\s*for\s*writer.*?({NUMBER})\s*for\s*mod", text, re.IGNORECASE | re.DOTALL)
     if role_match:
         writer = float(role_match.group(1)) * multiplier
@@ -194,7 +176,6 @@ def parse_reward(raw: str) -> dict[str, Any]:
 
     unit = detect_unit(text)
 
-    # Ranges such as "150-500", "10-30/Module", "30-140".
     range_match = RANGE.search(text)
     if range_match and not tiers:
         low = float(range_match.group(1)) * multiplier
@@ -207,7 +188,6 @@ def parse_reward(raw: str) -> dict[str, Any]:
             "note": "; ".join(note_parts),
         }
 
-    # Slash tiers such as "50/100/150/200".
     if tiers:
         scaled = [value * multiplier for value in tiers]
         if len(thresholds) != len(scaled):
@@ -223,7 +203,6 @@ def parse_reward(raw: str) -> dict[str, Any]:
             "note": note,
         }
 
-    # A plain number (possibly with trailing text).
     number_match = re.search(NUMBER, text)
     if number_match:
         amount = float(number_match.group(0)) * multiplier
@@ -245,7 +224,6 @@ def parse_reward(raw: str) -> dict[str, Any]:
 
 
 def slug(value: str) -> str:
-    """Short lowercase ascii slug; parenthetical remarks are dropped."""
     text = re.sub(r"\([^)]*\)?", " ", clean(value))
     text = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode("ascii")
     text = text.lower().replace("'", "")
@@ -253,12 +231,6 @@ def slug(value: str) -> str:
 
 
 def stable_id(version: str, categories: list[str], subcategories: list[str], sections: list[str]) -> str:
-    """Row-independent id: "<version>/<subcategories>/<sections>".
-
-    Several subcategories are joined with "+"; a long group (more than three,
-    e.g. all Dressing items) is written as "<category>-group". Rules without a
-    subcategory (workflow / combat tables) fall back to the category.
-    """
     subs = [slug(item) for item in subcategories if slug(item)]
     if not subs:
         subs = [slug(item) for item in categories if slug(item)] or ["general"]
@@ -272,10 +244,6 @@ def stable_id(version: str, categories: list[str], subcategories: list[str], sec
 
 
 def inherit_unit(reward: dict[str, Any], localization: dict[str, Any]) -> dict[str, Any]:
-    """A bare number in the localization column uses the reward's unit.
-
-    "30/Module" with localization "20" means 20 per module, not 20 in total.
-    """
     units = {variant["unit"] for variant in reward.get("variants", [])}
     if len(units) != 1 or units == {"flat"}:
         return localization
@@ -292,8 +260,6 @@ def split_sections(value: str) -> list[str]:
     parts = split_multi(value)
     out: list[str] = []
     for part in parts:
-        # "Properties (...)/Tutorials" is two sections; but keep
-        # "Formulas/Combat Basis Factor Tables" together.
         match = re.match(r"^(.*\))\s*/\s*(.+)$", part)
         if match:
             out.append(match.group(1).strip())
@@ -335,8 +301,6 @@ def main() -> None:
             if rule.get("comments"):
                 rules[-1]["comments"] = rule["comments"]
 
-    # Disambiguate colliding ids deterministically: first by table kind, then
-    # by a numeric suffix in sheet order.
     counts: dict[str, int] = {}
     for rule in rules:
         counts[rule["id"]] = counts.get(rule["id"], 0) + 1
@@ -352,11 +316,9 @@ def main() -> None:
             rule["id"] = candidate
         seen.add(rule["id"])
 
-    # Owner decisions where the sheet is incomplete (docs/scoring-notes.md).
-    # Localization per size tier when the sheet only gives a range.
     localization_tiers = {
-        "2.2/offering/properties": [70.0, 100.0, 140.0],  # 2026-12-05
-        "2.2/character-archive/artifact-recommendations-2-2-set": [30.0, 70.0, 100.0, 140.0],  # 2026-12-04
+        "2.2/offering/properties": [70.0, 100.0, 140.0],
+        "2.2/character-archive/artifact-recommendations-2-2-set": [30.0, 70.0, 100.0, 140.0],
     }
     for rule in rules:
         tiers = localization_tiers.get(rule["id"])
@@ -372,10 +334,8 @@ def main() -> None:
             "note": "owner decision",
         }
 
-    # Rates the owner changed (docs/scoring-notes.md): (reward, localization)
-    # per unit of the sheet rule.
     rates = {
-        "2.2/character-archive/team-recommendations": (20.0, 10.0),  # 2026-12-05
+        "2.2/character-archive/team-recommendations": (20.0, 10.0),
     }
     for rule in rules:
         rate = rates.get(rule["id"])
@@ -387,7 +347,6 @@ def main() -> None:
             rule[side]["raw"] = f"{value:g} per {rule[side]['variants'][0]['unit']}"
             rule[side]["note"] = "owner decision"
 
-    # Rules the sheet does not have (owner decisions).
     def owner_rule(rule_id: str, categories: list[str], subcategories: list[str], section: str,
                    reward: float, localization: float, unit: str = "flat") -> dict[str, Any]:
         def amount(value: float) -> dict[str, Any]:
@@ -412,8 +371,6 @@ def main() -> None:
             "localization": amount(localization),
         }
 
-    # A block of suggested teammates (ru "Рекомендации по отрядам", es
-    # "Compañeros de equipo"): fixed, once per article.  2026-12-05.
     rules.append(owner_rule(
         "2.2/character-archive/teammate-recommendations",
         ["Characters"], ["Character Archive"], "Teammate Recommendations", 100.0, 70.0,
@@ -457,8 +414,6 @@ def main() -> None:
         "Tribal Chronicles": [["Quests", "Quests"]],
         "Selenic Chronicles": [["Quests", "Quests"]],
         "Secret Tsarist Assignment": [["Quests", "Quests"]],
-        # Domain rates are not in the sheet; they live in
-        # extension/content/scoring/domain.js.
         "Domain": [],
         "Firearm": [],
         "Prime Ice Construct Appearance": [],

@@ -1,23 +1,3 @@
-/*
- * Section tables: the shared core of the per-category rule modules
- * (domain.js, firearm.js…).
- *
- * A category is a list of sections, each with a unit and a rate:
- *   { id, label, unit, reward, localization, match, moduleIds?, byType? }
- *   unit: "flat"   - one payment when the section has content
- *         "row"    - per data row of the section's tables (header rows excluded)
- *         "image"  - per image
- *         "record" - per Additional Information record
- *   match:     title regex (canonical English and Russian names)
- *   moduleIds: HoYoWiki template module ids, the same in every language
- *   byType:    { type: { reward, localization } } when the rate depends on a
- *              subtype (Domain Trials)
- *
- * Plain data plus pure functions: no DOM, no extension state.  Loaded as a
- * classic content script (globalThis.HWGC_SECTIONS) and as a CommonJS module
- * by the Node unit tests.  reward.js counts units in each mode (article view,
- * editor, moderator audit) and takes every rate from here.
- */
 (function (root) {
   "use strict";
 
@@ -28,14 +8,11 @@
       .trim();
   }
 
-  // Unit names used by the reward panel (Additional Information records are
-  // counted by its "module" unit).
   const PANEL_UNIT = { flat: "flat", row: "row", image: "image", record: "module" };
 
   function create({ name, sections, container = null }) {
     const SECTIONS = Object.freeze(sections.map((section) => Object.freeze({ ...section })));
 
-    /** Section for a title (English or Russian), or null. */
     function sectionFor(...titles) {
       for (const title of titles) {
         const text = clean(title);
@@ -46,7 +23,6 @@
       return null;
     }
 
-    /** Section for a module: its template id first, then its titles. */
     function sectionForModule(moduleId, ...titles) {
       const id = moduleId == null ? "" : String(moduleId);
       if (id) {
@@ -56,16 +32,10 @@
       return sectionFor(...titles);
     }
 
-    /** Modules that only hold other sections (never paid themselves). */
     function isContainer(...titles) {
       return Boolean(container) && titles.some((title) => container.test(clean(title)));
     }
 
-    /**
-     * Rate per unit: { reward: {min, max}, localization: {min, max} }, or null
-     * when the section is not paid in this type.  For a typed section an
-     * unknown type ("") gives the range of all types.
-     */
     function rateFor(section, type) {
       if (!section) return null;
       const range = (rates, key) => ({
@@ -80,7 +50,6 @@
       return { reward: range(rates, "reward"), localization: range(rates, "localization") };
     }
 
-    /** Amounts for `quantity` units, or null when nothing is paid. */
     function amounts(section, type, quantity) {
       const rate = rateFor(section, type);
       const count = Number(quantity) || 0;
@@ -89,7 +58,6 @@
       return { quantity: count, reward: times(rate.reward), localization: times(rate.localization) };
     }
 
-    /** Amounts from unit counts { rows, images, records, present }. */
     function score(section, type, units) {
       if (!section) return null;
       const counts = units || {};
@@ -97,7 +65,6 @@
       return amounts(section, type, section.unit === "flat" ? (counts.present ? 1 : 0) : quantity);
     }
 
-    /** Rule object in the shape the reward panel renders, or null if unpaid. */
     function ruleFor(section, type) {
       const rate = rateFor(section, type);
       if (!rate) return null;

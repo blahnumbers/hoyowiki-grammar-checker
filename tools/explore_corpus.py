@@ -1,8 +1,3 @@
-"""Quick exploration of the EN-RU Genshin text corpus.
-
-Collects high-precision short translation pairs and example sentences for a
-curated list of game terms. The output is used to tune the glossary builder.
-"""
 from __future__ import annotations
 
 import collections

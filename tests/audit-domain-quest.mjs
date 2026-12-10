@@ -137,7 +137,6 @@ assert.ok(
 );
 assert.equal(result.card?.points, 20, `награда модуля должна быть 20: ${result.card?.points}`);
 assert.equal(result.original, 20, `общая награда должна быть 20, а не 0: ${result.original}`);
-// The toolbar has no refresh, reset or diagnostics buttons: only the editor's baseline.
 assert.deepEqual(result.toolbar, ["baseline"], `лишние кнопки на панели: ${result.toolbar}`);
 assert.deepEqual(errors, [], `ошибки страницы: ${errors.join("; ")}`);
 

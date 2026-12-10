@@ -1,28 +1,18 @@
-// Golden snapshots: comparing the reward panel's rows and totals, and
-// serving the captured articles (tests/golden/fixtures) to a browser.
-
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const fixturesDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "golden", "fixtures");
 
-/** A captured article, by key: "<entry id>-<lang>", e.g. "2850-en-us". */
 export function readFixture(key) {
   return JSON.parse(fs.readFileSync(path.join(fixturesDir, `${key}.json`), "utf8"));
 }
 
-/**
- * Serve captured articles to a browser context: the article pages, their
- * API payloads, an anonymous user.  Every other request is aborted.
- */
 export async function routeFixtures(context, fixtures) {
   const pages = new Map();
   const apis = new Map();
   for (const fixture of fixtures) {
     pages.set(`${fixture.id}-${fixture.lang}`, fixture);
-    // The same entry may appear in several languages, so API payloads are
-    // indexed by entry id and language.
     for (const [lang, payload] of Object.entries(fixture.apis || {})) {
       apis.set(`${fixture.id}|${lang}`, payload);
     }
@@ -31,7 +21,6 @@ export async function routeFixtures(context, fixtures) {
     "access-control-allow-origin": "https://wiki.hoyolab.com",
     "access-control-allow-credentials": "true"
   };
-  // Registered first so the more specific routes below take precedence.
   await context.route("**/*", (route) => {
     const url = route.request().url();
     if (/^(chrome-extension|data|blob):/.test(url)) return route.continue();
@@ -122,9 +111,6 @@ export function diffSnapshots(expected, actual) {
   return lines;
 }
 
-// The browser replays of the corpus check that the panel shows what the
-// core computes (tests/golden-node.mjs checks the scoring of every article
-// on Node): one article per category, and one per language not covered yet.
 export function browserSample(entries) {
   const categories = new Set();
   const langs = new Set();

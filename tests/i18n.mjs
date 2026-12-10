@@ -4,9 +4,9 @@ import vm from "node:vm";
 
 const source = fs.readFileSync(new URL("../extension/content/i18n.js", import.meta.url), "utf8");
 const instrumented = source.replace(
-  "  // The wiki's languages:",
+  "  const SUPPORTED = [",
   `  globalThis.__I18N_DICTS = DICTS;
-  // The wiki's languages:`
+  const SUPPORTED = [`
 );
 
 const LANGS = [
@@ -32,8 +32,6 @@ function load(lang) {
   };
 }
 
-// The interface is English or Russian; the wiki has 15 languages, and the
-// article language is still detected among all of them.
 const english = load("en-us");
 const UI = ["en-us", "ru-ru"];
 assert.deepEqual(Object.keys(english.dicts), UI, "interface languages: English and Russian only");

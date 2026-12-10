@@ -1,11 +1,3 @@
-/*
- * Chrome Side Panel UI.
- *
- * The panel is a remote view of the in-page panel: the content script renders
- * its shadow DOM, serialises it, and this page mirrors it.  Clicks and input
- * events are sent back by element path, so the reward, audit, editor and
- * grammar views all keep their existing behaviour and localisation.
- */
 (() => {
   const root = document.getElementById("side-root");
   if (!root) return;
@@ -15,7 +7,6 @@
     try {
       console.debug("HWGC side panel: " + label, error);
     } catch (_) {
-      /* console may be unavailable */
     }
   }
 
@@ -34,9 +25,6 @@
     };
   }
 
-  // Chrome APIs may be unavailable in an unusual side-panel context (or one
-  // listener may be missing).  A failed registration must not stop the panel
-  // from booting and rendering its notice instead of staying blank.
   function addChromeListener(event, label, handler) {
     try {
       if (event && typeof event.addListener === "function") {
@@ -154,14 +142,9 @@
   let inputTimer = null;
   let pendingInput = null;
 
-  // The panel follows the article language, not the browser UI language: an
-  // English article must not show Russian tooltips or notices.
   let isRussian = /^ru\b/i.test(navigator.language || "");
   let sideLang = isRussian ? "ru-ru" : "en-us";
 
-  // The side panel is a separate extension page, so it cannot read the
-  // content-script dictionary directly.  Keep its few strings here, in every
-  // language the extension supports.
   const SIDE_TEXT = {
     "en-us": {
       notReady: "The panel is not ready yet. Reload the page and try again.",
@@ -295,16 +278,12 @@
             element.setSelectionRange(snapshot.selection.start, snapshot.selection.end);
           }
         } catch (_) {
-          /* focus can fail for detached nodes */
         }
       }
     }
   }
 
   function addPopoutButton() {
-    // Put the button into the panel header, in the slot of the panel's own
-    // close button (hidden in the side panel), so it sits next to the browser
-    // window controls instead of floating over the title bar.
     const panel = shadow.querySelector(".hwgc-panel");
     if (!panel) return;
     const head = panel.querySelector(".hwgc-head");
@@ -323,14 +302,12 @@
       try {
         await sendToTab({ type: "SIDE_POPOUT" });
       } catch (_) {
-        /* the tab may be gone */
       }
       let windowId = null;
       try {
         const win = await chrome.windows.getCurrent();
         windowId = win && win.id ? win.id : null;
       } catch (_) {
-        /* the window may be gone */
       }
       try {
         await chrome.runtime.sendMessage({
@@ -339,9 +316,7 @@
           windowId
         });
       } catch (_) {
-        /* no Side Panel API */
       }
-      // Last resort for Chrome versions where the background close fails.
       try {
         if (chrome.sidePanel && chrome.sidePanel.close) {
           await chrome.sidePanel.close(
@@ -349,7 +324,6 @@
           );
         }
       } catch (_) {
-        /* the panel is already closed */
       }
     });
     const close = head.querySelector('[data-action="close"]');
@@ -399,8 +373,6 @@
       await chrome.scripting
         .insertCSS({ target: { tabId: activeTabId }, files: ["content/content.css"] })
         .catch(() => {});
-      // The manifest's own list: a hand-kept copy lost the scoring files, and
-      // the reward panel then stayed blank until the next reload.
       const scripts = chrome.runtime
         .getManifest()
         .content_scripts.find((entry) => !entry.world && (entry.js || []).includes("content/reward.js"));
@@ -416,8 +388,6 @@
   async function pickTab() {
     const [active] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
     if (active && SUPPORTED_URL(active.url)) return active;
-    // When the side panel is opened as a normal tab (tests, debugging), the
-    // active tab is the extension page itself.  In that case find a wiki tab.
     const extensionPage = !active || /^chrome-extension:\/\//.test(active.url || "");
     if (!extensionPage) return active;
     const pages = await chrome.tabs
@@ -439,8 +409,6 @@
 
   async function refresh(force = false) {
     if (refreshing) {
-      // A tab switch or SPA navigation arrived while the previous render was
-      // still running.  Queue one more render instead of dropping the update.
       refreshQueued = true;
       refreshQueuedForce = refreshQueuedForce || force;
       return;
@@ -538,8 +506,6 @@
     enqueueEvent(next);
   }
 
-  // Show progress immediately: SIDE_EVENT waits for the whole check, so
-  // without this the button would look dead until the result arrives.
   function setButtonChecking(button) {
     if (!button) return;
     button.disabled = true;
@@ -651,7 +617,6 @@
         refresh(false);
       }
     } catch (_) {
-      /* the tab is navigating or the content script is reloading */
     }
   }, 2500);
 
@@ -662,12 +627,9 @@
         .sendMessage(activeTabId, { type: "SIDE_HIDDEN" })
         .catch(() => {});
     } catch (_) {
-      /* the tab or the content script is gone */
     }
   });
 
-  // Heartbeat: while the side panel is open, keep the page button hidden.  When
-  // the panel is closed the pings stop and the content script shows the button.
   setInterval(
     hwgcSafe("heartbeat", () => {
       if (!activeTabId || document.visibilityState !== "visible") return;
@@ -676,7 +638,6 @@
           .sendMessage(activeTabId, { type: "SIDE_PING" })
           .catch(() => {});
       } catch (_) {
-        /* the tab is gone */
       }
     }),
     4000
@@ -684,8 +645,6 @@
 
   hwgcSafe("init", () => refresh(true))();
 
-  // If the document did load but nothing rendered (a race during SPA
-  // navigation), show a recoverable notice instead of a blank white panel.
   setTimeout(
     hwgcSafe("watchdog", () => {
       if (

@@ -1,17 +1,3 @@
-"""Build the EN-RU Genshin glossary shipped with the browser extension.
-
-The source is the official parallel text dump `1.0-7.0 Texts EN-RU.xlsx`
-(845k EN/RU segment pairs).  The script combines:
-
-* a curated list of core game terms with their official Russian names;
-* high-confidence short translation pairs extracted from the corpus;
-* Russian inflected forms generated with pymorphy3, so the extension can
-  recognise terms in any grammatical case.
-
-Output: ../data-src/glossary.json
-Then run `python tools/split_large_data.py`, which splits it into parts below
-5 MB for `extension/data/` (required by the Firefox add-on validator).
-"""
 from __future__ import annotations
 
 import collections
@@ -33,8 +19,6 @@ DEFAULT_XLSX = Path(r"C:\Users\annia\Downloads\Telegram Desktop\1.0-7.0 Texts EN
 XLSX = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(os.environ.get("HWGC_XLSX", DEFAULT_XLSX))
 OUT = ROOT / "data-src" / "glossary.json"
 
-# Names that must always be recognised even when the corpus does not contain
-# them often enough.  Kept here so a rebuild does not lose them.
 MANUAL_NAMES = [
     {"id": "aaru", "en": ["Aaru"], "ru": ["Аару"], "type": "name", "count": 1},
     {"id": "zandik", "en": ["Zandik"], "ru": ["Зандик"], "type": "name", "count": 1},
@@ -92,8 +76,6 @@ BAD_FIRST_EN = {
 }
 BAD_RU_CHARS = set(':;,.!?()[]{}«»"“”…')
 
-# Generic UI labels and sentence fragments that survive the short-pair
-# filter but are not useful as proper names.
 GENERIC_NAME_WORDS = {
     "card", "cards", "skin", "skins", "blueprint", "blueprints", "tutorial",
     "catalog", "component", "origin", "item", "items", "material", "materials",
@@ -152,7 +134,6 @@ GENERIC_NAME_WORDS = {
 }
 
 
-# Core terms: (English, canonical Russian, type, extra Russian variants)
 CORE: list[tuple[str, str, str, list[str]]] = [
     ("Primogem", "Камень Истока", "currency", ["Камни Истока", "Камней Истока"]),
     ("Genesis Crystal", "Кристалл Сотворения", "currency", ["Кристаллы Сотворения"]),
@@ -321,7 +302,6 @@ def termlike(en: str, ru: str) -> bool:
 
 
 def title_like(en: str, ru: str) -> bool:
-    """Conservative filter for proper names / item names."""
     if not termlike(en, ru):
         return False
     if en.lower().strip(" .!?") in COMMON_BAD_EN:
@@ -336,7 +316,6 @@ def title_like(en: str, ru: str) -> bool:
     rw = RU_WORD.findall(ru)
     if len(ew) > 4 or len(rw) > 5:
         return False
-    # English: every content word should start with a capital letter.
     content = [w for w in ew if w.lower() not in STOP_EN]
     if not content:
         return False
@@ -344,7 +323,6 @@ def title_like(en: str, ru: str) -> bool:
         return False
     if content[0].lower() in BAD_FIRST_EN:
         return False
-    # Russian: at least the first word should be capitalised.
     if not rw or not rw[0][:1].isupper():
         return False
     if any(ch in BAD_RU_CHARS for ch in ru):
@@ -376,7 +354,6 @@ def clean_name_variant(text: str) -> str:
 
 
 def inflect_phrase(phrase: str, limit: int = 240) -> set[str]:
-    """Generate likely Russian surface forms for a phrase."""
     words = phrase.split()
     if not words:
         return set()
@@ -421,7 +398,6 @@ def main() -> None:
         if termlike(en, ru):
             pair_counts[(en, ru)] += 1
 
-        # collect examples for core terms
         en_tokens = EN_WORD.findall(en)
         low = [t.lower().strip("'’-") for t in en_tokens]
         seen: set[str] = set()
@@ -432,7 +408,6 @@ def main() -> None:
                     seen.add(gram)
                     if len(core_examples[gram]) < 40:
                         core_examples[gram].append((en[:400], ru[:450]))
-            # single-word terms
             gram = norm_key(low[i])
             if gram in core_en and gram not in seen:
                 seen.add(gram)
@@ -442,7 +417,6 @@ def main() -> None:
 
     print(f"corpus rows: {rows}, short pairs: {len(pair_counts)}")
 
-    # direct pair variants, grouped by normalised English side
     variants_by_en: dict[str, collections.Counter[str]] = collections.defaultdict(collections.Counter)
     en_by_key: dict[str, collections.Counter[str]] = collections.defaultdict(collections.Counter)
     for (en, ru), count in pair_counts.items():
@@ -468,9 +442,6 @@ def main() -> None:
                 ru_variants.append(candidate)
         if not ru_variants:
             continue
-        # Also accept variants found in examples by matching the canonical stem.
-        # Keep it simple: generated forms cover the cases; extras cover official
-        # alternative wording.
         forms: set[str] = set()
         for variant in ru_variants:
             forms |= inflect_phrase(variant, limit=120)
@@ -487,7 +458,6 @@ def main() -> None:
             "examples": examples,
         })
 
-    # Proper names / item names from high-confidence short pairs.
     names: list[dict] = []
     for key, ru_counts in sorted(
         variants_by_en.items(), key=lambda kv: -sum(kv[1].values())
@@ -505,7 +475,6 @@ def main() -> None:
         if not ru_clean:
             continue
         ru_best = ru_clean[:1]
-        # Skip generic UI labels and sentence fragments.
         if norm_key(en) in COMMON_BAD_EN:
             continue
         if any(word.lower().strip("'’-") in GENERIC_NAME_WORDS for word in EN_WORD.findall(en)):

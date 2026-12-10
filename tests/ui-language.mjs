@@ -64,7 +64,6 @@ await context.route("https://bbs-api-os.hoyolab.com/**", (route) =>
     body: JSON.stringify({ retcode: 0, message: "OK", data: { user_info: { uid: "" } } })
   })
 );
-// Slow LanguageTool down so the loading state can be observed.
 await context.route("https://api.languagetool.org/**", async (route) => {
   await new Promise((resolve) => setTimeout(resolve, 1200));
   await route.continue();

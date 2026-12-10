@@ -1,6 +1,3 @@
-// Sections paid as one block, 20 / 10, however many tables or rows they
-// hold: a shop on a Score Theme or Thespian Trick page, the Details of a
-// Construct Appearance, the Related Items of a Namecard.
 import assert from "node:assert/strict";
 import { articleRead, panelRows } from "./helpers/node-article.mjs";
 
@@ -12,11 +9,6 @@ const table = (head, rows) => `
 
 const entry = (name, epid) => `<custom-entry name="${name}" epid="${epid}" amount="0"></custom-entry>`;
 
-/**
- * An article of three modules: Attributes, Gallery (one picture) and the
- * free-form section under test.  english: the en-us page's names, for a
- * page in another language.
- */
 function article({ id, lang, name, category, ids, titles, section, english }) {
   const [attributesId, galleryId, sectionId] = ids;
   const [attributes, gallery, sectionTitle] = titles;

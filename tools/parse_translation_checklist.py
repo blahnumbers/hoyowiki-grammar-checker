@@ -1,19 +1,3 @@
-"""Parse the translation team's check list into JSON.
-
-The workbook lists fixed rewards for specific entries (articles) or for a
-specific section of an entry.  The reward semantics differ per sheet:
-
-* Lore                 - localization reward for the Lore / Areas / Event
-                         module only (70% of the original reward);
-* Game Mechanics       - full reward for the whole article;
-* quest sheets         - localization reward (info/objectives) and the
-                         dialogue reward, which is usually the one that counts;
-* Anecdotes / Stories  - dialogue reward only.
-
-The parser keeps the raw numbers and the sheet it came from, so the reward
-calculator can decide how to apply them later.
-"""
-
 from __future__ import annotations
 
 import json
@@ -89,7 +73,6 @@ def main() -> None:
         reward_column = column_index("reward")
         localization_column = column_index("reward for localization")
         dialogue_column = column_index("reward for dialogue")
-        # "Reward" must not match "Reward for Localization"/"Reward for Dialogue".
         if reward_column >= 0 and header[reward_column].strip().lower() != "reward":
             reward_column = -1
         additional_column = column_index("additional reward")
@@ -103,7 +86,6 @@ def main() -> None:
             name = str(name).strip()
             entry_id = as_entry_id(row[1] if len(row) > 1 else None)
             if entry_id is None:
-                # A section header such as "Mondstadt" or "Chapter I Act I".
                 group = name
                 continue
 

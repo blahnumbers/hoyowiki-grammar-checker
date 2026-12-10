@@ -31,7 +31,6 @@ const { context, worker } = await launchExtension({
     language: "auto"
   }
 });
-// LanguageTool: the offline stand-in.
 await routeLanguageTool(context);
 
 await context.route("https://wiki.hoyolab.com/pc/genshin/audit/**", (route) =>

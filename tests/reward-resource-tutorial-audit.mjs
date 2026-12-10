@@ -96,7 +96,6 @@ const read = await context.readAudit(`https://wiki.hoyolab.com/pc/genshin/audit/
 const rows = read.cards.map((card) => ({
   title: card.title,
   score: String(card.points),
-  // The panel's section line ends with the section's points.
   sections: card.sections.map((section) => `${section.title} ${section.points}`)
 }));
 console.log(JSON.stringify(rows, null, 2));

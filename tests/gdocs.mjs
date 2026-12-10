@@ -39,7 +39,6 @@ const { context, worker } = await launchExtension({
   },
   viewport: { width: 1200, height: 900 }
 });
-// LanguageTool: the offline stand-in.
 await routeLanguageTool(context);
 
 const page = await context.newPage();
@@ -146,7 +145,6 @@ assert(
 );
 console.log("Google Docs auto-find passed:", findState.value);
 
-// ---------------------------------------------------------------- fallback
 const page2 = await context.newPage();
 page2.on("pageerror", (error) => console.log("PAGE2 ERROR", error.message));
 await page2.route("https://docs.google.com/**", async (route) => {

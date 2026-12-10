@@ -23,7 +23,6 @@ const { context, worker } = await launchExtension({
     onlyAuthorText: false
   }
 });
-// LanguageTool: the offline stand-in.
 await routeLanguageTool(context);
 await context.addCookies([{ name: "mi18nLang", value: "ru-ru", domain: ".hoyolab.com", path: "/" }]);
 await context.route("https://wiki.hoyolab.com/pc/genshin/entry/9045**", (route) =>

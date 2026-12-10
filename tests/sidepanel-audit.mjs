@@ -1,6 +1,3 @@
-// The side panel on a moderator audit page: the first render waits at most
-// 1.5 s and shows the loading note; when the audit data arrives later, the
-// panel must update by itself (it stayed on "loading" until Refresh).
 import assert from "node:assert/strict";
 import { launchExtension } from "./helpers/extension.mjs";
 
@@ -51,7 +48,6 @@ await context.route("https://sg-act-public-api.hoyolab.com/hoyowiki/genshin/wapi
   if (pathname.endsWith("/get_audit_content")) data = { page: newPage, audit_scores: {} };
   else if (pathname.endsWith("/entry_page_v2")) data = { page: oldPage };
   else if (pathname.endsWith("/score/default_module_score")) data = { scores: [] };
-  // A slow API: the data arrives after the side panel's first render.
   if (pathname.endsWith("/get_audit_content")) await new Promise((resolve) => setTimeout(resolve, API_DELAY));
   return route.fulfill({
     status: 200,
@@ -77,7 +73,6 @@ await panel.waitForFunction(
   () => document.querySelector("#side-root")?.shadowRoot?.querySelector(".hwgc-panel"),
   { timeout: 20000 }
 );
-// No clicks after this point: the panel has to fill in on its own.
 const filled = await panel
   .waitForFunction(
     () => document.querySelector("#side-root")?.shadowRoot?.querySelectorAll(".hwgc-rw-mod.audit").length > 0,

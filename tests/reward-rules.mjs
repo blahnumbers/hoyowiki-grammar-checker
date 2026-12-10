@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { launchExtension, openRewardPanel } from "./helpers/extension.mjs";
 
-const entryId = "9341"; // Alia is present in the Lore check list (900).
+const entryId = "9341";
 
 const baseInfo = JSON.stringify({
   list: [
@@ -148,7 +148,6 @@ const readPanel = () => page.evaluate(() => {
   const totals = [...root.querySelectorAll(".hwgc-rw-total")].map((item) => item.getAttribute("data-rw-min"));
   const modules = [...root.querySelectorAll(".hwgc-rw-mod")].map((card) => ({
     title: card.querySelector(".hwgc-rw-mod-title")?.innerText || "",
-    // The error-correction mode shows one fixed amount instead of rows.
     fixed: card.querySelector(".hwgc-rw-empty-row b")?.innerText || "",
     fixedText: card.querySelector(".hwgc-rw-empty-row")?.innerText || "",
     rows: [...card.querySelectorAll(".hwgc-rw-rule")].map((row) => ({
@@ -166,11 +165,7 @@ console.log(JSON.stringify(result, null, 2));
 
 const number = (value) => Number(value) || 0;
 assert.equal(number(result.totals[0]), 1220, "оригинал должен быть 1220");
-// Rewards are rounded up to a full ten (owner, 2026-12-05).
-// A check-list value is fixed: lore pays 900 for the localization too
-// (owner, 2026-12-10).
 assert.equal(number(result.totals[1]), 1130, "локализация должна быть 1130 (лор из чек-листа: 900 и для локализации)");
-// The panel stays terse: no rules note, no rule versions, no rate texts.
 for (const gone of ["нельзя суммировать", "Правила 2.2", "Оценка награды", "/ раздел", "секций"]) {
   assert.ok(!result.text.includes(gone), `в панели осталось «${gone}»`);
 }
@@ -190,7 +185,6 @@ const mentions = result.modules.find((module) => module.title === "Упомин�
 assert.equal(mentions?.rows[0]?.qty, "3", "упоминания: 3 строки без строк-ссылок");
 assert.equal(number(mentions?.rows[0]?.points), 120, "упоминания: 3 × 40");
 
-// The module keeps the page's own name («Дополнительно»).
 const additional = result.modules.find((module) => module.rows.some((row) => row.name === "Additional Information"));
 assert.equal(additional?.rows[0]?.qty, "2", "дополнительно: 2 записи");
 assert.equal(number(additional?.rows[0]?.points), 60, "дополнительно: 2 × 30");
@@ -201,8 +195,6 @@ const loreRow = result.modules
 assert.equal(number(loreRow?.points), 900, "лор: 900 из чек-листа");
 assert.equal(number(loreRow?.loc), 900, "лор: локализация 900, как в чек-листе");
 
-// The mode buttons.  "Добавление" pays what the first fill pays; "Исправление"
-// pays each paid module the fixed base amount, 10.
 async function switchMode(key) {
   await page.evaluate((mode) => {
     document.querySelector("#hwgc-root").shadowRoot.querySelector(`[data-rw-mode='${mode}']`).click();

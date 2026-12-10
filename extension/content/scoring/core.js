@@ -1,44 +1,20 @@
-/*
- * The reward scoring core: every rule, and the one scorer the article view,
- * the editor and the moderator audit share (scoreArticle, scoreModuleEdit,
- * articleModuleRows).  Moved out of reward.js (docs/plan-reward-js.md, step
- * 4); reward.js keeps the panel, page reading, editor sessions and fetching.
- *
- * It never reads the page or the panel: everything besides the modules it
- * scores comes in the scoring environment (scoringEnv(): the rate sheet,
- * the English page, the language, the article's tags and the panel's
- * choices), built by reward.js once per run.  It creates elements to parse
- * module markup (document.createElement, DOMParser).
- *
- * Loaded as a classic content script before reward.js
- * (globalThis.HWGC_CORE); reward.js calls configure({ t, liveEnv }).
- */
 (function (root) {
-  // Set by reward.js: the interface strings (t) and the live environment
-  // used outside a scoring run.
   let deps = {
     t: (key, fallback) => fallback || key,
     liveEnv: () => ({})
   };
-  // The scoring run in progress (scoreArticle).
   let runEnv = null;
-  // Content diffs, by both states (cachedDiffUnits).
   const diffCache = new Map();
-  // Headings no rule recognised in the run in progress (collectSectionFlags).
   let sectionFlags = null;
 
   function t(key, fallback) {
     return deps.t(key, fallback);
   }
 
-  // Russian lore is paid at 0.8 per word; English lore is wordier, so the
-  // equivalent rate is 0.65.  The localization is always 70% of the original.
   const SPECIAL_LORE_RATE_RU = 0.8;
 
   const SPECIAL_LORE_RATE_EN = 0.65;
 
-  // The audit page can be opened with audit_lang=ru-ru; module/menu names in
-  // the API then come in Russian.  These aliases let the English rules match.
   const MENU_RU = {
     "Подношение": "Offering System",
     "Персонажи": "Character Archive",
@@ -183,8 +159,6 @@
     "Карта таланта": "Related Cards",
     "Получение": "Source",
     "Дружеская дуэль": "Character Invitation Challenge",
-    // Serious Showdown, paid with Friendly Fracas (11224 RU paid it as a
-    // second Guest Challenge).
     "Серьёзная схватка": "Character Invitation Challenge",
     "Области": "Areas",
     "Событие": "Event",
@@ -208,7 +182,6 @@
     "Đề Xuất Vũ Khí & Thánh Di Vật": "Weapon and Artifact Recommendations",
     "Recomendaciones de equipamiento y compañeros de equipo": "Weapon and Artifact Recommendations",
     "Recomendações de Armas, Artefatos e Times": "Weapon and Artifact Recommendations",
-    // Portuguese keeps the Talent Overview as a module of its own (9122).
     "Visão Geral do Personagem": "Talent Overview",
     "Relations": "Relationships",
     "Цели задания": "Quest objectives",
@@ -240,8 +213,6 @@
     "Обучение": "Tutorial",
     "Обучения": "Tutorial",
     "Обучающие материалы": "Tutorial",
-    // The same NPC sections are localised differently on every wiki language.
-    // Keep the scoring independent of the UI language.
     "Propiedades": "Properties",
     "Propriedades": "Properties",
     "Đặc Tính": "Properties",
@@ -315,10 +286,6 @@
     "Negozio": "Shop",
     "商店": "Shop",
 
-    // Lore-kind module titles across all wiki languages.  "Story" words that
-    // also title the Description module (French "Histoire", Vietnamese "Câu
-    // Chuyện"...) are in STORY_TITLES: their meaning depends on the module's
-    // component (moduleEnglishTitle).
     "Geschichte": "Lore",
     "Storia": "Lore",
     "考据": "Lore",
@@ -398,8 +365,6 @@
 
   };
 
-  // A rule section is often worded differently from the module title on the
-  // page.  Only genuine synonyms are listed here; other matches use tokens.
   const SECTION_ALIASES = [
     ["dynamic skin", ["properties-dynamic skin", "dynamic skin"]],
     ["genius invokation tcg stage", [
@@ -443,12 +408,7 @@
     ["challenge information", ["properties", "подробности"]]
   ];
 
-  // Fallback for section headings when the English API is unavailable (or in
-  // the editor, where the DOM is the writer's draft).  The API is the primary
-  // source, but keeping the most frequent localized names avoids losing a
-  // section on a slow/failed request.
   const SECTION_EN = {
-    // German
     "herkunft": "source",
     "herstellung": "crafting",
     "figurenaufstieg": "character ascension",
@@ -460,7 +420,6 @@
     "allgemeine informationen": "properties",
     "auftragsziele": "quest objectives",
     "vorkommende npcs": "npcs",
-    // French
     "préparation": "cooking",
     "boutique": "shop",
     "carte interactive": "location",
@@ -473,7 +432,6 @@
     "propriétés": "properties",
     "objets de quête": "quest items",
     "objectifs": "quest objectives",
-    // Italian
     "proprietà": "properties",
     "ascensione dell'arma": "weapon ascension",
     "ottenibile da": "obtaining",
@@ -490,7 +448,6 @@
     "luogo di partenza": "starting location",
     "obiettivi della missione": "quest objectives",
     "dialoghi": "dialogue",
-    // Spanish
     "propiedades": "properties",
     "objetivos de misión": "quest objectives",
     "objetos de misión": "quest items",
@@ -505,7 +462,6 @@
     "ascensión de personajes": "character ascension",
     "recompensas": "rewards",
     "diálogos": "dialogue",
-    // Portuguese
     "propriedades": "properties",
     "localização inicial": "starting location",
     "objetivos da missão": "quest objectives",
@@ -519,7 +475,6 @@
     "ascensão de arma": "weapon ascension",
     "fabricação": "crafting",
     "loja": "shop",
-    // Indonesian
     "properti": "properties",
     "lokasi awal": "starting location",
     "objektif quest": "quest objectives",
@@ -529,7 +484,6 @@
     "toko": "shop",
     "kerajinan": "crafting",
     "lokasi": "location",
-    // Vietnamese
     "đặc tính": "properties",
     "địa điểm bắt đầu": "starting location",
     "mục tiêu nhiệm vụ": "quest objectives",
@@ -541,7 +495,6 @@
     "rèn": "forging",
     "công dụng": "usage",
     "cửa hàng": "shop",
-    // Turkish
     "özellikler": "attributes",
     "karakter geliştirme": "character ascension",
     "silah yükseltme": "weapon ascension",
@@ -550,7 +503,6 @@
     "alakalı malzemeler": "related materials",
     "konum": "location",
     "kullanım": "usage",
-    // Chinese (simplified)
     "来源": "source",
     "掉落": "dropped by",
     "互动地图": "location",
@@ -564,13 +516,11 @@
     "相关物品": "related items",
     "属性": "attributes",
     "相关讯息": "properties",
-    // Chinese (traditional)
     "相關訊息": "properties",
     "任務接取地點": "starting location",
     "任務流程": "walkthrough",
     "角色": "characters",
     "屬性": "attributes",
-    // Japanese
     "基礎情報": "properties",
     "受注場所": "starting location",
     "任務目標": "quest objectives",
@@ -582,7 +532,6 @@
     "料理": "cooking",
     "鍛造": "forging",
     "天賦": "talent ascension",
-    // Korean
     "위치": "location",
     "관련 업적": "achievements",
     "속성": "attributes",
@@ -590,7 +539,6 @@
     "제작": "crafting",
     "상점": "shop",
     "관련 아이템": "related items",
-    // Thai
     "วัสดุที่เกี่ยวข้อง": "related materials",
     "ดรอปจาก": "dropped by",
     "ยกระดับพรสวรรค์ของตัวละคร": "talent ascension",
@@ -615,7 +563,6 @@
     return text;
   }
 
-  // "merge": part of the section above; "none": not a paid section.
   const SECTION_CHOICE_MERGE = "merge";
 
   function sectionChoiceTitle(title) {
@@ -630,16 +577,12 @@
     return [scoringEnv().lang, family, sectionChoiceTitle(title)].join("|");
   }
 
-  /** The kind chosen for a heading of this category, or "". */
   function sectionChoice(family, title) {
     if (!title) return "";
     const value = scoringEnv().sectionChoices[sectionChoiceKey(family, title)];
     return typeof value === "string" ? value : "";
   }
 
-  // Scoring code calls this for a heading it could not recognise.  Flags
-  // are collected only while collectSectionFlags runs (the current revision;
-  // an editor baseline or a published revision is scored quietly).
   function flagUnrecognizedSection(family, title, moduleTitle) {
     const flags = sectionFlags;
     if (!flags || !title) return;
@@ -667,7 +610,6 @@
     return result;
   }
 
-  // Scoring that must not flag anything (an old revision).
   function withoutSectionFlags(run) {
     const outer = sectionFlags;
     sectionFlags = null;
@@ -722,9 +664,6 @@
       const target = normalise(section);
       if (!target) continue;
       if (value === target) return true;
-      // TCG "Character Invitation Challenge" is localized as two named
-      // duels.  Match the common headings in every filled wiki language so
-      // Friendly Fracas + Serious Showdown still combine into 150 / 100.
       if (
         target.includes("character invitation challenge") &&
         /friendly fracas|serious showdown|duelo por invitaci[oó]n|duelo amistoso|duelo serio|tantangan undangan karakter|invito del personaggio alla sfida|duello amichevole|duello serio|キャラクター招待|友好対戦|真剣勝負|เชิญตัวละคร|การดูเอลฉันมิตร|การต่อสู้อย่างจริงจัง|khiêu chiến đồng hành|đánh giải trí|đánh nghiêm túc|дружеская дуэль|серьёзная схватка|серьезная схватка/.test(
@@ -767,15 +706,9 @@
       }
       const targetTokens = tokens(section);
       const targetWords = [...targetTokens];
-      // A rule such as "Weapon Recommendations" applies to the page module
-      // "Weapon and Artifact Recommendations": all rule words are present.
       if (targetWords.length && targetWords.every((token) => valueTokens.has(token))) {
-        // A single generic word ("Media", "Gallery") must not match a longer
-        // unrelated heading such as "Social Media Art".
         if (targetWords.length > 1 || valueTokens.size <= 1) return true;
       }
-      // "Properties-Guest Challenge" and "Properties-Dynamic Skin" carry a
-      // generic TCG prefix; the page heading is just "Guest Challenge: Varka".
       const withoutProperties = targetWords.filter((token) => token !== "properties");
       if (
         withoutProperties.length &&
@@ -784,8 +717,6 @@
       ) {
         return true;
       }
-      // Only compare longer phrases by containment; otherwise "Description"
-      // would match "Icon & Description" and "Quest Description".
       if (
         targetTokens.size >= 2 &&
         valueTokens.size >= 2 &&
@@ -812,26 +743,18 @@
   function translateModule(value) {
     const text = String(value || "").trim();
     if (MODULE_RU[text]) return MODULE_RU[text];
-    // Sub-headings are often "Связи: Варка" / "Получение: ..."; match by prefix.
     for (const [ru, en] of Object.entries(MODULE_RU)) {
       if (ru.length >= 4 && text.startsWith(ru)) return en;
     }
     return text;
   }
 
-  // Canonical English name for a module/section title.  Localized module names
-  // are translated through MODULE_RU first, then through the wider SECTION_EN
-  // map (German, French, Spanish, ...).  This keeps section matching identical
-  // in every article language.
   function englishSectionName(value) {
     const text = String(value || "").trim();
     if (!text) return "";
     const translated = translateModule(text);
     if (translated !== text) return translated;
     const canonical = sectionEnglish(text);
-    // sectionEnglish() lowercases its result; keep the original casing when
-    // the title was already English so reports show "Additional Information"
-    // rather than "additional information".
     if (canonical && canonical !== text.toLowerCase()) return canonical;
     return text;
   }
@@ -844,9 +767,6 @@
     }, 0);
   }
 
-  // Language-independent dialogue detection: the 2.2 rule sheets are always
-  // in English, so a module that matched the "Dialogue" rule is a dialogue
-  // module regardless of the page language.
   function isDialogueComputed(item) {
     const title = String((item.module && (item.module.titleEn || item.module.title)) || "");
     if (/dialog|диалог/i.test(title)) return true;
@@ -857,13 +777,7 @@
     );
   }
 
-  // Sections that are paid as lore from the "Lore" sheet of the check list.
-  // The category check uses the English menu name, so it works on any UI
-  // language.
   function loreSectionKind(title, menu) {
-    // Canonicalize localized titles and menus first: a section must be paid
-    // the same way in every wiki language, in the article view, the editor and
-    // the moderator audit.
     const value = String(englishSectionName(title) || title)
       .trim()
       .toLowerCase();
@@ -884,7 +798,6 @@
     ) {
       return "archon";
     }
-    // "Области" is "Areas" or "Locations" in the English wiki.
     if (/^(sub)?(areas?|locations?)$/.test(value) && /definitions?/.test(menuValue)) {
       return "areas";
     }
@@ -940,21 +853,6 @@
     return (rows || []).filter((row) => loreRowMatchesKind(row, kind));
   }
 
-  // ------------------------------------------------------------------ //
-  // Lore: one calculation for the article view, the editor and the audit
-  //
-  // Lore-kind sections (Lore, Definitions Events/Areas, Archon Quests…) are
-  // paid from the check list's "Lore" sheet: each sheet row once, to the
-  // first matching section.  A check-list value is fixed: it is paid for the
-  // original and the localization alike (owner, 2026-12-10).  The special
-  // lore author is paid by words instead (RU ×0.8, EN ×0.65, localization
-  // 70%).  A first fill pays the whole amount; a later edit pays the share
-  // of words it added.
-  //
-  // items: [{ module, delta }] in page order, only modules that may be paid
-  // (delta null or with empty old content = first fill).  Returns
-  // [{ item, kind, words, reward, localization, row }].
-  // ------------------------------------------------------------------ //
   function loreResults(items, menu, checklist, special) {
     const sheetRows =
       checklist && checklist.kind === "lore"
@@ -1027,9 +925,6 @@
     return results;
   }
 
-  // The reward always ends in 0; the team rounds to the nearest ten.
-  // Every reward is rounded UP to a full ten (owner, 2026-12-05): 131 -> 140.
-  // The epsilon keeps float noise (100 * 0.7 = 70.00000000000001) at 70.
   function roundReward(value) {
     const number = Number(value) || 0;
     return number > 0 ? Math.ceil(number / 10 - 1e-9) * 10 : 0;
@@ -1042,8 +937,6 @@
       )
     ];
     if (!entries.length) {
-      // Some languages render the icon+name cell as plain divs.  A row that has
-      // icons but only a name (no sentence) is still a character link.
       const images = row.querySelectorAll("img").length;
       const text = (row.innerText || row.textContent || "")
         .replace(/\s+/g, " ")
@@ -1121,8 +1014,6 @@
     let total = 0;
     for (const table of tables) {
       for (const row of table.querySelectorAll("tr")) {
-        // One table row is one mention block: a whole dialogue counts once,
-        // not once per reply inside it.
         if (rowIsCharacterLink(row)) continue;
         total += 1;
       }
@@ -1130,9 +1021,6 @@
     return total;
   }
 
-  // A media entry looks like: image or video, a date, a title/description and
-  // a HoYoLab (or YouTube) link — the link may be plain text.  Such entries
-  // often live inside another section, not in a standalone "Media" module.
   const MEDIA_DATE =
     /\b\d{1,2}[./-]\d{1,2}[./-]\d{2,4}\b|\b\d{1,2}\s+(января|февраля|марта|апреля|мая|июня|июля|августа|сентября|октября|ноября|декабря|january|february|march|april|may|june|july|august|september|october|november|december)\s+\d{4}\b/i;
 
@@ -1181,29 +1069,6 @@
     return { rich, link };
   }
 
-  // Character Archive lore module: relationships 40 / 20 per block, quest
-  // descriptions 80 / 60 per quest block (owner, 2026-12-05).
-  //
-  // The module's top-level headings split it into sections: relationships,
-  // quests, or anything else (an introduction, a quote).  Headings are
-  // recognised by wording (below) or by the writer's pick in the panel; a
-  // section with gold lines (relationship blocks, quest labels such as
-  // "Characters:") whose heading is neither is flagged and
-  // pays nothing until someone picks (owner: when the format cannot be read
-  // reliably, ask).  A module without headings is all relationships (10920
-  // vi "Câu Chuyện", fr "Relations").
-  //
-  // Relationships: one per block, opened by a bold gold line
-  // ("Сандроне об Алене Гильотене:", "About Cyno: Jokes", "Về Citlali...",
-  // "Sandrone :"); the wording varies, the formatting does not.  White bold
-  // lines are sub-headings or speakers; card titles use element colours.
-  //
-  // Quests: with sub-headings (ru, en, it 2850): one per sub-heading that has
-  // a card under it ("Chapter III: Act I & II"; a "None" entry has none).
-  // Without (it 10920, 4022): one per block, a bold title followed by a
-  // summary paragraph, the batch's acts follow with their own titles and
-  // cards (10920: Acts I/II, III/IV, V/VI, VII/VIII = 4; 4022: III/IV, V = 2).
-  // Without summaries: one per bold title followed by a quest card.
   const CHARACTER_LORE_FAMILY = "Character Archive lore";
 
   const RELATIONSHIPS_HEADING =
@@ -1243,9 +1108,9 @@
 
     let relationships = 0;
     let questDescriptions = 0;
-    let kind = "relationships"; // before the first heading
-    let unknown = null; // { title, content }
-    let quest = null; // { entries: [{ card }], items: ["T" | "S" | "C"] }
+    let kind = "relationships";
+    let unknown = null;
+    let quest = null;
     let inGold = false;
     const finishSection = () => {
       if (quest) {
@@ -1293,7 +1158,6 @@
           continue;
         }
         if (node.matches(ENTRY_SELECTOR)) {
-          // Character cards ("Related characters:") are not quests.
           if (!quest || String(node.getAttribute("menuid") || "") === "2") continue;
           if (quest.entries.length) quest.entries[quest.entries.length - 1].card = true;
           else if (quest.items[quest.items.length - 1] !== "C") quest.items.push("C");
@@ -1301,7 +1165,6 @@
         }
         if (quest && !quest.entries.length && node.tagName === "P" && !node.closest("table, tr, td")) {
           if (clean(node) && !node.querySelector(ENTRY_SELECTOR)) {
-            // Gold bold lines are labels ("Personaggi correlati:").
             if (!allBold(node)) quest.items.push("S");
             else if (!isGoldBold(node.querySelector("strong, b"))) quest.items.push("T");
           }
@@ -1313,7 +1176,6 @@
       if (!parent || parent.closest(HEADINGS)) continue;
       const gold = isGoldBold(parent);
       if (gold && unknown) unknown.content = true;
-      // A line split into several bold runs is still one block.
       if (gold && !inGold && kind === "relationships") relationships += 1;
       inGold = gold;
     }
@@ -1321,17 +1183,8 @@
     return { relationships, questDescriptions };
   }
 
-  // ------------------------------------------------------------------ //
-  // Character Archive "Weapon and Artifact Recommendations".
-  // The module is reduced to keys (what is recommended); the article view
-  // pays all keys, the editor and the audit pay keys that are new since the
-  // baseline.  Rates come from the sheet rules of the same name.
-  // ------------------------------------------------------------------ //
   const ENTRY_SELECTOR = "custom-entry, .custom-entry-wrapper";
 
-  // Published markup: <custom-entry name="…">.  The editor, while a module is
-  // open, renders a .custom-entry-wrapper with an icon, the name
-  // (.common-game-icon-bottom) and an amount input, and no name attribute.
   function entryName(node) {
     const clean = (value) => String(value || "").replace(/\s+/g, " ").trim();
     const name = clean(node.getAttribute("name"));
@@ -1340,21 +1193,11 @@
     return clean(label ? label.textContent : node.textContent) || clean(node.getAttribute("epid"));
   }
 
-  // Entries that open the first cell of a table row: what a recommendation
-  // "head" row recommends.  A row that starts with text ("Бонусы:", "Set
-  // Bonus", notes, "where to find") is a description row, even when it links
-  // entries.
-  // A label column before the entries: a number with stars or one word
-  // ("3★", "4 piezas", "2 + 2 piezas": Spanish 9122).  Rows that start with
-  // real text (set bonuses, notes) are no recommendation.
   function isLabelCell(cell) {
     const text = String((cell && cell.textContent) || "").replace(/\s+/g, " ").trim();
     return Boolean(cell) && !cell.querySelector(ENTRY_SELECTOR) && /^[\d\s+★☆*×-]*\d[\d\s+★☆*×-]*\p{L}*\.?$/u.test(text);
   }
 
-  // Recommendations of a table row: the entries the first cell starts with,
-  // or, after a label column, those of each following cell (one suggestion
-  // per cell).
   function rowSuggestions(row) {
     const cells = [...row.children].filter((cell) => /^(td|th)$/i.test(cell.tagName));
     if (cells.length > 1 && isLabelCell(cells[0])) {
@@ -1382,29 +1225,11 @@
       }
       if (!String(node.textContent || "").trim()) continue;
       if (node.parentElement && node.parentElement.closest(ENTRY_SELECTOR)) continue;
-      break; // text before the entries, or the title after them
+      break;
     }
     return names;
   }
 
-  // Keys of a recommendations module, or null when it has no recommendation
-  // blocks.  Blocks start at a heading about talents, weapons, artifacts or
-  // teams and last until the next such heading.
-  //   weapons: unique weapons of all lists (a weapon listed for two roles is
-  //            paid once, owner 2026-12-05)
-  //   sets:    full sets (a head row with one artifact)
-  //   combos:  2+2 suggestions (a head row with two or more artifacts; one
-  //            table per suggestion in English, several per table in Russian)
-  //   teams:   rows of the team examples table
-  // Block headings of the recommendations module by language (ru, en, it,
-  // vi: 10920; es, pt: 9122).  Teams are paid only from the block that
-  // shows whole teams: Russian "Рекомендации по отрядам" lists suggested
-  // characters, "Примеры отрядов" the teams, while Italian "Team consigliati"
-  // and Portuguese "Recomendação de Times" show the teams themselves.
-  // Blocks of suggested teammates (ru "Рекомендации по отрядам" and
-  // "Рекомендации по персонажам", es "Compañeros de equipo": characters with
-  // why they fit) pay a fixed Teammate Recommendations once (owner,
-  // 2026-12-05).
   const RECOMMENDATION_BLOCKS = [
     ["talent", /обзор талантов|talent overview|panoramica dei talenti|tổng quan thiên phú|nivel y talentos/],
     ["artifact", /артефакт|artifact|artefact|artefat|manufatt|thánh di vật/],
@@ -1426,8 +1251,6 @@
     let teamExamples = false;
     let found = false;
     const cardNames = (node) => [...node.querySelectorAll(ENTRY_SELECTOR)].map(entryName).filter(Boolean);
-    // A team written as a paragraph of cards only; a card inside a sentence
-    // is a mention.
     const cardTeam = (paragraph) => {
       const names = cardNames(paragraph);
       const clone = paragraph.cloneNode(true);
@@ -1435,15 +1258,11 @@
       return names.length >= 2 && !/[\p{L}\p{N}]/u.test(clone.textContent || "") ? names : null;
     };
     const addTeam = (names) => teams.add([...names].sort().join(" + "));
-    // Headings, rows and paragraphs in document order: modules are often one
-    // big table with the block headings inside its cells (9122 es, pt).
     for (const node of root.querySelectorAll("h1, h2, h3, h4, tr, p")) {
       const tag = node.tagName.toLowerCase();
       if (/^h\d$/.test(tag)) {
         const title = String(node.textContent || "").toLowerCase();
         const match = RECOMMENDATION_BLOCKS.find(([, pattern]) => pattern.test(title));
-        // Other headings are sub-headings of the current block
-        // ("4-Stelle", a team's description).
         if (!match) continue;
         block = match[0];
         found = true;
@@ -1461,7 +1280,6 @@
         if (names) addTeam(names);
         continue;
       }
-      // Rows that wrap headings or other rows are layout, not content.
       if (node.querySelector("tr, h1, h2, h3, h4")) continue;
       if (block === "weapon" || block === "artifact") {
         for (const names of rowSuggestions(node)) {
@@ -1470,9 +1288,6 @@
           else combos.add([...names].sort().join(" + "));
         }
       } else if (teamExamples) {
-        // One team per row (a row without cards is a label: Italian
-        // "Squadre di danno da Astroconduzione"), or one per paragraph when a
-        // row holds several teams as paragraphs (Portuguese).
         const paragraphTeams = [...node.querySelectorAll("p")].map(cardTeam).filter(Boolean);
         if (paragraphTeams.length > 1) paragraphTeams.forEach(addTeam);
         else {
@@ -1518,7 +1333,6 @@
     return false;
   }
 
-  // Column labels that are safe to treat as a header even without <th>.
   const HEADER_LABELS = new Set([
     "монстр", "монстры", "враг", "враги", "уровень", "количество", "кол-во",
     "награда", "награды", "предмет", "предметы", "название", "имя", "тип",
@@ -1534,10 +1348,6 @@
     "effect", "effects"
   ]);
 
-  // The first row is a header only when it really looks like column names:
-  // either it uses <th>, every cell is a known label, every cell is bold
-  // (HoYoWiki writes headers as <td><p><strong>…), or it is plain text while
-  // the data rows below contain links, images or entries.
   function rowLooksLikeHeader(row) {
     if (!row) return false;
     if (row.querySelector("th")) return true;
@@ -1557,9 +1367,6 @@
 
     const next = row.nextElementSibling;
     const nextCells = next ? [...next.children] : [];
-    // HoYoWiki's real table format: the header is a bold <strong> in every
-    // <td>, while the data rows below are not bold.  This does not depend on
-    // the language or on the exact column names.
     const allBold = cells.every((cell) => Boolean(cell.querySelector("strong, b")));
     const nextBold =
       nextCells.length > 0 &&
@@ -1593,8 +1400,6 @@
           )
       );
     if (!next || !next.children.length) return false;
-    // If the first row is plain and the following rows are structured, the
-    // first row is a header.  Two plain rows are data.
     if (structured(row) || !structured(next)) return false;
     return nonEmpty.every(
       (value) => value.length <= 40 && !/\d{2,}/.test(value)
@@ -1612,11 +1417,6 @@
     return total;
   }
 
-  // A Relationships table (owner, 2026-12-06): two columns in every row; the
-  // left one holds a card or a short name, the right one text, which may link
-  // articles inline but holds no cards.  This structure is used in NPC,
-  // Geography (Nations), Groups (Affiliations) and Definitions articles even
-  // when the section title is not literally "Relationships".
   function isEntryCard(element) {
     if (element.matches("custom-entry")) return element.getAttribute("displaystyle") !== "text";
     return Boolean(element.querySelector("article, img"));
@@ -1688,10 +1488,6 @@
     return tableElements(root).length;
   }
 
-  // Some editor versions wrap a table in .tableWrapper, others render the
-  // wrapper and the table as siblings or reuse the wrapper for a non-table
-  // block.  Count every <table> once and add only wrappers that do not contain
-  // a table, so the wrapper never doubles the plate count.
   function tableElements(root) {
     if (!root) return [];
     const tables = [...root.querySelectorAll("table")];
@@ -1709,9 +1505,6 @@
     return true;
   }
 
-  // A real entry renders an icon/article or a link; an empty editor
-  // placeholder (.et-mce / .custom-entry-wrapper without content) is not a
-  // plate.
   function tableHasEntry(table) {
     if (table.querySelector("custom-entry, [data-epid], [data-entry-id]")) {
       return true;
@@ -1725,9 +1518,6 @@
     );
   }
 
-  // A functional Overview row is a table row that actually links somewhere.
-  // A row with only words (a section title or column labels) is a header and is
-  // not paid, even when the table itself contains entries in another row.
   function rowHasLink(tr) {
     if (!tr) return false;
     const table = tr.closest("table");
@@ -1760,8 +1550,6 @@
     ) {
       return true;
     }
-    // The site renders the Location Map button as <custom-map url="..."> in
-    // the API HTML and as .custom-map-wrapper in the page; both are links.
     if (
       [...tr.querySelectorAll("custom-map, .custom-map-wrapper")].some(belongs)
     ) {
@@ -1779,9 +1567,6 @@
     return count;
   }
 
-  // A functional Overview plate is a table that actually links somewhere:
-  // a wiki entry, a navigational link or a URL.  Heading-only tables and
-  // editor toolbars are a formatting quirk and are not paid.
   function linkedTableCount(root) {
     if (!root) return 0;
     let count = 0;
@@ -1818,7 +1603,6 @@
     const tables = tableElements(root).length;
     const rows = [...root.querySelectorAll("table tbody tr")].length;
     const listItems = [...root.querySelectorAll("li")].length;
-    // The API's markup has <custom-image url>, the rendered page <img src>.
     const gifs = [...root.querySelectorAll("img, custom-image")].filter(isGifElement).length;
     const links = uniqueElements([...root.querySelectorAll("a[href]")]).filter((link) => {
       const href = link.getAttribute("href") || "";
@@ -1828,8 +1612,6 @@
     const sectionHeads = [...root.querySelectorAll("h1, h2, h3, h4")].filter(
       (heading) => !heading.closest(".entry-common-module-title")
     );
-    // "Section" as a reward unit means large sections (H1/H2); H3/H4 are
-    // usually sub-items inside one section (Relationships, Related Items…).
     const mainSections = sectionHeads.filter((heading) => /^H[12]$/.test(heading.tagName));
     const textLength = (root.innerText || root.textContent || "").trim().length;
     const skills = uniqueElements([
@@ -1858,9 +1640,6 @@
     };
   }
 
-  // Structural image/video counts.  They count slots, not unique URLs: the
-  // editor and the gallery render lazy placeholders, so several new pictures
-  // can share one placeholder URL and src-diffing would count them as one.
   function imageUnitCount(root) {
     if (!root) return 0;
     const wrappers = uniqueElements([
@@ -1871,8 +1650,6 @@
         ".gallery-item, .et-gallery-item, .d-img, [class*='gallery'] img, [class*='gallery'] .d-img"
       )
     ]);
-    // The editor gallery is a tab strip: one tab per picture, but only the
-    // active tab renders its image.  Count the tabs, not the visible preview.
     const editorGalleryTabs = uniqueElements([
       ...root.querySelectorAll(
         ".ed-module-gallery .ed-module-tab-item, .ed-module-gallery .ed-module-tab"
@@ -1892,9 +1669,6 @@
 
   function videoUnitCount(root) {
     if (!root) return 0;
-    // Videos can be iframes, cards, links or rows of the editor's Excel
-    // preview.  Count unique video ids from the whole markup so a section with
-    // several videos gives several units.
     const html = root.innerHTML || "";
     const ids = new Set();
     const patterns = [
@@ -1925,9 +1699,6 @@
       .filter((element) => !element.querySelector("p, h1, h2, h3, h4, li, td, th, div"))
       .map((element) => (element.textContent || "").replace(/\s+/g, " ").trim())
       .filter(Boolean);
-    // An entry card's icon is part of the card (counted in `entries`).  The
-    // editor lazy-loads it: a placeholder src is replaced by the real icon
-    // while the writer scrolls, which is not a change (1915 Butter).
     const cardIcons = [...root.querySelectorAll(
       "custom-entry img, .custom-entry-wrapper img, .common-game-icon img"
     )];
@@ -1985,7 +1756,6 @@
       dataRows: tableDataRows(root),
       relationshipRows: relationshipRowsInElement(root),
       rawLength: (root.innerHTML || "").length - cardIconSrcLength,
-      // Cards or headings: a Talent Overview alone is text under a heading.
       recommendations: root.querySelector(`${ENTRY_SELECTOR}, h1, h2, h3, h4`) ? recommendationKeys(root) : null
     });
     return content;
@@ -1995,18 +1765,6 @@
     return normalise(value).replace(/[^a-zа-я0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 80);
   }
 
-  // One way to cut a module's content into sections at its headings (h1–h4),
-  // in document order; every reader of sections goes through it.
-  // A heading opens a section unless it is the module's own title, sits in a
-  // list, a figure or a media / post block (a title inside a media entry),
-  // or sits in a table that is more than a layout wrapper around it.
-  // tableHeadings: headings inside content tables count too (Travelers'
-  // Tales, Teyvat's Resources).
-  // Each section: { index, level, title, occurrence, heading, anchor };
-  // occurrence counts the same title (1, 2, …); anchor is the heading, or
-  // the layout table around it.  A node belongs to the last section whose
-  // heading comes before it (sectionIndexOf); sectionFragment copies a
-  // section's content, from its anchor to the next one.
   const SECTION_HEADING_BLOCKERS =
     ".entry-common-module-title, .ed-module-title, custom-post, figure, li, [class*='media'], [class*='video'], [class*='post']";
 
@@ -2034,8 +1792,6 @@
     return sections;
   }
 
-  // A copy of section `index`'s content (its heading included) in a <div>
-  // of root's document.
   function sectionFragment(root, sections, index) {
     const doc = root.ownerDocument || document;
     const range = doc.createRange();
@@ -2048,7 +1804,6 @@
     return holder;
   }
 
-  // The index of the section `node` belongs to, -1 before the first heading.
   function sectionIndexOf(sections, node) {
     let index = -1;
     for (const section of sections) {
@@ -2058,15 +1813,10 @@
     return index;
   }
 
-  // A section's key: «module::slug», «module::slug~2» for the second section
-  // with the same title (each Travelers' Tales story has its own «Начальная
-  // точка»), so one story is never compared with another.
   function sectionKeyFor(moduleKey, title, occurrence) {
     return `${moduleKey}::${slug(title)}${occurrence > 1 ? `~${occurrence}` : ""}`;
   }
 
-  // A module's sections (splitAtHeadings) as scoring units: content,
-  // counts and key.  Sections without content are left out.
   function buildSubsections(contentRoot, moduleKey) {
     const split = splitAtHeadings(contentRoot);
     const result = [];
@@ -2074,8 +1824,6 @@
       const title = section.title;
       if (!title) continue;
       const holder = sectionFragment(contentRoot, split, section.index);
-      // A title with nothing under it before the next heading groups the
-      // sections after it ("Genius Invokation TCG Stage"): not a section.
       const body = holder.cloneNode(true);
       if (body.firstChild) body.firstChild.remove();
       const own = measureElement(body);
@@ -2127,9 +1875,6 @@
     return "flat";
   }
 
-  // Gallery pictures added in the editor.  The published API count is the
-  // reliable baseline: editor images can be lazily rendered or get new URLs
-  // without the writer adding anything.
   function isGalleryModule(module) {
     if (!module) return false;
     const title = String(module.titleEn || module.title || "").trim();
@@ -2150,27 +1895,9 @@
     return Math.max(0, count(module.content) - count(base && base.content));
   }
 
-  // Rows for one module changed from `base` to `module.content`: what the
-  // editor pays for an edit, and what the moderator audit pays for the same
-  // change (owner: the audit scores exactly like the editor).
-  //   module: { key, id, title, titleEn, content, subsections, signature,
-  //             mediaRich, mediaLink, abstract }
-  //   base:   { content, subsections (by subsection key), signature,
-  //             mediaRich, mediaLink }
-  //   menu, modules (all modules of the page), candidates (rules of the
-  //   menu), domainType
-  // The one scorer, for every mode: what `module` pays over its old state
-  // `base` (the article view: over an empty state).  The rules are the rows
-  // of a state (articleModuleRows and the markup scorers); an edit pays the
-  // gain.  Without a gain, a change pays a fallback: Gallery 10 per added
-  // image, Abstract and Attributes their own amounts, anything else the
-  // base edit reward (owner, 2026-12-05 and 2026-12-06).
   function scoreModuleEdit({ module, base, menu, modules, candidates, domainType }) {
     const current = module.content || emptyContent();
     const moduleDelta = cachedDiffUnits(base.content, current, editorKind(module));
-    // Abstract filters/tags live outside the description text.  A signature
-    // change (for example a new filter) is still an Abstract change, but
-    // only when measured against the state at the Edit click.
     const signatureChanged = Boolean(
       module.signature && base.signature != null && base.signature !== module.signature
     );
@@ -2192,8 +1919,6 @@
       rows.push(...gained);
     }
 
-    // Abstract and Attributes pay their first fill (20 in TCG); any change
-    // to them once filled is their own amount, 10 / 10 (owner, 2026-12-05).
     const attributes = isAttributesModule(module);
     const topSectionFilled =
       contentHasData(base.content) || Boolean(base.signature && module.signature);
@@ -2212,8 +1937,6 @@
       } else if (isAttributesModule(module)) {
         row = decidedRow(module, "base.attributes", "edit-attributes", "Attributes", 1);
       } else if (
-        // Not for a gallery (paid per added image) or lore (paid by words or
-        // the check list once the writer picks the mode).
         !isGalleryModule(module) &&
         !moduleLoreKind({ module }, menu) &&
         contentHasData(current)
@@ -2273,10 +1996,7 @@
           domainType
         });
         let rows = edit.rows;
-        // Lore is paid by words or from the check list (below), not by rate.
         if (loreMode && moduleLoreKind({ module }, menu)) rows = [];
-        // Ascend filled from another language pays its localization
-        // amount, when the writer ticks the card's toggle.
         if (isAscendModule(module) && ascendReuseEnabled(module)) {
           rows = rows.map((row) => ({ ...row, reward: { ...row.localization } }));
         }
@@ -2291,10 +2011,6 @@
       if (!item.held) sumItemRows(item);
       items.push(item);
 
-      // Unrecognised: a changed module paid only the base edit reward whose
-      // content no rule claims either.  A recognised section that was only
-      // reworded pays the base edit too (owner, 2026-12-06) and is no
-      // warning.
       const isBaseEdit = (row) => row.rule && row.rule.id === "base-edit";
       const unrecognised = () =>
         scoreModuleEdit({ module, base: emptyScoringBase(), menu, modules, candidates, domainType }).rows.every(
@@ -2318,8 +2034,6 @@
       }
     }
 
-    // Game Mechanics: on a first fill the check list is the whole article's
-    // reward, the same for the original and the localization.
     if (firstFill && checklist && checklist.kind === "game_mechanics") {
       const total = roundReward(checklistOnlyTotal(checklist));
       const label = `${checklist.sheet} — ${t("checklist.wholeArticle", "вся статья")}`;
@@ -2331,13 +2045,6 @@
       return { modules: items, wholeArticle: true, warnings, ...articleTotals(items) };
     }
 
-    // Quests: a changed Dialogue module is paid the check list's dialogue
-    // amount instead of its rows, split by their size when there are
-    // several.  No dialogue module, no dialogue amount (owner, 2026-12-07).
-    // Travelers' Tales: the same from the Anecdotes sheet (one row per
-    // story; owner, 2026-12-09); with no Dialogue module, a stories' module
-    // whose «Dialogue» part changed gets the amount next to its own rows,
-    // and an article with no dialogue found gets none.
     const anecdote = Boolean(checklist && checklist.kind === "anecdote");
     const dialogueAmount =
       checklist && (checklist.kind === "quest" || anecdote)
@@ -2353,10 +2060,6 @@
         !dialogue.length &&
         !items.some((item) => isDialogueModule(item.module));
       if (besideStories) {
-        // Only a stories' module with a dialogue part, and only when that
-        // part changed: a change to Quest Information is not a dialogue.
-        // Stories not found (no headings, 7742 IT): no dialogue either
-        // (owner, 2026-12-09).
         const dialogueChanged = (item) => {
           if (!travelersTalesRows(item.module)) return false;
           const now = anecdoteDialogueText(item.module.element);
@@ -2385,8 +2088,6 @@
       });
     }
 
-    // Lore: by words for the special lore author, else from the check
-    // list's Lore sheet (loreResults).
     for (const result of loreResults(
       items.filter((item) => !item.held && !item.entry.unpaid && !item.module.virtual),
       menu,
@@ -2411,8 +2112,6 @@
           !item.rows.length
       )
     ) {
-      // A large text block with images is often lore even when no rule
-      // matched it; ask the writer to check the Lore sheet.
       warnings.push(
         t(
           "warn.loreHeuristic",
@@ -2435,8 +2134,6 @@
       }
     }
 
-    // Invariants: a row key is unique, and the localization never exceeds
-    // the original.
     const seenRowKeys = new Set();
     let duplicateRows = 0;
     for (const item of items) {
@@ -2474,8 +2171,6 @@
     return sumItemRows(item);
   }
 
-  // A row paid a fixed amount from the check list (or by words), the same
-  // for the original and the localization unless given.
   function checklistRow(key, label, reward, localization = reward) {
     const id = key.split("|")[0];
     return {
@@ -2496,8 +2191,6 @@
     return { key, id: "", virtual: true, title, titleEn, subsections: [] };
   }
 
-  // Totals of scored items, rounded up to a full ten.  "Mixed" pays the
-  // modules marked as a translation their localization value.
   function articleTotals(items) {
     let min = 0;
     let max = 0;
@@ -2566,15 +2259,11 @@
         continue;
       }
       if (!module.headings.length) continue;
-      // Check headings one by one: a "Source" + "Event Wish" pair must still
-      // match the "Banners" rule, and the joined text would hide it.
       const headingMatchesRule =
         module.headings.some((heading) =>
           textMatchesSection(heading, rule.sections)
         ) || textMatchesSection(module.headings.join("\n"), rule.sections);
       if (!headingMatchesRule) continue;
-      // Do not pull a rule from a sub-heading if that section is actually a
-      // separate module on the page (e.g. "Voice-Over" inside "Mentions").
       const belongsToOtherModule = (rule.sections || []).some((section) =>
         otherTitles.some((item) => textMatchesSection(item.titleEn || item.title, [section]))
       );
@@ -2600,8 +2289,6 @@
       );
       if (relationshipRule) result.push(relationshipRule);
     }
-    // A place Overview is one module-level unit.  Returning the per-section
-    // "Related Items" rule together with it would pay the same rows twice.
     const definitionCandidates = (candidates || []).some(
       (candidate) => candidate.category === "teyvat dictionary"
     );
@@ -2614,8 +2301,6 @@
     }
     const unique = [];
     const seenSections = new Set();
-    // Inside the Mentions module the word "Dialogues"/"Dialog" is a heading,
-    // not a separate NPC Dialogue module.  Pay only the Mentions rate there.
     const mentionsModule = /^mentions?$/i.test(String(moduleTitle || "").trim());
     for (const rule of result) {
       if (mentionsModule && ruleHasSection(rule, "Dialogue")) continue;
@@ -2713,8 +2398,6 @@
     ].join(":");
   }
 
-  // Incremental diff cache: a module that did not change between two panel
-  // refreshes reuses its previous delta instead of walking the whole DOM.
   function cachedDiffUnits(oldContent, newContent, kind) {
     const key = `${kind}|${contentFingerprint(oldContent)}|${contentFingerprint(
       newContent
@@ -2783,7 +2466,6 @@
       (newContent.linkedRows != null ? Number(newContent.linkedRows) : 0) -
         (oldContent.linkedRows != null ? Number(oldContent.linkedRows) : 0)
     );
-    // Data rows exclude table headers exactly when the header is recognised.
     const addedDataRows = Math.max(
       0,
       (newContent.dataRows != null && oldContent.dataRows != null
@@ -2930,8 +2612,6 @@
     return (String(text || "").match(/[\p{L}\p{N}]+/gu) || []).length;
   }
 
-  // Added lore words for the author who writes lore before it reaches the
-  // check list: new sentences minus the old sentences they rewrite.
   function addedLoreWords(delta) {
     if (!delta) return 0;
     const oldText = (delta.oldContent && delta.oldContent.text) || "";
@@ -2947,7 +2627,6 @@
         const similarity = sentenceSimilarity(oldSentence, addedSentence);
         if (similarity > best) best = similarity;
       }
-      // 0.6–0.95: a rewritten sentence.  ≥0.95: punctuation-only change.
       if (best > 0.6 && best < 0.95) {
         overlap += countWords(oldSentence);
       }
@@ -2955,8 +2634,6 @@
     return Math.max(0, words - overlap);
   }
 
-  // NPC Additional Information pays 20 for localization per record even though
-  // the sheet leaves the localization column empty.
   function npcAdditionalLocalizationRate(rule) {
     if (!rule) return 0;
     const cats = (rule.categories || []).map((value) => String(value).toLowerCase());
@@ -2967,7 +2644,6 @@
     return 20;
   }
 
-  // Localization never pays more than the original reward for the same row.
   function clampLocalization(localization, reward) {
     if (!localization || !reward) return localization;
     return {
@@ -2976,12 +2652,6 @@
     };
   }
 
-  // An API module in the shape scoreModuleEdit expects (the editor builds the
-  // same shape from its DOM).  `content` is given for Abstract (id 0), whose
-  // text is the page description.
-  // A revision's module HTML as a detached DOM, for scorers that read
-  // structure (Teyvat's Resources).
-  // Stored module markup (an editor baseline) as a detached DOM.
   function htmlElement(html) {
     const element = document.createElement("div");
     const doc = new DOMParser().parseFromString(String(html || ""), "text/html");
@@ -2997,14 +2667,12 @@
       const doc = new DOMParser().parseFromString(payload.data, "text/html");
       element.append(...[...doc.body.childNodes].map((node) => document.importNode(node, true)));
     }
-    // An entry shows its name on the page; in the API it is an attribute.
     for (const entry of element.querySelectorAll("custom-entry")) {
       if (!entry.textContent.trim() && entry.getAttribute("name")) entry.textContent = entry.getAttribute("name");
     }
     return element;
   }
 
-  // An empty old state: the article view scores a page as its first fill.
   function emptyScoringBase() {
     return { content: emptyContent(), subsections: {}, signature: "", element: null, mediaRich: 0, mediaLink: 0 };
   }
@@ -3013,8 +2681,6 @@
     return (rule.sections || []).some((section) => normalise(section).includes(normalise(needle)));
   }
 
-  // TCG skills cost 15 each, but the section total is rounded up to a full ten
-  // (7 skills = 105 -> 110), as required by the 2.2 sheet.
   function ruleUsesSkillRounding(rule) {
     return ruleHasSection(rule, "Skills");
   }
@@ -3027,14 +2693,8 @@
     return (rule.sections || []).some((section) => /^media$/i.test(String(section).trim()));
   }
 
-  // A module whose own name is "Media" in any language is a media module even
-  // when the editor shows the placeholder name "Blank".  Everything inside it
-  // belongs to the Media rule, not to generic section/table rules.
   const MEDIA_MODULE_NAME = /^(media|медиа|メディア|미디어|媒體|媒体|média|medien|medios|mídia)$/i;
 
-  // A story's first heading: "Информация о задании …" or, for a hidden
-  // quest, "Информация о скрытом задании …" (owner, 2026-12-09: any words
-  // between "о" and "задании"); English "Quest Information".
   const TT_STORY_HEADING = /^(информация о[^:]*?задании|quest information)/i;
 
   const TT_STORY_TEXT = /информация о[^:.]{0,40}?задании|quest information/gi;
@@ -3049,10 +2709,6 @@
     return (text.match(TT_STORY_TEXT) || []).length >= 2;
   }
 
-  // A Travelers' Tales story's dialogue inside the stories' module: what
-  // follows a «Dialogue» heading or bold label (7742 EN), up to the next
-  // heading or label.  "" when the module has none: then no dialogue amount
-  // is paid there (owner, 2026-12-09).
   const TT_DIALOGUE_LABEL =
     /^(dialogues?|диалоги?|dialoghi|dialogo|diálogos?|dialoge?|dialog|hội thoại|thoại|対話|会話|대화|对话|對話|บทสนทนา)[:：]?$/i;
 
@@ -3079,12 +2735,6 @@
     return parts.filter(Boolean).join("\n");
   }
 
-  // Travelers' Tales: Quest Information, Location, Related Characters and
-  // Chronicle Log are paid per story, shown as one row each with the number
-  // of stories (owner, 2026-12-09).  The dialogue is paid from the check
-  // list's Anecdotes sheet (scoreArticle), never per line here.
-  // A Card Shop heading: "Card Shop ()", «Покупка в Карточном магазине»,
-  // "Tienda ()", …  (JavaScript's \w does not match Cyrillic.)
   const CARD_SHOP_TITLE =
     /card shop|^shop\b|карточн[а-яё]* магазин|магазин|tienda|toko kartu|cửa hàng|negozio|boutique|loja|商店|ショップ|상점|ร้านค้า/i;
 
@@ -3178,21 +2828,15 @@
   }
 
   function isChallengeRule(rule) {
-    // Friendly Fracas + Serious Showdown are paid together as 150 / 100.
-    // Guest Challenge is a separate section (80 / 50) and must not be
-    // swallowed by this combination.
     return ruleHasSection(rule, "Character Invitation Challenge");
   }
 
   function localizationAmountFor(rule, quantity, key, module) {
     const original = amountFor(rule, quantity, false, key);
-    // If a rule has no localization column, localization equals the original.
     if (rule.localization) {
       const payload = rule.localization;
       const variants = payload.variants || [];
       const variant = variants[scoringEnv().variant[key] || 0] || variants[0] || null;
-      // A flat localization rate is one amount for the block and must not be
-      // multiplied by the number of rows/sections.
       if (variant && variant.unit === "flat" && !(payload.tiers || []).length) {
         return clampLocalization({ min: variant.min, max: variant.max }, original);
       }
@@ -3217,7 +2861,6 @@
     ["Team Recommendations", "teams"]
   ];
 
-  // Paid once when present, not per key.
   const RECOMMENDATION_FLAGS = new Set(["talentOverview", "teammates"]);
 
   function recommendationTotal(keys, field) {
@@ -3226,9 +2869,6 @@
     return (keys[field] || []).length;
   }
 
-  // Rows for recommendations added between two key sets (old = null for the
-  // article view: everything is new).  Per-unit rules pay the new keys; a
-  // tiered rule (2+2) pays the step from the old total to the new one.
   function recommendationEditRows(candidates, oldKeys, newKeys, keyPrefix) {
     if (!newKeys) return [];
     const rules = ((scoringEnv().rules && scoringEnv().rules.content) || []).filter((rule) =>
@@ -3271,7 +2911,6 @@
     return rows.length ? rows : false;
   }
 
-  // Media: per entry with an image, per link only.
   function mediaTotals(rich, link) {
     const entry = rateFor("media.entry");
     const linkOnly = rateFor("media.link");
@@ -3296,8 +2935,6 @@
     return mediaTotals(rich, link);
   }
 
-  // A module named "Media" is paid as media even if its entries are not
-  // recognised individually: every table inside it is one media block.
   function mediaModuleAmounts(module) {
     const media = mediaAmounts(module);
     if (media) return media;
@@ -3321,8 +2958,6 @@
       case "video":
         return module.videos;
       case "table":
-        // A "Related Cards" subsection is often just a heading inside a
-        // one-cell table; the table itself is the unit.
         return module.tables || 1;
       case "tableRow":
         return Math.max(
@@ -3330,8 +2965,6 @@
           1
         );
       case "row":
-        // Header rows are not paid; measureElement already exposes the data
-        // row count separately from the raw <tr> count.
         return module.dataRows != null ? module.dataRows : module.rows;
       case "gif":
         return module.gifs;
@@ -3418,8 +3051,6 @@
         row.querySelector("custom-entry, .custom-entry-wrapper, img, a[href]")
       ).length;
       if (!itemRows) continue;
-      // The heading is often a sibling of the table wrapper, not of <table>.
-      // Use the last heading that precedes this table in document order.
       let heading = "";
       for (const node of headings) {
         if (node.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING) {
@@ -3443,12 +3074,9 @@
   function shopItemRowCount(module) {
     const stats = shopTableStats(module);
     if (stats.length) return stats.reduce((sum, item) => sum + item.itemRows, 0);
-    // Editor / audit modules built from API data do not keep the live DOM.
     return Number(module && module.dataRows) || Number(module && module.rows) || 0;
   }
 
-  // A very large NPC shop is paid as two shops: Recipes separately from food
-  // and ingredients.  Smaller shops stay one unit.
   function shopParts(module) {
     const stats = shopTableStats(module);
     const total = stats.reduce((sum, item) => sum + item.itemRows, 0);
@@ -3474,7 +3102,6 @@
 
     let quantity = unitBaseQuantity(variant ? variant.unit : "flat", module);
 
-    // Tiers with thresholds are driven by the detected amount (e.g. shop size).
     if ((rule.reward.tiers || []).length && (rule.reward.thresholds || []).length) {
       if (/shop/i.test(String(module.titleEn || module.title || ""))) {
         return Math.max(1, shopItemRowCount(module) || 1);
@@ -3482,7 +3109,6 @@
       return Math.max(1, quantity);
     }
 
-    // No caps: the team counts the actual content, not the observed maximum.
     return Math.max(0, quantity);
   }
 
@@ -3497,11 +3123,6 @@
     return { latin, cyrillic };
   }
 
-  // Original lore: Russian words use 0.8, English words use 0.65.  The text
-  // itself is the most reliable signal: the interface language and the URL can
-  // differ from the article language, and an English article without ?lang was
-  // being paid at the Russian rate.  Fall back to the page language only when
-  // the text is too short or mixed to decide.
   function specialLoreRate(module) {
     const text =
       (module && module.content && module.content.text) ||
@@ -3523,15 +3144,12 @@
     return (String(text || "").match(/[\p{L}\p{N}]+/gu) || []).length;
   }
 
-  // Lore words, counted in the module's markup in every mode: each entry
-  // (a card or an inline link) is one word (owner, 2026-12-06).
   function loreWordsInElement(root) {
     if (!root) return 0;
     const copy = root.cloneNode(true);
     for (const entry of [...copy.querySelectorAll(ENTRY_SELECTOR)]) {
       if (copy.contains(entry)) entry.replaceWith(document.createTextNode(" entry "));
     }
-    // Block boundaries separate words ("…</h2><p>…" has no space between).
     for (const block of copy.querySelectorAll("p, div, li, td, th, tr, h1, h2, h3, h4, h5, h6, br, blockquote")) {
       block.after(document.createTextNode(" "));
       block.before(document.createTextNode(" "));
@@ -3550,16 +3168,10 @@
     return /^(ascend|возвысить|возвышение)$/i.test(String(module.titleEn || module.title || "").trim());
   }
 
-  // Ascend filled with HoYoWiki's "use existing content in another
-  // language" pays its localization amount.  Only the writer knows: the
-  // card's toggle, off unless ticked; the extension does not guess it
-  // (owner, 2026-12-09).
   function ascendReuseEnabled(module) {
     return scoringEnv().ascendReuse[module.key] === true;
   }
 
-  // Character Archive: the lore module, or a module that is all
-  // relationships (10920 fr "Relations").
   function isCharacterLoreModule(module) {
     return /^(lore|лор|relationships)$/i.test(String(module.titleEn || module.title || "").trim());
   }
@@ -3583,10 +3195,6 @@
     return /dynamic\s+skin|skin animat|aspecto[s]? din[aá]mic|cubierta[s]? hologr[aá]fic|ปกไดนามิก|mặt bài kỳ ảo|динамическ[\u0430-\u044f\u0451]*\s+облик|голографическ[\u0430-\u044f\u0451]*\s+дизайн/i.test(text);
   }
 
-  // Action Cards keep the shop in the Details module, often without a rule
-  // for this category.  It is a separate 20 / 10 section.
-  // "Source"/"Origine"/"Cách Nhận" is only a heading inside the Action Card
-  // shop block; it is not a separate paid section.
   function isActionCardSourceTitle(value) {
     return /^(source|origine|sumber|cách nhận|cach nhan|происхождение|источник|來源|来源|出典|출처|ที่มา|kaynak)$/i.test(
       String(value || "").trim()
@@ -3617,8 +3225,6 @@
     ) {
       rows.push(decidedRow(module, "cardBox.soundtrack", "cb-soundtrack", "Soundtrack", 1));
     }
-    // Source pays nothing of its own: the Card Shop under it is the paid
-    // block (owner, 2026-12-09).
     return rows.filter(Boolean);
   }
 
@@ -3749,8 +3355,6 @@
     );
     const id = String(module.id || "");
     if (id) {
-      // Stable module ids are a second signal when the localised title is
-      // missing or slightly misspelled.
       if (menu === "NPC Archive" && id === "36") return true;
       if (menu === "Teyvat's Resources" && id === "41") return true;
       if (
@@ -3789,58 +3393,35 @@
     );
   }
 
-  // ------------------------------------------------------------------ //
-  // Amounts that are not in the Rewards 2.2 sheet: the owner's decisions,
-  // in one place (docs/code-only-rates.md lists them with their source;
-  // docs/scoring-notes.md records each decision).  { reward, localization }
-  // per unit; the unit is the row's (flat, table, row, …).  Every other
-  // amount comes from the sheet (sheetRate).  rateFor() takes either: a key
-  // of this table, or a sheet row id ("2.2/…").
   const DECIDED_RATES = Object.freeze({
-    // Every mode (owner, 2026-12-05): a change no specific rate pays.
     "base.edit": { reward: 10, localization: 10 },
-    // An edit to filled Abstract / Attributes (owner, 2026-12-05).
     "base.abstract": { reward: 10, localization: 10 },
     "base.attributes": { reward: 10, localization: 10 },
-    // Error-correction mode: the base edit reward.
     "base.errorMode": { reward: 10, localization: 10 },
-    // Gallery, per added image, any category (the sheet's gallery rows).
     "gallery.image": { reward: 10, localization: 10 },
-    // Media: per entry with an image, per link only (the Media rule).
     "media.entry": { reward: 50, localization: 40 },
     "media.link": { reward: 20, localization: 10 },
 
-    // Character Archive: Voice-Over (Rewards 2.2; 300 was the old limit).
     "characterArchive.voiceOver": { reward: 100, localization: 100 },
-    // Quests: Timeline (owner, 2026-12-04); Additional Information and
-    // post-quest interactions, 20 per section; Related Quests 20 / 10.
     "quests.timeline": { reward: 100, localization: 100 },
     "quests.additionalInformation": { reward: 20, localization: 20 },
     "quests.relatedQuests": { reward: 20, localization: 10 },
-    // Travelers' Tales: Chronicle Log per story (owner, 2026-12-09).
     "travelersTales.chronicleLog": { reward: 20, localization: 20 },
 
-    // Nations, Affiliations, Definitions Properties (owner, 2026-12-06):
-    // 20 / 10 per table row (the Overview rate), Related Items per section.
     "geography.row": { reward: 20, localization: 10 },
     "geography.relatedItems": { reward: 20, localization: 10 },
-    // Affiliations: per mention (the NPC rate; owner, 2026-12-09).
     "affiliations.mention": { reward: 40, localization: 30 },
 
-    // Card Box / Character Cards (owner, 2026-12-09).
     "cardBox.soundtrack": { reward: 20, localization: 10 },
     "characterCards.cardShop": { reward: 20, localization: 10 },
-    // Weapons (owner, 2026-12-09; Forging: the Crafting / Forging tables).
     "weapons.source": { reward: 20, localization: 10 },
     "weapons.forging": { reward: 50, localization: 40 },
     "weapons.relatedWeapons": { reward: 20, localization: 10 },
 
-    // Offering System (owner, 2026-12-09).
     "offering.additionalCapabilities": { reward: 50, localization: 50 },
     "offering.electrograna": { reward: 20, localization: 10 },
     "offering.miscellaneous": { reward: 20, localization: 10 },
 
-    // Enemies and Wildlife (owner, 2026-12-09; Location corrected to 20 / 10).
     "wildlife.interactiveMap": { reward: 10, localization: 10 },
     "enemies.tutorialRow": { reward: 20, localization: 10 },
     "enemies.location": { reward: 20, localization: 10 },
@@ -3849,14 +3430,10 @@
     "enemies.additionalInformation": { reward: 20, localization: 20 },
     "enemies.media": { reward: 50, localization: 40 },
 
-    // Dressing (owner, 2026-12-09): Related Items (the Nations rate), an
-    // event section per table.
     "dressing.relatedItems": { reward: 20, localization: 10 },
     "dressing.event": { reward: 20, localization: 10 },
-    // Dressing Description, every Dressing category (owner, 2026-12-09).
     "dressing.description": { reward: 60, localization: 60 },
 
-    // Teyvat's Resources (owner, 2026-12-05).
     "resources.propertiesTable": { reward: 20, localization: 10 },
     "resources.crafting": { reward: 50, localization: 40 },
     "resources.craftingMany": { reward: 20, localization: 10 },
@@ -3885,7 +3462,6 @@
     return rate;
   }
 
-  // A row at a decided rate (or a sheet row id, see rateFor).
   function decidedRow(module, rateKey, id, label, quantity, unit = "flat") {
     const rate = rateFor(rateKey);
     if (!rate) {
@@ -3913,11 +3489,6 @@
     };
   }
 
-  // A sheet rate (Rewards 2.2) for a row the rules build themselves: the
-  // amounts of the sheet row `sheetId` (its first variant; an empty
-  // localization column means localization = original).  Every number a
-  // rule pays comes from the sheet or from a decision in
-  // docs/scoring-notes.md (docs/code-only-rates.md lists the latter).
   function sheetRate(sheetId) {
     const rule = ((scoringEnv().rules && scoringEnv().rules.rules) || []).find((item) => item.id === sheetId);
     const first = (payload) => {
@@ -3930,8 +3501,6 @@
     return { reward, localization: localization == null ? reward : localization };
   }
 
-  // Tier `index` of a tiered sheet row (Offering Properties: 100 / 150 /
-  // 200 by size).
   function sheetTier(sheetId, index) {
     const rule = ((scoringEnv().rules && scoringEnv().rules.rules) || []).find((item) => item.id === sheetId);
     const tier = (payload) => {
@@ -3953,27 +3522,12 @@
     return flatRow(module, id, label, quantity, rate.reward, rate.localization, unit);
   }
 
-  // ------------------------------------------------------------------ //
-  // Nations, Affiliations, Definitions: the Properties module, scored from
-  // its markup in every mode (owner, 2026-12-06).
-  //
-  // Each section (heading) pays by its tables:
-  //   - Related Items (Related Books and Items, Related Quests): 20 / 10 per
-  //     section;
-  //   - a two-column relationships table (names, then text): 30 / 20 per
-  //     row (the sheet's nations+affiliation/relationships);
-  //   - any other table: 20 / 10 per row (the Overview rate), whatever the
-  //     heading says ("Области", "Area", "Задания Архонтов" too: cards are
-  //     never lore words here);
-  //   - a section with text and no table: the base edit reward.
-  // ------------------------------------------------------------------ //
   const GEOGRAPHY_MENUS = new Set(["Nations", "Affiliations", "Definitions"]);
 
   function isGeographyProperties(menu, module) {
     return GEOGRAPHY_MENUS.has(menu) && isPropertiesModule(module);
   }
 
-  // Rows of a table that carry content; a header row is not one.
   function contentRowCount(table) {
     const rows = [...table.querySelectorAll("tr")].filter((row) =>
       Boolean((row.textContent || "").trim() || row.querySelector(`${ENTRY_SELECTOR}, img`))
@@ -3982,9 +3536,6 @@
     return rows.length;
   }
 
-  // Sections of a module's markup (splitAtHeadings), each with its text
-  // outside tables and its tables.  Content before the first heading is a
-  // section without a title.
   function markupSections(root) {
     const split = splitAtHeadings(root);
     const sections = [
@@ -4017,14 +3568,11 @@
       const label = section.title || module.titleEn || module.title || "";
       const english = englishSectionName(section.title);
       const id = (kind) => `geography-${kind}-${index}`;
-      // The section each row belongs to, keyed as buildSubsections keys it.
       const sectionKey = section.title ? sectionKeyFor(module.key, section.title, section.occurrence) : "";
       const push = (row) => {
         if (row) rows.push({ ...row, sectionKey });
       };
       if (section.tables.length) {
-        // A Media section keeps the Media rule: 50 / 40 per entry with an
-        // image, 20 / 10 for a link only.
         if (MEDIA_MODULE_NAME.test(section.title) || MEDIA_MODULE_NAME.test(english)) {
           const holder = document.createElement("div");
           holder.append(...section.tables.map((table) => table.cloneNode(true)));
@@ -4048,11 +3596,6 @@
         let relationships = 0;
         let other = 0;
         for (const table of section.tables) {
-          // Relationship rows count with or without a wiki link (6998:
-          // "Ayizu"); other tables count functional rows, as the Overview
-          // always has: an entry, a link or the map button, not a words-only
-          // title row or an empty editor placeholder.
-          // A one-row table is a relationship too (6998 "Связи").
           if (tableLooksLikeRelationships(table, 1)) relationships += contentRowCount(table);
           else other += [...table.querySelectorAll("tr")].filter((row) => row.closest("table") === table && rowHasLink(row)).length;
         }
@@ -4065,14 +3608,10 @@
     return rows.filter(Boolean);
   }
 
-  // Editor and audit: one state of a geography Properties module.  Rows are
-  // grouped by kind and title, so a section moved within the module is not
-  // paid again.
   function geographySummary(module, element) {
     if (!element) return null;
     return geographyPropertiesRows(module, element.innerHTML || "").map((row) => ({
       source: row,
-      // A per-section amount (Related Items, text) is its section's own.
       group: `${row.rule.id.replace(/-\d+$/, "")}|${row.rule.sections[0]}${
         editorRuleUnit(row.rule) === "flat" ? `|${row.sectionKey}` : ""
       }`,
@@ -4084,13 +3623,11 @@
     }));
   }
 
-  // html: the module's markup (the published one by default).
   function characterLoreRows(module, html) {
     const root = moduleRoot(module);
     const markup = html != null ? html : module.customHtml != null ? module.customHtml : root ? root.innerHTML : "";
     const lore = characterLoreCounts(markup, module.title);
     const rows = [];
-    // Rewards 2.2: 40 per relationship, localization 20.
     const relationship = sheetFlatRow(module, "2.2/character-archive/relationship", "char-relationship", "Relationship", lore.relationships);
     if (relationship) rows.push(relationship);
     const questDescription = sheetFlatRow(
@@ -4132,14 +3669,10 @@
     if (!isPropertiesModule(module)) return null;
     const rows = [];
     const sections = headingSections(module) || [];
-    // Section names in the wiki's languages (11214: fr "Forge", it
-    // "Origine" / "Armi correlate", pt "Fonte" / "Fabricação").
     const SOURCE = /^(source|источник|получение|origine|fonte|fuente|obtención|quelle|sumber|nguồn)$/i;
     const FORGING = /^(forging|ковка|forge|forgiatura|fabricação|forja|schmieden|penempaan|rèn)$/i;
     const RELATED =
       /^(related weapons|связанное оружие|armes associées|armes liées|armi correlate|armas relacionadas|verwandte waffen|senjata terkait|vũ khí liên quan)$/i;
-    // fr / it keep Recommended Characters inside Properties (en: a module
-    // of its own): 50 / 40 per character card, several per rarity row.
     const RECOMMENDED =
       /^(recommended characters|рекомендуемые персонажи|рекомендации по персонажам|personnages conseillés|personnages recommandés|personaggi consigliati|personajes recomendados|personagens recomendados|empfohlene charaktere|nhân vật đề xuất)$/i;
     const handled = {
@@ -4151,7 +3684,6 @@
         const row = decidedRow(module, "weapons.source", `weapon-source-${section.index}`, "Source", 1);
         if (row) rows.push(row);
       } else if (FORGING.test(title)) {
-        // Forging tables are paid like Cooking/Alchemy/Forging: 50 / 40 each.
         const row = decidedRow(module, "weapons.forging", `weapon-forging-${section.index}`, "Forging", 1);
         if (row) rows.push(row);
       } else if (RECOMMENDED.test(title)) {
@@ -4173,7 +3705,6 @@
         if (row) rows.push(row);
       }
     }
-    // Keep other Properties subsections (Banners, etc.) on the generic path.
     for (const subsection of module.subsections || []) {
       const title = String(subsection.titleEn || subsection.title || "").trim();
       if (handled.test(title)) continue;
@@ -4194,16 +3725,8 @@
       : null;
   }
 
-  // ------------------------------------------------------------------ //
-  // Domains.  Rates, section names and type ids live in
-  // content/scoring/domain.js (HWGC_DOMAIN); the article view, the editor
-  // and the moderator audit below only count units, so the three modes
-  // cannot drift apart again.
-  // ------------------------------------------------------------------ //
   const DOMAIN = globalThis.HWGC_DOMAIN;
 
-  // Categories whose rates come from a section table (content/scoring/).
-  // The same table drives the article view, the editor and the audit.
   const SECTION_TABLES = {
     Domain: DOMAIN,
     Firearm: globalThis.HWGC_FIREARM
@@ -4213,8 +3736,6 @@
     return SECTION_TABLES[translateMenu(menu)] || SECTION_TABLES[menu] || null;
   }
 
-  // The section a whole module stands for (Gallery, Loot, Trials…), or null
-  // for a container (Properties/Details) or an unknown module.
   function tableModuleSection(table, module, ...titles) {
     if (module && (module.abstract || String(module.id) === "0")) {
       return table.sectionFor("Icons & Description");
@@ -4222,20 +3743,14 @@
     return table.sectionForModule(module && module.id, ...titles);
   }
 
-  // A container without inner headings holds the domain's rewards table.
   function tableBareRewards(table, hasSections, ...titles) {
     return !hasSections && table.isContainer(...titles) ? table.sectionFor("Rewards") : null;
   }
 
-  // [{ item, section }] to pay for one module of the article/editor analysis.
-  // The parts of a module and their sections.  With `all`, sections that
-  // match no table section are kept too (section: null).
   function tableItems(table, module, { all = false } = {}) {
     const own = tableModuleSection(table, module, module.titleEn, module.title);
     if (own) return [{ item: module, section: own }];
     const subsections = module.subsections || [];
-    // A bare table directly in the container is the rewards table; bare text
-    // is not.
     const bare = tableBareRewards(table, subsections.length > 0, module.titleEn, module.title);
     if (bare && (Number(module.tables) || 0) > 0) return [{ item: module, section: bare }];
     return subsections
@@ -4243,11 +3758,9 @@
       .filter((entry) => all || entry.section);
   }
 
-  // Units of a section as published (article view).
   function tablePageUnits(item, section) {
     switch (section.unit) {
       case "row":
-        // A section without a table (a list or a line of text) is one row.
         return Math.max(1, Number(item.dataRows) || Number(item.listItems) || 0);
       case "image":
         return Number(item.images) || Number(item.galleryItems) || 0;
@@ -4270,8 +3783,6 @@
     return { rule, key, quantity, reward: amounts.reward, localization: amounts.localization, ...extra };
   }
 
-  // Article view.  Returns rows, or false: a Domain module is never scored by
-  // the generic rules.
   function tableRows(table, module, type) {
     const rows = [];
     for (const { item, section } of tableItems(table, module, { all: true })) {
@@ -4281,8 +3792,6 @@
         const quantity = tablePageUnits(item, section);
         row = tableRow(table, section, type, key, quantity);
       }
-      // A section the table does not know (Related Domains) or does not pay
-      // in this type (Trials of a Quest domain): the base edit reward.
       if (!row && item !== module && contentHasData(item.content)) {
         row = baseEditRow(item);
         if (row) row = { ...row, subsection: item };
@@ -4300,16 +3809,10 @@
     );
   }
 
-  // A row paying the base edit reward for `owner` (a module or a section):
-  // any change that no specific rate pays, in every mode and for new content
-  // too.  Once per changed module; inside a container module (Properties /
-  // Details) once per changed section (owner, 2026-12-05).
   function baseEditRow(owner, label) {
     return decidedRow(owner, "base.edit", "base-edit", label || owner.titleEn || owner.title || "Edit", 1);
   }
 
-  // Fallback for a subsection that has no dedicated handler: use the 2.2
-  // rules exactly as the generic module loop does.
   function genericSubsectionRows(subsection, candidates, allModules) {
     const rules = findRulesForModule(subsection, candidates, allModules || []);
     const rows = [];
@@ -4333,10 +3836,6 @@
     return rows;
   }
 
-  // Walkthrough steps (owner, 2026-12-08: 50 / 40 per step, Rewards 2.2): the
-  // rows of its tables without a header row (8854: "Шаги | Прохождение"
-  // then one row per step), not of a table under another heading
-  // (8854's "Достижения"); a walkthrough without a table is one step.
   function walkthroughSteps(module) {
     const sections = module.subsections || [];
     const other = (section) =>
@@ -4347,9 +3846,6 @@
     return Math.max(1, rows);
   }
 
-  // Quest objectives (owner, 2026-12-08): 10 per objective, at most 50.  An
-  // objective is a list item (8854: a numbered list in a table cell), else a
-  // table row; text alone is one.
   const QUEST_OBJECTIVES_CAP = 5;
 
   function questObjectives(subsection) {
@@ -4378,9 +3874,6 @@
         decidedRow(module, "quests.additionalInformation", "quest-post-interactions", "Additional Information", 1)
       ];
     }
-    // Additional Information (Quick start, Character Invitation, Limited
-    // Event, Post quest info): the sheet pays 20 per section, and every
-    // heading opens one, whatever its level (11530: four H3 sections = 80).
     if (/^(additional information|дополнительная информация|дополнительно)$/i.test(title)) {
       const rule = ((scoringEnv().rules && scoringEnv().rules.content) || []).find(
         (item) => item.id === "2.2/quests/additional-information"
@@ -4497,7 +3990,6 @@
       const raw = normalise(sectionEnglish(subsection.title || ""));
       let row = null;
       if (/offering|подношени/.test(title) || /подношени/.test(raw)) {
-        // The sheet's three tiers (100 / 70, 150 / 100, 200 / 140), by size.
         const dataRows = subsection.dataRows || 0;
         const columns = subsection.maxColumns || 0;
         const tier = dataRows > 15 || (columns > 3 && dataRows > 10) ? 2 : dataRows >= 10 ? 1 : 0;
@@ -4591,9 +4083,6 @@
     );
     const stats = new Map();
     for (const table of root.querySelectorAll("table")) {
-      // The one-cell table that holds a section heading is not content.  A
-      // content table may still contain a sub-heading, so only skip a table
-      // that consists solely of its heading.
       const tableHeadings = [...table.querySelectorAll("h1, h2, h3, h4")];
       if (tableHeadings.length) {
         const tableImages = table.querySelectorAll("img, custom-image").length;
@@ -4620,9 +4109,6 @@
       const above = headings.filter(
         (candidate) => candidate.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING
       );
-      // The nearest heading names the section; a sub-heading of no known
-      // kind belongs to the section above it (2975 ru: «Обучение», then
-      // «Этап I» / «Этап II» with the tutorial tables).
       const level = (heading) => Number(String(heading.tagName || "").replace(/\D/g, "")) || 7;
       let kind = "";
       let ceiling = 8;
@@ -4671,12 +4157,10 @@
       /^(loot|трофеи|получаемые ресурсы)$/i.test(title) &&
       moduleHasContent(module)
     ) {
-      // Loot 20 / 20 (owner, 2026-12-08: the sheet's Loot row, Wildlife too).
       return [sheetFlatRow(module, "2.2/enemies-monsters/loot", "wildlife-loot", "Loot", 1)];
     }
     if (
       menu === "Wildlife" &&
-      // «Рыбалка» is the ru name of this module (owner, 2026-12-09; 4105).
       /^teyvat interactive map$|^интерактивная карта тейвата$|^рыбалка$/i.test(title)
     ) {
       return [
@@ -4711,22 +4195,17 @@
         }
         const tutorial = stats.get("tutorial");
         if (tutorial) {
-          // An image/gif-only Tutorial with a HoYoLab banner is priced as
-          // Media (50 / 40), not as a text tutorial.
           if (tutorial.hasPost && tutorial.rows <= 1) {
             rows.push(
               decidedRow(module, "enemies.media", "enemy-tutorial-media", "Media", tutorial.tables || 1, "table")
             );
           } else if (tutorial.rows > 0) {
-            // A Tutorial is always paid as a Tutorial: the extension cannot
-            // tell a writer-made Guide from in-game data (owner, 2026-12-04).
             rows.push(
               decidedRow(module, "enemies.tutorialRow", "enemy-tutorial", "Tutorials", tutorial.rows, "row")
             );
           }
         }
         if (stats.has("location")) {
-          // 20 / 10 (owner, 2026-12-09).
           rows.push(decidedRow(module, "enemies.location", "enemy-location", "Location", 1));
         }
         if (stats.has("achievements")) {
@@ -4784,7 +4263,6 @@
   }
 
   function dressingRows(module, menu, candidates, allModules) {
-    // The Description: 60 / 60 in every Dressing category.
     const descriptionRate = "dressing.description";
     if (module.isDescription) {
       return [
@@ -4802,14 +4280,10 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
         const tables = Number(subsection.tables) || 0;
         const textLength = Number(subsection.textLength) || 0;
         const title = subsection.titleEn || subsection.title || "";
-        // Namecards and other Dressing items may have a "Related Items"
-        // section: one block costs 20 / 10.
         if (isRelatedItemsTitle(title) && (tables || textLength)) {
           const row = decidedRow(module, "dressing.relatedItems", `dressing-related-items-${subsection.key}`, "Related Items", 1);
           if (row) rows.push(row);
         }
-        // Music Scores and other Dressing categories pay a shop/purchase
-        // section as one 20 / 10 block.
         if (
           !isCostumeMenu(menu) &&
           isDressingShopTitle(title) &&
@@ -4825,8 +4299,6 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
           if (row) rows.push(row);
         }
         if (!isCostumeMenu(menu) || !tables) continue;
-        // Outfit Properties usually contain two independent tables: the event
-        // objective and the shop.  Each is paid 20 / 10 per table.
         if (isCostumeEventTitle(title)) {
           const row = decidedRow(module, "dressing.event", `costume-event-${subsection.key}`, "Event", tables, "table");
           if (row) rows.push(row);
@@ -4855,8 +4327,6 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
           return [sheetFlatRow(module, "2.2/dressing-group/shop", "thespian-shop", "Shop", 1)];
         }
       }
-      // Any other Wardrobe Details module with a table is a shop/obtaining
-      // block: 20 / 10 once.
       const tables = countTables(moduleRoot(module) || module.content);
       const textLength = Number(module.textLength) || 0;
       if (tables || textLength) {
@@ -4960,15 +4430,10 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
     return checked > 0 && interactive > 0;
   }
 
-  // Every language version is scored on its own content: the teams write
-  // their own pages, so nothing is borrowed from the English article.
-  // A module's content: in the editor without its title bar and buttons.
   function moduleRoot(module) {
     return moduleContentRoot(module && module.element) || null;
   }
 
-  // A module's sections (splitAtHeadings) with their tables, images and
-  // table counts.  Layout tables around a title are not counted.
   function headingSections(module, options = {}) {
     const root = moduleRoot(module);
     const split = splitAtHeadings(root, { tableHeadings: options.includeTableHeadings === true });
@@ -5001,10 +4466,6 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
   function resourceSections(module) {
     const sections = headingSections(module, { includeTableHeadings: true });
     if (!sections) return null;
-    // Build the heading hierarchy.  A parent section such as "Ковка" often
-    // contains H3 item names; those item names are not separate reward
-    // sections, so their tables belong to the parent.  Recognised H3 sections
-    // (Dropped By, Character Ascension, …) stay separate.
     const stack = [];
     for (const section of sections) {
       while (stack.length && stack[stack.length - 1].level >= section.level) {
@@ -5035,8 +4496,6 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
       section.tables = [];
       section.images = 0;
     }
-    // A heading chosen as "part of the section above" gives its tables to
-    // the nearest recognised section before it.
     let previous = null;
     for (const section of sections) {
       const kind = resourceSectionKind(section.title);
@@ -5173,8 +4632,6 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
       : null;
   }
 
-  // The component of a module: from the API (audit, article data) or from
-  // the element id ("34_customize") in the editor and the article page.
   function moduleComponentName(module) {
     const components = (module && module.components) || [];
     if (components.length) return String(components[0].component_id || "");
@@ -5187,22 +4644,14 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
     return moduleComponentName(module) === "customize";
   }
 
-  // Free-form modules the editor scores with its own rules: lore (words or
-  // the check list), the timeline, Character Archive recommendations (added
-  // weapons, sets, teams).
-  // Lore is paid by words or the check list, not by the module rules.
   function freeFormExcluded(menu, module) {
     return Boolean(moduleLoreKind({ module }, menu));
   }
 
-  // The content of a module element: the editor wraps it in a title bar and
-  // buttons.
   function moduleContentRoot(element) {
     return (element && element.querySelector && element.querySelector(".ed-module-content")) || element;
   }
 
-  // A module as it is in another state (the old markup of an edit): the
-  // content, counts and sections the rules read, rebuilt from `element`.
   function moduleAtState(module, element) {
     element = moduleContentRoot(element);
     const media = mediaEntriesInElement(element);
@@ -5213,7 +4662,6 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
       element,
       customHtml: element.innerHTML,
       content,
-      // This state's own counts, not the published page's.
       mentionRows: content.mentionRows,
       recommendations: content.recommendations || null,
       mediaRich: media.rich,
@@ -5222,24 +4670,19 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
     };
   }
 
-  // Row group: the rule without its per-section index, and its label.
   function stateRowGroup(row) {
     return `${String(row.rule.id).replace(/(-\d+)+$/, "")}|${row.rule.sections[0] || ""}`;
   }
 
-  // The section a row belongs to: its subsection, or the section key its own
-  // key starts with ("module::section|rule").
   function rowSectionKey(row) {
     if (row.subsection && row.subsection.key) return row.subsection.key;
     const head = String(row.key || "").split("|")[0];
     return head.includes("::") ? head : "";
   }
 
-  // summarize() for a rule function rows(moduleState, context).
   function stateSummary(rowsFor) {
     return (module, element, quiet = false, context = {}) => {
       if (!element) return null;
-      // null: the rule does not claim this state; false: claimed, unpaid.
       const score = () => {
         const rows = rowsFor(moduleAtState(module, element), context);
         return rows === false ? [] : rows ? rows.filter(Boolean) : null;
@@ -5248,7 +4691,6 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
       if (rows == null) return null;
       return rows.map((row) => ({
         source: row,
-        // Per section: a gain in one section does not cover another.
         group: `${stateRowGroup(row)}|${rowSectionKey(row)}`,
         key: String(row.key || ""),
         sectionKey: rowSectionKey(row),
@@ -5278,12 +4720,10 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
       summarize: (module, element) => geographySummary(module, element)
     },
     {
-      // Every other free-form module: the article view's rules, whole.
       name: "Free-form modules",
       sectionBase: true,
       claims: (menu, module) => isFreeFormModule(module) && !freeFormExcluded(menu, module),
       summarize: stateSummary((module, context) => {
-        // The article view pays nothing for a module without content.
         if (!moduleHasContent(module)) return [];
         const result = articleModuleRows(module, {
           menu: context.menu,
@@ -5321,8 +4761,6 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
     }));
   }
 
-  // Character Archive Lore: relationships 40 / 20 and quest descriptions
-  // 80 / 60, counted in the module's markup.
   function characterLoreSummary(module, element, quiet = false) {
     if (!element) return null;
     const score = () => characterLoreRows(module, element.innerHTML || "");
@@ -5336,24 +4774,15 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
     }));
   }
 
-  /**
-   * Edit rows for a module scored from its markup, or null when the scorer
-   * does not claim it.  summarize(module, element, quiet) gives the rows of
-   * one state.
-   */
   function markupEditRows(module, base, keyPrefix, summarize, context = {}, sectionBase = false) {
     const now = summarize(module, module.element, false, context);
     let oldElement = null;
-    // The old state is scored again from its markup, so a heading chosen in
-    // the picker after the baseline was taken is not paid as new content.
     let old;
     if (!contentHasData(base.content)) old = [];
     else if (base.element) {
       oldElement = base.element;
       old = summarize(module, oldElement, true, context);
     } else return null;
-    // The scorer does not claim the new state (Abstract or Attributes of a
-    // Teyvat's Resources article): the content rules score it.
     if (now == null) return null;
     const rows = gainRows(now, old, keyPrefix);
     if (sectionBase && isContainerModule(module)) {
@@ -5362,14 +4791,11 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
     return rows;
   }
 
-  // Inside a container (Properties / Details) every changed section that no
-  // rate paid for earns the base edit reward (owner, 2026-12-05).
   function sectionBaseRows(module, oldElement, now, paidRows, keyPrefix) {
     const sectionsOf = (element) =>
       element ? buildSubsections(moduleContentRoot(element), module.key) : [];
     const oldSections = new Map(sectionsOf(oldElement).map((section) => [section.key, section]));
     const gained = new Set(paidRows.map((row) => row.group));
-    // A gain in a rule for the whole module (no section) covers every section.
     if ((now || []).some((row) => gained.has(row.group) && !row.sectionKey)) return [];
     const rows = [];
     for (const section of sectionsOf(module.element)) {
@@ -5388,10 +4814,6 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
     return rows;
   }
 
-  // Edit rows: what each row group of the new state gained over the old.
-  // Only gains are paid: a section or module that already existed and was
-  // only changed pays the base edit reward, never its rate again (owner,
-  // 2026-12-06).
   function gainRows(now, old, keyPrefix) {
     const zero = () => ({ quantity: 0, reward: 0, rewardMax: 0, loc: 0, locMax: 0 });
     const groups = new Map();
@@ -5421,8 +4843,6 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
     for (const [name, group] of groups) {
       const gain = (key) => Math.max(0, group.now[key] - group.old[key]);
       if (!gain("reward") && !gain("loc")) continue;
-      // A group the old state did not have is new as it is: its rows, with
-      // their own names and keys.
       if (!group.hadOld) {
         for (const row of group.nowRows || []) {
           if (row.source) rows.push({ ...row.source, group: name, order: row.order });
@@ -5450,9 +4870,6 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
     return markupEditRows(module, base, keyPrefix, scorer.summarize, context, Boolean(scorer.sectionBase));
   }
 
-  // A component module (attributes, skills, sets, Additional Information…)
-  // as one state: the counts the rules read, all derived from its content,
-  // the same way in every mode.
   function moduleAtContent(module, content) {
     const value = content || emptyContent();
     const component = moduleComponentName(module);
@@ -5461,10 +4878,8 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
     const isAbstract = Boolean(module.abstract || String(module.id) === "0");
     return {
       ...module,
-      // The article view's name for Abstract, which the rate sheet uses.
       ...(isAbstract ? { titleEn: "Icons & Description" } : {}),
       content: value,
-      // Abstract counts as content only when it has some.
       abstract: isAbstract && contentHasData(value),
       textLength: (value.text || "").length,
       images: value.imageCount || (value.images || []).length,
@@ -5474,8 +4889,6 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
       dataRows: value.dataRows || 0,
       linkedRows: value.linkedRows || 0,
       linkedTables: value.linkedTables || 0,
-      // No recognised records: unknown, which the rules count as one
-      // (unitBaseQuantity), not zero.
       additionalEntries: value.additionalEntries || undefined,
       mentionRows: value.mentionRows || 0,
       recommendations: value.recommendations || null,
@@ -5489,15 +4902,9 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
     };
   }
 
-  // Component modules the editor scores with its own rules: the gallery
-  // (lazy loading), Abstract (tags and filters), the timeline.
   function componentScored(menu, module) {
     if (!module || isFreeFormModule(module)) return false;
-    // Abstract: a first fill pays the sheet (TCG 20); a later change gains
-    // nothing here and gets the Abstract edit reward.
     if (module.abstract || String(module.id) === "0") return true;
-    // Gallery: paid per added image (scoreModuleEdit); lore: by words or
-    // the check list.
     if (isGalleryModule(module)) return false;
     return !moduleLoreKind({ module }, menu);
   }
@@ -5566,15 +4973,8 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
       }
       return null;
     }
-    // Special Currency (tag 4226): everything in Properties pays 10 / 10 per
-    // data row, Other Ways per cell (owner, 2026-12-05; 7309 Repertoire Coins).  Each heading
-    // keeps its own tables (no merging into the heading above); tables
-    // before the first heading are paid too.  A title-only table pays
-    // nothing.
     if (filterIds.has("4226") && isPropertiesModule(module)) {
       const currencySections = headingSections(module, { includeTableHeadings: true }) || [];
-      // "Other Ways / Other Sources" keeps its wiki rate, 10 / 10 per cell,
-      // as in every resource article (owner, 2026-12-05).
       const rows = currencySections
         .map((section) =>
           resourceSectionKind(section.title) === "other"
@@ -5592,8 +4992,6 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
     }
     const sections = resourceSections(module);
     if (!sections) {
-      // Event EXP/currency articles sometimes put the reward tables in a
-      // Properties module without any headings (7050/4502).
       if (eventKind === "exp" && allTables.length) {
         const count = resourceEventCount(allTables);
         return count
@@ -5606,7 +5004,6 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
     const push = (row) => {
       if (row) rows.push(row);
     };
-    // A kind picked by hand is marked on the row.
     const choiceLabel = (section, label) =>
       sectionChoice(RESOURCE_FAMILY, section.title)
         ? `${label} · ${t("section.manual", "выбрано вручную")}`
@@ -5731,7 +5128,6 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
           tableRow(section, "resource-available", "Available Items", section.tables.length, "resources.propertiesTable");
           break;
         case "tutorial":
-          // "10/Tutorial": one tutorial per table row (owner, 2026-12-05).
           tableRow(section, "resource-tutorial", "Tutorials", section.dataRows, "resources.tutorialRow", "row");
           break;
         case "exploration":
@@ -5748,10 +5144,6 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
           const label =
             kind === "forging" ? "Forging" : kind === "cooking" ? "Cooking" : "Alchemy";
           if (kind === "cooking" && filterIds.has("4217")) {
-            // Cooking Ingredient articles: all cooking tables together pay
-            // 10 x tables / 2, localization 10 x tables / 3, rounded up to a
-            // ten (sheet comment on Cooking/Alchemy/Forging; owner,
-            // 2026-12-05; 1915 Butter).  Paid once, at the first section.
             if (cookingPaid) break;
             cookingPaid = true;
             const total = craftingTotals.cooking || count;
@@ -5768,8 +5160,6 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
             );
             break;
           }
-          // 50 / 40 per table; 20 / 10 per table when the article has more
-          // than three tables of this kind (owner, 2026-12-05).
           const total = craftingTotals[kind] || count;
           tableRow(section, `resource-${kind}`, label, count, total > 3 ? "resources.craftingMany" : "resources.crafting");
           break;
@@ -5821,8 +5211,6 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
           tableRow(section, "resource-rewards", "Rewards", section.tables.length, "resources.propertiesTable");
           break;
         default:
-          // Content under a heading no rule knows (and no recognised section
-          // above it): ask in the panel what it is.
           if (!kind && (section.tables.length || section.images)) {
             flagUnrecognizedSection(RESOURCE_FAMILY, section.title, module.title);
           }
@@ -5851,9 +5239,6 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
   }
 
   function overviewRow(module) {
-    // The 2.2 Overview reward was changed from the old size tiers (100/200)
-    // to 20 per functional table row (10 localization).  Keep one row per
-    // functional row; do not fall back to the size-based amount.
     const rows = Math.max(1, overviewPlateCount(module));
     return sheetFlatRow(module, module.analysisMenu === "Definitions" ? "2.2/definitions/overview" : "2.2/nations/overview", "overview", "Overview", rows, "tableRow");
   }
@@ -5879,11 +5264,8 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
     );
   }
 
-  // The Overview unit is a functional table row, not a whole table: a table
-  // may hold a words-only title row plus several rows with entries.
   function overviewPlateCount(module) {
     if (module.linkedRows != null) return Number(module.linkedRows) || 0;
-    // Older stored baselines only have the table count.
     const direct = Number(module.linkedTables);
     if (Number.isFinite(direct) && direct > 0) return direct;
     return (module.subsections || []).reduce(
@@ -5921,10 +5303,6 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
     );
   }
 
-  // The wiki often titles a section by a place/person and puts a two-column
-  // "name/link -> description" table under it.  In NPC, Geography, Groups and
-  // Definitions articles that structure is a Relationships section even when
-  // the heading itself is not "Relationships".
   function moduleLooksLikeRelationships(module, menu) {
     if (!module || !isRelationshipShapeMenu(menu || module.analysisMenu)) {
       return false;
@@ -5935,10 +5313,6 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
     return rows > 0;
   }
 
-  // A place definition's Overview is a list of functional tables (one per
-  // section).  This structure, not the localised module name, identifies the
-  // section.  Heading-only helper tables and editor placeholders are not
-  // counted, so they cannot make the module look like prose.
   function isTableBasedOverview(module) {
     const plates = overviewPlateCount(module);
     if (plates < 3) return false;
@@ -5957,26 +5331,15 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
     ) {
       return false;
     }
-    // Media entries with an image (image + link/date + description) form
-    // their own rule; do not mistake such a module for a table-based Overview.
-    // A place Overview may still count link-only fragments, so mediaLink alone
-    // is not a reason to reject it.
     if ((Number(module.mediaRich) || 0) > 0) {
       return false;
     }
-    // Properties/Details/Overview is the module that gets the Overview rate in
-    // every supported menu (NPC, Geography, Groups, Definitions).
     if (isPropertiesModule(module) || /^(properties|details|overview)$/i.test(title)) {
       return true;
     }
-    // Structural fallbacks apply to Definitions only.  A Shop or another
-    // table-heavy NPC module has many linked rows but is not an Overview.
     if (!isDefinitionsMenu(menu)) return false;
-    // A known place-name definition: any table in the module is an Overview
-    // plate, including a small module that the structural threshold misses.
     if (isLocationDefinitionArticle() && overviewPlateCount(module) > 0) return true;
     if (isTableBasedOverview(module)) return true;
-    // Large prose Overview with an unknown localised title.
     return overviewHeadingCount(module) >= 5 || (Number(module.textLength) || 0) > 5000;
   }
 
@@ -5990,8 +5353,6 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
   }
 
   function overviewRuleForSize(module) {
-    // Kept as a compatibility alias: the old 100/200 size tiers are cancelled
-    // and every Overview now uses 20 per functional table row.
     return locationOverviewRule();
   }
 
@@ -6014,23 +5375,11 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
     };
   }
 
-  // Place articles and the others pay the Overview the same way (20 / 10 per
-  // functional row); the place filter only decides which module is the
-  // Overview (isOverviewModule) and that a place Overview is one unit.
   function overviewRowFor(module) {
     return overviewRow(module);
   }
 
-  // ------------------------------------------------------------------ //
-  // The rules for one module state: the category's own rules, then the rate
-  // sheet.  The article view pays these rows; the editor and the audit score
-  // the old and the new state of a free-form module with the same function
-  // and pay what each row group gained (MARKUP_SCORERS), so the three modes
-  // share one rule source.  Returns { rows, min, max, locMin, locMax }.
-  // ------------------------------------------------------------------ //
   function articleModuleRows(module, { menu, modules, candidates, domainType = "" }) {
-    // The rules read the article's category from the module and its sections
-    // too (moduleLooksLikeRelationships, findRulesForModule).
     if (
       module.analysisMenu !== menu ||
       (module.subsections || []).some((item) => item.analysisMenu !== menu)
@@ -6129,7 +5478,6 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
       analysis.menu === "Character Archive" &&
       /^voice-over$/i.test(String(module.titleEn || "").trim())
     ) {
-      // Rewards 2.2: 100.  300 is the old 2.1 / HoYoWiki limit, never paid.
       special = [decidedRow(module, "characterArchive.voiceOver", "voice-over-full", "Voice-Over", 1)];
     } else if (
       isOverviewModule(module, analysis.menu) ||
@@ -6139,9 +5487,6 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
     }
 
     if (special === false) {
-      // The menu-specific scorer handled this module and decided it is
-      // not rewarded for this domain subtype (e.g. Trials in a Quest
-      // Domain).  Do not fall back to the generic rules.
     } else if (special && special.length) {
       for (const row of special) {
         moduleMin += row.reward.min;
@@ -6151,9 +5496,6 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
         rows.push(row);
       }
     } else {
-      // A module can contain several reward sections (Relationships,
-      // Related Quests, Related Items…).  Prefer those over the generic
-      // module-level rate so each section is counted separately.
       const subsectionRows = [];
       let cardShopRow = null;
       for (const subsection of module.subsections || []) {
@@ -6171,9 +5513,6 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
               !ruleHasSection(rule, "Attributes")
           );
         }
-        // "Properties-Guest Challenge" contains the generic word
-        // "Properties"; do not also match "Properties-Dynamic Skin" for
-        // the same challenge subsection.
         if (analysis.menu === "Character Cards") {
           const challengeTitle =
             /Character Invitation Challenge|Properties-Guest Challenge/i.test(
@@ -6184,7 +5523,6 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
           }
         }
 
-        // Known members of an affiliation are relationships.
         if (
           analysis.menu === "Affiliations" &&
           /known|известные/i.test(subsection.titleEn || subsection.title || "")
@@ -6208,7 +5546,6 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
           continue;
         }
 
-        // Character Cards keep the Card Shop inside Properties.
         if (
           analysis.menu === "Character Cards" &&
           CARD_SHOP_TITLE.test(
@@ -6217,14 +5554,11 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
         ) {
           const row = decidedRow(module, "characterCards.cardShop", `cc-shop-${subsection.key}`, "Shop", 1);
           if (row) {
-            // Covers its section, without making the module scored by section.
             cardShopRow = { ...row, coveredSections: [subsection.key] };
           }
           continue;
         }
 
-        // NPC properties: books are related items, visited worlds are
-        // relationships (one row per world).
         if (analysis.menu === "NPC Archive") {
           const subTitle = String(
             subsection.titleEn || subsection.title || ""
@@ -6270,15 +5604,12 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
 
         for (const rule of subRules) {
           if (analysis.menu === "Character Cards" && isChallengeRule(rule)) {
-            // Friendly Fracas and Serious Showdown are paid together, once;
-            // the row covers both sections.
             if (challengeAdded) {
               if (challengeRow) challengeRow.coveredSections.push(subsection.key);
               continue;
             }
             challengeAdded = true;
             const key = `${module.key}|cc-challenges`;
-            // The sheet row (150 / 100), paid once for both challenges.
             const challengeRate = rateFor("2.2/character-cards/character-invitation-challenge");
             const combo = {
               id: "cc-challenges",
@@ -6334,10 +5665,6 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
         }
       }
 
-      // The NPC TCG module is one paid stage even when its sub-headings
-      // are localised ("Приключения: …" instead of "Adventure Challenge").
-      // Keep the 80/50 stage rate next to a separately matched Guest
-      // Challenge subsection.
       if (
         analysis.menu === "NPC Archive" &&
         /^genius invokation tcg stage$/i.test(
@@ -6372,8 +5699,6 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
         rows.push(...subsectionRows);
       } else {
         for (const rule of rules) {
-          // Very large NPC shops are paid as two shops: recipes and
-          // food/ingredients each get their own size tier.
           if (
             analysis.menu === "NPC Archive" &&
             ruleHasSection(rule, "Shop")
@@ -6410,7 +5735,6 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
             if (challengeAdded) continue;
             challengeAdded = true;
             const key = `${module.key}|cc-challenges`;
-            // The sheet row (150 / 100), paid once for both challenges.
             const challengeRate = rateFor("2.2/character-cards/character-invitation-challenge");
             const combo = {
               id: "cc-challenges",
@@ -6468,8 +5792,6 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
         rows.push(cardShopRow);
       }
 
-      // Action Cards: the shop is a separate 20 / 10 section even though
-      // the 2.2 sheet has no dedicated Action Cards shop rule.
       if (
         analysis.menu === "Action Cards" &&
         String(module.id) === "56" &&
@@ -6485,8 +5807,6 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
         }
       }
 
-      // Action Cards: Related Cards are paid per table, and the
-      // localization rate follows the same table count.
       if (analysis.menu === "Action Cards" && String(module.id) === "56") {
         const count = actionCardRelatedCount(module);
         if (count) {
@@ -6528,7 +5848,6 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
         }
       }
 
-      // Card Box: Shop and Soundtrack are separate 20 / 10 sections.
       if (analysis.menu === "Card Box") {
         for (const row of cardBoxDetailsRows(module)) {
           if (rows.some((existing) => ruleHasSection(existing.rule, row.rule.sections[0]))) {
@@ -6542,9 +5861,6 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
         }
       }
 
-      // Character Cards keep the Dynamic Skin inside the Card Shop
-      // table, so it never becomes a heading/subsection.  It is still a
-      // separate 30 / 20 section when present.
       if (
         analysis.menu === "Character Cards" &&
         /^(properties|details|подробности)$/i.test(
@@ -6553,7 +5869,6 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
         !rows.some((row) => ruleHasSection(row.rule, "Dynamic Skin")) &&
         moduleHasDynamicSkin(module)
       ) {
-        // The sheet row Properties-Dynamic Skin (30 / 20).
         const row = decidedRow(module, "2.2/character-cards/properties-dynamic-skin", "cc-dynamic-skin", "Properties-Dynamic Skin", 1);
         if (row) {
           moduleMin += row.reward.min;
@@ -6564,9 +5879,6 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
         }
       }
 
-      // Inside a container module scored section by section, every
-      // section with content counts: one that no row covers gets the
-      // base edit reward.  Last, after the category passes above.
       if (isContainerModule(module) && rows.some((row) => row.subsection)) {
         for (const subsection of module.subsections || []) {
           if (!contentHasData(subsection.content)) continue;
@@ -6608,9 +5920,6 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
     };
   }
 
-  // HoYoWiki's own limit for a module (reward_caps.json: per article, else
-  // per category and module name), shown as a note on its card.  Returns
-  // the matching row.
   function setModuleCap(module, capsEntry, menuCaps) {
     const entryRow =
       capsEntry && capsEntry.modules
@@ -6629,9 +5938,6 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
     return entryRow || menuRow || null;
   }
 
-  // Modules that are only known from the wiki database (or a leftover
-  // placeholder) must not be displayed as if they exist in the article.
-  // A module is present when it has real content or a paid row.
   function moduleIsPresent(module, rows, min) {
     if (!module) return false;
     if (rows && rows.length) return true;
@@ -6645,12 +5951,6 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
     );
   }
 
-  // Teyvat Dictionary → Definitions → Locations (filter "Название места"):
-  // a module of location tables is the Overview even under another title,
-  // and a place Overview is paid as one unit (no Related Items on top).
-  // Every Overview pays 20 / 10 per functional row (the 100–200 size tiers
-  // are cancelled).  Read from the page by placeNameFilterState(), once per
-  // scoring run (pageScoringEnv).
   const PLACE_NAME_FILTERS = new Set([
     "название места",
     "place name",
@@ -6703,8 +6003,6 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
     return false;
   }
 
-  // The English page as the reference the rules read (scoringEnv().english):
-  // module names and markup by module id, and the category.
   function englishReference(page) {
     const names = {};
     const html = {};
@@ -6722,12 +6020,6 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
     return { page, names, html, menu: page.menu_name || "" };
   }
 
-  // The moderator audit: the pending revision (data.newPage) scored over
-  // the published one (data.oldPage) as the editor scores an edit.  data:
-  // the audit's API data ({ oldPage, newPage, scores, audit, entryId });
-  // english / englishKey: the English reference and the entry it is for;
-  // auditTypes / auditScores: the moderator's choices by module id.  The
-  // result carries `sectionFlags` (collectSectionFlags).
   function auditView({ env, data, english: reference = null, englishKey = "", checklist = null, specialLore = false, auditTypes = {}, auditScores = {} }) {
     return collectSectionFlags(() => auditViewRun({ env, data, reference, englishKey, checklist, specialLore, auditTypes, auditScores }));
   }
@@ -6752,8 +6044,6 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
     ]);
 
     const firstFill = !oldPage.modules || !oldPage.modules.length || String(oldPage.version) === "0";
-    // The author's own Abstract score: the published entry may already hold
-    // an Abstract change, and then that score stands for it.
     const selfScores =
       (data.audit &&
         data.audit.audit_scores &&
@@ -6763,9 +6053,6 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
     const selfAbstract = selfScores.find((item) => String(item.module_id) === "0");
     const selfAbstractScore = selfAbstract ? Number(selfAbstract.score && selfAbstract.score.score) || 0 : 0;
 
-    // The revision is scored as the editor scores an edit: the pending
-    // revision over the published one (owner: the audit scores exactly like
-    // the editor; HoYoWiki limits do not apply).
     const cards = new Map();
     const entries = [];
     for (const id of ids) {
@@ -6790,8 +6077,6 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
         ...names,
         content: id === "0" || firstFill ? oldContent : null
       });
-      // A filter or icon change of an existing Abstract; a first fill pays
-      // the Abstract for its description, as the article view does.
       if (id === "0" && !firstFill) {
         module.signature = pageSignature(newPage);
         old.signature = pageSignature(oldPage);
@@ -6820,8 +6105,6 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
     const result = scoreArticle({
       env,
       menu,
-      // All modules of the new revision, for rule matching (a heading that
-      // is a module of its own elsewhere on the page is not matched).
       modules: (newPage.modules || []).map((item) => {
         const name = String(item.name || "").trim();
         return { key: `audit-${item.id}`, title: name, titleEn: englishSectionName(name) };
@@ -6836,7 +6119,6 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
     const special = specialLore;
     const rows = result.modules.map((item) => {
       if (item.module.virtual) {
-        // Game Mechanics: the check list's whole-article amount.
         const id = "checklist-game-mechanics";
         return {
           id,
@@ -6858,10 +6140,7 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
       const id = card.id;
       const scored = !item.entry.unpaid;
       let type = auditTypes[id] || chooseAuditType(card.delta, { firstFill });
-      // A module the scorer did not look at (unchanged): the moderator's
-      // chosen type suggests HoYoWiki's amount for it.
       const suggested = scored ? item.min : suggestAuditScore(type, card.delta, card.config);
-      // Any Abstract change (a new tag too) is an addition.
       if (id === "0" && auditTypes[id] == null && (hasAnyDelta(card.delta) || selfAbstractScore > 0)) {
         type = "AddNewContent";
       }
@@ -6888,9 +6167,7 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
 
     return {
       rows,
-      // Rounded up to a full ten, as in the article view and the editor.
       total: roundReward(rows.reduce((sum, row) => sum + row.score, 0)),
-      // The scorer's warnings; the panel adds the revision's own.
       warnings: result.warnings,
       firstFill,
       oldPage,
@@ -6900,11 +6177,6 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
     };
   }
 
-  // The editor: the draft (analysis: its modules; draftPage: the editor's
-  // store page) scored over the base (basePage: the page when the editor
-  // opened, or the published page) as an edit.  staff: modules loaded from
-  // a notification ({ moduleId: API module, "0": { desc } }), which are the
-  // base for their module.  The result carries `sectionFlags`.
   function editorView({ env, analysis, draftPage, basePage, staff = {}, english = null, checklist = null, specialLore = false }) {
     return collectSectionFlags(() => editorViewRun({ env, analysis, draftPage, basePage, staff, english, checklist, specialLore }));
   }
@@ -6938,8 +6210,6 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
           ? domainTypeForPage(draftPage, basePage, english && english.page)
           : ""
     });
-    // Cards for what this edit pays; a changed lore module without a score
-    // yet keeps its card for the "paid by words" toggle.
     const modules = result.modules.filter(
       (item) =>
         item.rows.length ||
@@ -6949,20 +6219,11 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
     return { ...result, analysis, modules };
   }
 
-  // ------------------------------------------------------------------ //
-  // The article view: an article read from the API and scored as a first
-  // fill.  The panel (reward.js) and the Node golden test both run it.
-  // ------------------------------------------------------------------ //
-
-  // The rate sheet, the caps and the check list as the scorer reads them
-  // (scoringEnv().rules).
   function rulesData(rules, caps, checklist, checklistMeta = null) {
     return {
       version: rules.version,
       menus: rules.menus || {},
       rules: rules.rules || [],
-      // Domain rules participate in the same lookup as basic/featured rules,
-      // so view, audit and writer mode use one rule table.
       content: (rules.rules || []).filter(
         (rule) =>
           rule.table === "basic" ||
@@ -6975,8 +6236,6 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
     };
   }
 
-  // The category shown in the page breadcrumb (or the editor's side menu,
-  // e.g. "Книги/Краткая история…", which wins).
   function menuFromBreadcrumb(doc) {
     const text = (node) => (node ? node.innerText || node.textContent || "" : "");
     const editorCategory = doc.querySelector(".et-menu-type-value, [class*='menu-type-value']");
@@ -6997,11 +6256,6 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
     return parts.length >= 2 ? translateMenu(parts[parts.length - 2]) : "";
   }
 
-  // The article's modules and category.  page: the API page (the published
-  // page, or the editor's draft); english: the English reference; caps: the
-  // caps list.  The category comes from the caps list, the English page,
-  // the breadcrumb (breadcrumbMenu(), read only when needed), the draft's
-  // own menu name (pageMenu); a category picked in the panel wins.
   function articleAnalysis({ entryId, page, english, caps, pageMenu = "", breadcrumbMenu = () => "", menuOverride = "" }) {
     caps = caps || {};
     const capsEntry = entryId && caps.entries ? caps.entries[entryId] : null;
@@ -7031,10 +6285,6 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
     };
   }
 
-  // Place article or not, from the pages' filters ("yes" / "no" /
-  // "unknown").  domShows(): the rendered page shows the place tag.
-  // strict: the article view, where pages with filters but no place filter
-  // are proof (not in the editor or the audit).
   function placeNameState(pages, domShows, strict) {
     let known = false;
     let other = false;
@@ -7044,22 +6294,12 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
       if (pageHasPlaceNameFilter(page)) return "yes";
       if (pageHasOtherFilter(page)) other = true;
     }
-    // The article header is authoritative: the API often returns empty filters
-    // for the English version of a place article, while the page still shows
-    // the "Locations" tag.
     if (domShows()) return "yes";
-    // A known non-place filter never uses the place rate.  In the editor the
-    // empty published filters are not proof (the draft filter is hidden), so
-    // there the structure decides.
     if (known && other) return "no";
-    // In the audit and the editor the filters can be empty while the article is
-    // still a place (the English audit page only has the tag inside its entry
-    // iframe, which may not be ready yet), so the structure decides there.
     if (known && strict) return "no";
     return "unknown";
   }
 
-  // Every filter id of the pages (the article's tags).
   function filterIdsOf(pages) {
     const ids = new Set();
     for (const page of pages) {
@@ -7074,9 +6314,6 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
     return ids;
   }
 
-  // Domain type from the page JSON (the Type filter id is the same in every
-  // language); the Attributes text is only a fallback for an article that
-  // has no published page yet.  Unknown type: "" (Trials show a range).
   function domainTypeFor(analysis, pages) {
     for (const page of pages) {
       const type = DOMAIN.typeFromPage(page);
@@ -7089,12 +6326,6 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
     return DOMAIN.typeFromText(text);
   }
 
-  // The article as it is, measured against nothing: a first fill.
-  // include: module key -> false for a module switched off; mode: the
-  // panel's mode ({ useRules, label }: the error-correction mode pays every
-  // module a flat 10); isStaff(module): content loaded from a notification
-  // (paid nothing); pages: the API pages (domain type).  The result carries
-  // `sectionFlags` (collectSectionFlags).
   function articleView({ env, analysis, checklist, include = {}, mode = { useRules: true }, specialLore = false, isStaff = () => false, pages = [] }) {
     return collectSectionFlags(() => {
       const entries = analysis.modules.map((module) => {
@@ -7125,8 +6356,6 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
     });
   }
 
-  // What a row shows: its name, the points (the localization when the
-  // module is marked as a translation) and the localization.
   function rowFigures(rule, computed, translated) {
     return {
       name: (rule.sections || []).join(" / ") || rule.heading || rule.id,
@@ -7135,9 +6364,6 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
     };
   }
 
-  // The article view as the panel shows it, in plain numbers: every row
-  // with its module, the totals and the unrecognised headings (the golden
-  // snapshots).
   function articleViewSnapshot(view, translation = {}) {
     const number = (value) => Number(value) || 0;
     const rows = [];
@@ -7168,21 +6394,10 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
     return { rows, totals, ...(unrecognized.length ? { unrecognized } : {}) };
   }
 
-  // Visible text of a structured list item: every string, nested ones too,
-  // except ids, icons, pictures and links.  Some lists store entries as
-  // "$[{…}]$" strings (loot: drop_material).
   const LIST_HIDDEN_FIELDS = /^(id|ep_?id|icon|icon_url|img|image|url|talent_img|artifactPos|amount|audios?|menu_?id)$/i;
 
-  // What identifies a structured list item when two revisions are compared:
-  // every field except ids and pictures, keys in a fixed order.  The editor
-  // writes a fresh random id ("drop_material95052") on every save, and
-  // icons are re-uploaded; neither is a content change (Domain Trophies
-  // showed "15→15 (+15)" for an unchanged list).
   const LIST_VOLATILE_FIELDS = /^(id|icon|icon_url|img|image|url|talent_img)$/i;
 
-  // "Story" titles: the Description module (a story component) in some
-  // languages, the free-form lore module in others (10920 vi: "Câu Chuyện"
-  // is both).
   const STORY_TITLES = new Set(["câu chuyện", "histoire", "história", "historia", "kisah"]);
 
   function apiPageModules(page, english) {
@@ -7206,7 +6421,6 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
         title,
         titleEn: moduleEnglishTitle(title, component, englishName)
       });
-      // Free-form markup, which the lore and relationship counters read.
       const html = (apiModule.components || [])
         .filter((item) => item.component_id === "customize")
         .map((item) => (parseComponentData(item) || {}).data)
@@ -7218,10 +6432,6 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
     return modules;
   }
 
-  // Structured data as content, whatever form it is stored in: the API
-  // keeps an item as a "$[{…}]$" string, the editor parses it into an object
-  // (or a one-item array), numbers may be strings, ids and pictures change
-  // on every save.  Keys sorted; empty values dropped; lists flattened.
   function canonicalData(value) {
     if (typeof value === "string") {
       const embedded = value.match(/^\$(\[.*\])\$$/s);
@@ -7256,18 +6466,12 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
     return countMentionRowsInElement(doc);
   }
 
-  // An article's description (Abstract, module 0) as module content.
   function descContent(desc) {
     const html = String(desc || "");
     const text = html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
     return { ...emptyContent(), text, rawLength: html.length, textLen: text.length };
   }
 
-  // The English page's name/markup for a localized module, by module id.
-  // Never by position: language teams fill different modules, so the n-th
-  // module of one language is another module in English (10920 vi: the
-  // recommendations at the position of English Voice-Over).  Compare the
-  // canonical titles so "Mentions" never borrows another module's name.
   function englishReferenceForModule(module, reference) {
     if (!reference || !module) return { name: "", markup: "" };
     const id = String(module.id || "");
@@ -7275,9 +6479,6 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
     const markup = (id && reference.html && reference.html[id]) || "";
     const canonical = normalise(englishSectionName(module.titleEn || module.title || ""));
     if (name && normalise(englishSectionName(name)) === canonical) return { name, markup };
-    // A title with a known translation that does not match the English
-    // module is another module: 11163 keeps "Media" under the id of its
-    // recommendations.  Only unknown titles borrow the English name.
     const title = String(module.title || "").trim();
     if (title && translateModule(title) !== title) return { name: "", markup: "" };
     return { name, markup };
@@ -7286,11 +6487,6 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
   function extractContent(module) {
     const content = emptyContent();
     if (!module) return content;
-    // API markup is serialised differently from the editor DOM (entities,
-    // attribute order), so its raw length is comparable only with API
-    // markup.  See hasAnyDelta.  It is measured on the parsed payload: the
-    // published page and the editor's draft serialise the same data
-    // differently (escapes, key order).
     content.source = "api";
     const textParts = [];
     for (const component of module.components || []) {
@@ -7300,8 +6496,6 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
       if (!payload) continue;
 
       if (component.component_id === "gallery_character") {
-        // The main picture is a gallery image too (the article view counts
-        // `pic` + the list: 11163 has 1 + 7 = 8).
         if (payload.pic) content.images.push(payload.pic);
         for (const item of payload.list || []) {
           const entry = {
@@ -7321,10 +6515,6 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
 
       if (component.component_id === "baseInfo") {
         for (const item of payload.list || []) {
-          // An article card (Персонаж, Связанный предмет) is a "$[{…}]$"
-          // string in the API and an object in the editor: compared as
-          // content, read as its name (Travelers' Tales showed Attributes
-          // changed as soon as the editor opened).
           const values = canonicalData(item.value || []);
           content.items.push({
             key: item.key || "",
@@ -7347,7 +6537,6 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
         continue;
       }
 
-      // An artifact set: one object per piece (flower_of_life, …), not a list.
       if (component.component_id === "artifact_list" && !Array.isArray(payload.list)) {
         for (const [key, piece] of Object.entries(payload)) {
           if (!piece || typeof piece !== "object") continue;
@@ -7361,9 +6550,6 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
       }
 
       if (component.component_id === "video_collection") {
-        // The video module stores one group per section (Cameo, Animation, …)
-        // and several videos inside each group.  Count every video URL, not
-        // the group and not only the iframes the page happens to render.
         for (const group of (payload.list || [])) {
           for (const video of (group && group.videos) || []) {
             const url = String((video && (video.url || video.src)) || "").trim();
@@ -7401,8 +6587,6 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
       if (Array.isArray(payload.list)) {
         if (component.component_id === "textual_research") {
           content.additionalEntries = payload.list.length;
-          // Compare visible text only: re-uploaded images and <p>/<br>
-          // formatting are not content changes.
           for (const item of payload.list) {
             const title = plainText(item.title || item.name || "");
             const desc = plainText(item.desc || item.text || item.content || "");
@@ -7415,11 +6599,6 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
           }
           continue;
         }
-        // Structured lists (ascension, talents, constellations, stories,
-        // voice-over, loot…) keep their visible text in nested fields.
-        // Without it a filled list looked empty to the audit and paid nothing.
-        // Measured without ids and pictures too: the raw length catches
-        // formatting changes, but here it changed with every fresh id.
         content.rawLength -= dataLength;
         for (const item of payload.list) {
           const value = listItemIdentity(item);
@@ -7442,8 +6621,6 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
     return content;
   }
 
-  // The API markup's sections (splitAtHeadings) with their units, for the
-  // content diff (sectionKey: English title and occurrence).
   function htmlSections(html) {
     const doc = new DOMParser().parseFromString(html || "", "text/html");
     const split = splitAtHeadings(doc.body);
@@ -7475,7 +6652,6 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
       mediaRich: media.rich,
       mediaLink: media.link,
       blocks,
-      // Pictures: <custom-image url> in the API's markup, <img src> elsewhere.
       images: [...doc.querySelectorAll("img, custom-image")]
         .map((image) => image.getAttribute("src") || image.getAttribute("url"))
         .filter(Boolean),
@@ -7538,11 +6714,6 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
     return parts.join(" ").replace(/\s+/g, " ").trim();
   }
 
-  /**
-   * English name of a page module, the key of its rules.  The module's own
-   * title decides; the English page of the same entry names only titles the
-   * tables do not know (englishName, by module id).
-   */
   function moduleEnglishTitle(title, component, englishName) {
     const text = String(title || "").trim();
     if (component === "customize" && STORY_TITLES.has(text.toLowerCase())) return "Lore";
@@ -7551,11 +6722,6 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
     return englishSectionName(englishName || text);
   }
 
-  // An API page (the published page, or a revision in the audit) as the
-  // modules the scorer and the panel read: the description as the Abstract
-  // (id 0), then every module, named in English as everywhere else.
-  // The Abstract's filters and icon, which live outside its text: a change
-  // there is an Abstract change too (owner, 2026-12-05).
   function pageSignature(page) {
     const filters = [];
     for (const [key, group] of Object.entries((page && page.filter_values) || {})) {
@@ -7568,7 +6734,6 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
     return JSON.stringify([filters.sort(), String((page && page.icon_url) || "")]);
   }
 
-  // The length of a component's data, independent of how it was serialised.
   function payloadLength(component, payload) {
     if (payload == null) return String(component.data || "").length;
     if (typeof payload === "string") return payload.length;
@@ -7620,7 +6785,6 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
       rows: moduleContent.rows || 0,
       textLength: (moduleContent.text || "").length,
       images: (moduleContent.images || []).length,
-      // Animations are paid per GIF (Wildlife, Enemies).
       gifs: (moduleContent.images || []).filter((url) => /\.gif(?:[?#]|$)/i.test(String((url && (url.url || url.src)) || url || ""))).length,
       galleryItems: (moduleContent.items || []).length,
       mediaRich: moduleContent.mediaRich || 0,
@@ -7638,13 +6802,10 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
     };
   }
 
-  // The audit card's breakdown: the rows the scorer paid, named after their
-  // section (or rule), with that section's change.
   function auditBreakdown(editRows, delta, module) {
     if (!editRows || !editRows.length) return [];
     const sections = new Map((delta.sections || []).map((section) => [normalise(section.title || ""), section]));
     const byKey = new Map(((module && module.subsections) || []).map((item) => [item.key, item]));
-    // A row's section: its own, or the one its key or gain group names.
     const sectionOf = (row) => {
       if (row.subsection) return row.subsection;
       const key =
@@ -7654,8 +6815,6 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
           .find((part) => part.includes("::")) ||
         "";
       if (byKey.has(key)) return byKey.get(key);
-      // Last: a changed section whose English name is the rule's (a
-      // Teyvat's Resources "Обучение" section paid as Tutorials).
       const singular = (value) => normalise(value || "").replace(/s$/, "");
       const ruleName = singular((row.rule && row.rule.sections && row.rule.sections[0]) || "");
       return (
@@ -7668,7 +6827,6 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
       const ruleName = (row.rule && row.rule.sections && row.rule.sections[0]) || "";
       const subsection = sectionOf(row);
       const sectionTitle = (subsection && subsection.title) || "";
-      // The article's own heading; the rule's name only when there is none.
       const title = sectionTitle || ruleName;
       const section = sectionTitle ? sections.get(normalise(sectionTitle)) : null;
       return {
@@ -7709,13 +6867,8 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
       (delta.headings && delta.headings.added.length) ||
       (delta.blocks && delta.blocks.added.length);
     if (addedSomething) {
-      // "First fill" only when the published article had no modules at all.
-      // Adding content to an existing article — including an existing blank
-      // module — is "content addition", not a first fill.
       return firstFill ? "FirstTimeEditing" : "AddNewContent";
     }
-    // A module can gain rows/items while its text volume stays 0 (Loot,
-    // Trophies).  Such changes are content additions, not "no changes".
     if (delta.removedVolume > 0.01 || delta.changedText) return "ErrorCorrection";
     if (delta.technicalOnly) return "Non";
     return "Non";
@@ -7749,9 +6902,6 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
     return { ...base, sections: sectionDiffs };
   }
 
-  // Domain type from the page JSON (the Type filter id is the same in every
-  // language); the Attributes text is only a fallback for an article that
-  // has no published page yet.  Unknown type: "" (Trials show a range).
   function domainTypeForPage(...pages) {
     for (const page of pages) {
       const type = DOMAIN.typeFromPage(page);
@@ -7789,7 +6939,6 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
     };
   }
 
-  // The editor's base for `module`: the old revision, section by section.
   function scoringBaseFromApi(oldModule, module) {
     const byKey = new Map((oldModule.subsections || []).map((item) => [item.key, item]));
     return {
@@ -7845,8 +6994,6 @@ decidedRow(module, descriptionRate, "dressing-description", "Description", 1)
     return false;
   }
 
-  // An audit row the panel does not show as a card: a module the revision
-  // did not change and the moderator did not score.
   function isUnchangedAuditRow(row) {
     return (
       row.type === "Non" &&

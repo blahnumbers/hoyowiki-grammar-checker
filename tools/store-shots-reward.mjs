@@ -131,7 +131,6 @@ async function openPanel(page, view = "reward") {
   await page.waitForTimeout(2200);
 }
 
-// ---------------------------------------------------------------- editor ---
 const editorId = "900555";
 const editorHtml = `<!doctype html><html lang="ru"><head><style>
 ${BASE_CSS}
@@ -282,7 +281,6 @@ const editorApi = {
   await context.close();
 }
 
-// ----------------------------------------------------------------- audit ---
 const auditId = "testaudit123456";
 const auditEntryId = "13739";
 const baseInfo = JSON.stringify({ list: [{ key: "Имя:", value: ["<p>Test entry</p>"] }] });

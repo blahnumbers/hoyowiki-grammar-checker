@@ -1,4 +1,3 @@
-// Domain rules: pure-function tests, no browser.
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import test from "node:test";
@@ -100,7 +99,6 @@ test("unknown domain type shows the Trials range instead of guessing", () => {
   const result = domain.score(trials, "", { present: true });
   assert.deepEqual(result.reward, { min: 80, max: 150 });
   assert.deepEqual(result.localization, { min: 40, max: 80 });
-  // Other sections do not depend on the type.
   assert.deepEqual(domain.score(domain.sectionFor("Loot"), "", { present: true }).reward, { min: 20, max: 20 });
 });
 

@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { launchExtension, openRewardPanel } from "./helpers/extension.mjs";
 
-// Real markup: each relationship block opens with a bold gold line.
 const loreHtml = `
 <h1>Взаимоотношения с персонажами</h1>
 <table><tbody>
@@ -48,7 +47,6 @@ const voice = (count) =>
   });
 
 const scenarios = {
-  // Character Archive: card counts as a gallery image, Lore = Relationship + Quest Description.
   "6317": {
     html: `<!doctype html><html><body><main>
       <div class="detail-header-common-describe">Короткое описание.</div>
@@ -88,12 +86,9 @@ const scenarios = {
         }
       ]
     },
-    // Voice-Over is 100 in Rewards 2.2 (300 was the old 2.1 / site limit).
     expectedOriginal: 570,
-    // Relationship localization 20 each (4 × 20), Voice-Over 100.
     expectedLocalization: 450
   },
-  // Firearm: Firearm Customization = 50 / 40.
   "13627": {
     html: `<!doctype html><html><body><main>
       <div class="detail-header-common-describe">Дробовик.</div>
@@ -132,7 +127,6 @@ const scenarios = {
     expectedOriginal: 80,
     expectedLocalization: 70
   },
-  // Weapon: Ascend with reused content moves to localization.
   "13625": {
     html: `<!doctype html><html><body><main>
       <div class="detail-header-common-describe">Оружие.</div>
@@ -166,7 +160,6 @@ const scenarios = {
           components: [
             {
               component_id: "ascension",
-              // As the page shows it: levels 1 to 90.
               data: JSON.stringify({
                 list: [
                   { key: "Lv.1", combatList: [{ key: "", values: ["Сила атаки"] }, { key: "", values: ["41"] }], materials: null },
@@ -251,7 +244,6 @@ for (const [id, scenario] of Object.entries(scenarios)) {
   assert.equal(number(values[1]), scenario.expectedLocalization, `${id}: локализация`);
 }
 
-// Ascend reuse and staff notice toggles on the weapon page.
 await openReward("13625");
 await page.evaluate(() => {
   const root = document.querySelector("#hwgc-root").shadowRoot;

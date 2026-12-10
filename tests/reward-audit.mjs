@@ -20,8 +20,6 @@ const newGallery = JSON.stringify({
     { key: "C", img: "https://example.com/c.png", imgDesc: "" }
   ]
 });
-// Relationships as the wiki writes them: a two-column table, a card or a
-// name on the left, text on the right.
 const relation = (name, epid) =>
   `<tr><td><p><custom-entry name="${name}" epid="${epid}" amount="0" displaystyle="card"></custom-entry></p></td><td><p>Старый друг, с которым ${name} путешествовал.</p></td></tr>`;
 const oldCustom = JSON.stringify({
@@ -167,9 +165,6 @@ assert.equal(
   60,
   `Подробности: связь 30 + связанные предметы 20 + правка заданий 10, получено ${details.score}`
 );
-// A new relationship row 30; Related Quests already existed, so a new quest
-// there is a change: the base edit reward 10, not its 20 again (owner,
-// 2026-12-06); the new Related Items section 20; the new image 10.
 assert.ok(
   Number(result.total) === 70,
   `итог должен быть 70 (10 за изображение + 30 за связь + 10 за правку заданий + 20 за предметы), получено ${result.total}`

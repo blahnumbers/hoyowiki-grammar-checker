@@ -1,7 +1,3 @@
-// A filter (or the icon) set in the Abstract's header is an Abstract change
-// even when the description text stays the same: Icons & Description 10
-// (owner, 2026-12-05).  The editor keeps the header in its store
-// (headerModuleData.filter_values), which the draft page carries.
 import assert from "node:assert/strict";
 import { customModule, nodeContext, openEditor, readReward, routeEditor, setDraft } from "./helpers/node-editor.mjs";
 
@@ -30,7 +26,6 @@ const { page, errors: pageErrors } = await openEditor(context, entryId);
 const before = await readReward(page);
 assert.equal(before.original, 0, `before edits the reward must be 0: ${before.original}`);
 
-// A second filter.
 await setDraft(page, { ...apiPage, filter_values: filters("World", "Quest") });
 const after = await readReward(page);
 console.log("AFTER FILTER", JSON.stringify(after.rows));
@@ -40,7 +35,6 @@ assert.ok(
   `no Abstract row worth 10: ${JSON.stringify(after.rows)}`
 );
 
-// A new icon instead.
 await setDraft(page, { ...apiPage, icon_url: "https://example.com/new-icon.png" });
 const icon = await readReward(page);
 console.log("AFTER ICON", JSON.stringify(icon.rows));

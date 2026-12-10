@@ -199,7 +199,6 @@ const row = (result, name) => result.rows.find((item) => item.name === name);
 const rules = await readReward("903201");
 console.log("RESOURCE RULES", JSON.stringify(rules));
 assert.equal(row(rules, "Forging")?.qty, "4", `four forging tables: ${JSON.stringify(rules.rows)}`);
-// More than three forging tables: 20 / 10 each (owner, 2026-12-05).
 assert.equal(row(rules, "Forging")?.points, 80, `4 forging tables × 20: ${JSON.stringify(rules.rows)}`);
 assert.equal(row(rules, "Forging")?.loc, 40, `4 forging tables × 10: ${JSON.stringify(rules.rows)}`);
 assert.equal(row(rules, "Purchases")?.points, 30, `3 merchant rows × 10: ${JSON.stringify(rules.rows)}`);
@@ -207,7 +206,6 @@ assert.equal(row(rules, "Purchases")?.loc, 15, `3 merchant rows × 5: ${JSON.str
 assert.equal(row(rules, "Other Ways")?.points, 40, `4 other-way cells × 10: ${JSON.stringify(rules.rows)}`);
 assert.equal(row(rules, "Transmutation")?.points, 20, `2 transmutation rows × 10: ${JSON.stringify(rules.rows)}`);
 assert.equal(row(rules, "Location")?.points, 20, `location with image: ${JSON.stringify(rules.rows)}`);
-// "10/Tutorial": 10 / 10 per table row (owner, 2026-12-05).
 assert.equal(row(rules, "Tutorials")?.points, 40, `4 tutorial rows × 10: ${JSON.stringify(rules.rows)}`);
 assert.equal(row(rules, "Tutorials")?.loc, 40, `4 tutorial rows × 10: ${JSON.stringify(rules.rows)}`);
 assert.equal(row(rules, "Events")?.points, 50, `awakening event 50: ${JSON.stringify(rules.rows)}`);
@@ -227,7 +225,6 @@ assert.equal(row(splitEvent, "Events")?.points, 100, `one event 100: ${JSON.stri
 
 const currency = await readReward("903204");
 console.log("RESOURCE CURRENCY", JSON.stringify(currency));
-// Rows are labelled with the section title.
 assert.equal(row(currency, "Награды")?.qty, "3", `3 reward rows: ${JSON.stringify(currency.rows)}`);
 assert.equal(row(currency, "Награды")?.loc, 30, `3 reward rows × 10 localization: ${JSON.stringify(currency.rows)}`);
 const rewardRows = currency.rows.filter((item) => /^(Награды|Сокровищница)/.test(item.name));

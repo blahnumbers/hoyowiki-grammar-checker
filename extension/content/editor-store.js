@@ -1,25 +1,3 @@
-// Runs in the page itself (manifest: "world": "MAIN"), only to read the
-// HoYoWiki editor's draft.  The editor keeps the draft in its Vuex store
-// (state.editor.module) and changes it when a module is confirmed; nothing
-// reaches the server before the article is submitted.  This script turns
-// the store into a page in the shape the entry API returns and posts it to
-// the extension (reward.js), which scores it with the same reader as the
-// published page and the moderator audit.
-//
-// The store, as observed on the live editor (2026-12-07):
-// - initEntryPageData: the page as the editor opened it, API-shaped.
-// - customModuleData[moduleId]: a free-form module; .data is its markup.
-// - <type>ModuleData (baseInfo, talent, story...): one structured module,
-//   the API payload plus moduleId / componentId and editor fields.  An empty
-//   one ({} or no payload) means the type is kept elsewhere:
-// - headerChildEntryData.{story, voice, textual_research}: the blocks shown
-//   inside the Abstract (Additional Information lives only here).
-// - editDesc (empty until edited) / headerModuleData.desc: the description;
-//   headerModuleData also holds the name, icon and filter_values.
-// - moduleEditStatus (by type) / customModuleEditStatus (by module id):
-//   which modules are open for editing.
-// - moduleIdsUsedPGCContent: modules filled with content staff pushed.
-// - draftPageData: a draft or rejected version loaded into the editor.
 (() => {
   if (window.__hwgcEditorStore) return;
   window.__hwgcEditorStore = true;
@@ -47,7 +25,6 @@
     return (editor && editor.module) || null;
   };
 
-  // The API payload of a store object: without the editor's own fields.
   const payload = (value) => {
     const out = {};
     for (const key of Object.keys(value || {})) {
@@ -58,8 +35,6 @@
   const hasPayload = (value) =>
     Boolean(value && typeof value === "object" && value.componentId && Object.keys(payload(value)).length);
 
-  // The editor parses an ascension material ("$[{...}]$" in the API) into
-  // an object; write it back as the API does.
   const apiValue = (value) => {
     if (!value || typeof value !== "object") return value;
     if (Array.isArray(value)) return value.map(apiValue);
@@ -78,7 +53,6 @@
   function draftPage(state) {
     const init = state.initEntryPageData;
     if (!init || !Array.isArray(init.modules)) return null;
-    // Structured modules: their type's object, else the Abstract's block.
     const live = new Map();
     for (const [key, value] of Object.entries(state)) {
       if (!/ModuleData$/.test(key) || key === "customModuleData" || key === "headerModuleData") continue;
@@ -103,7 +77,6 @@
         })
       };
     });
-    // Free-form modules added in the editor.
     for (const [id, own] of Object.entries(custom)) {
       if (modules.some((module) => String(module.id) === String(id))) continue;
       modules.push({
@@ -112,7 +85,6 @@
         components: [{ component_id: "customize", data: JSON.stringify({ data: (own && own.data) || "" }) }]
       });
     }
-    // The header: name, icon and filters as edited.
     const header = state.headerModuleData || {};
     const own = {};
     for (const key of ["name", "icon_url", "header_img_url", "filter_values"]) {
@@ -121,8 +93,6 @@
     return { ...init, ...own, desc: state.editDesc || header.desc || init.desc || "", modules };
   }
 
-  // Module ids open for editing.  moduleEditStatus is keyed by component
-  // type ("header" is the Abstract, module 0).
   function openModules(state, page) {
     const open = [];
     for (const [type, value] of Object.entries(state.moduleEditStatus || {})) {
@@ -138,7 +108,6 @@
     return [...new Set(open)];
   }
 
-  // moduleIdsUsedPGCContent: an array of ids, or an object keyed by id.
   const staffModules = (value) =>
     (Array.isArray(value) ? value : Object.keys(value || {}).filter((key) => value[key])).map(String);
 
@@ -167,15 +136,11 @@
     timer = setTimeout(() => send(false), 250);
   };
 
-  // The extension asks again after it (re)loads.
   window.addEventListener("message", (event) => {
     if (event.source !== window || !event.data || event.data.source !== "hwgc-reward") return;
     if (event.data.type === "editor-store-request") send(true);
   });
 
-  // Once Nuxt has started: watch the editor's state deeply (a confirmed
-  // module, an import, another article), whether it changes through a
-  // mutation or directly.
   const start = setInterval(() => {
     const root = document.querySelector("#__nuxt");
     const vm = root && root.__vue__;

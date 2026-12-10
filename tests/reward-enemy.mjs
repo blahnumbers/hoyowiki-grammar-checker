@@ -32,9 +32,6 @@ const propertiesHtml = `
     <custom-image url="https://example.com/move-2.gif"></custom-image>
   </td></tr></tbody></table>`;
 
-// A normal Media section whose content table contains its own sub-heading, and
-// a Tutorial that contains only images/gifs plus a HoYoLab banner.  Both are
-// priced as Media (50 / 40).
 const mediaPropertiesHtml = `
   <table><tbody><tr><td><h3>Media</h3></td></tr></tbody></table>
   <table><tbody>
@@ -170,8 +167,6 @@ assert.equal(
   20,
   `Additional Information costs 20: ${JSON.stringify(result.rows)}`
 );
-// A Tutorial is always a Tutorial (20 / 10 per row): the extension cannot
-// tell a writer-made Guide from in-game data (owner, 2026-12-04).
 assert.equal(row("Guide"), undefined, `no automatic Guide: ${JSON.stringify(result.rows)}`);
 assert.equal(row("Tutorials")?.points, 80, `Tutorial: 4 rows × 20: ${JSON.stringify(result.rows)}`);
 assert.equal(row("Tutorials")?.loc, 40, `Tutorial localization: 4 rows × 10: ${JSON.stringify(result.rows)}`);
@@ -199,7 +194,7 @@ assert.equal(
 assert.equal(
   row("Animations")?.loc,
   20,
-  `2 gifs × 10 localization (owner, 2026-12-08): ${JSON.stringify(result.rows)}`
+  `2 gifs × 10 localization: ${JSON.stringify(result.rows)}`
 );
 
 const mediaRows = result.rows.filter((item) => item.name === "Media");

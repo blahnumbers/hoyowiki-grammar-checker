@@ -170,8 +170,6 @@ const imported = await readReward(importedEntry);
 console.log("WEAPON IMPORTED", JSON.stringify(imported));
 const importedAscend = imported.rows.find((row) => row.name === "Ascend");
 assert.ok(importedAscend, `Imported Ascend row is missing: ${JSON.stringify(imported.rows)}`);
-// Untranslated material names are no reason to pay 70: only the writer's
-// toggle says the table came from another language (owner, 2026-12-09).
 assert.equal(
   importedAscend.points,
   100,

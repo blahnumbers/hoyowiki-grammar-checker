@@ -1,9 +1,3 @@
-// Owner amounts of 2026-12-08, in the article view:
-// - Walkthrough: 50 / 40 per step, a step being a row of the steps table
-//   (not of a table under another heading such as Achievements; 8854).
-// - Quest objectives: 10 per objective (a list item), at most 50.
-// - Loot 20 / 20; Animations 10 / 10 per GIF (the sheet rows; an empty
-//   localization column is the original amount).
 import assert from "node:assert/strict";
 import { nodeRoutes } from "./helpers/node-article.mjs";
 
@@ -21,7 +15,6 @@ const objectives = (count) =>
   `<table><tbody><tr><td><ol>${Array.from({ length: count }, (_, index) => `<li><p>Цель ${index + 1}</p></li>`).join("")}</ol></td></tr></tbody></table>`;
 
 const pages = {
-  // Quest: 3 steps (+ an achievement table under its own heading), 3 objectives.
   900931: {
     name: "Задание",
     menu_name: "World Quests",
@@ -34,13 +27,11 @@ const pages = {
       )
     ]
   },
-  // Quest: 8 objectives, capped at 5.
   900932: {
     name: "Задание 2",
     menu_name: "World Quests",
     modules: [custom("131", "Подробности", `<h3>Цели задания</h3>${objectives(8)}`)]
   },
-  // Wildlife: Loot and two GIFs.
   900933: {
     name: "Зверь",
     menu_name: "Wildlife",

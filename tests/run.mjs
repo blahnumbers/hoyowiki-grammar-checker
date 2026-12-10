@@ -1,16 +1,3 @@
-// Test runner: runs every test file in its own Node process, several at a
-// time, and reports all failures at the end (a chain of `node a && node b`
-// stops at the first failure and hides the rest).
-//
-//   node tests/run.mjs                 all tests
-//   node tests/run.mjs domain audit-   only files whose name contains a pattern
-//   node tests/run.mjs --jobs 2        limit parallel browsers (default: cores - 2, at most 8)
-//   node tests/run.mjs unit            only the fast unit tests (tests/unit)
-//   node tests/run.mjs --list          print the selected files and exit
-//
-// Files starting with "_" never run here (local scratch).  Manual tools
-// (store screenshots, package checks, fetching names) live in tools/.
-
 import { spawn } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
@@ -20,7 +7,6 @@ import { fileURLToPath } from "node:url";
 const testsDir = path.dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
 const jobsIndex = args.indexOf("--jobs");
-// Most of a test's time is waiting for the page, not CPU: run several.
 const jobs = Math.max(
   1,
   Number(jobsIndex >= 0 ? args[jobsIndex + 1] : 0) ||
@@ -37,7 +23,6 @@ const files = fs
   .filter((name) => !patterns.length || patterns.some((pattern) => name.includes(pattern)))
   .sort();
 
-// Pure unit tests (no browser) run as one `node --test` job.
 const unitDir = path.join(testsDir, "unit");
 if (
   fs.existsSync(unitDir) &&
@@ -50,8 +35,6 @@ if (!files.length) {
   console.error(`No test files match: ${patterns.join(", ")}`);
   process.exit(1);
 }
-// Longest tests first (times from the previous run), so the run does not
-// end with one long file running alone.  Unknown files count as long.
 const timesFile = path.join(path.dirname(testsDir), ".tmp", "test-times.json");
 let previousTimes = {};
 try {

@@ -6,7 +6,6 @@ const { context, worker } = await launchExtension({
   settings: null,
   viewport: { width: 1200, height: 900 }
 });
-// LanguageTool: the offline stand-in (the options page's connection test).
 await routeLanguageTool(context);
 const extensionId = new URL(worker.url()).host;
 console.log("extension id:", extensionId);
@@ -81,7 +80,6 @@ if (errors.length) {
 }
 await context.close();
 
-// In a browser that is not Russian, the popup and the settings are English.
 const english = await launchExtension({ name: "ui-en", settings: null, locale: "en-US" });
 const englishId = new URL(english.worker.url()).host;
 for (const path of ["popup/popup.html", "options/options.html"]) {
@@ -95,7 +93,6 @@ for (const path of ["popup/popup.html", "options/options.html"]) {
     }
     return parts.join(" ");
   });
-  // The term examples show Russian text on purpose.
   const cyrillic = text.replace(/«[^»]*»/g, "").match(/[А-Яа-яЁё]+/g) || [];
   if (cyrillic.length) throw new Error(`${path} is not English: ${[...new Set(cyrillic)].join(", ")}`);
 }

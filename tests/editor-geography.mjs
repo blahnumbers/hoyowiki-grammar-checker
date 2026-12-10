@@ -1,12 +1,3 @@
-// Nations / Affiliations / Definitions Properties in the editor, from the real
-// markup of 6998 (Повелители Ночного Ветра, RU): the same rows as the article
-// view (owner, 2026-12-06: 30 / 20 per relationship row, 20 / 10 per other
-// table row).
-// - confirming without a change pays 0;
-// - a new member row in "Известные члены" pays 30 / 20;
-// - a new section with a two-row table pays 40 / 20;
-// - a two-column table with cards on the right ("4★ || cards", as the API
-//   stores them) is not a relationship table: 20 / 10 per row.
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";

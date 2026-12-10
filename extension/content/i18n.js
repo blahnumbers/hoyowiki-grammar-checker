@@ -1,12 +1,3 @@
-/*
- * Localisation for the in-page panel.
- *
- * The interface is English or Russian, after the language of the current
- * wiki page: Russian on Russian pages, English on all others (translations
- * into other languages could not be checked).  The article language itself
- * is detected among all 15 wiki languages.  The grammar checker supports
- * Russian and English only and is off for the other languages.
- */
 (() => {
   if (window.__HWGC_I18N__) return;
 
@@ -333,9 +324,6 @@
     }
   };
 
-  // The wiki's languages: the article language is detected among these.
-  // The interface itself is English or Russian (DICTS); every other wiki
-  // language gets the English interface.
   const SUPPORTED = [
     "en-us", "ru-ru", "zh-cn", "zh-tw", "de-de", "es-es", "fr-fr", "id-id",
     "ja-jp", "ko-kr", "pt-pt", "th-th", "vi-vn", "tr-tr", "it-it"
@@ -356,9 +344,6 @@
     return byPrimary || "";
   }
 
-  // The wiki stores the selected interface language in the mi18nLang cookie
-  // (e.g. "en-us").  <html lang> is empty, so without the cookie an English
-  // article would fall back to the browser language.
   function cookieLanguage() {
     if (typeof document === "undefined") return "";
     const match = String(document.cookie || "").match(

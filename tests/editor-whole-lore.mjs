@@ -30,7 +30,6 @@ const { context, worker } = await launchExtension({
 });
 await context.addCookies([{ name: "mi18nLang", value: "en-us", domain: ".hoyolab.com", path: "/" }]);
 
-// The draft fills Lore and Events; the published modules are empty.
 const draft = {
   ...apiPage,
   modules: [

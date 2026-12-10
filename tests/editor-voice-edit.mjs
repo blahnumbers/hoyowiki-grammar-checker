@@ -1,6 +1,3 @@
-// A voice-over line that already existed and was rewritten pays the base
-// edit reward, 10, not another 30 (owner, 2026-12-06).  The editor shows
-// voice-over as a block of the Abstract; its data is the voice module.
 import assert from "node:assert/strict";
 import { nodeContext, openEditor, readReward, routeEditor, setModuleData } from "./helpers/node-editor.mjs";
 

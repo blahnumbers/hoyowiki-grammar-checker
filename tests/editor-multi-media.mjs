@@ -1,5 +1,3 @@
-// Several media added in one confirmed edit: three gallery pictures pay
-// 3 × 10, three videos 3 × 10 more.
 import assert from "node:assert/strict";
 import { nodeContext, openEditor, readReward, routeEditor, setModuleData } from "./helpers/node-editor.mjs";
 
@@ -21,7 +19,6 @@ await routeEditor(context, { draft: () => apiPage, published: () => apiPage });
 const { page, errors } = await openEditor(context, entryId);
 assert.equal((await readReward(page)).original, 0, "до правки награда должна быть 0");
 
-// Three gallery pictures.
 await setModuleData(page, "23", "gallery_character", {
   list: [1, 2, 3].map((index) => ({ key: `Кадр ${index}`, img: `https://example.com/${index}.png`, imgDesc: "" }))
 });
@@ -34,7 +31,6 @@ assert.ok(
   `нет строки Gallery за 3 картинки: ${JSON.stringify(gallery.rows)}`
 );
 
-// Three videos.
 await setModuleData(page, "10080", "video_collection", {
   list: [
     {

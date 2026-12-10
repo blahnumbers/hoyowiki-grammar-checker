@@ -92,8 +92,6 @@ console.log("STATE", JSON.stringify(state));
 assert.equal(state.panelHidden, true, "плавающая панель должна быть скрыта при боковой панели");
 assert.equal(state.fabHidden, true, "кнопка-галочка должна быть скрыта при открытой боковой панели");
 
-// A check request (shortcut) must not open the in-page window while the side
-// panel is showing the same UI.
 await worker.evaluate(
   async (id) => chrome.tabs.sendMessage(id, { type: "RUN_CHECK", openPanel: true }),
   tabId
@@ -112,8 +110,6 @@ assert.equal(
   "плавающее окно открылось само при открытой боковой панели"
 );
 
-// The popout button must live in the panel header next to the close button,
-// not float over the browser title bar.
 const sidepanelSource = fs.readFileSync(
   new URL("../extension/sidepanel/sidepanel.js", import.meta.url),
   "utf8"
@@ -127,8 +123,6 @@ assert.ok(
   "кнопка «открыть как окно» всё ещё позиционируется поверх заголовка"
 );
 
-// "Open as a window" must keep the floating window open even when the closing
-// side panel sends one more refresh.
 await worker.evaluate(
   async (id) => chrome.tabs.sendMessage(id, { type: "SIDE_POPOUT" }),
   tabId
@@ -151,7 +145,6 @@ assert.equal(
   "окно закрылось само после открытия из боковой панели"
 );
 
-// Closing the floating window and the side panel brings the small button back.
 await page.evaluate(() => {
   const root = document.querySelector("#hwgc-root")?.shadowRoot;
   root?.querySelector(".hwgc-panel [data-action='close']")?.click();
@@ -169,8 +162,6 @@ const restored = await page.evaluate(() => {
 console.log("RESTORED FAB", JSON.stringify({ hidden: restored }));
 assert.equal(restored, false, "кнопка открытия не вернулась после закрытия панели");
 
-// The docked side panel mirrors the page panel.  A live site-score warning
-// must reach the mirror, otherwise the moderator never sees it.
 await page.evaluate(() => {
   const holder = document.createElement("div");
   holder.innerHTML = `

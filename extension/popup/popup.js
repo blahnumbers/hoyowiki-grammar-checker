@@ -12,7 +12,6 @@ function hwgcWarn(label, error) {
   try {
     console.debug("HWGC popup: " + label, error);
   } catch (_) {
-    /* console may be unavailable */
   }
 }
 
@@ -78,14 +77,12 @@ async function ensureContentScript() {
     return await sendToTab({ type: "GET_STATUS" });
   } catch (firstError) {
     if (!activeTabId) throw firstError;
-    // Tab may have been opened before the extension was installed/reloaded.
     try {
       await chrome.scripting.insertCSS({
         target: { tabId: activeTabId },
         files: ["content/content.css"]
       });
     } catch (_) {
-      /* CSS may already be present */
     }
     await chrome.scripting.executeScript({
       target: { tabId: activeTabId },
@@ -125,7 +122,6 @@ async function saveSetting(key, value) {
   try {
     await sendToTab({ type: "SETTINGS_CHANGED" });
   } catch (_) {
-    /* the page may not have the content script yet */
   }
 }
 

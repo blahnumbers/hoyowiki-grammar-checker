@@ -1,21 +1,3 @@
-// Golden corpus: real HoYoWiki articles replayed offline, compared against a
-// full snapshot of the reward panel (every row, every value, all totals).
-//
-//   node tests/golden-corpus.mjs            compare a sample against snapshots
-//                                           (one article per category and
-//                                           language; golden-node.mjs scores
-//                                           every article on Node)
-//   node tests/golden-corpus.mjs --all      compare every article
-//   node tests/golden-corpus.mjs --update   rewrite every snapshot from the panel
-//   node tests/golden-corpus.mjs --capture  re-download fixtures from the live wiki
-//   node tests/golden-corpus.mjs --only 7193-en-us   run one entry
-//
-// Fixtures (tests/golden/fixtures) hold the rendered article body and the API
-// responses.  Snapshots (tests/golden/snapshots) are what the extension shows
-// today.  A snapshot is not proof of correctness: tests/golden/corpus.json
-// records which rows were reviewed against the rules and which are known to be
-// wrong, so fixing a rule shows up as an intentional snapshot diff.
-
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
@@ -57,7 +39,6 @@ const matching = corpus.entries.filter((entry) => !ONLY || entryKey(entry) === O
 const entries = ALL ? matching : browserSample(matching);
 if (!entries.length) throw new Error(`No corpus entry matches ${ONLY}`);
 
-// ------------------------------------------------------------ offline replay
 const fixtures = new Map();
 if (!CAPTURE) {
   for (const entry of entries) {
@@ -69,8 +50,6 @@ if (!CAPTURE) {
   }
 }
 
-// One browser per parallel worker: the article language is a browser-wide
-// cookie, so two articles cannot share a browser at the same time.
 async function launchReplay(index) {
   const { context, worker } = await launchExtension({ name: `golden-${index}`, offline: !CAPTURE });
   if (CAPTURE) return context;
@@ -83,7 +62,6 @@ async function launchReplay(index) {
   return context;
 }
 
-// ------------------------------------------------------------------ capture
 async function fetchPageJson(page, id, lang) {
   return page.evaluate(
     async ({ id, lang }) => {
@@ -127,7 +105,6 @@ async function runEntry(context, entry) {
     { name: "mi18nLang", value: entry.lang, domain: ".hoyolab.com", path: "/" }
   ]);
   const page = await context.newPage();
-  // HWGC_DEBUG=1: print the page's console (debugging the extension).
   if (process.env.HWGC_DEBUG) page.on("console", (message) => console.log(`  [page] ${message.text()}`));
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
@@ -138,7 +115,7 @@ async function runEntry(context, entry) {
   await page.waitForFunction(() => document.querySelector("#hwgc-root")?.shadowRoot, null, {
     timeout: 60000
   });
-  if (CAPTURE) await page.waitForTimeout(7000); // live page: let the site render
+  if (CAPTURE) await page.waitForTimeout(7000);
   await clickPanelAction(page, "open-floating", "open");
   await page.waitForFunction(
     () => document.querySelector("#hwgc-root")?.shadowRoot?.querySelector("[data-action='view-reward']"),
@@ -176,7 +153,6 @@ async function runEntry(context, entry) {
   }
 }
 
-// HWGC_GOLDEN_JOBS sets the number of browsers (default 3; capture: 1).
 const jobs = CAPTURE ? 1 : Math.max(1, Number(process.env.HWGC_GOLDEN_JOBS) || 3);
 const queue = [...entries];
 await Promise.all(

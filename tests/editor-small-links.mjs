@@ -39,7 +39,6 @@ const number = (value) => Number(value) || 0;
 const before = await read();
 assert.equal(number(before.total), 0, `до изменений награда должна быть 0: ${before.total}`);
 
-// Add two links as two new rows in an already large mentions table.
 const newRows = [0, 1]
   .map((index) => `<tr><td><custom-entry name="Новая связь ${index + 1}" epid="${100 + index}" amount="0"></custom-entry></td></tr>`)
   .join("");

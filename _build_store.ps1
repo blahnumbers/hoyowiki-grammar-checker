@@ -7,15 +7,12 @@ $stage = Join-Path $dist "_store_stage"
 if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
 New-Item -ItemType Directory -Path $stage | Out-Null
 
-# Store packages must have manifest.json at the ZIP root (no wrapper folder).
 Copy-Item extension/manifest.json, extension/background.js $stage
 Copy-Item extension/content, extension/data, extension/icons, extension/options, extension/popup, extension/sidepanel, extension/vendor $stage -Recurse
 
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 Add-Type -AssemblyName System.IO.Compression
 
-# Windows PowerShell's CreateFromDirectory writes backslashes into entry names;
-# Firefox and some other stores reject such archives.  Write forward slashes.
 function New-ZipFromDirectory {
   param([string]$Source, [string]$Destination)
   if (Test-Path $Destination) { Remove-Item $Destination -Force }

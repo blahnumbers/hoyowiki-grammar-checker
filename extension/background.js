@@ -1,25 +1,9 @@
-/*
- * HoYoWiki Reward Check — background service worker.
- *
- * Responsibilities:
- *  - proxy LanguageTool requests (avoids page CORS and keeps the API key out
- *    of the page context);
- *  - chunk long articles, throttle the public API and retry HTTP 429;
- *  - keep small in-memory caches for repeated checks;
- *  - forward the keyboard shortcut to the active HoYoWiki tab;
- *  - update the toolbar badge with the issue count;
- *  - periodically refresh the Wiki Translation Check List from Google Sheets.
- */
-
 importScripts("vendor/xlsx.full.min.js");
 
-// Uncaught exceptions and rejections in the service worker are listed on
-// chrome://extensions and block store review.  Log a warning instead.
 function hwgcWarn(label, error) {
   try {
     console.debug("HWGC background: " + label, error);
   } catch (_) {
-    /* console may be unavailable */
   }
 }
 
@@ -101,7 +85,6 @@ function serialise(task) {
   return run;
 }
 
-/** Split text at paragraph / sentence boundaries, never mid-word. */
 function splitChunks(text, limit = CHUNK_LIMIT) {
   const chunks = [];
   let rest = text;
@@ -111,12 +94,9 @@ function splitChunks(text, limit = CHUNK_LIMIT) {
     if (cut < limit * 0.5) cut = rest.lastIndexOf(". ", limit);
     if (cut < limit * 0.5) cut = rest.lastIndexOf(" ", limit);
     if (cut <= 0) {
-      // No separator before the limit: prefer the next separator after it
-      // instead of cutting a word in half.
       const next = rest.slice(limit).search(/\s/);
       cut = next >= 0 ? limit + next : rest.length - 1;
     }
-    // The boundary itself must not fall between two letters/digits.
     while (cut > 0 && isWordChar(rest[cut - 1]) && isWordChar(rest[cut])) {
       cut -= 1;
     }
@@ -182,7 +162,6 @@ async function languageToolCheck(text, language, options) {
         try {
           detail = (await response.text()).slice(0, 300);
         } catch (_) {
-          /* ignore */
         }
         throw new Error(
           `LanguageTool HTTP ${response ? response.status : "?"}${detail ? `: ${detail}` : ""}`
@@ -317,10 +296,6 @@ async function refreshTranslationChecklist() {
   if (checklistRefresh) return checklistRefresh;
   checklistRefresh = (async () => {
     try {
-      // The sheet is public: fetch it without the browser's Google cookies.
-      // With them, Google can answer a signed-in session with a redirect to
-      // its sign-in page (ServiceLogin), which a background fetch cannot
-      // follow (CORS), and the check list never loaded.
       const response = await fetch(CHECKLIST_URL, {
         credentials: "omit",
         cache: "no-store"
@@ -383,8 +358,6 @@ function ensureChecklistAlarm() {
 function handleMessage(message, sender, sendResponse) {
   if (!message || typeof message !== "object") return false;
 
-  // The floating ✓ button asks to open the docked side panel instead of the
-  // small in-page window.
   if (message.type === "OPEN_SIDE_PANEL") {
     const tabId = sender && sender.tab ? sender.tab.id : null;
     if (!tabId || !chrome.sidePanel || !chrome.sidePanel.open) {
@@ -398,8 +371,6 @@ function handleMessage(message, sender, sendResponse) {
     return true;
   }
 
-  // "Pop out" in the side panel: the content script shows the floating
-  // window, then the docked panel is closed (disable + re-enable for the tab).
   if (message.type === "CLOSE_SIDE_PANEL") {
     const tabId = message.tabId || (sender && sender.tab ? sender.tab.id : null);
     const windowId =
@@ -409,14 +380,10 @@ function handleMessage(message, sender, sendResponse) {
       return false;
     }
 
-    // Chrome 141+ has sidePanel.close().  It closes the panel without
-    // disabling it, so the toolbar icon keeps working afterwards.
     const closeWithApi = () => {
       if (typeof chrome.sidePanel.close !== "function") {
         return Promise.resolve(false);
       }
-      // A tab-scoped panel closes with tabId.  A global panel may need the
-      // window id instead, so try both before falling back to setOptions.
       const attempts = [];
       if (tabId) attempts.push({ tabId });
       if (windowId) attempts.push({ windowId });
@@ -435,8 +402,6 @@ function handleMessage(message, sender, sendResponse) {
       );
     };
 
-    // Older Chrome: temporarily disable the panel, which closes it, then
-    // enable it again for the tab.
     const closeLegacy = () => {
       if (!tabId || !chrome.sidePanel.setOptions) return Promise.resolve(false);
       return chrome.sidePanel
@@ -497,7 +462,6 @@ function handleMessage(message, sender, sendResponse) {
         try {
           sendResponse({ ...DEFAULT_SETTINGS });
         } catch (_) {
-          /* the sender is gone */
         }
       });
     return true;
@@ -559,7 +523,6 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     try {
       sendResponse({ ok: false, error: String(error) });
     } catch (_) {
-      /* the sender is gone */
     }
     return false;
   }
@@ -573,20 +536,12 @@ chrome.commands.onCommand.addListener(async (command) => {
     try {
       await chrome.tabs.sendMessage(tab.id, { type: "RUN_CHECK", openPanel: true });
     } catch (_) {
-      // Content script is not present (not a HoYoWiki page or still loading).
     }
   } catch (error) {
     hwgcWarn("command", error);
   }
 });
 
-// Defaults are merged by chrome.storage.sync.get(DEFAULT_SETTINGS) at every
-// call site, so there is no need to write them on install. Writing them can
-// race with a value set immediately after startup.
-
-// Settings that are gone: "Ignored words" joined the personal dictionary;
-// the per-check term switches went with the slang check.  The words move
-// into the dictionary once, then the old keys are removed.
 const RETIRED_SETTINGS = ["ignoredWords", "termEnglish", "termCasing", "termSlang"];
 
 function dictionaryKey(value) {
@@ -636,24 +591,17 @@ async function migrateRetiredSettings() {
   await chrome.storage.sync.remove(RETIRED_SETTINGS);
 }
 
-// Clicking the toolbar icon opens the docked side panel instead of a popup.
-// The panel is opened per tab (not per window), which is what lets Chrome hide
-// it on unrelated sites and restore it on HoYoWiki / Google Docs.
 function setupSidePanel() {
   if (chrome.sidePanel && chrome.sidePanel.setPanelBehavior) {
     chrome.sidePanel
       .setPanelBehavior({ openPanelOnActionClick: true })
       .catch(() => {
-        /* older Chrome or managed policy */
       });
   }
 }
 setupSidePanel();
 
 const SIDE_PANEL_PATH = "sidepanel/sidepanel.html";
-// setOptions navigates an already open panel, so calling it on every URL or
-// status update can reload the panel while the editor is opening and leave it
-// blank.  Remember the last state per tab and only change it when needed.
 const sidePanelSync = new Map();
 
 function sidePanelTabSupported(url) {
@@ -668,10 +616,6 @@ function syncSidePanelTab(tabId, url, force = false) {
   if (tabId == null || tabId < 0) return;
   const supported = sidePanelTabSupported(url);
   const syncKey = supported ? "on" : "off";
-  // A tab switch must re-apply the options even when the support state did not
-  // change: it restores a panel that Chrome hid on an unrelated tab and hides
-  // a panel that was opened globally.  Navigation within a tab keeps the cache
-  // so the open panel is not reloaded (the editor used to go blank).
   if (!force && sidePanelSync.get(tabId) === syncKey) return;
   sidePanelSync.set(tabId, syncKey);
   chrome.sidePanel
@@ -682,9 +626,6 @@ function syncSidePanelTab(tabId, url, force = false) {
     })
     .then(() => {
       if (supported) return undefined;
-      // Disabling hides a tab-scoped panel.  A panel opened globally (older
-      // builds, open({windowId})) is not affected by per-tab options, so close
-      // it explicitly when the active tab is not supported.
       if (typeof chrome.sidePanel.close !== "function") return undefined;
       return chrome.tabs
         .get(tabId)
@@ -701,7 +642,6 @@ function syncSidePanelTab(tabId, url, force = false) {
         .catch(() => undefined);
     })
     .catch(() => {
-      /* the tab may be gone or the API is unavailable */
       sidePanelSync.delete(tabId);
     });
 }
@@ -738,16 +678,9 @@ if (chrome.tabs && chrome.tabs.onRemoved) {
 
 syncSidePanelAllTabs();
 
-// A panel can also be opened globally (toolbar icon or keyboard) while the
-// active tab is not HoYoWiki/Google Docs.  Per-tab options cannot close such a
-// panel, so close it as soon as Chrome reports that it was opened.
 if (chrome.sidePanel && chrome.sidePanel.onOpened) {
   chrome.sidePanel.onOpened.addListener((info) => {
     const windowId = info && info.windowId;
-    // Wait a moment: a new tab may still be committing its URL, and host
-    // permissions only expose URLs for the supported sites.  Re-check before
-    // closing so opening the panel on an article is never treated as an
-    // unrelated site.
     setTimeout(() => {
       chrome.tabs
         .query(windowId ? { active: true, windowId } : { active: true, currentWindow: true })
@@ -768,8 +701,6 @@ if (chrome.sidePanel && chrome.sidePanel.onOpened) {
   });
 }
 
-// Fallback when openPanelOnActionClick is unavailable (or a policy resets it).
-// The panel is opened for the tab, so Chrome can hide it on other sites.
 if (chrome.action && chrome.action.onClicked) {
   chrome.action.onClicked.addListener((tab) => {
     try {
@@ -792,9 +723,6 @@ if (chrome.action && chrome.action.onClicked) {
   });
 }
 
-// The Wiki Translation Check List is updated continuously, so refresh it in
-// the background.  The content script falls back to the bundled JSON if the
-// stored copy is missing.
 try {
   ensureChecklistAlarm();
 } catch (error) {

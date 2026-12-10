@@ -15,7 +15,6 @@ const separateRowsHtml = `
     <tr><td>${character("Мидзуки", 1002)}</td><td>Тоже подходит.</td></tr>
   </tbody></table>`;
 
-// Three characters in one table row: the row is paid once, not per character.
 const sameRowHtml = `
   <table><tbody>
     <tr><td>Characters</td><td>Reason</td></tr>

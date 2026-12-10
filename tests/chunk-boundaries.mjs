@@ -25,7 +25,6 @@ const assertNoWordSplit = (text, limit) => {
   assert.equal(chunks.join(""), text, "chunks must reconstruct the source text");
 };
 
-// A long word right at the limit must move to the next separator.
 assertNoWordSplit("а".repeat(60) + " " + "б".repeat(60), 50);
 assertNoWordSplit("Первое предложение. Второе предложение. " + "слово ".repeat(40), 40);
 assertNoWordSplit("x".repeat(120) + " tail", 100);

@@ -9,7 +9,6 @@ const tableCss = `<style>
   td { border: 1px solid #444; padding: 4px; height: 24px; }
 </style>`;
 
-// The first column is wider than the others: a column was dragged.
 const shiftedTable = `${tableCss}
 <table>
   <colgroup><col style="width: 249px"><col><col><col></colgroup>
@@ -48,8 +47,6 @@ const bodyView = `<!doctype html><html lang="ru"><head><title>Таблицы - H
 </main>
 </body></html>`;
 
-// The editor's own markup (the extension reads column widths from it while
-// a column is dragged); the draft itself is in the editor's store.
 const editorModules = `
   <div class="genshin-editor-child-page"><div class="genshin-editor-child-page-content">
     <div class="ed-module" id="18_customize">
@@ -119,10 +116,7 @@ const viewBanner = await view.page.evaluate(() => {
 });
 console.log("VIEW BANNER", JSON.stringify(viewBanner));
 assert.match(viewBanner, /Ширина колонок изменена/, `нет предупреждения в просмотре: ${viewBanner}`);
-// Only stored (dragged) widths count: tables 2 and 3 have none, even though
-// table 3's columns are drawn very unequal by their text.
 assert.doesNotMatch(viewBanner, /таблица [234]\b/, `ложное предупреждение: ${viewBanner}`);
-// Table 4 is in a section the wiki lays out itself (ascension): not checked.
 const danger = await view.page.evaluate(() => {
   const root = document.querySelector("#hwgc-root")?.shadowRoot;
   const node = root?.querySelector(".hwgc-rw-warning-danger");
@@ -161,8 +155,6 @@ assert.match(
 );
 assert.deepEqual(editor.errors, [], `ошибки страницы редактора: ${editor.errors.join("; ")}`);
 
-// Dragging a column changes <col style> without new nodes.  The warning must
-// appear (and disappear) without pressing Confirm.
 const bannerHasWarning = (page) =>
   page.evaluate(() => {
     const root = document.querySelector("#hwgc-root")?.shadowRoot;

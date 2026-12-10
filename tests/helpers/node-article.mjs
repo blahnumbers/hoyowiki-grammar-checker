@@ -1,8 +1,3 @@
-// Article-view tests on Node: an article as the panel scores it on a
-// published page (articleView), from the API pages a test would serve.
-// pageFor(entryId, lang): the API page (null: not published); html: the
-// rendered article (its breadcrumb and tags), optional.  The result has
-// the shape of node-editor.mjs's panelRead.
 import fs from "node:fs";
 import path from "node:path";
 import { coreWindow, repoRoot, rulesFor, scoreArticleView } from "./core-node.mjs";
@@ -18,11 +13,7 @@ export function articleRead({ id, lang = "ru-ru", html = "", pageFor, checklist 
     const page = pageFor(entryId, code);
     if (page) apis[code] = { retcode: 0, message: "OK", data: { page: { id: entryId, ...page } } };
   }
-  // A full document: keep its body only, as the browser would render it.
   const body = /<body[^>]*>([\s\S]*)<\/body>/i.exec(html);
-  // The core runs in a jsdom window: its arrays and objects belong to the
-  // window's realm, which assert.deepStrictEqual tells apart from Node's.
-  // Everything returned is copied into Node's realm.
   const { view, snapshot: windowSnapshot } = scoreArticleView({
     id: entryId,
     lang,
@@ -44,7 +35,6 @@ export function articleRead({ id, lang = "ru-ru", html = "", pageFor, checklist 
     locMax: row.locMax,
     included: row.included
   }));
-  // One card per module the panel shows, with or without rows.
   const modules = [];
   let next = 0;
   for (const item of view.modules) {
@@ -70,11 +60,6 @@ export function articleRead({ id, lang = "ru-ru", html = "", pageFor, checklist 
   };
 }
 
-/**
- * The same values as the browser tests read them from the panel's
- * attributes: strings ("4", "80"), the totals as a list in the panel's
- * order (sum when shown, original, localization).
- */
 export function asAttributes(read) {
   const row = (item) => ({
     name: item.name,
@@ -93,7 +78,6 @@ export function asAttributes(read) {
   };
 }
 
-// Playwright's URL globs: "**" any characters, "*" any but "/".
 function globRegExp(glob) {
   let out = "";
   for (let i = 0; i < glob.length; i += 1) {
@@ -107,11 +91,6 @@ function globRegExp(glob) {
   return new RegExp(`^${out}$`);
 }
 
-/**
- * A stand-in for a browser context in article-view tests: the test's own
- * context.route() handlers serve the article and the API, as in the
- * browser, and read(url) scores the article at that URL with articleRead.
- */
 export function nodeRoutes() {
   const routes = [];
   let cookieLang = "";
@@ -144,7 +123,6 @@ export function nodeRoutes() {
     return null;
   }
   const context = {
-    // Later routes take precedence, as in Playwright.
     async route(pattern, handler) {
       routes.unshift({ pattern, handler });
     },
@@ -156,16 +134,8 @@ export function nodeRoutes() {
       if (cookie) cookieLang = cookie.value;
     },
     async close() {},
-    /**
-     * The moderator audit at url (/audit/<id>?audit_lang=…), as the panel
-     * loads and scores it (detectAudit, loadAuditData, auditView): the
-     * revision from get_audit_content, the published page and the scores
-     * config from their endpoints, the English page as the reference.
-     * Returns the totals and the cards the panel shows.
-     */
     async readAudit(url, { checklist = true, auditTypes = {}, auditScores = {} } = {}) {
       const address = new URL(url);
-      // As auditIdFromUrl reads it.
       const auditId = (address.pathname.match(/\/audit\/([0-9a-z]+)/i) || [])[1] || "";
       const lang = address.searchParams.get("audit_lang") || address.searchParams.get("lang") || "en-us";
       const api = async (pathAndQuery) => {
@@ -251,7 +221,6 @@ export function nodeRoutes() {
         warnings: Array.from(view.warnings || [], String)
       };
     },
-    /** The article at url (/entry/<id>?lang=…), scored as the panel does. */
     async read(url, { checklist = true } = {}) {
       const address = new URL(url);
       const id = (address.pathname.match(/\/entry\/(\d+)/) || [])[1] || "";
@@ -277,10 +246,6 @@ export function nodeRoutes() {
   return context;
 }
 
-/**
- * The read most browser tests make of the panel: the totals, and each row's
- * name, quantity (the attribute string), points and localization.
- */
 export function panelRows(read) {
   return {
     original: read.original,

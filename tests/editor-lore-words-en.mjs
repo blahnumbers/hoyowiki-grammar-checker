@@ -1,11 +1,8 @@
-// English lore paid by words in the editor: automatic only, for the one
-// writer whose account is signed in (owner, 2026-12-08).  Another account
-// gets nothing for lore missing from the check list; there is no switch.
 import assert from "node:assert/strict";
 import { nodeContext, openEditor, readReward, routeEditor, setModuleHtml } from "./helpers/node-editor.mjs";
 
 const SPECIAL_LORE_AUTHOR = "237301566";
-const entryId = "909998"; // deliberately absent from the check list
+const entryId = "909998";
 const apiPage = {
   id: entryId,
   name: "New Lore Article",

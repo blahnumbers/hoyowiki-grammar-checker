@@ -13,7 +13,6 @@ const apiPage = {
     {
       id: "10179",
       name: "Подробности",
-      // Already filled: the edit changes existing content.
       components: [{ component_id: "customize", data: JSON.stringify({ data: "<p>Старое описание испытания.</p>" }) }]
     }
   ]
@@ -38,8 +37,6 @@ await setModuleHtml(page, "10179", "<p>Новое описание испыта�
 const after = await read();
 console.log("BEFORE", JSON.stringify(before));
 console.log("AFTER", JSON.stringify(after));
-// The Details text already existed and was rewritten: the base edit
-// reward, 10, not Challenge Information's 50 again (owner, 2026-12-06).
 assert.equal(number(after.total), 10, `Подробности в Эхо: правка = 10: ${after.total}`);
 assert.ok(
   after.rows.some((row) => number(row.points) === 10),

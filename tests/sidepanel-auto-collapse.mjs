@@ -92,7 +92,6 @@ async function optionsFor(tabId) {
   }, tabId);
 }
 
-// Non-wiki tab: the panel must be disabled, so Chrome hides it on switching.
 await worker.evaluate(async (id) => {
   await chrome.tabs.update(id, { active: true });
 }, otherTabId);
@@ -105,8 +104,6 @@ assert.equal(
   `панель должна отключаться на постороннем сайте: ${JSON.stringify(otherOptions)}`
 );
 
-// Back to the wiki tab: enabled again, so Chrome restores the panel and the
-// article state kept by the content script.
 await worker.evaluate(async (id) => {
   await chrome.tabs.update(id, { active: true });
 }, wikiTabId);
@@ -119,9 +116,6 @@ assert.equal(
   `панель должна включаться на HoYoWiki: ${JSON.stringify(wikiOptions)}`
 );
 
-// A panel can be opened globally on an unrelated tab (toolbar icon / older
-// builds).  A later tab switch must still disable it there; the in-memory
-// cache must not skip the re-apply.
 await other.bringToFront();
 await other.waitForTimeout(400);
 await worker.evaluate(async (id) => {
@@ -151,7 +145,6 @@ assert.equal(
   `повторное открытие панели на постороннем сайте должно снова её отключать: ${JSON.stringify(forcedOptions)}`
 );
 
-// The panel content is still rendered from the preserved page state.
 const panel = await wiki.evaluate(() => {
   const root = document.querySelector("#hwgc-root")?.shadowRoot;
   return {

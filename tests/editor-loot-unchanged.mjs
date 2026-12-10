@@ -1,8 +1,3 @@
-// Loot (drop_material) opened in the editor without changes pays nothing.
-// The editor keeps the published list in its own form: items parsed out of
-// the API's "$[…]$" strings, a fresh random id on every save, re-uploaded
-// icons, numbers where the API has strings.  None of that is a change
-// (article 13747 paid 10 for an untouched loot list).
 import assert from "node:assert/strict";
 import { nodeContext, openEditor, readReward, routeEditor } from "./helpers/node-editor.mjs";
 import { dropMaterialData } from "./helpers/page-api.mjs";
@@ -26,7 +21,6 @@ const page = (loot) => ({
 });
 
 const published = page(dropMaterialData(names));
-// The editor's copies of the same list.
 const parsed = JSON.stringify({
   list: names.map((name, index) => ({
     id: `drop_material${95052 + index}`,
@@ -65,7 +59,6 @@ for (const [label, loot] of [
   await context.unrouteAll({ behavior: "ignoreErrors" });
 }
 
-// A real change still pays: one more item.
 await routeEditor(context, {
   draft: () => page(dropMaterialData([...names, "Камень"])),
   published: () => published

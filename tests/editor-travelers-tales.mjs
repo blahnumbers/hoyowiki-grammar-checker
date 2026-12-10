@@ -1,8 +1,3 @@
-// Travelers' Tales in the editor: a change to one part of one story pays
-// that part only, never the other per-story rows or the dialogue (owner,
-// 2026-12-09: editing Quest Information also paid Location, Chronicle Log
-// and the dialogue).  The dialogue amount (check list, Anecdotes) is paid
-// only when the dialogue itself changes.
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
@@ -32,11 +27,7 @@ const edited = (page, id, from, to) => {
 const others = /Location|Chronicle|Related|Dialogue|Начальн|Связанн|Запись|Диалог|Diary/i;
 const dialogueRow = (rows) => rows.find((row) => /Диалоги \(чек-лист\)|Dialogue \(check list\)/i.test(row.name));
 
-// 10021 RU: stories in «Подробности», the dialogue in its own module.  Both
-// stories have the same headings.
 const ru = load("10021-ru-ru", "ru-ru");
-// 7742 EN: each story's dialogue inside the stories' module, under a bold
-// «Dialogue» label (check list: 120).
 const en = load("7742-en-us", "en-us");
 const cases = [
   {

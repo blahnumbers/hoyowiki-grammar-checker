@@ -1,7 +1,3 @@
-// Unrecognised section headings: the panel flags them with a picker of the
-// sections the category pays; the choice is saved in this browser per
-// language, category and heading, and scores the section in every mode
-// (owner, 2026-12-05).
 import assert from "node:assert/strict";
 import { launchExtension } from "./helpers/extension.mjs";
 import { editorHtml, setModuleHtml } from "./helpers/editor-page.mjs";
@@ -54,7 +50,6 @@ await context.addCookies([{ name: "mi18nLang", value: "ru-ru", domain: ".hoyolab
 await context.route(`https://wiki.hoyolab.com/pc/genshin/entry/${entryId}**`, (route) =>
   route.fulfill({ status: 200, contentType: "text/html; charset=utf-8", body: articleHtml })
 );
-// The editor's draft is in its store: the published page as it is.
 await context.route(`https://wiki.hoyolab.com/pc/genshin/editor/${editorId}**`, (route) =>
   route.fulfill({ status: 200, contentType: "text/html; charset=utf-8", body: editorHtml(apiPage(editorId)) })
 );
@@ -111,7 +106,6 @@ const setChoices = (value) =>
 const rowSum = (rows, pattern, key = "points") =>
   rows.filter((row) => pattern.test(row.name)).reduce((total, row) => total + row[key], 0);
 
-// ---------------------------------------------------------------- article view
 const page = await context.newPage();
 await openPanel(page, `https://wiki.hoyolab.com/pc/genshin/entry/${entryId}?lang=ru-ru`);
 const flagged = await read(page);
@@ -124,7 +118,6 @@ assert.ok(!flagged.flags[0].options.includes("trials"), "только разде
 assert.equal(rowSum(flagged.rows, /Obtaining/), 20, "получение: одна таблица 20");
 assert.equal(rowSum(flagged.rows, /Forging/), 0, "нераспознанный раздел не оплачивается");
 
-// Choose "Crafting / Forging" in the banner.
 await page.evaluate(() => {
   const select = document.querySelector("#hwgc-root").shadowRoot.querySelector("[data-rw-section-choice]");
   select.value = "forging";
@@ -142,7 +135,6 @@ assert.equal(number(chosen.total) - number(flagged.total), 50, "итог выр�
 const stored = await worker.evaluate(() => chrome.storage.local.get("hwgcSectionChoices"));
 assert.deepEqual(stored.hwgcSectionChoices, { [choiceKey]: "forging" }, "выбор сохранён в браузере");
 
-// The choice applies after a reload (and in every article with this heading).
 await page.reload({ waitUntil: "domcontentloaded" });
 await page.waitForTimeout(1500);
 await page.evaluate(() => document.querySelector("#hwgc-root")?.shadowRoot?.querySelector("[data-action='open-floating']")?.click());
@@ -153,7 +145,6 @@ const reloaded = await read(page);
 assert.equal(reloaded.flags.length, 0, "после перезагрузки раздел распознан");
 assert.equal(rowSum(reloaded.rows, /Forging/), 50, "после перезагрузки ковка 50");
 
-// "Part of the section above": its table belongs to Obtaining.
 await setChoices({ [choiceKey]: "merge" });
 await page.waitForTimeout(1200);
 const merged = await read(page);
@@ -162,7 +153,6 @@ assert.equal(merged.flags.length, 0);
 assert.equal(rowSum(merged.rows, /Obtaining/), 40, "получение: две таблицы 40");
 assert.equal(rowSum(merged.rows, /Forging/), 0);
 
-// "Not a paid section".
 await setChoices({ [choiceKey]: "none" });
 await page.waitForTimeout(1200);
 const unpaid = await read(page);
@@ -171,10 +161,6 @@ assert.equal(rowSum(unpaid.rows, /Obtaining/), 20);
 assert.equal(number(unpaid.total), number(flagged.total), "итог как без выбора");
 await page.close();
 
-// ---------------------------------------------------------------- editor
-// A choice made in the editor does not pay the published section as new
-// content;
-// a table added under it later is paid at the chosen rate.
 await setChoices({});
 const editor = await context.newPage();
 await openPanel(editor, `https://wiki.hoyolab.com/pc/genshin/editor/${editorId}`);
@@ -194,8 +180,6 @@ assert.equal(rowSum(added.rows, /Forging/), 50, `вторая таблица в 
 assert.equal(rowSum(added.rows, /Forging/, "loc"), 40);
 assert.equal(number(added.total), 50);
 
-// ---------------------------------------------------------------- settings
-// The settings page lists the choice and can remove it.
 const extensionOrigin = `chrome-extension://${new URL(worker.url()).host}`;
 const options = await context.newPage();
 options.on("pageerror", (error) => pageErrors.push(error.message));

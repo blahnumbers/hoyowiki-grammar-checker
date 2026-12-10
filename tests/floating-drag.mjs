@@ -127,7 +127,6 @@ const dockButton = await page.evaluate(() => {
 });
 assert.ok(dockButton, "нет кнопки возврата в боковую панель");
 
-// Resize with the native grip in the bottom-right corner.
 const gripX = after.left + after.width - 5;
 const gripY = after.top + after.height - 5;
 await page.mouse.move(gripX, gripY);
@@ -146,7 +145,6 @@ assert.ok(
   `высота не увеличилась: ${after.height} → ${resized.height}`
 );
 
-// The position and size are saved and restored after reloading the page.
 await page.reload({ waitUntil: "domcontentloaded", timeout: 60000 });
 await page.waitForTimeout(2200);
 await page.evaluate(() => {

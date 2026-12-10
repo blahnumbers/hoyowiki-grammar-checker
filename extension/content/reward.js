@@ -1,23 +1,7 @@
-/*
- * HoYoWiki reward calculator — content script.
- *
- * Adds a "Награда" view to the existing grammar-checker shadow panel.
- * It reads the normalised Rewards 2.2 rules and the observed per-module caps
- * collected from HoYoWiki, scans the current article, suggests quantities and
- * lets a writer or moderator adjust them before copying a report.
- *
- * The page DOM is only read; the calculator never changes the article.
- */
-
 (() => {
-  // Without the scoring core this copy cannot run; leave the flag unset so
-  // a complete injection can still start the panel.
   if (window.__hwgcRewardLoaded || typeof HWGC_CORE === "undefined") return;
   window.__hwgcRewardLoaded = true;
 
-  // The scoring core (scoring/core.js): the rules and the scorer.  It reads
-  // the interface strings and, outside a scoring run, the live state
-  // through these two.
   HWGC_CORE.configure({
     t: (key, fallback) => t(key, fallback),
     liveEnv: () => liveScoringEnv
@@ -55,8 +39,6 @@
     tierIndexFor,
   } = HWGC_CORE;
 
-  // The lore author who writes lore before it is added to the check list.
-  // For this author the lore is paid by words, not by the check-list row.
   const SPECIAL_LORE_AUTHOR = "237301566";
 
   const MODES = {
@@ -102,19 +84,6 @@
     flat: "разово"
   };
 
-  // ------------------------------------------------------------------ //
-  // Section headings the rules do not recognise
-  //
-  // A heading under no recognised section that holds content (a localized
-  // name SECTION_EN does not know, a free-form title) is flagged in the
-  // panel with a picker of the sections this category pays.  The choice is
-  // local to this browser and saved per article language, category and
-  // heading text, so the same heading is recognised in every article.  It is
-  // a fallback for recognition failures, not a way to score: moderators send
-  // an article back when a recognised heading should have been used
-  // (owner, 2026-12-05).
-  // ------------------------------------------------------------------ //
-
   const IDLE_IMAGE = "https://wiki.hoyolab.com/_nuxt/img/mimo-sleep.b230350.png";
   const SECTION_CHOICES_KEY = "hwgcSectionChoices";
   const SECTION_CHOICE_NONE = "none";
@@ -128,7 +97,6 @@
         value && typeof value === "object" ? value : {}
       );
     } catch (_) {
-      /* storage can be unavailable on some pages */
     }
   }
 
@@ -139,7 +107,6 @@
     try {
       await chrome.storage.local.set({ [SECTION_CHOICES_KEY]: { ...state.sectionChoices } });
     } catch (_) {
-      /* the choice still applies to this page */
     }
   }
 
@@ -165,10 +132,6 @@
     auditOpen: Object.create(null),
     rewardRevision: 0,
     editorBaseline: null,
-    // Modules open for editing (pencil clicked, not yet confirmed or
-    // cancelled).  Their score is frozen at the last confirmation: writers
-    // paste large chunks and edit them in place, and a live score would be
-    // misleading (owner, 2026-12-05).
     rewardMode: "view",
     sectionChoices: Object.create(null),
     englishCache: new Map(),
@@ -185,7 +148,6 @@
     tier: Object.create(null),
     include: Object.create(null),
     ascendReuse: Object.create(null),
-    // The scoring run in progress (scoreArticle, pageScoringEnv).
     scoringEnv: null,
     translation: Object.create(null),
     specialLoreAuto: null,
@@ -202,10 +164,6 @@
     lastPageKey: "",
     lastEntryId: ""
   };
-
-  // ------------------------------------------------------------------ //
-  // Helpers
-  // ------------------------------------------------------------------ //
 
   function t(key, fallback) {
     const i18n = window.__HWGC_I18N__;
@@ -245,8 +203,6 @@
     return `${fmt(low)}–${fmt(high)}`;
   }
 
-  // Content-script callbacks must never throw: an uncaught exception is shown
-  // in chrome://extensions as an extension error.
   function guard(label, fn) {
     return (...args) => {
       try {
@@ -262,10 +218,6 @@
     };
   }
 
-  // ------------------------------------------------------------------ //
-  // Data
-  // ------------------------------------------------------------------ //
-
   async function ensureData() {
     if (state.data) return state.data;
     const [rulesResponse, capsResponse] = await Promise.all([
@@ -277,10 +229,6 @@
     const rules = await rulesResponse.json();
     const caps = await capsResponse.json();
 
-    // The check list is the live Google Sheet, downloaded by the background
-    // script and kept in storage (refreshed every 6 hours).  There is no
-    // bundled copy: its amounts must be the ones currently in use.  With
-    // nothing stored yet (first run), ask for a download and wait for it.
     const storedChecklist = async () => {
       try {
         const stored = await chrome.storage.local.get([
@@ -292,7 +240,7 @@
         const usable = list && list.by_entry && Object.keys(list.by_entry).length;
         return { checklist: usable ? list : null, meta };
       } catch (_) {
-        return { checklist: null, meta: null }; // storage can be unavailable
+        return { checklist: null, meta: null };
       }
     };
     let { checklist, meta: checklistMeta } = await storedChecklist();
@@ -315,10 +263,6 @@
     return state.data.checklist[String(entryId)] || null;
   }
 
-  // ------------------------------------------------------------------ //
-  // Page analysis
-  // ------------------------------------------------------------------ //
-
   function entryIdFromUrl() {
     const match = location.pathname.match(/\/(?:entry|editor)\/(\d+)/);
     return match ? match[1] : "";
@@ -329,9 +273,6 @@
     return match ? match[1] : "";
   }
 
-  // The editor is an SPA: switching its internal pages changes the URL but
-  // not the article.  Key resets by article (entry/audit id), not by href, so
-  // the reward and the baseline survive those transitions.
   function rewardPageKey() {
     const entry = entryIdFromUrl();
     if (entry) return `entry:${entry}`;
@@ -382,20 +323,10 @@
     return "edit-new";
   }
 
-  // ------------------------------------------------------------------ //
-  // Wiki API: module data that is not visible in the DOM
-  // "Дополнительно" opens in a popup, gallery/video items are lazy-loaded,
-  // and the editor hides several modules.  The public entry API is the
-  // reliable source for those counts.
-  // ------------------------------------------------------------------ //
-
   function pageLang() {
     const params = new URLSearchParams(location.search);
     const fromUrl = params.get("lang") || params.get("audit_lang") || "";
     if (fromUrl) return fromUrl;
-    // The wiki keeps the selected language in a cookie; <html lang> and the
-    // interface language are fallbacks.  Without this an English article
-    // without ?lang=... was treated as Russian and paid at the RU lore rate.
     const cookie = String(document.cookie || "").match(
       /(?:^|;\s*)mi18nLang=([^;]+)/i
     );
@@ -412,11 +343,6 @@
     ["quests", "Quest descriptions"]
   ];
 
-  // Module names and the menu from the English version of the same entry.
-  // Rule sheets are English, so this makes the matching independent of the
-  // language the article is displayed in.
-  // A slow or rate-limited English API call must not silently downgrade the
-  // score: retry it and re-render once the structure arrives.
   function scheduleEnglishRetry(entryId) {
     if (!entryId || state.englishRetryTimer) return;
     if ((state.englishRetryCount || 0) >= 4) return;
@@ -470,8 +396,6 @@
         if (oldest) state.englishCache.delete(oldest[0]);
       }
     } catch (_) {
-      // The local language is still usable, but its section names may hide
-      // rows.  Retry the English reference in the background.
       scheduleEnglishRetry(entryId);
     }
   }
@@ -514,16 +438,6 @@
     );
   }
 
-  // ------------------------------------------------------------------ //
-  // Table column widths
-  // ------------------------------------------------------------------ //
-  // HoYoWiki tables use table-layout: fixed.  With merged cells the widths
-  // are naturally different, so those tables are ignored.  A table without
-  // merges must have equal columns; an explicit <col style="width:…"> from a
-  // column drag makes them unequal.
-  // Free-form ("customize") sections only: the wiki lays out the tables of
-  // its own sections itself (owner, 2026-12-07).  Tables are numbered over
-  // the whole page, as the reader counts them.
   function isFreeFormElement(element) {
     return /^\d+_customize$/i.test(element.id || "") ||
       /(?:^|\s)anchor_entry_module_customize_/.test(element.className || "");
@@ -577,7 +491,6 @@
     return text;
   }
 
-  // Option lists for the unrecognised-heading picker, per category.
   function sectionChoiceOptions(family) {
     if (family === RESOURCE_FAMILY) return RESOURCE_SECTION_OPTIONS;
     if (family === CHARACTER_LORE_FAMILY) return CHARACTER_LORE_OPTIONS;
@@ -611,7 +524,6 @@
 
   function fillBanner(banner, warnings, computed) {
     const flags = (computed && computed.sectionFlags) || [];
-    // Without the check list, every rule it holds pays nothing: say so.
     if (state.data && !Object.keys(state.data.checklist || {}).length) {
       const error = (state.data.checklistMeta || {}).error;
       warnings = [
@@ -625,8 +537,6 @@
   }
 
   function warningLineHtml(warning) {
-    // The audit prefixes the warning with the module name ("Прохождение: …"),
-    // so an exact Set lookup is not enough.  Match the translated phrase too.
     const marker = t("warn.tableColumns", "Ширина колонок изменена");
     const quoteMarker = t(
       "warn.quotes",
@@ -641,8 +551,6 @@
     return `<div class="hwgc-rw-warning${danger}">• ${escapeHtml(warning)}</div>`;
   }
 
-  // English wiki text uses straight quotes; curly apostrophes and quotation
-  // marks are a formatting mistake there (and normal typography in Russian).
   function looksEnglishArticle(text) {
     const sample = String(text || "");
     const cyrillic = (sample.match(/[А-Яа-яЁё]/g) || []).length;
@@ -663,11 +571,6 @@
     );
   }
 
-  // A table's stored column widths, "w1|w2|…" ("" for a column without
-  // one), or "span" when merged cells hide the columns.  The editor stores a
-  // dragged width in <colgroup> (live, while dragging) and as colwidth="…"
-  // on the cells; the article view renders the same HTML.  Rendered widths
-  // are not used: columns sized by their text are rarely equal.
   function tableWidthSignature(table) {
     const cols = [...table.querySelectorAll(":scope > colgroup > col")];
     if (cols.length) {
@@ -679,8 +582,6 @@
         })
         .join("|");
     }
-    // A table with colspan/rowspan in its first row cannot be mapped to plain
-    // columns, so it is ignored.
     const firstRow = table.querySelector("tr");
     if (!firstRow) return "";
     const cells = [...firstRow.children].filter((cell) => cell.tagName === "TD" || cell.tagName === "TH");
@@ -693,7 +594,6 @@
       .join("|");
   }
 
-  // Audit works with the API HTML.
   function htmlTableSignatures(module) {
     const signatures = [];
     for (const component of (module && module.components) || []) {
@@ -753,17 +653,12 @@
   function analysePageUnsafe() {
     const entryId = entryIdFromUrl();
     const store = isEditorPage() ? editorStoreFor(entryId) : null;
-    // The page is read from the API, as the audit reads a revision: in the
-    // editor the draft in the editor's store, else the published page.
-    // Without it there is nothing to score: the rendered page is not read.
     const page = store
       ? store.page
       : !isEditorPage() && state.entryData && state.entryDataKey === `${entryId}|${pageLang()}`
         ? state.entryData.page
         : null;
     const english = state.entryEnglish && state.entryEnglishKey === entryId ? state.entryEnglish : null;
-    // The panel can be refreshed before the rule files finish loading (slow
-    // storage, an SPA switch, a retry after an error): no caps then.
     const analysis = articleAnalysis({
       entryId,
       page,
@@ -777,18 +672,11 @@
       ...analysis,
       title: analysis.title || document.title.replace(/\s*[-|].*$/, "") || "",
       edit: isEditMode(),
-      // The article view asked the API and got no page.
       unavailable: !page && !isEditorPage() && Boolean(entryId) && state.entryDataKey === `${entryId}|${pageLang()}`,
       url: location.href
     };
   }
 
-  // ------------------------------------------------------------------ //
-  // Editor: reward only for content added after the baseline snapshot
-  // ------------------------------------------------------------------ //
-
-  // A schema bump invalidates baselines captured by older versions (they could
-  // be taken before the editor finished loading).
   const EDITOR_BASELINE_SCHEMA = 6;
 
   function editorBaselineKey(entryId) {
@@ -810,7 +698,6 @@
     try {
       await chrome.storage.local.set({ [editorBaselineKey(baseline.entryId)]: baseline });
     } catch (_) {
-      /* storage can be unavailable in some profiles */
     }
   }
 
@@ -826,12 +713,6 @@
     }
   }
 
-  // The editor's comparison point (owner, 2026-12-07): the published page,
-  // or the draft when the writer pressed «База».  Staff (PGC) content is
-  // measured from the state it was pushed in, so only the writer's own
-  // changes to it pay.
-  //   { entryId, at (0: published), schema, page: API page | null,
-  //     staff: { moduleId: API module, "0": { desc } } }
   function snapshotEditorBaseline() {
     const entryId = entryIdFromUrl();
     const store = editorStoreFor(entryId);
@@ -841,22 +722,17 @@
     saveEditorBaseline(state.editorBaseline);
   }
 
-  // The editor's draft (editor-store.js), when it is this article's.
   function editorStoreFor(entryId) {
     const store = state.editorStore;
     if (!store || !store.page || !entryId) return null;
     return !store.page.id || String(store.page.id) === String(entryId) ? store : null;
   }
 
-  // A module filled with content staff pushed (the editor's notification):
-  // not the writer's work, so the whole-article estimate does not pay it.
   function editorStaffModule(module) {
     const store = isEditorPage() ? editorStoreFor(entryIdFromUrl()) : null;
     return Boolean(store && module && (store.staffModules || []).includes(String(module.id)));
   }
 
-  // The published page: null while it loads, an empty page for an article
-  // that was never published.
   function publishedPageFor(entryId) {
     if (!entryId || state.entryDataKey !== `${entryId}|${pageLang()}`) return null;
     return (state.entryData && state.entryData.page) || { id: entryId, desc: "", modules: [], version: "0" };
@@ -869,7 +745,6 @@
       const stored = await loadEditorBaseline(entryId);
       state.editorBaseline = stored || { entryId, at: 0, schema: EDITOR_BASELINE_SCHEMA, page: null, staff: {} };
     }
-    // Staff content: each module as it first shows as pushed.
     const store = editorStoreFor(entryId);
     if (!store) return;
     const staff = state.editorBaseline.staff;
@@ -885,34 +760,6 @@
     if (added) saveEditorBaseline(state.editorBaseline);
   }
 
-  // ------------------------------------------------------------------ //
-  // Scoring an article: the one orchestration for the article view, the
-  // editor and the audit.  A mode only builds the entries (each module and
-  // the state it is measured against) and shows the result.
-  //
-  // entries, in page order: { module, base, hold, floor, unpaid }
-  //   module   the module, as it is scored and shown
-  //   base     the state it is measured against; emptyScoringBase() for a
-  //            first fill
-  //   hold     { rows, delta, min, max, locMin, locMax }: shown as it is,
-  //            not scored (the editor's module open for editing)
-  //   floor    the same shape: the score already paid; never pay less
-  //   unpaid   shown, not paid (switched off, staff notice)
-  // firstFill: the article had no content before (Game Mechanics: the
-  // check list pays the whole article).
-  //
-  // Returns { modules: items, wholeArticle, warnings, ...articleTotals }.
-  // An item: { module, entry, rows, delta, changed, min, max, locMin,
-  // locMax, checklist, loreWords }.
-  // ------------------------------------------------------------------ //
-  // Everything the rules know besides the modules they score: the rate
-  // sheet, the English page, the page language, the article's tags, and the
-  // choices made in the panel (variants, tiers, translation and Ascend
-  // toggles, heading choices).  The page layer gathers it once per scoring
-  // run (pageScoringEnv) and passes it to scoreArticle (env); the rules read
-  // it through scoringEnv(), never from the page or the panel state.
-  // Outside a run (a card drawn on its own) scoringEnv() reads the live
-  // state, lazily.
   function pageScoringEnv() {
     return {
       rules: state.data,
@@ -941,8 +788,6 @@
     get sectionChoices() { return state.sectionChoices; }
   };
 
-  // The result carries `sectionFlags`: headings this revision has that the
-  // rules did not recognise (see flagUnrecognizedSection).
   function computeEditorDelta() {
     const analysis = state.analysis;
     const entryId = analysis && analysis.entryId;
@@ -962,8 +807,6 @@
     });
     return {
       ...view,
-      // Column widths from the editor itself: the warning shows while a
-      // column is dragged, before the module is confirmed.
       warnings: [
         ...tableWarningsNow(),
         ...revisionWarnings(basePage, store.page, { tables: false }),
@@ -973,12 +816,6 @@
     };
   }
 
-  // The editor: the draft in the editor's store over the published page (or
-  // the «База» snapshot), scored exactly as the moderator audit scores a
-  // revision.  The store changes only when a module is confirmed, so a
-  // module open for editing keeps its last confirmed state.
-  // English section names offered as a read-only hint when a module was not
-  // recognised.  Selecting one never changes the score.
   function hintSectionsFor(menu) {
     const table = sectionTableFor(menu);
     if (table) {
@@ -996,16 +833,10 @@
     return [...out].sort((left, right) => left.localeCompare(right));
   }
 
-  // ------------------------------------------------------------------ //
-  // Audit page: compare the published revision with the pending one
-  // ------------------------------------------------------------------ //
-
   async function fetchApi(path, lang) {
     const url = path.startsWith("http")
       ? path
       : `https://sg-act-public-api.hoyolab.com/hoyowiki/genshin/wapi/${path}`;
-    // Content-script fetch keeps the page origin and cookies; the HoYoWiki API
-    // allows https://wiki.hoyolab.com and returns the same JSON as the site.
     const response = await fetch(url, {
       credentials: "include",
       headers: {
@@ -1031,8 +862,6 @@
     );
     const newPage = (newData && newData.page) || null;
     const entryId = audit.entryId || (newPage && newPage.id) || "";
-    // English names/menu are the canonical structure for the moderator audit
-    // too, so Events/Lore/Locations are recognised in every article language.
     await ensureEnglishReference(entryId, audit.lang);
     if (!entryId) throw new Error("В данных аудита нет entry_page_id.");
     const [oldData, scoreData] = await Promise.all([
@@ -1051,8 +880,6 @@
     return state.auditData;
   }
 
-  // The result carries `sectionFlags`: headings this revision has that the
-  // rules did not recognise (see flagUnrecognizedSection).
   function computeAuditRows() {
     const data = state.auditData;
     if (!data) return null;
@@ -1078,8 +905,6 @@
     return { ...view, warnings: [...warnings, ...view.warnings.filter((warning) => !warnings.includes(warning))] };
   }
 
-  // Warnings about a page revision: table columns changed, typographic
-  // quotes in the new text.
   function revisionWarnings(oldPage, newPage, { tables = true } = {}) {
     const warnings = [];
     const oldModules = new Map((oldPage.modules || []).map((module) => [String(module.id), module]));
@@ -1154,7 +979,6 @@
     const menu = host.querySelector("[data-rw='menu']");
     const locLabel = host.querySelector("[data-rw='loc']")?.closest("label");
 
-    // The audit has no modes: the toolbar's refresh is all it needs.
     if (modes) {
       modes.innerHTML = "";
       modes.hidden = true;
@@ -1212,13 +1036,7 @@
 
   }
 
-  // Lore by words is paid to one writer, 237301566, who writes lore before
-  // the check list has it.  On only when the writer is known (owner,
-  // 2026-12-08): in the editor the signed-in account, in the audit the
-  // submission's author.  The article view has no author: off.  Automatic
-  // only: no switch, and the id is never shown.
   async function loadAuthorIds() {
-    // Asked once per page: the editor refreshes on every confirmed module.
     if (isEditorPage() && !state.currentUid && !state.currentUidAsked) {
       state.currentUidAsked = true;
       try {
@@ -1231,12 +1049,8 @@
           (payload && payload.data && payload.data.user_info && payload.data.user_info.uid) || ""
         );
       } catch (_) {
-        /* not signed in or endpoint unavailable */
       }
     }
-    // The submission's author: get_audit_content's author_uid (auditor_uid
-    // is the moderator).  Never an id inside the pages: an uploaded icon
-    // names its uploader (237301566 uploaded a quarter of the icons).
     const record = state.audit && state.auditData && state.auditData.audit;
     const submitter = record && record.author_uid != null ? String(record.author_uid) : "";
     state.specialLoreAuto = isEditorPage()
@@ -1248,9 +1062,6 @@
     return state.specialLoreAuto === true;
   }
 
-  // The pages whose filters describe the article, newest first: the
-  // revision under audit, the editor's draft, the published page, the
-  // English one.
   function filterPages() {
     const store = isEditorPage() ? editorStoreFor(entryIdFromUrl()) : null;
     return [
@@ -1265,7 +1076,6 @@
     return filterIdsOf(filterPages());
   }
 
-  // Picker options for an unrecognised heading: the kinds resourcesRows pays.
   const RESOURCE_SECTION_OPTIONS = [
     ["source", "Obtaining"],
     ["methods", "Ways to Obtain"],
@@ -1297,13 +1107,10 @@
 
   function domShowsPlaceNameFilter() {
     if (documentShowsPlaceNameFilter(document)) return true;
-    // The editor does not render the article tags; its "Preview" iframe does.
-    // Read the same-origin preview document when it is open.
     for (const frame of document.querySelectorAll("iframe")) {
       try {
         if (documentShowsPlaceNameFilter(frame.contentDocument)) return true;
       } catch (_) {
-        /* cross-origin or not loaded yet */
       }
     }
     return false;
@@ -1313,8 +1120,6 @@
     return placeNameState(filterPages(), domShowsPlaceNameFilter, !isEditorPage() && !auditIdFromUrl());
   }
 
-  // The result carries `sectionFlags`: headings this revision has that the
-  // rules did not recognise (see flagUnrecognizedSection).
   function computeAnalysis() {
     const analysis = state.analysis;
     if (!analysis) return null;
@@ -1323,7 +1128,6 @@
     const warnings = [];
     const tableWarnings = currentTableColumnWarnings();
     if (tableWarnings.length) warnings.push(tableColumnsWarningText(tableWarnings));
-    // The Abstract is one of the modules.
     const quoteWarning = typographicQuoteWarning(
       (analysis.modules || [])
         .map((module) => (module.content && module.content.text ? module.content.text : ""))
@@ -1348,10 +1152,6 @@
       warnings: [...warnings, ...view.warnings]
     };
   }
-
-  // ------------------------------------------------------------------ //
-  // Rendering
-  // ------------------------------------------------------------------ //
 
   function styles() {
     return `
@@ -1503,8 +1303,6 @@
     const key = `${module.key}|${rule.id}`;
     const quantity = computed.quantity;
     const translated = state.translation[module && module.key] === true;
-    // A module marked as a translation is paid by its localization value
-    // automatically; the writer never edits the reward by hand.
     const figures = rowFigures(rule, computed, translated);
     const { points, loc } = figures;
     const name = title || figures.name;
@@ -1515,7 +1313,6 @@
             loc.max
           )} loc</span>`
         : "";
-    // Quantity is calculated by the extension; the writer cannot change it.
     const control =
       quantity > 1 ? `<span class="hwgc-rw-qty-static">×${fmt(quantity)}</span>` : "";
     const why = [
@@ -1525,8 +1322,6 @@
       .filter(Boolean)
       .join(" · ");
 
-    // Machine-readable values for tests and tooling; the visible text is
-    // locale-formatted ("1 050", "3,5", "100–200") and must not be parsed.
     const dataValues = numericDataAttributes(rule, quantity, points, loc);
 
     return `
@@ -1544,8 +1339,6 @@
       </div>`;
   }
 
-  // A module's rows, with a subheading where a section of it starts.  A
-  // section paid by one row is that row, under the section's own heading.
   function ruleRowsHtml(module, rows) {
     const sizes = new Map();
     for (const row of rows) {
@@ -1568,9 +1361,6 @@
       .join("");
   }
 
-  // The totals of the article view and the editor.  The original and the
-  // localization are always shown; when modules are marked as a translation,
-  // the mixed "Сумма" is shown as well, never instead of the localization.
   function totalsHtml(computed) {
     const total = (kind, min, max, label) =>
       `<div class="hwgc-rw-total ${kind}" data-rw-min="${Number(min) || 0}" data-rw-max="${Number(max) || 0}">${fmtRange(
@@ -1634,9 +1424,6 @@
       )}</div>${hintPicker}`;
     }
 
-    // Not for free-form sections: the bundled HoYoWiki limits (a stale
-    // snapshot) hold 50 for their first fill, which any real section passes
-    // (owner, 2026-12-08: false warnings, 9355).
     const cap = isFreeFormModule(module) ? null : capFor(module, state.mode);
     const overflow = cap && moduleComputed.min > cap ? moduleComputed.min - cap : 0;
     const capNote = overflow
@@ -1667,7 +1454,6 @@
       </article>`;
   }
 
-  // "Translation used": the module is paid at its localization value.
   function translationToggle(key, checked) {
     return `<label class="hwgc-rw-toggle hwgc-rw-translation" title="${escapeAttr(
       t("toggle.translationHint", "Использован перевод: награда модуля считается локализационной")
@@ -1729,14 +1515,11 @@
     const baselineText = computed.baselineAt
       ? new Date(computed.baselineAt).toLocaleString(uiLang)
       : t("editor.published", "опубликованная версия");
-    // When the baseline was taken: on the baseline button, not in the panel.
     if (baselineButton) {
       baselineButton.title = `${t("btn.baseline", "База")}: ${baselineText}`;
     }
     summary.innerHTML = totalsHtml(computed);
 
-    // The site's "Самооценка редактора" dialog scores the current submission:
-    // compare it with the reward for the current edit.
     const editReward = Number(computed.totalMin) || 0;
     state.lastEditReward = editReward;
     state.siteExpected = editReward;
@@ -1750,13 +1533,6 @@
 
   }
 
-  // The site has its own "Самооценка редактора" dialog where the editor or
-  // moderator types the final reward.  Read its total so the panel can warn
-  // as soon as the chosen reward becomes much higher than the calculated one.
-  // The site has its own score dialog: "Самооценка редактора" in the writer's
-  // editor and "Оценка повторной проверки" in the moderator's audit.  HoYoWiki
-  // renders it as `.ed-scores-pop`, whose class names contain neither "dialog"
-  // nor "modal", so the popup must be matched explicitly.
   const SITE_SCORE_LABELS =
     /Самооценка редактора|Оценка повторной проверки|Итоговый результат|Мой результат|итоговый балл|self[- ]?assessment|re-?check score|audit score|my result|final result|total score/i;
   const SITE_TOTAL_LABELS = [
@@ -1780,9 +1556,6 @@
         "[class*='dialog'], [class*='modal'], [role='dialog'], [class*='assessment']"
       )
     ]);
-    // The writer's popup does not always use the same class names as the
-    // audit one.  Find its container from the score slider: the topmost
-    // ancestor that still contains a score label is the dialog.
     for (const input of document.querySelectorAll(
       "input.ed-number-input-inner, .ed-number-input input"
     )) {
@@ -1819,9 +1592,6 @@
         let match;
         let found = false;
         let value = 0;
-        // The dialog title repeats the label ("Оценка повторной проверки") and
-        // has no number after it; the real total is further down.  Keep the
-        // last number for the label; an explicit 0 is a real value.
         while ((match = regex.exec(text))) {
           const digits = Number(String(match[1]).replace(/[^\d]/g, ""));
           if (!Number.isFinite(digits)) continue;
@@ -1830,8 +1600,6 @@
         }
         if (found) return value;
       }
-      // The writer's dialog can keep the total only in the slider input, so
-      // read the number fields as a last resort.
       let inputValue = 0;
       for (const input of dialog.querySelectorAll("input")) {
         const value = Number(String(input.value || "").replace(/[^\d]/g, ""));
@@ -1842,8 +1610,6 @@
     return 0;
   }
 
-  // Cheap change detector for the live check: the dialog text changes when the
-  // slider moves, and number inputs change without text mutations.
   function siteAssessmentSignature() {
     const parts = [];
     for (const dialog of siteDialogs()) {
@@ -1870,7 +1636,6 @@
     const site = siteAssessmentTotal();
     if (!site) return "";
     const exp = Math.max(0, Number(expected) || 0);
-    // A positive score with nothing to pay for is also "above the expected".
     if (exp > 0 && site <= exp * 1.1 + 0.001) return "";
     return String(
       t(
@@ -1880,8 +1645,6 @@
     ).replace("{site}", fmt(site));
   }
 
-  // Patch only the site warning inside the banner, so the panel is not rebuilt
-  // while the writer drags the slider in the site dialog.
   function updateSiteWarning() {
     if (!state.active || !state.mounted || !state.host) return;
     const banner = state.host.querySelector("[data-rw='banner']");
@@ -1891,9 +1654,6 @@
         ? Number(state.lastEditReward) || 0
         : Number(state.siteExpected) || 0;
     const warning = siteDialogIsOpen() ? siteAboveWarning(expected) : "";
-    // The docked side panel mirrors the page panel, so a change must be pushed
-    // to it.  Compare against the last value, not the DOM: each re-render
-    // rebuilds the banner, and notifying from the DOM would loop forever.
     const changed = warning !== state.siteWarningText;
     state.siteWarningText = warning;
     let node = banner.querySelector("[data-rw-site-warning]");
@@ -1924,7 +1684,6 @@
         .sendMessage({ type: "HWGC_REWARD_UPDATED" })
         .catch(() => {});
     } catch (_) {
-      /* extension context invalidated */
     }
   }
 
@@ -2004,8 +1763,6 @@
     fillBanner(banner, warnings, computed);
     updateSiteWarning();
 
-    // The API page did not arrive: ask again a few times (scheduleLateRetry
-    // stops after five) before saying so.
     if (state.analysis && state.analysis.unavailable && !state.lateRetryTimer) scheduleLateRetry();
     const loadingModules =
       (!state.analysis || !(state.analysis.modules || []).length) &&
@@ -2028,9 +1785,6 @@
 
   }
 
-  // The toolbar only makes sense for an open article.  Keep it hidden on the
-  // home page and other non-article pages so the panel does not offer actions
-  // that cannot work yet.
   function setArticleChrome(visible) {
     const host = state.host;
     if (!host) return;
@@ -2047,9 +1801,6 @@
       const summary = state.host.querySelector("[data-rw='summary']");
       const list = state.host.querySelector("[data-rw='list']");
       if (summary) summary.innerHTML = "";
-      // The picture is the wiki's own, shown from the wiki rather than
-      // bundled: it is not ours to ship.  If the wiki renames it, the empty
-      // alt leaves just the text.
       if (list) {
         list.innerHTML = `<div class="hwgc-rw-idle"><img src="${IDLE_IMAGE}" alt=""><div>${escapeHtml(
           t("mode.noArticle", "Статья не открыта")
@@ -2127,12 +1878,10 @@
   function refreshComputed() {
     const computed = computeAnalysis();
     if (!computed || !state.host) return computed;
-    // Update the totals and each row without rebuilding the inputs.
     const summary = state.host.querySelector("[data-rw='summary']");
     const list = state.host.querySelector("[data-rw='list']");
     if (!summary || !list) return computed;
 
-    // Re-render only values, keeping focus on the active input.
     const origTotal = summary.querySelector(".hwgc-rw-total.orig");
     if (origTotal) {
       origTotal.innerHTML = `${fmtRange(
@@ -2187,18 +1936,10 @@
     return computed;
   }
 
-  // ------------------------------------------------------------------ //
-  // Events
-  // ------------------------------------------------------------------ //
-
   function translationStorageKey(entryId) {
     return `hwgcTranslation:${entryId}`;
   }
 
-  // The translation checkbox is local to the panel.  Persist it per article so
-  // a moderator opening the same article in the same browser profile can see
-  // which modules the writer marked as localization, and include it in the
-  // copied report that can be sent to a moderator on another machine.
   async function saveTranslationFlags() {
     const entryId = entryIdFromUrl();
     if (!entryId || !chrome.storage || !chrome.storage.local) return;
@@ -2216,7 +1957,6 @@
         }
       });
     } catch (_) {
-      /* storage may be unavailable */
     }
   }
 
@@ -2230,11 +1970,9 @@
       if (value.flags && typeof value.flags === "object") {
         state.translation = { ...value.flags };
       } else if (typeof value === "object") {
-        // Older builds stored the flags object directly.
         state.translation = { ...value };
       }
     } catch (_) {
-      /* storage may be unavailable */
     }
   }
 
@@ -2253,7 +1991,6 @@
         }
       }
     } catch (_) {
-      /* storage may be unavailable */
     }
   }
 
@@ -2294,7 +2031,6 @@
     refreshComputed();
   }
 
-  // Re-render whichever view the panel shows (audit, editor delta, article).
   function rerenderView() {
     if (!state.host || !state.active) return;
     if (state.audit) renderAudit();
@@ -2378,20 +2114,11 @@
     }
   }
 
-  // ------------------------------------------------------------------ //
-  // Mount / lifecycle
-  // ------------------------------------------------------------------ //
-
   function scheduleRefresh() {
     clearTimeout(state.refreshTimer);
     state.refreshTimer = setTimeout(guard("refresh", async () => {
       if (!state.active || !state.mounted) return;
-      // Audit data comes from the API and does not change while the moderator
-      // edits scores; re-rendering would only steal focus from the inputs.
       if (state.audit) return;
-      // The site's score dialog is an overlay, not article content.  Analysing
-      // the page while it is open can count its text as an edit and produce a
-      // phantom reward, so let the dedicated live check handle it.
       if (siteDialogIsOpen()) return;
       await loadEntryData(entryIdFromUrl());
       await loadAuthorIds();
@@ -2414,14 +2141,10 @@
     }), 700);
   }
 
-  // A very large article can be analysed before its last modules finish
-  // painting, producing an empty list even though the page is fine.  Retry a
-  // few times instead of leaving a stale "no modules" panel.
   function scheduleLateRetry() {
     if (state.lateRetryTimer) return;
     state.lateRetryCount = (state.lateRetryCount || 0) + 1;
     if (state.lateRetryCount > 5) return;
-    // The API page may have failed once: ask again (a failure is not cached).
     state.lateRetryTimer = setTimeout(guard("late-retry", async () => {
       state.lateRetryTimer = null;
       if (!state.active || !state.mounted || state.audit) return;
@@ -2481,9 +2204,6 @@
     state.auditOpen = Object.create(null);
   }
 
-  // The editor's draft as an API page (editor-store.js, which runs in the
-  // page's own world and reads the editor's store): { page, initPage, open,
-  // staffModules, draftLoaded }.
   function installEditorStoreListener() {
     if (state.editorStoreListener) return;
     state.editorStoreListener = true;
@@ -2492,7 +2212,6 @@
       try {
         state.editorStore = { ...JSON.parse(event.data.message), at: Date.now() };
       } catch (_) {
-        // A message the extension did not write.
         return;
       }
       ensureEditorBaseline()
@@ -2516,8 +2235,6 @@
       })
     );
     state.observer.observe(document.documentElement, { childList: true, subtree: true });
-    // Column dragging changes <col style="width:…"> without adding nodes.
-    // Re-render so the table-column warning appears immediately.
     if (!state.tableObserver) {
       let tableTimer = null;
       state.tableObserver = new MutationObserver(
@@ -2564,10 +2281,6 @@
         subtree: true
       });
     }
-    // The site's "Самооценка редактора" dialog opens after "Подать на проверку".
-    // Its slider changes a value, not the DOM structure, so the panel must be
-    // told to re-read it: otherwise the over-score warning appears only on the
-    // next full refresh.
     document.addEventListener("input", scheduleSiteWarningCheck, true);
     document.addEventListener("change", scheduleSiteWarningCheck, true);
     document.addEventListener("click", scheduleSiteWarningCheck, true);
@@ -2597,7 +2310,6 @@
     }
     setInterval(
       guard("tick", () => {
-        // Safety net for sliders that only repaint (no DOM mutation/event).
         const siteSignature = siteAssessmentSignature();
         if (siteSignature !== state.siteSignature) {
           state.siteSignature = siteSignature;
@@ -2671,15 +2383,12 @@
         }
       }
     } catch (_) {
-      /* background may be unavailable */
     }
   }
 
   async function onShow() {
     if (!mount()) return;
     state.active = true;
-    // Show the toolbar immediately on article pages; on the home page it stays
-    // hidden until an article is opened.
     setArticleChrome(Boolean(entryIdFromUrl() || auditIdFromUrl()));
     const pageKey = rewardPageKey();
     if (state.lastPageKey !== pageKey) {
@@ -2702,9 +2411,6 @@
       resetQuantities();
       loadTranslationFlags(entryIdFromUrl());
     }
-    // Nothing to load without an article: draw the idle screen at once.  The
-    // side panel asks right after a reload (a language switch) and takes what
-    // it gets within 1.5 s; loading the rules first left it blank.
     if (!entryIdFromUrl() && !auditIdFromUrl()) {
       state.audit = null;
       render();
@@ -2764,16 +2470,12 @@
         }
       }
       renderAudit();
-      // The side panel showed the loading note while the data was on its
-      // way; tell it the audit is ready (it would stay on "loading").
       if (loaded) notifyPanelUpdated();
       return;
     }
 
     state.audit = null;
     if (isEditorPage()) {
-      // While the site's own score dialog is open, keep the frozen analysis:
-      // its text must not be counted as writer edits.
       if (siteDialogIsOpen() && state.analysis) {
         if (state.editorView === "delta") renderEditorDelta();
         else render();
@@ -2840,12 +2542,9 @@
     })
   };
 
-  // Remember the current article so SPA transitions within the same entry do
-  // not reset the reward or discard the baseline.
   state.lastPageKey = rewardPageKey();
   state.lastEntryId = entryIdFromUrl();
 
-  // Section choices made in another tab or removed in the settings page.
   try {
     chrome.storage.onChanged.addListener((changes, area) => {
       if (area !== "local" || !changes[SECTION_CHOICES_KEY]) return;
@@ -2856,10 +2555,7 @@
       rerenderView();
     });
   } catch (_) {
-    /* storage events are unavailable outside the extension */
   }
 
-  // If the panel is already present, mount immediately; content.js also calls
-  // mount() after it creates the panel.
   if (document.querySelector("#hwgc-root")?.shadowRoot) mount();
 })();

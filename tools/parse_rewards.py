@@ -23,7 +23,6 @@ REL_THREADED = "http://schemas.microsoft.com/office/2017/10/relationships/thread
 
 
 def _resolve(base_dir: str, target: str) -> str:
-    """Resolve a relationship target against the folder of the source part."""
     if target.startswith("/"):
         return target.lstrip("/")
     return posixpath.normpath(posixpath.join(base_dir, target))
@@ -37,13 +36,6 @@ def _read_rels(zf: zipfile.ZipFile, rels_name: str) -> list[dict[str, str]]:
 
 
 def read_threaded_comments(path: Path) -> dict[str, list[dict[str, str]]]:
-    """Return {sheet name: [{"cell", "text", ...}]} from Excel threaded comments.
-
-    openpyxl only exposes the truncated legacy copy of a comment, so the full
-    text is read straight from xl/threadedComments/*.xml. Files are mapped to
-    sheets through workbook.xml, its rels and each sheet's rels (no assumptions
-    about file numbering). The workbook is only parsed, never executed.
-    """
     result: dict[str, list[dict[str, str]]] = {}
     with zipfile.ZipFile(path) as zf:
         workbook = ET.fromstring(zf.read("xl/workbook.xml"))
@@ -70,8 +62,6 @@ def read_threaded_comments(path: Path) -> dict[str, list[dict[str, str]]]:
                 for node in root.iter(f"{{{NS_THREADED}}}threadedComment"):
                     text_node = node.find(f"{{{NS_THREADED}}}text")
                     text = clean(text_node.text if text_node is not None else "")
-                    # The repository is public: do not copy links to the
-                    # team's internal documents.
                     text = re.sub(r"https?://\S+", "[link removed]", text)
                     item = {"cell": node.attrib.get("ref", ""), "text": text}
                     if node.attrib.get("parentId"):
@@ -82,7 +72,6 @@ def read_threaded_comments(path: Path) -> dict[str, list[dict[str, str]]]:
 
 
 def split_cell(ref: str) -> tuple[int, int]:
-    """'E56' -> (row 56, zero-based column 4)."""
     match = re.fullmatch(r"([A-Za-z]+)(\d+)", ref)
     if not match:
         return 0, -1
@@ -241,7 +230,6 @@ def parse_sheet(ws) -> dict[str, Any]:
             }
         )
 
-    # Drop header-only tables and de-duplicate categories filled from merges.
     for table in tables:
         table["rules"] = [
             rule for rule in table["rules"]

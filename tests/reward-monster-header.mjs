@@ -60,8 +60,6 @@ const apiPage = {
   version: "1",
   modules: [
     { id: "10177", name: "Характеристики", components: [{ component_id: "baseInfo", data: baseInfoData([["Тип:", "Подземелье мастерства"], ["Регион:", "Мондштадт"]]) }] },
-    // 20001 and 20002 as on the page (withPageModules); 20003 with the
-    // entries as the API stores them (the page shows them rendered).
     {
       id: "20003",
       name: "Список монстров",

@@ -11,7 +11,6 @@ const rows = (from, to) => {
   return parts.join("");
 };
 
-// An existing section with one achievement.
 const section = (from, to) =>
   `<h3>Достижения</h3><table><tbody><tr><th>Достижение</th><th>Описание</th></tr>${rows(from, to)}</tbody></table>`;
 const apiPage = {
@@ -46,8 +45,6 @@ assert.equal(number(initial.total), 0, `до правки награда 0: ${in
 
 const setRows = (to) => setModuleHtml(page, "10180", section(1, to));
 
-// Add five achievements to an existing section of one: the first-fill reward
-// for this section is 10, so the change cannot cost more than 10 (not 50).
 await setRows(6);
 const afterOne = await read();
 console.log("AFTER ONE", JSON.stringify(afterOne));
@@ -57,7 +54,6 @@ assert.equal(
   `изменение не должно превышать первое заполнение секции (10): ${afterOne.total}`
 );
 
-// Re-confirm without changes: stays 10.
 await setRows(6);
 const afterReconfirm = await read();
 console.log("AFTER RE-CONFIRM", JSON.stringify(afterReconfirm));
@@ -67,7 +63,6 @@ assert.equal(
   `повторное подтверждение сбросило награду: ${afterReconfirm.total}`
 );
 
-// Add two more: still capped at the first-fill reward of 10.
 await setRows(8);
 const afterThree = await read();
 console.log("AFTER MORE", JSON.stringify(afterThree));
@@ -76,8 +71,6 @@ assert.equal(
   10,
   `награда не должна превышать первое заполнение: ${afterThree.total}`
 );
-// New achievements in an existing section of a module with no achievement
-// rate: the base edit reward, 10, under the module's name.
 assert.ok(
   afterThree.rows.some((row) => number(row.points) === 10),
   `нет строки правки за 10: ${JSON.stringify(afterThree.rows)}`

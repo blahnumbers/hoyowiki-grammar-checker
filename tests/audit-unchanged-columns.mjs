@@ -173,8 +173,6 @@ assert.match(
   `у предупреждения аудита нет красного фона: ${result.danger.background}`
 );
 
-// The moderator's score dialog on an unchanged article: any positive score is
-// above the expected 0 and must warn immediately.
 await tab.evaluate(() => {
   const holder = document.createElement("div");
   holder.innerHTML = `
@@ -231,7 +229,6 @@ assert.ok(
   `в предупреждении остался процент: ${siteWarning}`
 );
 
-// Lowering the score to the expected 0 removes the warning.
 await tab.evaluate(() => {
   document.querySelector("#audit-total").textContent = "0";
   const input = document.querySelector(".ed-scores-pop input");

@@ -62,7 +62,6 @@ await panel.waitForFunction(
   { timeout: 20000 }
 );
 
-// SPA navigation to the editor, as the site does when "Edit Entries" opens.
 await page.evaluate(() => history.pushState({}, "", "/pc/genshin/editor/123"));
 await page.waitForTimeout(4000);
 

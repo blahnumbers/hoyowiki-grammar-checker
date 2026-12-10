@@ -1,13 +1,3 @@
-/*
- * Domain reward rules: the single source for the article view, the writer
- * editor and the moderator audit.
- *
- * Data on top of the shared section-table core (sections.js), plus the
- * domain type.  Loaded as a classic content script after sections.js
- * (globalThis.HWGC_DOMAIN) and as a CommonJS module by the unit tests.
- *
- * Rates confirmed by the project owner on 2026-12-04; see docs/scoring-notes.md.
- */
 (function (root) {
   "use strict";
 
@@ -15,8 +5,6 @@
     root.HWGC_SECTIONS ||
     (typeof require === "function" ? require("./sections.js") : null);
 
-  // HoYoWiki "Type" filter (filter_values.filter_key_67) of the Domain menu.
-  // Ids are the same in every wiki language.
   const TYPE_BY_FILTER_ID = Object.freeze({
     4389: "mastery",
     4390: "blessing",
@@ -35,7 +23,6 @@
     special: "Special Domain"
   });
 
-  // Trials are paid by domain type.  Quest and Special domains have no Trials.
   const TRIALS = Object.freeze({
     forgery: { reward: 150, localization: 80 },
     mastery: { reward: 150, localization: 80 },
@@ -43,12 +30,6 @@
     trounce: { reward: 80, localization: 40 }
   });
 
-  // unit: "flat"   - one payment when the section has content
-  //       "row"    - per data row of the section's tables (header rows excluded)
-  //       "image"  - per image
-  //       "record" - per Additional Information record
-  // Titles are matched against the canonical English name and the Russian one;
-  // other languages reach here through the English reference page.
   const SECTIONS = [
     {
       id: "icons-description",
@@ -163,11 +144,8 @@
     }
   ];
 
-  // Modules that only hold other sections.  They are never paid themselves;
-  // a bare table directly inside them is the domain's rewards table.
   const CONTAINER = /^(properties|details|подробности|свойства)$/i;
 
-  /** Domain type from page JSON (entry_page_v2 / audit page), or "". */
   function typeFromPage(page) {
     const filters = (page && page.filter_values) || {};
     const preferred = filters.filter_key_67 ? [filters.filter_key_67] : [];
@@ -180,10 +158,6 @@
     return "";
   }
 
-  /**
-   * Fallback for pages without JSON (a brand-new article in the editor):
-   * read the Type field text.  English and Russian names only.
-   */
   function typeFromText(value) {
     const text = String(value || "").toLowerCase();
     if (/domain of mastery|подземель[а-яё]*\s+мастерства/.test(text)) return "mastery";

@@ -147,7 +147,6 @@ await context.route("https://bbs-api-os.hoyolab.com/**", (route) =>
   })
 );
 
-// A tab: the audit's URL, scored when read.
 async function openAudit(auditId) {
   const tab = { url: `https://wiki.hoyolab.com/pc/genshin/audit/${auditId}?audit_lang=ru-ru`, close: async () => {} };
   return { tab, errors: [] };
@@ -163,7 +162,6 @@ async function read(tab) {
   };
 }
 
-// Text inside an existing row: content edit, 10.
 {
   const { tab, errors } = await openAudit(textAuditId);
   const result = await read(tab);
@@ -173,7 +171,6 @@ async function read(tab) {
   await tab.close();
 }
 
-// A new table row is paid in full: 30 / 20.
 {
   const { tab, errors } = await openAudit(rowAuditId);
   const result = await read(tab);
@@ -183,7 +180,6 @@ async function read(tab) {
   await tab.close();
 }
 
-// Two new Additional Information records for an NPC: 30 / 20 each.
 {
   const { tab, errors } = await openAudit(additionalAuditId);
   const result = await read(tab);

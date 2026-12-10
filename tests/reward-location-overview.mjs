@@ -13,9 +13,6 @@ const plateHtml = (index) => `
 const placeHtml = (tables) =>
   Array.from({ length: tables }, (_, index) => plateHtml(index + 1)).join("");
 
-// One table with a words-only title row and two entry rows, an empty editor
-// placeholder inside a table wrapper and the "View Details" map button.  Only
-// the two entry rows are functional.
 const placeholderContent = `
   <h3>Раздел 1</h3>
   <table><tbody>
@@ -131,7 +128,6 @@ await context.route("https://bbs-api-os.hoyolab.com/**", (route) =>
   })
 );
 
-// A page: the article's URL, scored when read.
 async function openReward(entryId) {
   const page = { url: `https://wiki.hoyolab.com/pc/genshin/entry/${entryId}?lang=ru-ru`, close: async () => {} };
   return { page, errors: [] };
@@ -145,7 +141,6 @@ async function read(page) {
     localization: article.localization,
     details: details
       ? {
-          // One row per section (Properties scored section by section).
           points: details.rows.reduce((sum, row) => sum + row.points, 0),
           loc: details.rows.reduce((sum, row) => sum + row.loc, 0),
           rows: details.rows.map((row) => ({ name: row.name, qty: String(row.qty), points: row.points, loc: row.loc }))
@@ -154,7 +149,6 @@ async function read(page) {
   };
 }
 
-// Location definition: 3 tables -> 20 / 10 each.
 {
   const { page, errors } = await openReward(placeId);
   const result = await read(page);
@@ -165,8 +159,6 @@ async function read(page) {
   await page.close();
 }
 
-// Overview now always pays 20 per functional table row, even without the
-// place-name filter; the old 100/200 size tiers are cancelled.
 {
   const { page, errors } = await openReward(personId);
   const result = await read(page);
@@ -185,8 +177,6 @@ async function read(page) {
   await page.close();
 }
 
-// A words-only row is a header; empty editor placeholders are ignored, while
-// the Location Map button is a link and counts.  Two entry rows + the map = 3.
 {
   const { page, errors } = await openReward(placeholderId);
   const result = await read(page);

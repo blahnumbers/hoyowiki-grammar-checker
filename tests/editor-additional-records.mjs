@@ -1,8 +1,3 @@
-// Additional Information (the Abstract's "Дополнительно" block, the
-// textual_research module) in the editor: two records added over the
-// published one pay 2 × 30 = 60 — also when they come from loading a
-// rejected version, which is the writer's own unpaid work (owner,
-// 2026-12-07: always published -> new).
 import assert from "node:assert/strict";
 import { nodeContext, openEditor, readReward, routeEditor, setModuleData } from "./helpers/node-editor.mjs";
 import { textualResearchData } from "./helpers/page-api.mjs";

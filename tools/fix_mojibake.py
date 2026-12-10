@@ -9,7 +9,6 @@ ROOT = Path(__file__).resolve().parent.parent
 EXTENSIONS = {".json", ".js", ".css", ".html", ".md", ".mjs", ".py"}
 SKIP_PARTS = {"node_modules", ".venv", "__pycache__", ".git"}
 
-# Characters that appear when UTF-8 bytes are decoded as Windows-1252/1251.
 MOJIBAKE_RE = re.compile(
     r"(?:[ÃÂÐÑ][\u0080-\u00bf\u0152\u0153\u0160\u0161\u0178\u017d\u017e"
     r"\u0192\u02c6\u02dc\u2013\u2014\u2018\u2019\u201a\u201c\u201d\u201e"

@@ -1,15 +1,9 @@
-// Character Archive "Лор" module (relationships) in the editor: the article
-// view's rates for what the edit added (40 / 20 per relationship), counted in
-// the module's markup before and after.
 import assert from "node:assert/strict";
 import { launchExtension } from "./helpers/extension.mjs";
 import { openEditor, routeEditor, setModuleHtml } from "./helpers/editor-page.mjs";
 
 const entryId = "900420";
 
-// The real markup: each block opens with a bold gold line; white bold lines
-// (sub-headings, dialogue speakers) and element-coloured card titles are not
-// blocks.
 const gold = (text) => `<p><strong><span style="color: rgb(255, 215, 128)">${text}</span></strong><br>«Он всегда помогает в трудную минуту.»</p>`;
 const relationships = (names) =>
   `<table><tbody><tr><td><h1><strong><span style="color: rgb(255, 255, 255)">Взаимоотношения с персонажами</span></strong></h1></td></tr></tbody></table>` +
@@ -72,7 +66,6 @@ const confirmLore = (html) =>
 
 assert.equal((await read()).total, 0, "до правки 0");
 
-// A third relationship: 40 / 20.
 await confirmLore(relationships(["Царице", "Тугарине", "Нахиде"]));
 await page.waitForTimeout(2200);
 const added = await read();
@@ -83,9 +76,6 @@ assert.equal(relationship.qty, 1, "одна новая связь");
 assert.equal(added.total, 40, "новая связь = 40");
 assert.equal(added.loc, 20, "локализация 20");
 
-// A section whose heading is not recognised and that has gold lines is
-// flagged and pays nothing until a kind is picked; picking Relationships pays
-// its blocks (owner, 2026-12-05).
 const strange = "Одиннадцать Предвестников";
 await confirmLore(
   relationships(["Царице", "Тугарине", "Нахиде"]) +

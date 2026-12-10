@@ -1,18 +1,3 @@
-// Golden corpus on Node: the same articles and snapshots as
-// tests/golden-corpus.mjs, scored by the core directly (no browser).  The
-// panel shows what articleView computes; this test runs articleView on the
-// fixtures' API pages and compares articleViewSnapshot with the snapshots.
-// Each article is also audited as a first fill (auditView): the published
-// revision is the page with no modules, the pending revision is the real
-// page.  It must pay what the article view pays, in every category.
-//
-//   node tests/golden-node.mjs                compare against snapshots
-//   node tests/golden-node.mjs --only 7742-ru-ru
-//   node tests/golden-node.mjs --update       rewrite snapshots from the core
-//
-// The browser run (golden-corpus.mjs) checks the panel shows the same
-// thing, on a sample.
-
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -37,9 +22,6 @@ if (!entries.length) throw new Error(`No corpus entry matches ${ONLY}`);
 const started = Date.now();
 const failures = [];
 for (const entry of entries) {
-  // jsdom holds Ranges by WeakRef, and a WeakRef keeps its target until the
-  // current job ends: yield after each article, or every article's markup
-  // stays in memory.
   await new Promise((resolve) => setImmediate(resolve));
   const key = entryKey(entry);
   const fixture = readJson(path.join(goldenDir, "fixtures", `${key}.json`));
@@ -67,8 +49,6 @@ for (const entry of entries) {
   const diff = diffSnapshots(expected, actual);
   if (diff.length) failures.push(`${key} (${entry.category || ""}) differs from snapshot:\n${diff.join("\n")}`);
 
-  // The audit suggests one number per module: the lower end of a sheet
-  // range, so the lower ends are compared.
   let audit;
   try {
     audit = scoreAuditFirstFill({ ...fixture, checklist });

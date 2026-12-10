@@ -133,11 +133,9 @@ assert.ok(
   `ID модулей видны: ${JSON.stringify(before.modules)}`
 );
 
-// Original is lilac, localization is green.
 assert.equal(before.pointsColor, "rgb(199, 169, 255)", `оригинал не сиреневый: ${before.pointsColor}`);
 assert.equal(before.locColor, "rgb(159, 224, 180)", `локализация не зелёная: ${before.locColor}`);
 
-// Mark "Испытания" (150 / 80) as a translation: 10 original + 80 localization.
 await page.evaluate(() => {
   const root = document.querySelector("#hwgc-root").shadowRoot;
   const card = [...root.querySelectorAll(".hwgc-rw-mod")].find((item) =>
@@ -159,8 +157,6 @@ assert.equal(number(after.totals[1].value), 170, `оригинал остаёт�
 assert.equal(number(after.totals[2].value), 100, `локализация остаётся видимой: ${after.totals[2].value}`);
 assert.match(after.totals[2].label, /Локализация|Localization/i, `нет полной локализации: ${after.totals[2].label}`);
 
-// The marked module shows its localization reward automatically (green), not
-// the original one, and the writer never edits the number by hand.
 const trialsAfter = after.modules.find((module) => /Испытания/.test(module.title));
 assert.deepEqual(
   trialsAfter?.points,
@@ -187,7 +183,6 @@ const freeInputs = await page.evaluate(() => {
 assert.equal(freeInputs.audit, 0, "остался ручной ввод награды в аудите");
 assert.equal(freeInputs.manual, 0, "остался ручной ввод награды");
 
-// Uncheck again: both exclusive totals are back.
 await page.evaluate(() => {
   const root = document.querySelector("#hwgc-root").shadowRoot;
   const card = [...root.querySelectorAll(".hwgc-rw-mod")].find((item) =>

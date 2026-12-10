@@ -15,8 +15,6 @@ const dialogueModule = (id, name, data) => ({
   components: [{ component_id: "customize", data }]
 });
 
-// White Horse's Leisurely Journey (9376): the dialogue module is new, the
-// other modules are unchanged and must not be shown.
 const horseOld = pageBase("9376", "Записки о странствиях Белой Лошади", "Задания событий", "1", [
   dialogueModule("134", "Характеристики", JSON.stringify({ list: [] })),
   dialogueModule("135", "Галерея", JSON.stringify({ list: [] })),
@@ -38,8 +36,6 @@ const horseNew = pageBase("9376", "Записки о странствиях Бе
   dialogueModule("10045", "Временная шкала", emptyCustom)
 ]);
 
-// Everwinter Without Mercy (11530): "Additional Information" has four
-// sections, each with one table; the rule is 20 per section = 80.
 const coldOld = pageBase("11530", "Безжалостный мороз", "Задания Архонтов", "1", [
   dialogueModule("110", "Подробности", emptyCustom),
   dialogueModule("111", "Дополнительная информация", emptyCustom),
@@ -59,7 +55,6 @@ const coldNew = pageBase("11530", "Безжалостный мороз", "Зад
         table("Условия открытия мест встречи")
     })
   ),
-  // Unchanged module: must be hidden.
   dialogueModule("112", "", emptyCustom),
   dialogueModule("10045", "Временная шкала", emptyCustom)
 ]);

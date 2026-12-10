@@ -54,7 +54,6 @@ const read = () =>
 
 assert.equal((await read()).original, 0, "до правки награда должна быть 0");
 
-// Three sections with an entry card each, and a map.
 const entry = (index) =>
   `<custom-entry amount="0" epid="${index}" icon="" name="Запись ${index}" displaystyle="card" menuid="10"></custom-entry>`;
 await setModuleHtml(
@@ -97,7 +96,6 @@ assert.equal(
   "Сведения",
   `в заголовке модуля не должно быть изменений: ${header.head}`
 );
-// The card is its head and its rows: no change summary in between.
 assert.deepEqual(
   [...new Set(header.lines)],
   ["hwgc-rw-mod-head", "hwgc-rw-rule"],

@@ -1,8 +1,3 @@
-// Domain Trophies in the moderator audit: the editor writes a fresh random
-// id for every item on each save, and icons get re-uploaded.  An unchanged
-// list must not show as changed ("15→15 (+15)", 10 points); a new trophy
-// must still be paid.  Old = 11990 as published; new = a copy with one kind
-// of difference.
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { launchExtension } from "./helpers/extension.mjs";

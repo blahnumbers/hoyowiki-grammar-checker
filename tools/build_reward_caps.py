@@ -1,15 +1,3 @@
-"""Build a compact reward-cap lookup for the extension.
-
-Input:  data/rewards/max_scores.json
-Output: extension/data/reward_caps.json
-
-The wiki exposes module ids like "67_customize"; max_scores.json stores the
-same ids as module_id.  The extension uses this file to:
-  * map an entry_page_id to its menu (category);
-  * show the observed maximum per section;
-  * calculate ErrorCorrection / UnpublishedContent rewards.
-"""
-
 from __future__ import annotations
 
 import json
@@ -52,7 +40,6 @@ def main() -> None:
         entries[entry_id] = {
             "name": article.get("name", ""),
             "menu": article.get("menu", ""),
-            # [module_id, name, first, add, error, unpublished]
             "modules": modules,
         }
 
@@ -74,7 +61,6 @@ def main() -> None:
         "generated_at": datetime.now().isoformat(timespec="seconds"),
         "source_generated_at": source.get("generated_at", ""),
         "entries": entries,
-        # [menu, section, articles, first, add, error, unpublished]
         "menu_sections": menu_sections,
     }
     OUT.parent.mkdir(parents=True, exist_ok=True)

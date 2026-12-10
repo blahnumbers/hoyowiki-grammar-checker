@@ -290,8 +290,6 @@ const anthologyQuest = (name, place) =>
   `<h3>Запись в путевом дневнике</h3>` +
   `<table><tbody><tr><td>${name}: история задания.</td></tr></tbody></table>`;
 
-// The English anthology has no "Starting Location" sub-heading: the location
-// is a table with a custom-image.  This must still produce a Location row.
 const anthologyQuestWithMap = (name) =>
   `<h2>Информация о задании ${name}</h2>` +
   `<table><tbody><tr><td>Условия открытия</td><td>Ранг приключений 28</td></tr></tbody></table>` +
@@ -420,8 +418,6 @@ async function loadReward(id) {
   return panelRows(await context.read(`https://wiki.hoyolab.com/pc/genshin/entry/${id}?lang=en-us`));
 }
 
-// The cases are independent pages: load them four at a time, then check
-// them in order.
 const results = new Map();
 const queue = Object.keys(entries);
 await Promise.all(
@@ -448,7 +444,6 @@ const story = await readReward("903302");
 console.log("AUDIT STORY", JSON.stringify(story.rows));
 assert.equal(rowsFor(story, "Properties")[0]?.points, 50);
 assert.equal(rowsFor(story, "Starting Location / Additional Location")[0]?.points, 20);
-// Quest objectives: 10 / 10 per objective (owner, 2026-12-08); one here.
 assert.equal(rowsFor(story, "Quest objectives")[0]?.qty, "1");
 assert.equal(rowsFor(story, "Quest objectives")[0]?.points, 10);
 assert.equal(rowsFor(story, "Quest objectives")[0]?.loc, 10);
@@ -491,7 +486,6 @@ assert.ok(!nested.rows.some((row) => row.name === "Source" || row.name === "Util
 const weapon = await readReward("903308");
 console.log("AUDIT WEAPON", JSON.stringify(weapon.rows));
 assert.equal(rowsFor(weapon, "Source")[0]?.points, 20);
-// Forging tables are 50 / 40 in weapons too (owner, 2026-12-04).
 assert.equal(rowsFor(weapon, "Forging")[0]?.points, 50);
 assert.equal(rowsFor(weapon, "Related Weapons")[0]?.points, 20);
 
@@ -509,8 +503,6 @@ assert.equal(rowsFor(affiliation, "Mentions")[0]?.loc, 60);
 
 const cardBox = await readReward("903311");
 console.log("AUDIT CARD BOX", JSON.stringify(cardBox.rows));
-// Source has no rate of its own (owner, 2026-12-09); a changed Source
-// section only gets the base edit, like any section no rate covers.
 assert.equal(rowsFor(cardBox, "Source")[0]?.points, 10);
 assert.equal(rowsFor(cardBox, "Shop")[0]?.points, 20);
 assert.equal(rowsFor(cardBox, "Soundtrack")[0]?.points, 20);
@@ -532,9 +524,6 @@ assert.equal(rowsFor(childHeadings, "Cooking")[0]?.points, 50);
 
 const anthology = await readReward("903314");
 console.log("AUDIT ANTHOLOGY", JSON.stringify(anthology.rows));
-// One row per reward type, its quantity the number of stories; no dialogue
-// per story (it comes from the check list's Anecdotes sheet) (owner,
-// 2026-12-09).
 assert.equal(rowsFor(anthology, "Quest Information").length, 1);
 assert.equal(rowsFor(anthology, "Quest Information")[0]?.qty, "3");
 assert.equal(sum(rowsFor(anthology, "Quest Information"), "points"), 150);
@@ -566,7 +555,6 @@ assert.equal(rowsFor(offeringExtras, "Miscellaneous")[0]?.points, 40);
 
 const questExtras = await readReward("903317");
 console.log("AUDIT QUEST EXTRAS", JSON.stringify(questExtras.rows));
-// Walkthrough: 50 / 40 per step, a step per table row (owner, 2026-12-08).
 assert.equal(rowsFor(questExtras, "Walkthrough")[0]?.points, 100);
 assert.equal(rowsFor(questExtras, "Walkthrough")[0]?.loc, 80);
 assert.equal(rowsFor(questExtras, "Additional Information")[0]?.points, 20);

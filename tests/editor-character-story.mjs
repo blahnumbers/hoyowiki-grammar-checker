@@ -1,9 +1,3 @@
-// Character Archive editor (owner's live test, 2026-12-05):
-// - the character story ("Описание", the story module the editor shows as a
-//   block of the Abstract) written into an empty block pays Character
-//   Stories (pushed) 100 / 100;
-// - a Talent Overview added alone to an empty recommendations module pays
-//   80 / 60 (it has no cards, only a heading and text).
 import assert from "node:assert/strict";
 import { customModule, nodeContext, openEditor, readReward, routeEditor, setModuleData, setModuleHtml } from "./helpers/node-editor.mjs";
 
@@ -29,7 +23,6 @@ await routeEditor(context, { draft: () => apiPage, published: () => apiPage });
 const { page, errors: pageErrors } = await openEditor(context, entryId);
 assert.equal((await readReward(page)).original, 0, "до правки 0");
 
-// The story.
 await setModuleData(page, "6", "story", { list: [{ title: "Описание", desc: story }] });
 const withStory = await readReward(page);
 console.log("STORY", JSON.stringify(withStory.rows));
@@ -38,7 +31,6 @@ assert.ok(stories, `строка Character Stories: ${JSON.stringify(withStory.r
 assert.equal(stories.points, 100);
 assert.equal(stories.loc, 100);
 
-// A Talent Overview alone.
 await setModuleHtml(page, "34", talentOverview);
 const withOverview = await readReward(page);
 console.log("OVERVIEW", JSON.stringify(withOverview.rows));

@@ -1,6 +1,3 @@
-// The check list comes only from the live Google Sheet (stored after a
-// download); the extension has no bundled copy.  When it cannot be
-// downloaded, the panel says so instead of silently using old amounts.
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { extensionPath, launchExtension } from "./helpers/extension.mjs";
@@ -54,11 +51,9 @@ async function panelNote(checklist) {
   return note;
 }
 
-// The sheet is unreachable in tests (helpers/extension.mjs) and nothing is stored.
 const missing = await panelNote(false);
 assert.match(missing, /Чек-лист не загружен/, `no "not loaded" note: ${missing}`);
 
-// A stored download: nothing to say.
 const loaded = await panelNote(true);
 assert.doesNotMatch(loaded, /не загружен/, loaded);
 

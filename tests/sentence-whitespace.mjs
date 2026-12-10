@@ -23,7 +23,6 @@ const { context, worker } = await launchExtension({
     includeTables: true
   }
 });
-// LanguageTool: the offline stand-in.
 await routeLanguageTool(context);
 
 await context.route("https://wiki.hoyolab.com/pc/genshin/entry/**", (route) =>

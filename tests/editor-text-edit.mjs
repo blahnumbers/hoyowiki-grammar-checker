@@ -1,6 +1,3 @@
-// Edits in a free-form module, paid over the published article: a sentence
-// added inside an existing row is a content edit (10); a new row is new
-// content, paid in full (30 / 20 per relationship row).
 import assert from "node:assert/strict";
 import { customModule, nodeContext, openEditor as openSession, readReward, routeEditor, setDraft } from "./helpers/node-editor.mjs";
 
@@ -26,7 +23,6 @@ await routeEditor(context, { draft: () => articlePage(ROWS), published: () => ar
 
 const openEditor = (entryId) => openSession(context, entryId);
 
-// A sentence added inside an existing relationship row: content edit, 10.
 {
   const { page, errors } = await openEditor("900909");
   assert.equal((await readReward(page)).original, 0, "до правки награда должна быть 0");
@@ -35,13 +31,11 @@ const openEditor = (entryId) => openSession(context, entryId);
   console.log("TEXT EDIT", JSON.stringify(textEdit.rows));
   assert.equal(textEdit.original, 10, `текст в существующей строке должен стоить 10: ${textEdit.original}`);
   assert.ok(textEdit.localization <= textEdit.original, `локализация больше оригинала: ${JSON.stringify(textEdit)}`);
-  // A recognised section, only reworded: no "unrecognised" warning.
   assert.doesNotMatch(textEdit.text, UNRECOGNISED, `ложное предупреждение: ${textEdit.text}`);
   assert.deepEqual(errors, [], `ошибки страницы: ${errors.join("; ")}`);
   await page.close();
 }
 
-// A new table row is new content and is paid in full: 30 / 20.
 {
   const { page, errors } = await openEditor("900908");
   await setDraft(page, articlePage([...ROWS, ["Связь 3", "Описание связи 3"]]));
@@ -53,7 +47,6 @@ const openEditor = (entryId) => openSession(context, entryId);
   await page.close();
 }
 
-// A module no rule knows, changed: the base edit reward and a warning.
 {
   const { page, errors } = await openEditor("900906");
   await setDraft(page, articlePage(ROWS, "<p>Заметки, которые не относятся ни к одному разделу. И ещё одна.</p>"));
@@ -65,7 +58,6 @@ const openEditor = (entryId) => openSession(context, entryId);
   await page.close();
 }
 
-// Three new rows: 90 / 60.
 {
   const { page, errors } = await openEditor("900907");
   await setDraft(page, articlePage([...ROWS, ...[3, 4, 5].map((index) => [`Связь ${index}`, `Описание связи ${index}`])]));

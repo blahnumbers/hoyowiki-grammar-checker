@@ -1,13 +1,3 @@
-// Editor tests.  The HoYoWiki editor keeps the draft in its Vuex store, and
-// the extension reads it there (extension/content/editor-store.js) as an
-// API-shaped page.  A test describes the draft as such a page: the fake
-// editor below holds it as the store's initEntryPageData (the store's other
-// objects stay empty, so the page is read as it is; tests/editor-store.mjs
-// covers how they are merged in), and setDraft() changes it the way
-// confirming a module does.  The published page comes from the entry API.
-
-// extraHtml: markup of the editor itself, for what the extension reads from
-// the live page (table column widths while a column is dragged).
 export function editorHtml(draft, { lang = "ru", staffModules = [], extraHtml = "" } = {}) {
   const store = {
     initEntryPageData: draft,
@@ -40,10 +30,6 @@ export function editorHtml(draft, { lang = "ru", staffModules = [], extraHtml = 
 </body></html>`;
 }
 
-// Serve the editor for every entry id, with the published page from
-// published(entryId, lang) (null: never published) and the draft from
-// draft(entryId).
-// uid: the signed-in account (the writer, in the editor).
 export async function routeEditor(context, { draft, published, lang = "ru", staffModules, extraHtml = "", uid = "" } = {}) {
   await context.route("https://wiki.hoyolab.com/pc/genshin/editor/**", (route) => {
     const entryId = new URL(route.request().url()).pathname.match(/editor\/(\d+)/)[1];
@@ -75,7 +61,6 @@ export async function routeEditor(context, { draft, published, lang = "ru", staf
   );
 }
 
-// Change the draft, as confirming a module (or loading a draft) does.
 export async function setDraft(page, draft, extra = {}) {
   await page.evaluate(
     ([next, more]) => {
@@ -87,8 +72,6 @@ export async function setDraft(page, draft, extra = {}) {
   await page.waitForTimeout(700);
 }
 
-// Change one module of the draft, as confirming it does: the payload of
-// its component (an object; a free-form module's is { data: html }).
 export async function setModuleData(page, moduleId, componentId, payload, name = "") {
   await page.evaluate(
     ([id, type, value, title]) => {
@@ -117,7 +100,6 @@ export async function setModuleData(page, moduleId, componentId, payload, name =
 export const setModuleHtml = (page, moduleId, html, name = "") =>
   setModuleData(page, moduleId, "customize", { data: html }, name);
 
-// Open the editor of an entry and its reward panel.
 export async function openEditor(context, entryId, { query = "" } = {}) {
   const { openRewardPanel } = await import("./extension.mjs");
   const page = await context.newPage();
@@ -131,14 +113,12 @@ export async function openEditor(context, entryId, { query = "" } = {}) {
   return { page, errors };
 }
 
-// A free-form module of the API.
 export const customModule = (id, name, html) => ({
   id: String(id),
   name,
   components: [{ component_id: "customize", data: JSON.stringify({ data: html }) }]
 });
 
-// The panel's totals and rows.
 export async function readReward(page) {
   return page.evaluate(() => {
     const root = document.querySelector("#hwgc-root").shadowRoot;

@@ -1,12 +1,3 @@
-// A stand-in for the LanguageTool server.  The background worker posts each
-// chunk of text to options.ltServer; context.route answers it here, so the
-// grammar tests run offline and always get the same matches.
-//
-// Matches are found by pattern in the posted text and shaped like
-// LanguageTool's (offset, length, message, shortMessage, replacements, rule).
-// Besides real grammar errors the stub returns the style matches the
-// extension must drop (dash and ellipsis rules), so the filters stay tested.
-
 const RULES = [
   {
     pattern: /в течении/g,
@@ -22,9 +13,6 @@ const RULES = [
     shortMessage: "Grammatical problem",
     replacements: ["These are"]
   },
-  // A sentence start with no space before it.  LanguageTool also reports
-  // one after a line break (a quotation on its own line); the extension
-  // drops those.
   {
     pattern: /(?<=[.!?…])[А-ЯЁA-Z][а-яёa-z]+/g,
     rule: { id: "SENTENCE_WHITESPACE", description: "Missing space between sentences", issueType: "whitespace" },
@@ -32,7 +20,6 @@ const RULES = [
     shortMessage: "Пробел",
     replacements: []
   },
-  // Russian: a spaced hyphen where a dash belongs.
   {
     pattern: / - /g,
     rule: { id: "DASH_RULE", description: "Дефис вместо тире", issueType: "typographical" },
@@ -40,7 +27,6 @@ const RULES = [
     shortMessage: "Тире",
     replacements: [" — "]
   },
-  // Russian: a dash without spaces; caught by the message, not the rule id.
   {
     pattern: /[а-яё]—[а-яё]/gi,
     offset: 1,
@@ -50,7 +36,6 @@ const RULES = [
     shortMessage: "Пробелы",
     replacements: [" — "]
   },
-  // Three dots: caught by the "..." -> "…" suggestion alone.
   {
     pattern: /\.\.\./g,
     rule: { id: "PUNCTUATION_DOTS", description: "Три точки", issueType: "typographical" },
@@ -81,10 +66,6 @@ function matchesIn(text) {
   return matches.sort((a, b) => a.offset - b.offset);
 }
 
-/**
- * Answer LanguageTool requests from the extension's worker.  Returns the
- * posted texts, so a test can check the grammar check really ran.
- */
 export async function routeLanguageTool(context) {
   const texts = [];
   await context.route("https://api.languagetool.org/**", (route) => {

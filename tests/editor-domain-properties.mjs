@@ -92,8 +92,6 @@ const pasted = `
 await setModuleHtml(page, "20001", pasted);
 const after = await read();
 console.log("AFTER", JSON.stringify(after));
-// Rewards: 3 rows x 20 = 60.  "Связи" and "Связанные предметы" are no domain
-// sections: the base edit reward, 10 each (owner, 2026-12-05).
 assert.equal(
   number(after.total),
   80,
@@ -104,7 +102,6 @@ assert.ok(
   `модуль «Подробности» без строк награды: ${JSON.stringify(after.modules)}`
 );
 
-// Trophies added without switching pages: Loot is a fixed 20 for a domain.
 await setModuleData(page, "10181", "drop_material", JSON.parse(dropMaterialData(["Перо удачи", "Мора"])));
 const afterLoot = await read();
 console.log("AFTER LOOT", JSON.stringify(afterLoot));
@@ -136,7 +133,6 @@ assert.ok(
   `«Подробности» без локализации 30: ${JSON.stringify(afterLoot.modules)}`
 );
 
-// Switch child pages, then confirm another edit and keep the reward.
 await page.evaluate(() => history.pushState({}, "", `${location.pathname}?page=2`));
 await page.waitForTimeout(1500);
 await page.evaluate(() => history.pushState({}, "", `${location.pathname}`));

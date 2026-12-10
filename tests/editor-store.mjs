@@ -1,9 +1,3 @@
-// editor-store.js reads the HoYoWiki editor's Vuex store from the page's
-// own world and posts the draft as an API-shaped page.  The fake store
-// below has the shape observed on the live editor (2026-12-07): structured
-// modules by type with their moduleId/componentId, free-form modules by id,
-// Additional Information under headerChildEntryData, ascension materials
-// parsed into objects.
 import assert from "node:assert/strict";
 import { launchExtension } from "./helpers/extension.mjs";
 
@@ -113,7 +107,6 @@ assert.deepEqual(first.staffModules, ["27"]);
 assert.equal(first.draftLoaded, false);
 assert.equal(first.initPage.version, "3");
 
-// A change in the store (a confirmed module) posts the page again.
 await page.waitForFunction(() => typeof window.__changed === "function", null, { timeout: 5000 });
 await page.evaluate(() => {
   const state = document.getElementById("__nuxt").__vue__.$store.state.editor.module;

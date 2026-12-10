@@ -100,7 +100,6 @@ assert.equal(home.controlsDisplay, "none", "панель инструменто�
 assert.equal(home.modesHidden, true, "переключатель режимов виден без статьи");
 assert.equal(home.modesDisplay, "none", "переключатель режимов не скрыт без статьи");
 
-// SPA navigation from the home page to an article must not close the panel.
 await page.evaluate((id) => {
   history.pushState({}, "", `/pc/genshin/entry/${id}?lang=ru-ru`);
 }, entryId);

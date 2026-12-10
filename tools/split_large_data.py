@@ -1,25 +1,3 @@
-"""Split the large reference JSON files into parts below 5 MB.
-
-The Firefox add-on validator (addons-linter) refuses to parse any non-binary
-file larger than 5 MB (FILE_TOO_LARGE is an error, not a warning), which blocks
-signing on addons.mozilla.org.  The Chrome Web Store has no such limit, but
-using the same package everywhere keeps the builds identical.
-
-Input (repository sources):
-    data-src/glossary.json   { meta, terms, names }
-    data-src/ru_words.json   { all, lowercase }
-
-Output (shipped with the extension):
-    extension/data/glossary-1.json   meta, terms, first half of names
-    extension/data/glossary-2.json   second half of names
-    extension/data/ru_words-1.json   first half of all/lowercase
-    extension/data/ru_words-2.json   second half
-
-Run from the repository root:
-
-    python tools/split_large_data.py
-"""
-
 from __future__ import annotations
 
 import json
@@ -30,7 +8,6 @@ ROOT = Path(__file__).resolve().parent.parent
 SOURCE = ROOT / "data-src"
 TARGET = ROOT / "extension" / "data"
 
-# Keep every part comfortably below the 5 MB parser limit.
 MAX_PART_BYTES = 4_500_000
 
 
@@ -92,8 +69,6 @@ def main() -> None:
     TARGET.mkdir(parents=True, exist_ok=True)
     split_glossary()
     split_words()
-    # The single-file versions must not be shipped: the linter reads every file
-    # in the package, not only the ones referenced by the manifest.
     for stale in ["glossary.json", "ru_words.json"]:
         path = TARGET / stale
         if path.exists():

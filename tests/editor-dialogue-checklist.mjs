@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { nodeContext, openEditor, panelRead, routeEditor, setModuleHtml } from "./helpers/node-editor.mjs";
 
-const entryId = "6404"; // Archon Quest with dialogue = 120 in the check list.
+const entryId = "6404";
 
 const apiPage = {
   id: entryId,

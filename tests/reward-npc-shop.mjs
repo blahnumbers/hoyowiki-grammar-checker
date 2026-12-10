@@ -12,7 +12,6 @@ const table = (heading, from, to) => `
     ${Array.from({ length: to - from + 1 }, (_, index) => itemRow(from + index)).join("")}
   </tbody></table>`;
 
-// 4 tables, 8 item rows in total.  Four column-name rows must not count.
 const smallShopHtml = [
   table("Dishes", 1, 1),
   table("Ingredients", 2, 4),
@@ -20,8 +19,6 @@ const smallShopHtml = [
   table("Recipes", 6, 8)
 ].join("");
 
-// 31 items: 15 recipes + 16 food/ingredients.  A shop this large is paid as
-// two separate shops.
 const largeShopHtml = [
   table("Dishes", 101, 110),
   table("Ingredients", 111, 116),

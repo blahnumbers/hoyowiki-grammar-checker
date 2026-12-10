@@ -1,5 +1,3 @@
-// The editor's "whole article" view: the draft scored as an article
-// (a first fill), read from the editor's store.
 import assert from "node:assert/strict";
 import { launchExtension, openRewardPanel } from "./helpers/extension.mjs";
 import { customModule, routeEditor } from "./helpers/editor-page.mjs";
@@ -87,7 +85,6 @@ assert.equal(byTitle("Gallery")?.rows[0]?.points, "20", "Gallery: 20");
 assert.equal(byTitle("Additional Information")?.rows[0]?.points, "30", "Additional Information: 30");
 assert.ok(byTitle("Voice-Over")?.rows[0], "Voice-Over is paid");
 assert.ok(byTitle("Properties"), "модуль Properties не найден");
-// Each section paid by one row is that row, under the section's heading.
 assert.deepEqual(
   byTitle("Properties").rows.map((row) => row.shown),
   ["Relationships", "Related Quests", "Related Items"],

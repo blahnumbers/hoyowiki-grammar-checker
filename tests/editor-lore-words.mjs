@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { launchExtension } from "./helpers/extension.mjs";
 import { openEditor, routeEditor, setModuleHtml } from "./helpers/editor-page.mjs";
 
-const entryId = "909999"; // deliberately absent from the check list
+const entryId = "909999";
 
 
 

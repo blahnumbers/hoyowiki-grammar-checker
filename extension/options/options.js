@@ -15,13 +15,10 @@ const DEFAULT_SETTINGS = {
 
 const $ = (id) => document.getElementById(id);
 
-// Uncaught errors on extension pages are listed on chrome://extensions, which
-// blocks store review.  Wrap every handler and log a warning instead.
 function hwgcWarn(label, error) {
   try {
     console.debug("HWGC options: " + label, error);
   } catch (_) {
-    /* console may be unavailable */
   }
 }
 
@@ -136,7 +133,6 @@ async function loadDictionary() {
 
 async function saveDictionary() {
   await chrome.storage.local.set({ userDictionary });
-  // Synced copy survives replacing the extension with a new download.
   chrome.storage.sync.set({ userDictionary }).catch(() => {});
   renderDictionary();
   const tabs = await chrome.tabs.query({ url: "https://wiki.hoyolab.com/*" });
@@ -341,13 +337,7 @@ $("dictClear").addEventListener(
   })
 );
 
-// ------------------------------------------------------------------ //
-// Section choices made in the reward panel (content/reward.js,
-// SECTION_CHOICES_KEY).  Keys are "language|category|heading".
-// ------------------------------------------------------------------ //
-
 const SECTION_CHOICES_KEY = "hwgcSectionChoices";
-// Labels of the kinds in content/reward.js (RESOURCE_SECTION_OPTIONS).
 const SECTION_KIND_LABELS = {
   merge: tr("Часть раздела выше", "Part of the section above"),
   none: tr("Не оплачивается", "Not paid"),

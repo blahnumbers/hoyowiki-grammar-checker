@@ -1,6 +1,3 @@
-// The article view scores the API page only.  A failed request is asked
-// again; when the page never arrives, the panel says the data could not be
-// loaded instead of estimating from the rendered page.
 import assert from "node:assert/strict";
 import { launchExtension, openRewardPanel } from "./helpers/extension.mjs";
 
@@ -36,7 +33,6 @@ await context.addCookies([{ name: "mi18nLang", value: "ru-ru", domain: ".hoyolab
 await context.route("https://wiki.hoyolab.com/pc/genshin/entry/**", (route) =>
   route.fulfill({ status: 200, contentType: "text/html; charset=utf-8", body: articleHtml })
 );
-// 900991 fails once, then answers; 900992 never answers.
 const calls = {};
 await context.route("https://sg-act-public-api.hoyolab.com/**", (route) => {
   const url = new URL(route.request().url());

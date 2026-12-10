@@ -68,12 +68,12 @@ const cases = {
   specialaudit1: {
     oldPage: makePage("Особое подземелье", "1", ""),
     newPage: makePage("Особое подземелье", "2", "Победите всех врагов на арене."),
-    expected: 10 // Trials have no rate in this type: base edit reward (owner, 2026-12-05)
+    expected: 10
   },
   questaudit1: {
     oldPage: makePage("Сюжетное подземелье", "1", ""),
     newPage: makePage("Сюжетное подземелье", "2", "Победите всех врагов на арене."),
-    expected: 10 // Trials have no rate in this type: base edit reward (owner, 2026-12-05)
+    expected: 10
   },
   questcharsaudit1: {
     oldPage: makePage("Сюжетное подземелье", "1", "", [
@@ -166,8 +166,6 @@ const cases = {
     target: "Подробности",
     expected: 40,
     loc: 20,
-    // The panel also warns that the column widths changed: a panel banner,
-    // checked in the browser by audit-unchanged-columns.mjs.
     type: "AddNewContent"
   },
   sectionsaudit1: {
@@ -195,8 +193,6 @@ const cases = {
     totalLoc: 140,
     type: "AddNewContent"
   },
-  // Rows added to an existing table: only the new rows are paid (the audit
-  // used to pay every row of the section, unlike the editor).
   monstersaddaudit1: {
     oldPage: makePage("Подземелье мастерства", "1", "", [
       {
@@ -316,8 +312,6 @@ await context.route("https://sg-act-public-api.hoyolab.com/hoyowiki/genshin/wapi
   });
 });
 
-// The audit as the panel scores it: each card's amount, localization and
-// suggested type, and the totals.
 async function readAudit(auditId) {
   const audit = await context.readAudit(`https://wiki.hoyolab.com/pc/genshin/audit/${auditId}?audit_lang=ru-ru`);
   return {

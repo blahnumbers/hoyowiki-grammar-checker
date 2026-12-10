@@ -27,8 +27,6 @@ await context.route("https://wiki.hoyolab.com/pc/genshin/entry/**", (route) =>
   route.fulfill({ status: 200, contentType: "text/html; charset=utf-8", body: articleHtml })
 );
 
-// The public LanguageTool endpoint does not always return this picky rule;
-// synthesise the match so the label/sentence filter is tested directly.
 await context.route("https://api.languagetool.org/**", async (route) => {
   const request = route.request();
   const body = request.postData() || "";

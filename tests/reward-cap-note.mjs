@@ -1,7 +1,3 @@
-// The "site limit" note on a module card compares the reward with the
-// bundled HoYoWiki limits.  Free-form sections get none: those limits hold
-// 50 for their first fill, which any real section passes (owner,
-// 2026-12-08; 9355 ru: «Подробности» 140, «Лор» 1510 were flagged).
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";

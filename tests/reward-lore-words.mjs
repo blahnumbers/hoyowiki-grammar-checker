@@ -4,7 +4,6 @@ import { launchExtension, openRewardPanel } from "./helpers/extension.mjs";
 
 const entryId = "901109";
 
-// The heading is a word too: 99 + "Лор" = 100 words.
 const ruWords = Array.from({ length: 99 }, (_, index) => `слово${index + 1}`).join(" ");
 const enWords = Array.from({ length: 50 }, (_, index) => `word${index + 1}`).join(" ");
 const ruHtml = `<h1>Лор</h1><p>${ruWords}</p>`;
@@ -105,11 +104,6 @@ const readReward = () =>
     };
   });
 
-// The article view has no author: an icon uploaded by 237301566 does not
-// make the lore theirs (owner, 2026-12-08), and nothing switches lore to
-// words by hand.  The word rates are checked where the writer is known:
-// editor-lore-words*.mjs (the signed-in account), audit-lore-events.mjs
-// (the submission's author).
 for (const lang of ["ru-ru", "en-us"]) {
   await page.goto(`https://wiki.hoyolab.com/pc/genshin/entry/${entryId}?lang=${lang}`, {
     waitUntil: "domcontentloaded",

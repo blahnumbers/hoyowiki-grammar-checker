@@ -135,7 +135,6 @@ assert.equal(
   "при открытой боковой панели плавающая панель не должна появляться"
 );
 
-// The small ⧉ button turns the docked panel into the in-page window.
 await panel.evaluate(() => {
   const shadow = document.querySelector("#side-root").shadowRoot;
   shadow.querySelector(".side-popout")?.click();

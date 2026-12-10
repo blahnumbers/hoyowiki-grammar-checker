@@ -37,7 +37,6 @@ await context.route("https://wiki.hoyolab.com/pc/genshin/entry/9042**", (route) 
 await context.route("https://wiki.hoyolab.com/pc/genshin/entry/9043**", (route) =>
   route.fulfill({ status: 200, contentType: "text/html; charset=utf-8", body: russianHtml })
 );
-// The reward panel reads the article from the API, as published.
 const apiPages = {
   9042: {
     id: "9042",

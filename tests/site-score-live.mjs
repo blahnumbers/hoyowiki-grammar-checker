@@ -65,8 +65,6 @@ const scores = {
   scores: [{ module_id: "131", module_name: "Properties", default_scores: defaults(10, 200) }]
 };
 
-// The real popup: `.ed-scores-pop` (writer) and the same popup in the audit
-// with "Оценка повторной проверки" / "Мой результат".
 const scorePopup = (total, audit) => `
   <div class="ed-scores-pop">
     <div class="ed-scores-pop-overlay"></div>
@@ -179,7 +177,6 @@ async function waitWarning(page, present) {
   );
 }
 
-// ---------------------------------------------------------------- audit ----
 const audit = await openPanel(
   `https://wiki.hoyolab.com/pc/genshin/audit/${auditId}?audit_lang=ru-ru`
 );
@@ -208,8 +205,6 @@ await audit.page.evaluate(() => {
 await waitWarning(audit.page, false);
 assert.deepEqual(audit.errors, [], `ошибки страницы аудита: ${audit.errors.join("; ")}`);
 
-// --------------------------------------------------------------- editor ----
-// The editor's draft: the published page with the details already reworded.
 const draft = {
   ...oldPage,
   modules: oldPage.modules.map((module) =>
@@ -253,7 +248,6 @@ await editor.page.evaluate(() => {
 });
 await editor.page.waitForTimeout(1500);
 
-// Confirm a real edit so the current-edit reward is non-zero.
 await setModuleHtml(editor.page, "131", "<p>Новый текст статьи для проверки награды.</p>");
 const editReward = await editor.page.evaluate(() => {
   const root = document.querySelector("#hwgc-root")?.shadowRoot;
@@ -263,8 +257,6 @@ console.log("EDIT REWARD", editReward, "WHOLE", wholeReward);
 assert.equal(editReward, 10, `правка: ${editReward}`);
 assert.equal(wholeReward, 150, `награда за всю статью: ${wholeReward}`);
 
-// The score dialog equals the whole-article reward: it is far above the
-// current edit, so the warning must use the edit reward, not the article one.
 await editor.page.evaluate((html) => {
   const holder = document.createElement("div");
   holder.innerHTML = html;
@@ -304,7 +296,6 @@ await editor.page.evaluate(() => {
 await waitWarning(editor.page, false);
 console.log("EDITOR CLEARED");
 
-// The total may live only in the slider input, without a numeric label.
 await editor.page.evaluate(() => {
   document.querySelector(".ed-scores-pop")?.remove();
 });

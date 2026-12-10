@@ -1,7 +1,3 @@
-// The scoring core on Node: the extension's own scripts (i18n.js and the
-// scoring files, in manifest order) run inside a jsdom window, which gives
-// them the browser's HTML parser, DOMParser, Range and TreeWalker.  No
-// browser, no extension, no panel: tests call the core directly.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -13,7 +9,6 @@ const extensionDir = path.join(repoRoot, "extension");
 
 const manifest = JSON.parse(fs.readFileSync(path.join(extensionDir, "manifest.json"), "utf8"));
 const contentScripts = manifest.content_scripts.find((entry) => entry.js.includes("content/reward.js")).js;
-// The scripts the core needs: the interface strings and the scoring files.
 const CORE_SCRIPTS = contentScripts.filter(
   (file) => file === "content/i18n.js" || file.startsWith("content/scoring/")
 );
@@ -30,17 +25,8 @@ function bundledRules() {
   return ruleFiles;
 }
 
-// One window per article language, reused: the interface strings follow
-// the article's language, and the core keeps nothing between runs but its
-// diff cache (keyed by content).
 const windows = new Map();
 
-/**
- * The core loaded in a window at an article URL of that language.
- * Returns { window, core, pageDocument }: core is the window's HWGC_CORE,
- * configured with the window's interface strings; pageDocument(html) parses
- * a rendered article (breadcrumb, tags) as the browser would.
- */
 export function coreWindow(lang = "en-us") {
   if (windows.has(lang)) return windows.get(lang);
   const { window } = new JSDOM(`<!doctype html><html lang="${lang}"><head><meta charset="utf-8"></head><body></body></html>`, {
@@ -62,7 +48,6 @@ export function coreWindow(lang = "en-us") {
   return loaded;
 }
 
-/** The rule tables as the panel builds them, with a stored check list. */
 export function rulesFor(core, storedChecklist = {}) {
   const { rules, caps } = bundledRules();
   return core.rulesData(
@@ -73,11 +58,6 @@ export function rulesFor(core, storedChecklist = {}) {
   );
 }
 
-/**
- * The article view of an API page, as the panel computes it on a published
- * article (first fill, nothing toggled).  pages: { [lang]: API response }.
- * Returns the core's view and its snapshot (articleViewSnapshot).
- */
 export function scoreArticleView({ id, lang, html = "", title = "", apis = {}, checklist = {} }) {
   const { core, pageDocument } = coreWindow(lang);
   const document = pageDocument(html, title);
@@ -115,12 +95,6 @@ export function scoreArticleView({ id, lang, html = "", title = "", apis = {}, c
   return { analysis, view, snapshot };
 }
 
-/**
- * The moderator audit of a first fill: the published revision is the page
- * with no modules, the pending revision is the real page.  Returns the core's audit view and
- * its totals as the panel shows them ({ orig, loc }; loc only when a row
- * has a localization amount).
- */
 export function scoreAuditFirstFill({ id, lang, apis = {}, checklist = {} }) {
   const { core } = coreWindow(lang);
   const pageOf = (code) => (apis[code] && apis[code].data && apis[code].data.page) || null;
@@ -135,8 +109,6 @@ export function scoreAuditFirstFill({ id, lang, apis = {}, checklist = {} }) {
     newPage,
     oldPage: { ...newPage, desc: "", modules: [], version: "0" },
     audit: { page: newPage, audit_scores: {} },
-    // The real endpoint lists Abstract (module 0), which is not a page
-    // module; limits are irrelevant (rewards ignore HoYoWiki caps).
     scores: [{ module_id: "0", module_name: "Abstract", default_scores: [] }]
   };
   const pages = [newPage, english && english.page].filter(Boolean);
@@ -144,8 +116,6 @@ export function scoreAuditFirstFill({ id, lang, apis = {}, checklist = {} }) {
     rules,
     english,
     lang: String(lang).toLowerCase(),
-    // The audit page shows no tags; there, filters without a place filter
-    // are not proof (placeNameFilterState).
     placeName: core.placeNameState(pages, () => false, false),
     filterIds: core.filterIdsOf(pages),
     variant: {},

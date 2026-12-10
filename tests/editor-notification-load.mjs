@@ -1,7 +1,3 @@
-// Content pushed by staff (the editor's "content notification", which marks
-// the module in the store's moduleIdsUsedPGCContent) is not the writer's
-// work: it pays nothing, in the current edit and in the whole article.  The
-// writer's own changes to it afterwards are paid over the pushed state.
 import assert from "node:assert/strict";
 import { launchExtension, openRewardPanel } from "./helpers/extension.mjs";
 import { customModule, readReward, routeEditor, setDraft } from "./helpers/editor-page.mjs";
@@ -31,13 +27,10 @@ await page.goto(`https://wiki.hoyolab.com/pc/genshin/editor/${entryId}`, { waitU
 await openRewardPanel(page);
 assert.equal((await readReward(page)).original, 0, "до загрузки награда 0");
 
-// Staff content is loaded into the Text module.
 await setDraft(page, articlePage(PUSHED), { moduleIdsUsedPGCContent: [18] });
 const loaded = await readReward(page);
 assert.equal(loaded.original, 0, `контент из уведомления не должен давать награду: ${JSON.stringify(loaded.rows)}`);
 
-// The whole article does not pay it either (the description is paid: it
-// is not staff content).
 await page.evaluate(() =>
   document.querySelector("#hwgc-root").shadowRoot.querySelector("[data-rw-action='editor-total']")?.click()
 );
@@ -55,7 +48,6 @@ assert.ok(text, "модуль «Текст» в оценке статьи");
 assert.equal(text.points, 0, `контент из уведомления не должен давать награду: ${text.text}`);
 assert.ok(/уведомлени/.test(text.text), `карточка объясняет 0: ${text.text}`);
 
-// The writer then adds a section of their own: that pays.
 await page.evaluate(() =>
   document.querySelector("#hwgc-root").shadowRoot.querySelector("[data-rw-action='editor-delta']")?.click()
 );

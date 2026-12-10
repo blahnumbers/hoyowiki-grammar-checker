@@ -1,9 +1,6 @@
 import assert from "node:assert/strict";
 import { launchExtension } from "./helpers/extension.mjs";
 
-// "Ignored words" joined the personal dictionary: words saved there move into
-// the dictionary once, without duplicates, and the retired settings are gone.
-
 const { context, worker } = await launchExtension({ name: "settings-migration", checklist: false });
 try {
   await worker.evaluate(async () => {
@@ -41,7 +38,6 @@ try {
     assert.ok(!(key in result.sync), `старая настройка ${key} не удалена`);
   }
 
-  // A second run changes nothing.
   await worker.evaluate(() => migrateRetiredSettings());
   const again = await worker.evaluate(
     async () => (await chrome.storage.local.get("userDictionary")).userDictionary

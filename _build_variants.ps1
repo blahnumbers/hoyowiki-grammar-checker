@@ -65,9 +65,6 @@ function New-Zip {
   Get-Item $zip | ForEach-Object { "{0} {1:N2} MB" -f $_.Name, ($_.Length / 1MB) }
 }
 
-# ---------------------------------------------------------------- Firefox ---
-# Gecko build: sidebar_action instead of side_panel, event page instead of a
-# service worker, and the data-collection declaration required by AMO.
 $ffStage = Copy-Extension "firefox"
 Copy-Item (Join-Path $PSScriptRoot "variants/firefox-shim.js") $ffStage
 
@@ -104,8 +101,6 @@ $ffJson = $ff | ConvertTo-Json -Depth 40
 [System.IO.File]::WriteAllText((Join-Path $ffStage "manifest.json"), $ffJson, (New-Object System.Text.UTF8Encoding($false)))
 New-Zip $ffStage "hoyowiki-grammar-checker-$version-firefox.zip"
 
-# ----------------------------------------------------------------- Opera ---
-# Chromium without the Side Panel API: the panel opens as a floating window.
 $operaStage = Copy-Extension "opera"
 Rename-DictionariesForStore $operaStage
 $opera = Get-Content extension/manifest.json -Raw -Encoding UTF8 | ConvertFrom-Json
@@ -116,9 +111,6 @@ $operaJson = $opera | ConvertTo-Json -Depth 40
 [System.IO.File]::WriteAllText((Join-Path $operaStage "manifest.json"), $operaJson, (New-Object System.Text.UTF8Encoding($false)))
 New-Zip $operaStage "hoyowiki-grammar-checker-$version-opera.zip"
 
-# ---------------------------------------------------------------- Yandex ---
-# Same compatibility build as Opera: Yandex Browser versions differ in their
-# Side Panel support, so the floating window works everywhere.
 $yandexStage = Copy-Extension "yandex"
 Rename-DictionariesForStore $yandexStage
 $yandex = Get-Content extension/manifest.json -Raw -Encoding UTF8 | ConvertFrom-Json

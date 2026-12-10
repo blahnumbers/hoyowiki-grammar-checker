@@ -33,7 +33,6 @@ function New-StoreShot {
   )
   $g.FillRectangle($bg, $rect)
 
-  # Soft glow in the top-right corner.
   $glow = New-Object System.Drawing.Drawing2D.GraphicsPath
   $glow.AddEllipse(760, -260, 760, 620)
   $glowBrush = New-Object System.Drawing.Drawing2D.PathGradientBrush $glow
@@ -51,7 +50,6 @@ function New-StoreShot {
   $g.DrawString($Title, $titleFont, $titleBrush, 64, 62)
   $g.DrawString($Subtitle, $subFont, $subBrush, 64, 102)
 
-  # Scale the screenshot to 1200 px wide and centre it.
   $targetW = 1200
   $targetH = [int][math]::Round($img.Height * ($targetW / $img.Width))
   $x = [int]((1280 - $targetW) / 2)
@@ -127,7 +125,6 @@ New-StoreShot `
   -FooterLeft "HoYoWiki Reward Check" `
   -FooterRight "Set a baseline, then add content"
 
-# Small promo tile for Chrome (440x280).
 $tile = New-Object System.Drawing.Bitmap 440, 280
 $tg = [System.Drawing.Graphics]::FromImage($tile)
 $tg.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::HighQuality

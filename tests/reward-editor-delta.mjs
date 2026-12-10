@@ -1,6 +1,3 @@
-// The editor's "current edit": the draft over the published article, until
-// «База» makes the draft of that moment the comparison point.  That point
-// survives a reload of the tab.
 import assert from "node:assert/strict";
 import { launchExtension, openRewardPanel } from "./helpers/extension.mjs";
 import { customModule, readReward, routeEditor, setDraft } from "./helpers/editor-page.mjs";
@@ -56,7 +53,6 @@ assert.ok(initialPanel.baseline.includes("опубликованная верс�
 assert.ok(initialPanel.baselineVisible, "кнопка фиксации базы не видна");
 assert.ok(initialPanel.empty.includes("Пока ничего не добавлено"), "нет нулевого состояния");
 
-// One gallery image and one section added.
 draft = articlePage(["a", "b", "c"], `${RELATIONS}<h3>Related Quests</h3><p>Quest 1</p>`);
 await setDraft(page, draft);
 const after = await readReward(page);
@@ -65,7 +61,6 @@ assert.equal(after.original, 30, `после добавления: галере�
 assert.ok(after.rows.some((row) => row.name === "Gallery"), "новая галерея не учтена");
 assert.ok(after.rows.some((row) => row.name.includes("Related")), "новый раздел не учтён");
 
-// «База»: the draft as it is now becomes the comparison point.
 await page.evaluate(() =>
   document.querySelector("#hwgc-root").shadowRoot.querySelector("[data-rw-action='baseline']").click()
 );
@@ -74,7 +69,6 @@ const reset = await readReward(page);
 assert.equal(reset.original, 0, `после «База» награда 0: ${JSON.stringify(reset.rows)}`);
 assert.ok(!(await panel()).baseline.includes("опубликованная версия"), "база — момент нажатия");
 
-// Another image after «База»: only it is paid, also after a reload.
 draft = articlePage(["a", "b", "c", "d"], `${RELATIONS}<h3>Related Quests</h3><p>Quest 1</p>`);
 await setDraft(page, draft);
 const later = await readReward(page);

@@ -1,13 +1,3 @@
-/*
- * Firearm reward rules (menu "Firearm" / «Огнестрельное оружие», menu_id 48):
- * the single source for the article view, the writer editor and the
- * moderator audit.  Firearm Customization is the Equipment / Firearm row of
- * Rewards 2.2; Icons & Description, Attributes and Gallery use the common
- * Equipment rates.  Additional Information has no Firearm rate in the sheet.
- *
- * Module ids are the Firearm template ids (the same in every language), so
- * an untitled or translated module is still recognised.
- */
 (function (root) {
   "use strict";
 

@@ -65,8 +65,6 @@ await context.route("https://wiki.hoyolab.com/pc/genshin/entry/**", (route) =>
     body: `<!doctype html><html><body><main><h1>Тестовое событие</h1></main></body></html>`
   })
 );
-// The submission record as get_audit_content returns it (author_uid: the
-// writer, auditor_uid: the moderator).
 const submission = { author: "237301566", auditor: "0" };
 await context.route("https://sg-act-public-api.hoyolab.com/hoyowiki/genshin/wapi/**", (route) => {
   const pathname = new URL(route.request().url()).pathname;
@@ -129,8 +127,6 @@ assert.ok(
   `Events must be scored as lore: ${JSON.stringify(result.modules)}`
 );
 
-// Another writer: 237301566 only moderates and uploaded the icon.  Not lore
-// by words (owner, 2026-12-08).
 submission.author = "111111111";
 submission.auditor = "237301566";
 const other = await context.newPage();
